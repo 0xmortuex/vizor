@@ -21,6 +21,12 @@
 //   --secret-stderr        write a token-looking string to stderr at start
 //   --ignore-quit          never exit on "quit" or stdin EOF (forces a terminate)
 //   --alt-names            use the brief's meter field names (room_floor_db, noise_clean, wave, monitor_open)
+//   --input-dies-after MS  MS ms after the first start Windows re-creates the microphone under the open stream
+//                          (the Arctis dongle re-enumerating): the stream stays "running" and the meters keep
+//                          coming with the input level frozen, as the real engine does. Its device list is now
+//                          stale: a start without a "devices" refresh in between fails as the real one did on
+//                          2026-11-28 ("Illegal combination of I/O devices"); after a refresh the input is live.
+//   --input-silent         the microphone sends digital silence (-120 dB): switched off or muted in hardware
 import fs from 'node:fs'
 
 const argv = process.argv.slice(2)
@@ -80,6 +86,10 @@ let monitoring = false
 let silent = false
 let tick = 0
 let timer = null
+// --input-dies-after: 'live' until it dies, then 'dead' (frozen meters), 'stale' once stopped (start needs a refresh)
+let inputState = 'live'
+let frozenLevel = null
+let diesTimer = null
 
 function emit(obj, id) {
   if (silent) return
@@ -104,7 +114,12 @@ function startMeters() {
   const period = flag('flood') ? 2 : 50
   timer = setInterval(() => {
     tick += 1
-    const level = -30 + 10 * Math.sin(tick / 8)
+    let level = Math.round((-30 + 10 * Math.sin(tick / 8)) * 10) / 10
+    if (flag('input-silent')) level = -120
+    if (inputState === 'dead') {
+      frozenLevel ??= level
+      level = frozenLevel
+    }
     const base = {
       t: tick * 0.05, mic_db: level, out_db: level + 8, mic_peak_db: level + 4, out_peak_db: level + 12,
       squeeze_db: -3.5, boost_db: 12.5, clipped: tick > 40 ? 2 : 0, talking: true
@@ -143,6 +158,8 @@ function handle(msg) {
       return
     case 'devices':
       if (msg.refresh === true && inputAfter !== undefined && Date.now() - startedAt >= Number(inputAfter)) seenInputs = INPUTS
+      // as the real engine: the re-scan only happens with no stream open
+      if (msg.refresh === true && !running && inputState === 'stale') inputState = 'live'
       emit({ event: 'devices', inputs: seenInputs, outputs: OUTPUTS, defaults: { input: INPUTS[0], output: OUTPUTS[0], monitor: s.monitor_name } }, id)
       return
     case 'get':
@@ -209,6 +226,11 @@ function handle(msg) {
         process.exit(2)
       }
       if (running) return err('already running', id)
+      if (inputState === 'stale') {
+        const which = 'could not start audio: Error opening Stream: Illegal combination of I/O devices [PaErrorCode -9993]'
+        emit({ event: 'state', running: false, error: which, preset: s.preset, monitor: false }, id)
+        return err(which, id)
+      }
       if (!seenInputs.includes(s.input_name) || !OUTPUTS.includes(s.output_name)) {
         // As the real engine: a `state` that says why, then the `error`. Nothing is substituted.
         const which = !seenInputs.includes(s.input_name) ? `input_name '${s.input_name}' not found among input devices` : `output_name '${s.output_name}' not found among output devices`
@@ -218,6 +240,12 @@ function handle(msg) {
       running = true
       state(id)
       startMeters()
+      const diesAfter = value('input-dies-after')
+      if (diesAfter !== undefined && diesTimer === null) {
+        diesTimer = setTimeout(() => {
+          if (running) inputState = 'dead'
+        }, Number(diesAfter))
+      }
       if (flag('stream-dies')) {
         setTimeout(() => {
           running = false
@@ -234,6 +262,8 @@ function handle(msg) {
       running = false
       monitoring = false
       stopMeters()
+      if (inputState === 'dead') inputState = 'stale'
+      frozenLevel = null
       save()
       state(id)
       return

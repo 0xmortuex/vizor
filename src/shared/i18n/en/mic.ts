@@ -69,6 +69,11 @@ export const mic = {
   'notice.noEngineTitle': 'Engine not found',
   'notice.problemTitle': 'Problem',
   'notice.engineBuildTitle': 'Different engine build',
+  'notice.noInputTitle': 'The microphone was restarted',
+  'notice.noInputRestarted':
+    'No sound came from {device} for {seconds} seconds while the microphone was running, so it was restarted once with a fresh device list. This happens when Windows reconnects the device (for example a wireless headset dongle). Press Stop to hide this note.',
+  'notice.noInputStill':
+    'Still no sound from {device} after the restart. Check that it is switched on and not muted. The microphone is not restarted again until sound comes through; this note goes away then.',
   'notice.cableTitle': 'VB-Audio Virtual Cable not found',
   'notice.cable':
     'No output called "CABLE Input" exists. Without it there is nothing to send your processed voice to. Install the VB-Audio Virtual Cable (it is a free driver; Windows asks for permission once), restart Windows if it asks, then press Refresh devices.',
@@ -198,6 +203,7 @@ export const mic = {
   'action.stop': 'Stop microphone',
   'action.preset': 'Microphone preset',
   'action.autoStart': 'Start microphone processing at startup',
+  'action.restart': 'Restart the microphone after no sound came',
   'error.shuttingDown': 'the engine is shutting down',
   'error.restartingNow': 'the engine is restarting after a crash; try again in a moment',
   'error.didNotStart': 'The microphone did not start.',

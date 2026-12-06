@@ -297,6 +297,8 @@ export interface MicStatus {
   engine: MicEngineLocation
   /** The exe is not the build this page was tested with (hash differs). A warning only. */
   engineWarning: string | null
+  /** Something the app did by itself, such as restarting a stream that delivered no sound. Cleared by Stop. */
+  notice: string | null
 }
 
 export interface MicSnapshot {

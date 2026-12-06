@@ -32,6 +32,7 @@ import type { MicDucker } from '../../shared/audio-duck'
 import type { EngineClamp } from './protocol'
 import { MicStore, readMicboostSettings, writeEngineSettingsFile, type ParsedImport } from './mic-store'
 import { buildMicTrayItems, type MicTrayActions } from './tray-items'
+import { InputWatch } from './input-watch'
 import type { MenuItemConstructorOptions } from 'electron'
 import { t } from '../i18n'
 
@@ -59,6 +60,13 @@ export interface MicServiceDeps {
   trayChanged?: () => void
   /** How often the start at app start looks again for a device that was not there. Default 5 s. */
   autoStartRetryMs?: number
+  /**
+   * Running with an input level that has not changed at all for this long: the stream is restarted
+   * once (see InputWatch). Default 10 s; 0 turns the check off.
+   */
+  noInputMs?: number
+  /** The clock for the no-input check (tests). Default Date.now. */
+  now?: () => number
 }
 
 const SCRIPT_ENGINE = /\.(mjs|cjs|js)$/i
@@ -87,8 +95,16 @@ export class MicService {
   private autoStartWaiting = false
   private autoStartTimer: NodeJS.Timeout | null = null
   private autoStartWaitLogged = false
+  /** The no-input check (see InputWatch): one restart per stretch of silence, then only a note. */
+  private readonly inputWatch: InputWatch
+  private watching = false
+  private noInputRestarted = false
+  private noInputRestarting = false
+  /** Something the app did by itself that the page should say (not an error). Cleared by Stop. */
+  private notice: { kind: 'restarted' | 'stillSilent'; text: string } | null = null
 
   constructor(private readonly deps: MicServiceDeps) {
+    this.inputWatch = new InputWatch(deps.noInputMs ?? 10000)
     this.engineSettingsPath = path.join(deps.dataDir, MIC_ENGINE_FILE)
     this.store = MicStore.open(path.join(deps.dataDir, MIC_FILE))
     this.manager = new EngineManager({
@@ -97,7 +113,10 @@ export class MicService {
       launch: () => this.launchSpec(),
       ...(deps.spawn ? { spawn: deps.spawn } : {})
     })
-    this.manager.on('status', () => this.push())
+    this.manager.on('status', (st) => {
+      if (!st.running) this.watching = false // the next stream is watched from its own start
+      this.push()
+    })
     this.manager.on('settings', (settings, clamped) => {
       this.clamped = clamped
       // While the microphone is lowered for a sound, the engine's echo carries the lowered number;
@@ -106,6 +125,7 @@ export class MicService {
       this.push()
     })
     this.manager.on('meters', (m) => {
+      this.watchInput(m)
       if (this.subscribed) deps.pushMeters(m)
     })
   }
@@ -137,7 +157,8 @@ export class MicService {
       conflict: this.conflict,
       safeMode: this.deps.safeMode,
       engine,
-      engineWarning: this.hashWarning !== null && this.hashWarning.path === engine.path ? this.hashWarning.text : null
+      engineWarning: this.hashWarning !== null && this.hashWarning.path === engine.path ? this.hashWarning.text : null,
+      notice: this.notice?.text ?? null
     }
   }
 
@@ -259,6 +280,7 @@ export class MicService {
 
   async stop(): Promise<void> {
     this.cancelAutoStartWait() // an explicit Stop also ends the wait for a device at app start
+    this.notice = null // the user took over: what the app did by itself is no longer news
     await this.manager.stop()
     this.store.flush()
   }
@@ -399,7 +421,7 @@ export class MicService {
     return buildMicTrayItems({ status: this.status(), preset: this.store.get().settings.preset }, actions)
   }
 
-  private reportBackground(what: 'start' | 'stop' | 'preset' | 'autoStart', err: unknown): void {
+  private reportBackground(what: 'start' | 'stop' | 'preset' | 'autoStart' | 'restart', err: unknown): void {
     const message = (err as Error).message
     this.serviceError = t('mic.error.background', { action: t(`mic.action.${what}`), message })
     this.serviceErrorIsConflict = err instanceof MicConflictError
@@ -416,11 +438,14 @@ export class MicService {
    */
   autoStart(): void {
     if (!this.store.get().app.startProcessing) return
-    void this.start().catch((e: unknown) => {
-      this.reportBackground('autoStart', e)
-      this.autoStartWaiting = true
-      this.scheduleAutoStartCheck()
-    })
+    const { input_name, output_name } = this.store.get().settings
+    void this.start()
+      .then(() => this.deps.log(`mic: started at app start (input ${String(input_name)}, output ${String(output_name)})`))
+      .catch((e: unknown) => {
+        this.reportBackground('autoStart', e)
+        this.autoStartWaiting = true
+        this.scheduleAutoStartCheck()
+      })
   }
 
   private scheduleAutoStartCheck(): void {
@@ -469,6 +494,76 @@ export class MicService {
     this.autoStartWaiting = false
     await this.start()
     this.deps.log('mic: the devices are there now; microphone processing started')
+  }
+
+  /**
+   * The no-input check, fed with every meters update. A stream whose input has not changed for
+   * noInputMs is restarted once with a fresh device list; still silent after that, the page says so
+   * and nothing is restarted again until real sound has come through.
+   */
+  private watchInput(m: MicMeters): void {
+    const flatMs = this.deps.noInputMs ?? 10000
+    if (flatMs <= 0) return
+    if (!this.manager.status().running || this.noInputRestarting) {
+      this.watching = false
+      return
+    }
+    const now = (this.deps.now ?? Date.now)()
+    if (!this.watching) {
+      this.inputWatch.reset(now)
+      this.watching = true
+    }
+    const r = this.inputWatch.feed(m.mic_db, now)
+    if (r.live) {
+      this.noInputRestarted = false // sound came through: a later silence may be restarted again
+      if (this.notice?.kind === 'stillSilent') {
+        this.notice = null
+        this.deps.log('mic: sound is coming from the microphone again')
+        this.push()
+      }
+    }
+    if (!r.flat) return
+    const input = this.store.get().settings.input_name
+    const device = input ?? '?'
+    const seconds = String(Math.round(flatMs / 1000))
+    const level = this.inputWatch.level
+    if (this.noInputRestarted) {
+      this.deps.log(`mic: still no sound from ${device} after the restart (input level stuck at ${String(level)} dB); not restarting again`)
+      this.notice = { kind: 'stillSilent', text: t('mic.notice.noInputStill', { device }) }
+      this.push()
+      return
+    }
+    this.noInputRestarted = true
+    void this.restartForNoInput(device, seconds, level)
+  }
+
+  /** Stop, let the engine re-scan the devices (it cannot while a stream is open), start again. */
+  private async restartForNoInput(device: string, seconds: string, level: number | null): Promise<void> {
+    this.deps.log(
+      `mic: no sound from ${device} for ${seconds} s while running (input level stuck at ${String(level)} dB); ` +
+        'Windows may have reconnected the device under the open stream. Restarting the microphone stream once with a fresh device list'
+    )
+    this.notice = { kind: 'restarted', text: t('mic.notice.noInputRestarted', { device, seconds }) }
+    this.noInputRestarting = true
+    this.watching = false
+    this.push()
+    const wasMonitoring = this.manager.status().monitoring
+    try {
+      await this.manager.stop()
+      await this.manager.devicesList(true)
+      await this.manager.start()
+      if (wasMonitoring) await this.manager.monitor(true)
+      this.deps.log('mic: the microphone stream was restarted')
+    } catch (e) {
+      this.reportBackground('restart', e)
+      // The device may still be on its way back: start once the engine lists it, as at app start.
+      if (!this.manager.status().running) {
+        this.autoStartWaiting = true
+        this.scheduleAutoStartCheck()
+      }
+    } finally {
+      this.noInputRestarting = false
+    }
   }
 
   async shutdown(): Promise<string[]> {
