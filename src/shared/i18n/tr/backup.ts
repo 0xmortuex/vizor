@@ -92,6 +92,7 @@ export const backup = {
   'why.token': 'bir oturum belirteci içerir',
   'why.cache': 'önbellekler ve pencere konumları',
   'why.self': 'yedeklerin kendisi',
+  'why.paths': 'bu bilgisayardaki program konumları',
   'why.zeroFilled': 'dosyada yalnızca sıfır baytlar var: bir kayıt yarıda kesilmiş (bir çökme ya da elektrik kesintisi)',
   'why.tokenKey': '"{key}" adlı bir anahtarı var',
 

@@ -34,6 +34,7 @@ import { MAX_HISTORY, STORAGE_HISTORY_FILE, STORAGE_HISTORY_VERSION, storageHist
 import { SCENES_FILE, SCENES_FILE_VERSION, scenesFileSchema, MAX_SCENES } from '../../shared/scenes' // scenes
 import { MAX_PROFILES, PROFILES_FILE, PROFILES_FILE_VERSION, profilesFileSchema } from '../../shared/profiles' // profiles
 import { OPTIMIZE_FILE, OPTIMIZE_FILE_VERSION, optimizeFileSchema } from '../../shared/optimize' // optimize
+import { LAUNCH_FILE, LAUNCH_FILE_VERSION, launchFileSchema, MAX_LAUNCH_EXES } from '../../shared/launch' // launch
 // saferun: begin
 import { SAFERUN_FILE, SAFERUN_FILE_VERSION, saferunFileSchema } from '../../shared/saferun'
 // saferun: end
@@ -561,6 +562,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // optimize: end
+  // launch: begin
+  {
+    name: LAUNCH_FILE,
+    get label(): string {
+      return t('launch.files.label')
+    },
+    required: false,
+    currentVersion: LAUNCH_FILE_VERSION,
+    describe(_v, raw) {
+      const d = launchFileSchema.parse(raw)
+      return [t('doctor.files.atMost', { what: t('launch.files.count', { count: Object.keys(d.exePaths).length }), max: MAX_LAUNCH_EXES })]
+    }
+  },
+  // launch: end
   // restore: begin
   {
     name: JOURNAL_FILE,

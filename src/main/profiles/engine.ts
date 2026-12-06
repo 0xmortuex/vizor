@@ -55,6 +55,11 @@ export const PROFILE_KIND_GATE: Partial<Record<ProfileStepKind, GateFeature>> = 
   mic: 'mic-engine'
 }
 
+// launch: begin
+/** Steps that change the game's own process: before a launch from Vizor they wait until the game runs. */
+export const PROCESS_BOUND_KINDS: readonly ProfileStepKind[] = ['boost']
+// launch: end
+
 export interface GameRef {
   id: string
   name: string
@@ -187,30 +192,45 @@ export class ProfileEngine {
 
   // ---- game start -----------------------------------------------------------------------------------------
 
-  /** A game started: apply its profile. Returns null when the game has no profile. */
-  gameStarted(game: GameRef): Promise<ProfileStartResult | null> {
-    return this.queue(() => this.startOnce(game))
+  /**
+   * A game started: apply its profile. Returns null when the game has no profile.
+   * launch: `hold` lists steps left for `gameAppeared` (a launch from Vizor, before the game runs).
+   */
+  gameStarted(game: GameRef, hold: readonly ProfileStepKind[] = []): Promise<ProfileStartResult | null> {
+    return this.queue(() => this.startOnce(game, (k) => !hold.includes(k), false))
   }
 
-  private async startOnce(game: GameRef): Promise<ProfileStartResult | null> {
+  // launch: begin
+  /** The game launched from Vizor is now running: apply the steps `gameStarted` held back, once. */
+  gameAppeared(game: GameRef, held: readonly ProfileStepKind[]): Promise<ProfileStartResult | null> {
+    return this.queue(() => this.startOnce(game, (k) => held.includes(k), true))
+  }
+  // launch: end
+
+  private async startOnce(game: GameRef, pick: (kind: ProfileStepKind) => boolean, more: boolean): Promise<ProfileStartResult | null> {
     if (this.store.loadError) throw new Error(t('profiles.err.broken', { error: this.store.loadError }))
     const profile = this.profileOf(game.id)
     if (!profile || isEmptyProfile(profile)) return null
+    const kinds = chosenKinds(profile).filter(pick)
+    if (kinds.length === 0) return null
     const f = this.store.get()
-    if (f.active) {
+    // launch: `more` adds the held steps to this game's profile that is already on
+    const own = more && f.active?.gameId === game.id ? f.active : null
+    if (f.active && !own) {
       if (f.active.gameId === game.id) return null // the same game seen again while its profile is on
       this.addLog(game, 'busy', null, f.active.gameName)
       this.d.log(`game profiles: ${game.name}: not applied, the profile of ${f.active.gameName} is on`)
       this.d.changed?.()
       return { applied: 0, failed: [], busyWith: f.active.gameName }
     }
-    this.addLog(game, 'start', null, null)
-    const startedAt = this.d.now().toISOString()
+    if (!own) this.addLog(game, 'start', null, null)
+    const startedAt = own?.startedAt ?? this.d.now().toISOString()
     const skipped = this.d.gateSkipped(game.id)
-    const steps: ActiveProfileStep[] = []
+    const steps: ActiveProfileStep[] = [...(own?.steps ?? [])]
+    const before = steps.length
     const failed: { kind: ProfileStepKind; error: string }[] = []
-    this.setActive({ gameId: game.id, gameName: game.name.slice(0, 80), startedAt, steps: [] })
-    for (const kind of chosenKinds(profile)) {
+    if (!own) this.setActive({ gameId: game.id, gameName: game.name.slice(0, 80), startedAt, steps: [] })
+    for (const kind of kinds) {
       const gate = PROFILE_KIND_GATE[kind]
       if (gate && skipped.has(gate)) {
         this.addLog(game, 'blocked', kind, null)
@@ -254,7 +274,7 @@ export class ProfileEngine {
     }
     if (steps.length === 0) this.setActive(null)
     this.d.changed?.()
-    return { applied: steps.length, failed, busyWith: null }
+    return { applied: steps.length - before, failed, busyWith: null }
   }
 
   // ---- putting back ---------------------------------------------------------------------------------------

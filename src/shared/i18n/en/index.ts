@@ -45,6 +45,7 @@ import { profiles } from './profiles' // profiles
 import { hotkeys } from './hotkeys' // hotkeys
 import { optimize } from './optimize' // optimize
 import { backup } from './backup' // backup
+import { launch } from './launch' // launch
 
 export const en = {
   common,
@@ -92,5 +93,6 @@ export const en = {
   oldapp, // oldapp
   hotkeys, // hotkeys
   optimize, // optimize
-  backup // backup
+  backup, // backup
+  launch // launch
 } as const

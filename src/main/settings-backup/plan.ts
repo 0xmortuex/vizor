@@ -47,12 +47,13 @@ import { NL_FILE } from '../../shared/nlcontrol'
 import { RECAP_FILE } from '../../shared/recap'
 import { DEVWATCH_FILE } from '../../shared/devwatch'
 import { DRIVER_FILE } from '../../shared/driver'
+import { LAUNCH_FILE } from '../../shared/launch'
 import { OLDAPP_FILE } from '../../shared/oldapp'
 import { OPTIMIZE_FILE } from '../../shared/optimize'
 import type { BackupArea } from '../../shared/settings-backup'
 
 /** An i18n key under `backup.why.*`: the reason shown in the Debug list. */
-export type ExclusionReason = 'devices' | 'undo' | 'measured' | 'log' | 'journal' | 'zapret' | 'localModel' | 'display' | 'setup' | 'token' | 'cache' | 'self'
+export type ExclusionReason = 'devices' | 'undo' | 'measured' | 'log' | 'journal' | 'zapret' | 'localModel' | 'display' | 'setup' | 'token' | 'cache' | 'self' | 'paths'
 
 /** A field inside an included file that belongs to this PC: its value in a backup is `empty`. */
 export interface MachineField {
@@ -137,9 +138,10 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   [SAFERUN_FILE]: excluded('log'), // files tried in this PC's Windows Sandbox
   [NL_FILE]: excluded('localModel'), // names a helper model installed on this PC, and runs made here
   [COACH_FILE]: excluded('localModel'), // names a local AI model installed on this PC
-  [OLDAPP_FILE]: excluded('log'), // whether this PC's old Game Control Center prompt was hidden
+  [OLDAPP_FILE]: excluded('setup'), // whether this PC's old Game Control Center prompt was hidden
   [DRIVER_FILE]: excluded('measured'), // this PC's graphics driver and the last lookup
   [OPTIMIZE_FILE]: excluded('undo'), // the last Optimize run on this PC, kept to undo it
+  [LAUNCH_FILE]: excluded('paths'), // program paths picked on this PC for starting games
   [GUIDE_FILE]: excluded('setup') // the setup wizard and tour progress of this PC
 }
 

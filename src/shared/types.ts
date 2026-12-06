@@ -252,6 +252,8 @@ export interface DetectedGame {
   foundAs: string
   /** A program name the launcher manifest gives (Epic LaunchExecutable). Only a hint: it is never used without confirmation. */
   exeHint: string | null
+  /** launch: the Epic manifest's AppName (used for com.epicgames.launcher://apps/<AppName>?action=launch). */
+  epicAppName?: string | null
 }
 
 export interface LauncherReport {

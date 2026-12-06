@@ -91,6 +91,7 @@ export const backup = {
   'why.token': 'holds a session token',
   'why.cache': 'caches and window positions',
   'why.self': 'the backups themselves',
+  'why.paths': 'program locations on this PC',
   'why.zeroFilled': 'the file holds only zero bytes: a save was cut off (a crash or power cut)',
   'why.tokenKey': 'it has a key named "{key}"',
 

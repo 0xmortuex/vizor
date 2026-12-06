@@ -19,6 +19,7 @@ import type { GamePreset } from '../../shared/preset-schema'
 import { isGameRole, isGenericPreset, isSteamNonGame } from '../../shared/library'
 import type { DetectedGame, DetectionResult, ExeCandidate, LauncherId, LauncherReport, UnmatchedSteamApp } from '../../shared/types'
 import { parseAppManifest, parseLibraryFolders } from './vdf'
+import { EPIC_APP_NAME } from '../launch/command' // launch
 import { t } from '../i18n'
 
 const win = path.win32
@@ -271,7 +272,7 @@ export function detectInstalledGames(presets: readonly GamePreset[], ctx: Detect
         if (text === null) continue
         const j: unknown = JSON.parse(text)
         if (typeof j !== 'object' || j === null) throw new Error('not an object')
-        const m = j as { DisplayName?: unknown; InstallLocation?: unknown; LaunchExecutable?: unknown }
+        const m = j as { DisplayName?: unknown; InstallLocation?: unknown; LaunchExecutable?: unknown; AppName?: unknown } // launch: AppName
         if (typeof m.DisplayName !== 'string' || typeof m.InstallLocation !== 'string') throw new Error('no DisplayName or InstallLocation')
         const installDir = win.normalize(m.InstallLocation)
         if (!ctx.fs.isDir(installDir)) continue
@@ -279,7 +280,8 @@ export function detectInstalledGames(presets: readonly GamePreset[], ctx: Detect
         const hit = matchByName(real, m.DisplayName, 'epic')
         if (hit.preset) {
           const exe = typeof m.LaunchExecutable === 'string' ? win.basename(m.LaunchExecutable) : null
-          add({ presetId: hit.preset.id, launcher: 'epic', installDir, matchedBy: 'epic-manifest', foundAs: m.DisplayName, exeHint: exe && /\.exe$/i.test(exe) ? exe : null })
+          const epicAppName = typeof m.AppName === 'string' && EPIC_APP_NAME.test(m.AppName) ? m.AppName : null // launch
+          add({ presetId: hit.preset.id, launcher: 'epic', installDir, matchedBy: 'epic-manifest', foundAs: m.DisplayName, exeHint: exe && /\.exe$/i.test(exe) ? exe : null, epicAppName }) // launch: epicAppName
         } else if (hit.ambiguous) {
           problems.push(t('library.detect.epicAmbiguous', { name: m.DisplayName }))
         }

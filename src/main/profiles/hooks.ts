@@ -5,7 +5,7 @@
 import type { GameProfile } from '../../shared/schemas'
 import type { ProfilesHooks } from '../controller'
 import type { RestoreOwner } from '../restore/service'
-import type { ProfileEngine, ProfileStartResult } from './engine'
+import { PROCESS_BOUND_KINDS, type ProfileEngine, type ProfileStartResult } from './engine' // launch: PROCESS_BOUND_KINDS
 import { t } from '../i18n'
 
 /** The toast for a game start: what was done, what failed, or that another game's profile is on. */
@@ -29,7 +29,8 @@ export function profilesHooks(engine: () => ProfileEngine | null): ProfilesHooks
   }
   return {
     recoverOnStartup: () => need().recoverOnStartup(),
-    gameStarted: async (game: GameProfile) => startToast(game, await need().gameStarted({ id: game.id, name: game.name })),
+    gameStarted: async (game: GameProfile, beforeLaunch?: boolean) => startToast(game, await need().gameStarted({ id: game.id, name: game.name }, beforeLaunch ? PROCESS_BOUND_KINDS : [])), // launch: beforeLaunch
+    gameAppeared: async (game: GameProfile) => startToast(game, await need().gameAppeared({ id: game.id, name: game.name }, PROCESS_BOUND_KINDS)), // launch
     gameExited: (game: GameProfile) => need().gameExited({ id: game.id, name: game.name }),
     shutdown: async () => {
       const e = engine()

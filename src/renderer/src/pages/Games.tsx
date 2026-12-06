@@ -14,6 +14,7 @@ import { GameSceneChoice } from '../components/ScenesPanel' // scenes
 import { GameAntiCheat } from '../components/AntiCheatPanel' // acgate
 import { GameRunSheet } from '../components/RunSheetPanel' // conductor
 import { GameProfilePanel } from './GameProfilePanel' // profiles
+import { PlayButton, PlayNotices, usePlay } from '../components/PlayButton' // launch
 import { ForecastSummary, ForecastView, useForecast } from '../components/ForecastPanel' // forecast
 import { gateModeLabel, resolveGateMode } from '../../../shared/acgate' // acgate
 import { slug } from '../format'
@@ -250,6 +251,7 @@ export function GamesPage(): ReactNode {
   const [filter, setFilter] = useState('')
   const [busy, setBusy] = useState(false)
   const overview = useSnapshot<GamesBoostOverview>(() => invoke('boost2:overview'), 2500, 'games')
+  const play = usePlay() // launch: one launch state for every row
   useEffect(() => {
     if (focusGameId) { setOpenId(focusGameId); setFilter(''); requestSearchTab('games', 'options') }
   }, [focusGameId])
@@ -268,7 +270,7 @@ export function GamesPage(): ReactNode {
       {overview.value?.session?.errors.map((error, index) => <Notice key={index} tone="warn">{error}</Notice>)}
       {!data.games.length ? <EmptyState icon={Gamepad2} title={t('games.emptyTitle')} action={<Button icon={Plus} onClick={() => setAdding(true)}>{t('games.addAGame')}</Button>}>{t('games.emptyBody')}</EmptyState> : <>
         <div className="games-toolbar"><span className="label">{t('games.rows.allGames')} <span className="muted">{data.games.length}</span></span><input className="input games-filter" aria-label={t('games.rows.filter')} placeholder={t('games.rows.filter')} value={filter} onChange={(e) => { setFilter(e.target.value); setView('list') }} /></div>
-        <div className="games-list">
+        <div className="games-list" data-search-id="games.play" /* launch */>
           {filtered.map((game) => {
             const running = status.runningGames.find((r) => r.gameId === game.id)
             const config = overview.value?.configs[game.id]
@@ -287,6 +289,7 @@ export function GamesPage(): ReactNode {
                   <ChevronDown size={18} className="game-row-chevron" />
                 </button>
                 <div className="game-row-action">
+                  <PlayButton game={game} model={play} running={!!running} /> {/* launch */}
                   <Button icon={active ? Undo2 : Rocket} variant={active ? 'default' : 'primary'} busy={busy} disabled={locked || (!active && (!!reason || !!status.boost.active))} aria-describedby={reason ? `game-reason-${game.id}` : undefined} onClick={() => void perform(active ? t('games.rows.restore') : t('games.rows.boost'), async () => {
                     if (active) {
                       const result = await invoke('boost2:restore')
@@ -301,6 +304,7 @@ export function GamesPage(): ReactNode {
                   {status.boost.active && !active && <span className="game-row-reason">{t('games.rows.legacyActive')}</span>}
                 </div>
               </div>
+              <PlayNotices game={game} model={play} /> {/* launch */}
               {expanded && (config ? <GameOptions game={game} config={config} locked={locked || active || otherActive} change={(patch) => perform(t('games.save'), () => invoke('boost2:setConfig', game.id, patch))} running={!!running} /> : <Spinner />)}
               {expanded && running?.children?.filter((c) => !c.inLibrary).slice(0, 1).map((c) => <p className="small muted" key={c.pid}>{libraryHint(game.exe, c.name)}</p>)}
             </section>

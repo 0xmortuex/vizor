@@ -47,6 +47,7 @@ import { profiles } from './profiles' // profiles
 import { hotkeys } from './hotkeys' // hotkeys
 import { optimize } from './optimize' // optimize
 import { backup } from './backup' // backup
+import { launch } from './launch' // launch
 
 export const tr = {
   common,
@@ -94,5 +95,6 @@ export const tr = {
   oldapp, // oldapp
   hotkeys, // hotkeys
   optimize, // optimize
-  backup // backup
+  backup, // backup
+  launch // launch
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

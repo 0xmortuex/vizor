@@ -148,6 +148,12 @@ import { ProfileEngine } from './profiles/engine'
 import { createProfileBackend } from './profiles/backend'
 import { createProfilesHandlers } from './profiles/handlers'
 import { profileOwner, profilesHooks } from './profiles/hooks'
+// launch: begin (imports)
+import { LaunchService } from './launch/service'
+import { fakeLauncher as fakeGameLauncher, realLauncher as realGameLauncher, resolveLaunch } from './launch/launcher'
+import { createLaunchHandlers } from './launch/handlers'
+import { LAUNCH_FILE } from '../shared/launch'
+// launch: end (imports)
 import { PROFILES_FILE } from '../shared/profiles'
 // profiles: end (imports)
 // optimize: begin (imports)
@@ -1190,6 +1196,7 @@ export async function startApp(): Promise<void> {
     },
     // scenes: end
     profiles: profilesHooks(() => profileEngine), // profiles: per-game resolution, picture, crosshair, microphone and boost
+    launch: { gameAppeared: (id) => launchService?.gameAppeared(id), gameClosed: (id) => launchService?.gameClosed(id) }, // launch: Play hands over to detection
     weakGuard: {
       weakReason: (game) => library.weakReasonFor(game),
       insideOwnFolder: (game, pids) => library.runsInsideOwnFolder(game, pids)
@@ -1363,6 +1370,44 @@ export async function startApp(): Promise<void> {
     update: (change) => store.update(change)
   })
   library.snapshot() // validate the shipped presets now; a bad file is skipped and logged, never fatal
+
+  // launch: begin (Play: the start steps first through the controller, then the game; safe mode uses a launcher that only logs)
+  const launchService = new LaunchService({
+    filePath: path.join(dataDir, LAUNCH_FILE),
+    game: (id) => store.get().games.find((g) => g.id === id) ?? null,
+    resolve: (game, picked) =>
+      resolveLaunch(
+        {
+          preset: (id) => library.snapshot().presets.find((p) => p.id === id) ?? null,
+          detection: () => library.detectionNow(),
+          exePathInFolder: (presetId, exe) => library.exePathInFolder(presetId, exe),
+          readText: (file) => realDetectFs.readText(file),
+          isFile: (p) => realDetectFs.isFile(p),
+          env: libraryFixture ? fixtureDetectContext(libraryFixture).env : process.env
+        },
+        game,
+        picked
+      ),
+    prepare: (id) => controller.prepareLaunch(id),
+    undo: (id) => controller.undoPreparation(id),
+    launcher: safeMode ? fakeGameLauncher((line) => helperLog.info(line)) : realGameLauncher((url) => shell.openExternal(url)),
+    now: () => Date.now(),
+    setTimer: (fn, ms) => setTimeout(fn, ms),
+    clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+    changed: () => undefined, // the Games and Library pages read launch:get
+    log: (line) => helperLog.info(line),
+    safeMode,
+    ...(safeMode && process.env['GCC_LAUNCH_TIMEOUT_MS'] ? { timeoutMs: Number(process.env['GCC_LAUNCH_TIMEOUT_MS']) } : {})
+  })
+  app.once('will-quit', () => launchService.stop())
+  const pickLaunchExe = async (gameId: string): Promise<string | null> => {
+    const game = store.get().games.find((g) => g.id === gameId)
+    if (!game) throw new Error(t('launch.err.noGame', { id: gameId }))
+    const opts: Electron.OpenDialogOptions = { title: t('launch.pick.title', { game: game.name }), properties: ['openFile'], filters: [{ name: t('launch.pick.filter'), extensions: ['exe'] }] }
+    const r = mainWindow && !mainWindow.isDestroyed() ? await dialog.showOpenDialog(mainWindow, opts) : await dialog.showOpenDialog(opts)
+    return r.canceled ? null : (r.filePaths[0] ?? null)
+  }
+  // launch: end
 
   // mic: begin
   const micFile = path.join(dataDir, MIC_FILE)
@@ -2701,6 +2746,7 @@ export async function startApp(): Promise<void> {
     ...createOldappHandlers(oldApp), // oldapp: handlers
     ...createOptimizeHandlers(optimize), // optimize: handlers
     ...createBackupHandlers(settingsBackup), // backup: handlers
+    ...createLaunchHandlers(launchService, pickLaunchExe), // launch: handlers
     ...createDepsHandlers(depsService), // deps: handlers
     ...createVoiceFxHandlers(voiceFxService), // voicefx: handlers
     ...createRecapHandlers(recapService), // recap: handlers
