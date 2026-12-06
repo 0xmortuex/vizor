@@ -18,6 +18,7 @@ import { APP_MODEL_ID, APP_NAME, DATA_FILE, GAMMA_RESTORE_FILE, HELPER_LOG_FILE,
 import type { EventChannel, EventMap } from '../shared/ipc'
 import { APP_DATA_VERSION, type AppData } from '../shared/schemas'
 import { themeWindowBackground } from '../shared/themes'
+import { overlayLookOf } from '../shared/overlay-look' // ovtheme
 import { identityRamp } from '../shared/gamma-curve'
 import { crosshairToFileText, encodeShareCode, parseCrosshairFileText, parseCrosshairText } from '../shared/crosshair-codes'
 import type { Rect } from '../shared/crosshair-geometry'
@@ -723,6 +724,7 @@ export async function startApp(): Promise<void> {
         w.webContents.once('did-finish-load', () => {
           send(w, 'i18n:language', mainLanguage())
           send(w, 'overlay:settings', store.get().settings.overlay)
+          send(w, 'overlay:look', overlayLookOf(store.get().settings)) // ovtheme
         })
       }
       overlayWindow.showInactive()
@@ -1360,6 +1362,7 @@ export async function startApp(): Promise<void> {
     controller.dataChanged()
     send(mainWindow, 'data', next)
     send(overlayWindow, 'overlay:settings', next.settings.overlay)
+    send(overlayWindow, 'overlay:look', overlayLookOf(next.settings)) // ovtheme
     crosshairService.refresh()
     return next
   }
@@ -2800,6 +2803,7 @@ export async function startApp(): Promise<void> {
         overlayWindow.setOpacity(s.overlay.opacity)
       }
       if (before.theme !== s.theme || before.themeContrast !== s.themeContrast) mainWindow?.setBackgroundColor(themeWindowBackground(s.theme, s.themeContrast))
+      if (before.theme !== s.theme || before.themeContrast !== s.themeContrast || before.uiFont !== s.uiFont || before.uiStyle !== s.uiStyle) sbOverlay?.lookChanged() // ovtheme: a shown soundboard overlay redraws in the new look
       const language = s.language ?? systemLanguage
       if (language !== mainLanguage()) {
         // Every window (main, overlay, taskbar bar, ...) switches at once; the tray is rebuilt in the new language.

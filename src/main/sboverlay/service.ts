@@ -394,6 +394,11 @@ export class SbOverlayService {
     this.d.window.update(this.view())
   }
 
+  /** The app's theme, font or style changed: redraw a shown overlay in it (the window reads the settings on every view). */
+  lookChanged(): void {
+    this.refreshView()
+  }
+
   /** The sounds changed (something started or stopped playing): redraw a shown overlay. */
   soundsChanged(): void {
     this.refreshView()

@@ -1,8 +1,9 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, type CSSProperties, type ReactNode } from 'react'
 import type { AppData } from '../../shared/schemas'
 import type { Metric, OverlayMetrics } from '../../shared/types'
 import type { I18n } from '../../shared/i18n'
 import { useI18n } from './i18n'
+import type { OverlayCardLook } from '../../shared/overlay-look' // ovtheme
 
 type OverlaySettings = AppData['settings']['overlay']
 
@@ -29,6 +30,8 @@ interface Row {
   why: boolean
   /** The full sentence (tooltip in the app; the overlay window itself is click-through). */
   title?: string
+  /** ovtheme: a reading that was lost (drawn in the theme's problem colour). */
+  bad?: boolean
 }
 
 /** A value with its unit, or the short reason the value is missing (never a bare "n/a"). */
@@ -61,7 +64,7 @@ export function overlayRows(settings: OverlaySettings, metrics: OverlayMetrics |
         ? { k: 'Ping', v: metrics ? t('overlay.row.noPingTarget') : waiting, why: true, title: metrics ? t('overlay.row.addPingTarget') : undefined }
         : ping.ms != null
           ? { k: 'Ping', v: t('overlay.row.ms', { value: fmt.number(ping.ms) }), why: false }
-          : { k: 'Ping', v: t('overlay.row.lost'), why: true, title: t('overlay.row.noAnswer', { target: ping.label }) }
+          : { k: 'Ping', v: t('overlay.row.lost'), why: true, bad: true, title: t('overlay.row.noAnswer', { target: ping.label }) }
     )
   }
   if (settings.showCpu) {
@@ -96,14 +99,14 @@ export function overlayNotes(settings: OverlaySettings, metrics: OverlayMetrics 
 }
 
 /** The overlay card. Used by the overlay window and as the preview on the Overlay page. */
-export function OverlayCard({ settings, metrics, now }: { settings: OverlaySettings; metrics: OverlayMetrics | null; now: number }): ReactNode {
+export function OverlayCard({ settings, metrics, now, look }: { settings: OverlaySettings; metrics: OverlayMetrics | null; now: number; look: OverlayCardLook }): ReactNode {
   const i18n = useI18n()
   return (
-    <div className="ov-card">
+    <div className="ov-card" data-ov-style={look.style} style={look.vars as CSSProperties}>
       {overlayRows(settings, metrics, now, i18n).map((r) => (
         <div className="ov-row" key={r.k} title={r.title}>
           <span className="ov-k">{r.k}</span>
-          <span className={r.why ? 'ov-v ov-why' : 'ov-v'}>{r.v}</span>
+          <span className={r.why ? `ov-v ov-why${r.bad ? ' ov-bad' : ''}` : 'ov-v'}>{r.v}</span>
         </div>
       ))}
     </div>

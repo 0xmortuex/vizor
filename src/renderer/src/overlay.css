@@ -1,18 +1,24 @@
-/* The in-game overlay card (also used as a preview inside the app). */
+/* The in-game overlay card (also used as a preview inside the app). Its colours, font and corners come from
+   overlayCardLook() (src/shared/overlay-look.ts) as --ov-* variables on the card: the theme's, or the classic look. */
 .ov-card {
   display: inline-grid;
   gap: 3px;
   min-width: 196px;
   padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(8, 10, 16, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--ov-radius);
+  background: var(--ov-surface);
+  border: 1px solid var(--ov-edge);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-  color: #f2f4fa;
-  font-family: 'Cascadia Mono', Consolas, monospace;
+  color: var(--ov-text);
+  font-family: var(--ov-font);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  text-shadow: var(--ov-shadow);
+}
+
+/* The HUD style's cut corners, as on the main window's cards. */
+.ov-card[data-ov-style='hud'] {
+  corner-shape: bevel;
 }
 
 .ov-row {
@@ -22,7 +28,7 @@
 }
 
 .ov-k {
-  color: #9be9f7;
+  color: var(--ov-label);
   font-weight: 700;
 }
 
@@ -34,9 +40,13 @@
 .ov-why {
   font-size: 11px;
   font-weight: 500;
-  color: #d6dbea;
+  color: var(--ov-muted);
   text-align: right;
   max-width: 150px;
+}
+
+.ov-why.ov-bad {
+  color: var(--ov-bad);
 }
 
 body.overlay-body {
