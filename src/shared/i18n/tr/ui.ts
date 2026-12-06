@@ -96,6 +96,7 @@ export const ui = {
   'search.offerNo': 'Vazgeçin',
   'search.anchorMissing': '"{title}", {page} sayfasında bulunamadı.',
   'search.showRun': 'Sonucu göster',
+  'notice.anchorMissing': 'Vizor {page} sayfasını açtı, ancak bu bildirimin ilgili olduğu bölüm artık sayfada değil.', // uxfix
   'search.gameWhere': 'Oyun profili',
   'search.gameRunning': 'Şu anda çalışıyor',
   'search.sentence': 'Şunu yapın: {text}',

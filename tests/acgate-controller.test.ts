@@ -64,7 +64,7 @@ function setup(game: Partial<GameProfile>, opts: { bypassRunning?: boolean; fact
     launch: async () => undefined
   }
   const ui: ControllerUi = {
-    notify: (title, body, onClick) => void notes.push({ title, body, ...(onClick ? { onClick } : {}) }),
+    notify: (title, body, onClick) => void notes.push({ title, body, onClick }),
     setOverlayVisible: () => undefined,
     statusChanged: () => undefined,
     navigate: () => undefined

@@ -1358,7 +1358,7 @@ export interface EventMap {
   /** To the crosshair window: what to draw (null = nothing). */
   'crosshair:spec': { spec: CrosshairSpec | null }
   /** Main asks the window to open a page, e.g. the boost preview after a tray click. */
-  navigate: { page: string; gameId?: string }
+  navigate: { page: string; gameId?: string; anchor?: string } // uxfix: anchor = the element to scroll to and highlight
   // mic: begin
   'mic:state': MicSnapshot
   'mic:meters': MicMeters,

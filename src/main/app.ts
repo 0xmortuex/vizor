@@ -12,6 +12,8 @@ import { defaultDataDir } from './data-location'
 import fs from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, net, Notification, powerMonitor, screen, session, shell, type Tray } from 'electron'
+import { ToastKeeper } from './toast-keeper' // uxfix
+import { noticeTarget, type NoticeAbout } from '../shared/notice-targets' // uxfix
 import { APP_MODEL_ID, APP_NAME, DATA_FILE, GAMMA_RESTORE_FILE, HELPER_LOG_FILE, HELPER_SESSION_FILE } from '../shared/app'
 import type { EventChannel, EventMap } from '../shared/ipc'
 import { APP_DATA_VERSION, type AppData } from '../shared/schemas'
@@ -546,6 +548,17 @@ export async function startApp(): Promise<void> {
     mainWindow.show()
     mainWindow.focus()
   }
+  // uxfix: begin (Windows notifications are kept until clicked, so a click is never lost; each opens what it is about)
+  const toasts = new ToastKeeper({
+    make: (title, body) => new Notification({ title, body, icon: iconPath }),
+    failed: (title, error) => helperLog.error(`Notification "${title}" could not be shown: ${error}`)
+  })
+  const openNotice = (about: NoticeAbout, gameId?: string): void => {
+    const to = noticeTarget(about, gameId)
+    showMain()
+    send(mainWindow, 'navigate', { page: to.page, ...(to.gameId ? { gameId: to.gameId } : {}), ...(to.anchor ? { anchor: to.anchor } : {}) })
+  }
+  // uxfix: end
   const hookMainWindow = (win: BrowserWindow): void => {
     win.on('close', (e) => {
       if (!quitting) {
@@ -1048,9 +1061,7 @@ export async function startApp(): Promise<void> {
         console.log(`[safe mode] notification: ${title} - ${body}`)
         return
       }
-      const n = new Notification({ title, body, icon: iconPath })
-      n.on('click', () => trayActions.openPage('dashboard'))
-      n.show()
+      toasts.show(title, body, () => openNotice('recap')) // uxfix
     }
   })
   const recapSessionHooks = sessionHooksWithRecap(diarySessionHooks, sessionsService, recapService, (m) => controller.reportError(m))
@@ -1167,9 +1178,7 @@ export async function startApp(): Promise<void> {
           console.log(`[safe mode] notification: ${title} - ${body}`)
           return
         }
-        const n = new Notification({ title, body, icon: iconPath })
-        if (onClick) n.on('click', onClick)
-        n.show()
+        toasts.show(title, body, onClick) // uxfix
       },
       setOverlayVisible,
       statusChanged: () => {
@@ -1181,9 +1190,9 @@ export async function startApp(): Promise<void> {
           if (tray) updateTray(tray, status, store.get(), trayActions, mic.trayItems()) // mic: arg
         }, 80)
       },
-      navigate: (page, gameId) => {
+      navigate: (page, gameId, anchor) => {
         showMain()
-        send(mainWindow, 'navigate', gameId ? { page, gameId } : { page })
+        send(mainWindow, 'navigate', { page, ...(gameId ? { gameId } : {}), ...(anchor ? { anchor } : {}) }) // uxfix: anchor
       }
     }
   })
@@ -1274,7 +1283,7 @@ export async function startApp(): Promise<void> {
       crosshairService.toggle()
     } catch (e) {
       showError('main.err.crosshair', e)
-      if (!safeMode) new Notification({ title: t('main.crosshairNotShown'), body: (e as Error).message, icon: iconPath }).show()
+      if (!safeMode) toasts.show(t('main.crosshairNotShown'), (e as Error).message, () => openNotice('crosshair-failed')) // uxfix
     }
   }
   tray = createTray(trayIconPath, showMain)
@@ -2516,9 +2525,7 @@ export async function startApp(): Promise<void> {
         console.log(`[safe mode] notification: ${title} - ${body}`)
         return
       }
-      const n = new Notification({ title, body, icon: iconPath })
-      n.on('click', () => trayActions.openPage('battery'))
-      n.show()
+      toasts.show(title, body, () => openNotice('battery')) // uxfix
     },
     report: (message) => controller.reportError(message),
     ...(safeMode && process.env['GCC_BATTERY_POLL_MS'] ? { pollMs: Number(process.env['GCC_BATTERY_POLL_MS']) } : {})

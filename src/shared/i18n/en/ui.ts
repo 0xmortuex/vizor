@@ -99,6 +99,7 @@ export const ui = {
   'search.offerNo': 'Cancel',
   'search.anchorMissing': '"{title}" was not found on the {page} page.',
   'search.showRun': 'Show the result',
+  'notice.anchorMissing': 'Vizor opened the {page} page, but the part this notification is about is not on it any more.', // uxfix
   'search.gameWhere': 'Game profile',
   'search.gameRunning': 'Running now',
   'search.sentence': 'Do this: {text}',
