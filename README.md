@@ -8,6 +8,8 @@ Vizor puts the common controls first. **Basic** keeps each page focused; **Advan
 
 ## Get started
 
+[Download the latest Vizor installer for Windows 11](https://github.com/0xmortuex/game-control-center/releases/latest)
+
 Vizor is developed and tested on **64-bit Windows 11**. Install with `Vizor-Setup-<version>.exe`. Installation is per machine in Program Files; the application normally runs without elevation.
 
 The setup wizard covers language, appearance and navigation, detail level, requirements, games and startup, followed by a summary. Every step is skippable. Open it again from **Settings › Setup wizard**. Existing profiles get a dismissible banner rather than a forced setup flow.
