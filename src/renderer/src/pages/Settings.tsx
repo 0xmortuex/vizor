@@ -1,3 +1,4 @@
+import { Level } from '../levels'
 import { useEffect, useState, type ReactNode } from 'react'
 import { FolderCog, History, KeyRound, Lock, Palette, Sparkles, Wrench } from 'lucide-react'
 import { APP_NAME } from '../../../shared/app'
@@ -19,7 +20,7 @@ import { requestDoctorHistory } from '../restore-nav' // restore: link to the Hi
 import { NetqSettingsCard } from './netq/SettingsCard'
 // netq: end
 import { LookCard } from './LookCard'
-import { hotkeyConflict, normalizeZapretDir, zapretDirProblem, type HotkeyOwner } from './settings-logic'
+import { helperBasicActions, helperSummaryKey, hotkeyConflict, normalizeZapretDir, zapretDirProblem, type HotkeyOwner } from './settings-logic'
 
 export function SettingsPage(): ReactNode {
   const { data, status, info, run, go } = useApp()
@@ -40,17 +41,16 @@ export function SettingsPage(): ReactNode {
 
   return (
     <div className="page">
-      <PageHead title={t('settings.title')} sub={t('settings.sub', { app: APP_NAME, version: info.version, dev: info.isDev ? t('settings.subDev') : '', dir: info.dataDir })} />
+      <PageHead title={t('settings.title')} sub={lv.allows('debug') ? t('settings.sub', { app: APP_NAME, version: info.version, dev: info.isDev ? t('settings.subDev') : '', dir: info.dataDir }) : `${APP_NAME} ${info.version}`} />
       <div className="grid cols-2">
         <Card title={t('settings.helper.title')} icon={Wrench} className="span-all" actions={<HelperBadge h={h} />} searchId="settings.helper">
           <div className="grid cols-2">
             <div className="stack">
-              <p style={{ margin: 0 }}>{t('settings.helper.why')}</p>
-              <p className="muted small" style={{ margin: 0 }}>
-                {t('settings.helper.safety')}
-              </p>
+              <p style={{ margin: 0 }}>{t(helperSummaryKey(h.state))}</p>
+              <Level min="advanced"><p>{t('settings.helper.why')}</p></Level>
+              <Level min="advanced"><p className="muted small">{t('settings.helper.safety')}</p></Level>
               {h.message && <Notice tone={h.state === 'error' ? 'danger' : 'info'}>{h.message}</Notice>}
-              {h.state === 'connected' && <Notice tone="ok">{t('settings.helper.connected', { presentMon: h.presentMon ?? t('settings.helper.noPresentMon') })}</Notice>}
+              {lv.allows('debug') && h.state === 'connected' && <Notice tone="ok">{t('settings.helper.connected', { presentMon: h.presentMon ?? t('settings.helper.noPresentMon') })}</Notice>}
             </div>
             <div className="stack">
               <Notice tone="warn" title={t('settings.helper.promptTitle')}>
@@ -61,17 +61,18 @@ export function SettingsPage(): ReactNode {
                   variant="primary"
                   icon={Lock}
                   disabled={info.safeMode}
+                  hidden={!lv.allows('advanced') && !helperBasicActions(h.state).includes('install')}
                   onRun={() => run(t('settings.helper.setUpRun'), () => invoke('helper:install'), t('settings.helper.setUpDone'))}
                 >
                   {h.state === 'installed' || h.state === 'connected' || h.state === 'starting' ? t('settings.helper.setUpAgain') : t('settings.helper.setUp')}
                 </AsyncButton>
-                <AsyncButton disabled={info.safeMode || h.state === 'not-installed'} onRun={() => run(t('settings.helper.testRun'), () => invoke('helper:connect'), t('settings.helper.testDone'))}>
+                <AsyncButton hidden={!lv.allows('advanced') && !helperBasicActions(h.state).includes('connect')} disabled={info.safeMode || h.state === 'not-installed'} onRun={() => run(t('settings.helper.testRun'), () => invoke('helper:connect'), t('settings.helper.testDone'))}>
                   {t('settings.helper.test')}
                 </AsyncButton>
-                <AsyncButton variant="ghost" disabled={info.safeMode} onRun={() => run(t('settings.helper.openLog'), () => invoke('helper:openLog'), t('settings.helper.openLogDone'))}>
+                <AsyncButton variant="ghost" hidden={!lv.allows('debug')} disabled={info.safeMode} onRun={() => run(t('settings.helper.openLog'), () => invoke('helper:openLog'), t('settings.helper.openLogDone'))}>
                   {t('settings.helper.openLog')}
                 </AsyncButton>
-                <AsyncButton variant="ghost" disabled={info.safeMode || h.state === 'not-installed'} onRun={() => run(t('settings.helper.removeRun'), () => invoke('helper:uninstall'), t('settings.helper.removeDone'))}>
+                <AsyncButton variant="ghost" hidden={!lv.allows('advanced')} disabled={info.safeMode || h.state === 'not-installed'} onRun={() => run(t('settings.helper.removeRun'), () => invoke('helper:uninstall'), t('settings.helper.removeDone'))}>
                   {t('settings.helper.remove')}
                 </AsyncButton>
               </div>
@@ -82,7 +83,7 @@ export function SettingsPage(): ReactNode {
 
         <LookCard />
 
-        <Card title={t('settings.appearance.title')} icon={Palette}>
+        <Card searchId="p.settings.settings.settings.appearance.title" title={t('settings.appearance.title')} icon={Palette}>
           <div className="stack">
             <div className="switch-row" data-search-id="settings.language">
               <div className="text">
@@ -111,7 +112,7 @@ export function SettingsPage(): ReactNode {
               <Switch checked={lv.debugOn} label={t('ui.level.debugToggle')} onChange={(v) => void lv.setDebug(v)} />
             </SettingRow>
             <div data-search-id="settings.startMinimized">
-              <SwitchRow
+              <SwitchRow searchId="p.settings.settings.settings.appearance.startMinimized"
                 title={t('settings.appearance.startMinimized')}
                 desc={t('settings.appearance.startMinimizedDesc')}
                 checked={s.startMinimized}
@@ -150,15 +151,15 @@ export function SettingsPage(): ReactNode {
 
         <Card title={t('settings.hotkeys.title')} icon={KeyRound} searchId="settings.hotkeys">
           <div className="stack">
-            <Field label={t('settings.hotkeys.overlay')}>
+            <Field searchId="p.settings.settings.settings.hotkeys.overlay" label={t('settings.hotkeys.overlay')}>
               <HotkeyInput label={t('settings.hotkeys.overlayInput')} value={s.overlay.hotkey} onChange={(hotkey) => saveHotkey('overlay', hotkey)} />
             </Field>
             {status.hotkeys.overlay && <Notice tone="warn">{status.hotkeys.overlay}</Notice>}
-            <Field label={t('settings.hotkeys.gamma')}>
+            <Field searchId="p.settings.settings.settings.hotkeys.gamma" label={t('settings.hotkeys.gamma')}>
               <HotkeyInput label={t('settings.hotkeys.gammaInput')} value={s.gamma.hotkey} onChange={(hotkey) => saveHotkey('gamma', hotkey)} />
             </Field>
             {status.hotkeys.gamma && <Notice tone="warn">{status.hotkeys.gamma}</Notice>}
-            <Field label={t('settings.hotkeys.crosshair')}>
+            <Field searchId="p.settings.settings.settings.hotkeys.crosshair" label={t('settings.hotkeys.crosshair')}>
               <HotkeyInput label={t('settings.hotkeys.crosshairInput')} value={s.crosshair.hotkey} onChange={(hotkey) => saveHotkey('crosshair', hotkey)} />
             </Field>
             {status.hotkeys.crosshair && <Notice tone="warn">{status.hotkeys.crosshair}</Notice>}
@@ -167,15 +168,15 @@ export function SettingsPage(): ReactNode {
         </Card>
 
         {/* voice: begin */}
-        <VoicePanel />
+        <Level min="advanced"><VoicePanel /></Level>
         {/* voice: end */}
 
         {/* netq: begin */}
-        <NetqSettingsCard />
+        <Level min="advanced"><NetqSettingsCard /></Level>
         {/* netq: end */}
 
         {/* restore: begin */}
-        <Card title={t('settings.history.title')} icon={History}>
+        <Card searchId="p.settings.settings.settings.history.title" min="advanced" title={t('settings.history.title')} icon={History}>
           <div className="stack">
             <p className="muted small" style={{ margin: 0 }}>
               {t('settings.history.text')}
@@ -196,12 +197,12 @@ export function SettingsPage(): ReactNode {
         {/* restore: end */}
 
         {/* blackbox: begin */}
-        <BlackBoxSettingsCard />
+        <Level min="advanced"><BlackBoxSettingsCard /></Level>
         {/* blackbox: end */}
 
-        <Card title={t('settings.zapret.title')} icon={FolderCog} className="span-all" searchId="settings.zapret">
+        <Card min="advanced" title={t('settings.zapret.title')} icon={FolderCog} className="span-all" searchId="settings.zapret">
           <div className="stack">
-            <Field label={t('settings.zapret.folder')} htmlFor="zapret-dir" hint={t('settings.zapret.folderHint')}>
+            <Field searchId="p.settings.settings.settings.zapret.folder" label={t('settings.zapret.folder')} htmlFor="zapret-dir" hint={t('settings.zapret.folderHint')}>
               <div className="row">
                 <input
                   id="zapret-dir"

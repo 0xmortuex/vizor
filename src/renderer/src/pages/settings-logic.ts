@@ -1,6 +1,8 @@
 /** Checks for the Settings page, in plain words, so a wrong entry is explained instead of a raw validation error. */
-import type { Translate } from '../../../shared/i18n'
+import type { MessageKey, Translate } from '../../../shared/i18n'
 import type { Settings } from '../../../shared/schemas'
+import type { HelperState } from '../../../shared/types'
+import type { ChipTone } from '../components/ds'
 import { pretty } from '../format'
 
 export const MAX_ZAPRET_DIR = 260
@@ -32,4 +34,57 @@ export function hotkeyConflict(settings: Pick<Settings, 'overlay' | 'gamma' | 'c
     if (same(settings[other].hotkey)) return t('settings.hotkeys.conflict', { keys: pretty(accelerator), owner: t(`settings.hotkeys.owner.${other}`) })
   }
   return null
+}
+
+/** What the admin helper card offers in Basic: set it up, start it, or nothing (it runs, is starting, or safe mode). */
+export type HelperAction = 'install' | 'connect'
+
+/** The buttons Basic shows for a helper state, the main one first. Advanced shows every helper button instead. */
+export function helperBasicActions(state: HelperState): readonly HelperAction[] {
+  switch (state) {
+    case 'not-installed':
+      return ['install']
+    case 'installed':
+      return ['connect']
+    case 'error':
+      return ['connect', 'install']
+    case 'starting':
+    case 'connected':
+    case 'safe-mode':
+      return []
+  }
+}
+
+/** The tone of the helper's status chip. */
+export function helperChipTone(state: HelperState): ChipTone {
+  switch (state) {
+    case 'connected':
+      return 'ok'
+    case 'error':
+      return 'danger'
+    case 'not-installed':
+      return 'warn'
+    case 'installed':
+    case 'starting':
+    case 'safe-mode':
+      return 'info'
+  }
+}
+
+/** The one plain sentence under the helper's status in Basic. */
+export function helperSummaryKey(state: HelperState): MessageKey {
+  switch (state) {
+    case 'not-installed':
+      return 'settings.helper.basic.notInstalled'
+    case 'installed':
+      return 'settings.helper.basic.installed'
+    case 'starting':
+      return 'settings.helper.basic.starting'
+    case 'connected':
+      return 'settings.helper.basic.connected'
+    case 'error':
+      return 'settings.helper.basic.error'
+    case 'safe-mode':
+      return 'settings.helper.basic.safeMode'
+  }
 }
