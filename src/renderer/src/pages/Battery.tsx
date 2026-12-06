@@ -1,3 +1,4 @@
+import { Level } from '../levels'
 // battery: the wireless headset's and mouse's battery level, an estimate of how long it lasts, and its history
 import { useId, useMemo, useState, type ReactNode } from 'react'
 import { BatteryMedium, BellRing, Headphones, Mouse, RefreshCw, Zap } from 'lucide-react'
@@ -159,7 +160,7 @@ function DeviceCard({ d, range, now }: { d: BatteryDeviceView; range: Range; now
             {on && d.estimate.kind === 'left' ? t('battery.linkUsage', { link: linkText(d.link, t), rate: fmt.percent(d.estimate.perHour, 1) }) : linkText(d.link, t)}
           </span>
         </div>
-        <HistoryChart name={d.name} samples={d.history} range={range} now={now} />
+        <Level min="advanced"><HistoryChart name={d.name} samples={d.history} range={range} now={now} /></Level>
       </div>
     </Card>
   )
@@ -252,11 +253,11 @@ export function BatteryPage(): ReactNode {
           </div>
         )}
 
-        <Card title={t('battery.notices')} icon={BellRing}>
+        <Card searchId="p.devices.battery.battery.notices" title={t('battery.notices')} icon={BellRing}>
           <div className="stack">
-            <SwitchRow title={t('battery.read.title')} desc={t('battery.read.desc')} checked={s.enabled} onChange={(v) => save({ enabled: v })} />
-            <SwitchRow title={t('battery.taskbar.title')} desc={t('battery.taskbar.desc')} checked={s.taskbar} disabled={!s.enabled} onChange={(v) => save({ taskbar: v })} />
-            <SwitchRow
+            <SwitchRow searchId="p.devices.battery.battery.read.title" title={t('battery.read.title')} desc={t('battery.read.desc')} checked={s.enabled} onChange={(v) => save({ enabled: v })} />
+            <SwitchRow searchId="p.devices.battery.battery.taskbar.title" title={t('battery.taskbar.title')} desc={t('battery.taskbar.desc')} checked={s.taskbar} disabled={!s.enabled} onChange={(v) => save({ taskbar: v })} />
+            <SwitchRow searchId="p.devices.battery.battery.low.title"
               title={t('battery.low.title')}
               desc={t('battery.low.desc', { critical: fmt.percent(CRITICAL_PERCENT) })}
               checked={s.notifyLow}
@@ -272,7 +273,7 @@ export function BatteryPage(): ReactNode {
                 options={LOW_THRESHOLDS.map((x) => ({ value: String(x), label: fmt.percent(x) }))}
               />
             </div>
-            <SwitchRow title={t('battery.full.title')} checked={s.notifyFull} disabled={!s.enabled} onChange={(v) => save({ notifyFull: v })} />
+            <SwitchRow searchId="p.devices.battery.battery.full.title" title={t('battery.full.title')} checked={s.notifyFull} disabled={!s.enabled} onChange={(v) => save({ notifyFull: v })} />
             {snapshot.checkedAt !== null && asking && <span className="small faint">{t('battery.lastAsked', { ago: agoText(snapshot.checkedAt, now, t) })}</span>}
           </div>
         </Card>

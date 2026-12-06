@@ -1,0 +1,67 @@
+/**
+ * The Doctor page's Basic view: one verdict for all the checks, and for each check that did not pass the
+ * one place that fixes it (a page of the app, a setting on it, or an installer). This only points; the
+ * fixing is done by that page's own controls, so nothing here changes the PC.
+ */
+import type { CheckStatus, DoctorCheck } from './doctor'
+import type { NavPageId } from './nav'
+
+export type DoctorVerdict = 'good' | 'look' | 'fix'
+
+/** All passed: good. Any failure: fix. Otherwise (only warnings): look. */
+export function doctorVerdict(counts: Readonly<Record<CheckStatus, number>>): DoctorVerdict {
+  if (counts.fail > 0) return 'fix'
+  if (counts.warn > 0) return 'look'
+  return 'good'
+}
+
+/** The Basic list: failures first, then warnings, in the report's order within each. */
+export function checksToFix(checks: readonly DoctorCheck[]): DoctorCheck[] {
+  return [...checks.filter((c) => c.status === 'fail'), ...checks.filter((c) => c.status === 'warn')]
+}
+
+/** The Tools page tabs a fix can open. */
+export type ToolsTabId = 'cleaner' | 'space' | 'memory' | 'startup' | 'saferun'
+
+/** The label is a `doctor.fix.<label>` key. */
+export type FixLabel = 'openHelper' | 'openHotkeys' | 'openAudio' | 'openBypass' | 'openOverlay' | 'openBackup' | 'openBoost' | 'openCleaner' | 'openGames'
+
+export type DoctorFix =
+  /** An installer card (components/DependencyCard) shown under the row. */
+  | { kind: 'dependency'; dep: 'zapret' | 'vbcable' }
+  /** Open a page, optionally a Tools tab, and scroll to an element (`data-search-id`) on it. */
+  | { kind: 'open'; page: NavPageId; label: FixLabel; anchor?: string; toolsTab?: ToolsTabId }
+
+/** Where a check that did not pass is fixed; null for a passed check or one with no place in the app. */
+export function doctorFix(check: Pick<DoctorCheck, 'id' | 'group' | 'status'>): DoctorFix | null {
+  if (check.status === 'pass') return null
+  switch (check.id) {
+    case 'zapret-files':
+      return { kind: 'dependency', dep: 'zapret' }
+    case 'cable':
+      return { kind: 'dependency', dep: 'vbcable' }
+    case 'helper':
+      return { kind: 'open', page: 'settings', anchor: 'settings.helper', label: 'openHelper' }
+    case 'hotkeys':
+      return { kind: 'open', page: 'settings', anchor: 'settings.hotkeys', label: 'openHotkeys' }
+    case 'mic-engine':
+      return { kind: 'open', page: 'audio', label: 'openAudio' }
+    case 'power-plan':
+    case 'game-mode':
+      return { kind: 'open', page: 'boost', label: 'openBoost' }
+    case 'disk-space':
+      return { kind: 'open', page: 'tools', toolsTab: 'cleaner', label: 'openCleaner' }
+  }
+  switch (check.group) {
+    case 'bypass':
+      return { kind: 'open', page: 'bypass', label: 'openBypass' }
+    case 'overlay':
+      return { kind: 'open', page: 'overlay', label: 'openOverlay' }
+    case 'data':
+      return { kind: 'open', page: 'doctor', anchor: 'doctor.backup', label: 'openBackup' }
+    case 'game-ready':
+      return { kind: 'open', page: 'games', label: 'openGames' }
+    default:
+      return null
+  }
+}

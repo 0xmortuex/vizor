@@ -128,7 +128,7 @@ export function StartupTool({ active }: { active: boolean }): ReactNode {
         )}
       </Card>
 
-      <Card title={t('tools.startup.recentTitle')} icon={RotateCcw}>
+      <Card searchId="p.devices.toolsstartup.tools.startup.recentTitle" title={t('tools.startup.recentTitle')} icon={RotateCcw}>
         {recent.length === 0 ? (
           <p className="muted small" style={{ margin: 0 }}>
             {t('tools.startup.noChanges')}

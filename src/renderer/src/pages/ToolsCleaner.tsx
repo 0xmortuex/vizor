@@ -399,7 +399,7 @@ export function CleanerTool(): ReactNode {
       </Notice>
       {error && <Notice tone="danger">{error}</Notice>}
       {live && <RunProgress live={live} now={now} onCancel={() => void cancelRun()} />}
-      <Card
+      <Card searchId="p.devices.toolscleaner.tools.clean.junkTitle"
         title={t('tools.clean.junkTitle')}
         actions={
           <>
@@ -461,7 +461,7 @@ export function CleanerTool(): ReactNode {
       </Card>
 
       {scan && (
-        <Card title={t('tools.bin.title')}>
+        <Card searchId="p.devices.toolscleaner.tools.bin.title" title={t('tools.bin.title')}>
           {scan.recycleBin.ok ? (
             <div className="row between">
               <div>
@@ -478,7 +478,7 @@ export function CleanerTool(): ReactNode {
         </Card>
       )}
 
-      <Card title={t('tools.log.title')}>
+      <Card searchId="p.devices.toolscleaner.tools.log.title" min="debug" title={t('tools.log.title')}>
         {log.length === 0 ? (
           <div className="small muted">{t('tools.log.empty')}</div>
         ) : (

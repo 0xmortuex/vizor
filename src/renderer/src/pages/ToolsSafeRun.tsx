@@ -120,7 +120,7 @@ export function SafeRunTool({ active }: { active: boolean }): ReactNode {
         </Notice>
       )}
 
-      <Card
+      <Card searchId="p.devices.toolssaferun.saferun.page.featureTitle"
         title={t('saferun.page.featureTitle')}
         icon={ShieldAlert}
         actions={
@@ -157,7 +157,7 @@ export function SafeRunTool({ active }: { active: boolean }): ReactNode {
           </div>
         </Card>
       ) : (
-        <Card title={t('saferun.page.tryTitle')} icon={FlaskConical}>
+        <Card searchId="p.devices.toolssaferun.saferun.page.tryTitle" title={t('saferun.page.tryTitle')} icon={FlaskConical}>
           <div className="btn-row">
             <Button onClick={() => void pick()}>{picked ? t('saferun.page.chooseAnother') : t('saferun.page.chooseFile')}</Button>
             <span className="muted small">{t('saferun.page.types')}</span>

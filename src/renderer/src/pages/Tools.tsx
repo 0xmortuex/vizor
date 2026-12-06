@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
+import { useSearchTab } from '../search/tabs'
 import { PageHead, Segmented } from '../components/ui'
 import { CleanerTool } from './ToolsCleaner'
 import { LaunchersCard } from './ToolsLaunchers'
@@ -15,7 +16,7 @@ const TABS: readonly Tab[] = ['cleaner', 'space', 'memory', 'startup', 'saferun'
 
 export function ToolsPage(): ReactNode {
   const t = useT()
-  const [tab, setTab] = useState<Tab>('cleaner')
+  const [tab, setTab] = useSearchTab<Tab>('tools', TABS, 'cleaner')
   return (
     <div className="page">
       <PageHead

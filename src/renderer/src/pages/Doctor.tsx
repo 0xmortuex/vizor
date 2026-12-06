@@ -1,3 +1,8 @@
+import { Level, useLevel } from '../levels'
+import { doctorFix, doctorVerdict } from '../../../shared/doctor-fixes'
+import { requestSearchTab, useSearchTab } from '../search/tabs'
+import { revealAnchor } from '../search/highlight'
+import { SectionHeader, StatusChip } from '../components/ds'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { FileDown, FileUp, RefreshCw, ScrollText, Stethoscope } from 'lucide-react'
 import { type BackupExportResult, type CheckGroup, type CheckStatus, type DiagnosticsResult, type DoctorCheck, type DoctorReport, type RestorePreview, type BackupRestoreResult } from '../../../shared/doctor'
@@ -19,6 +24,9 @@ const GROUP_ORDER: CheckGroup[] = ['helper', 'audio', 'bypass', 'overlay', 'data
 
 function CheckRow({ check }: { check: DoctorCheck }): ReactNode {
   const t = useT()
+  const { go, run } = useApp()
+  const lv = useLevel()
+  const fix = doctorFix(check)
   return (
     <li className={`doctor-row ${check.status}`}>
       <div className="doctor-status">
@@ -32,6 +40,12 @@ function CheckRow({ check }: { check: DoctorCheck }): ReactNode {
             <em>{t('doctor.page.whatToDo')}</em> {check.todo}
           </span>
         )}
+        {fix?.kind === 'open' && <Button size="small" onClick={() => void run(t(`doctor.fix.${fix.label}`), async () => {
+          if (fix.anchor === 'doctor.backup') await lv.raiseTo('advanced')
+          if (fix.toolsTab) requestSearchTab('tools', fix.toolsTab)
+          go(fix.page)
+          if (fix.anchor) await revealAnchor(fix.anchor, t('ui.search.anchorMissing', { title: check.title, page: t(`shell.nav.${fix.page}`) }))
+        })}>{t(`doctor.fix.${fix.label}`)}</Button>}
         {/* deps: offer to get what the failing row is about */}
         {check.status !== 'pass' && check.id === 'zapret-files' && <DependencyCard id="zapret" />}
         {check.status !== 'pass' && check.id === 'cable' && <DependencyCard id="vbcable" />}
@@ -104,7 +118,8 @@ export function DoctorPage(): ReactNode {
   const [diag, setDiag] = useState<DiagnosticsResult | null>(null)
   const busy = useRef(false)
   // restore: the History tab (restore points); Settings can ask for it
-  const [view, setView] = useState<'checks' | 'history'>(() => takeDoctorTabRequest() ?? 'checks')
+  const [initialView] = useState(() => takeDoctorTabRequest() ?? 'checks')
+  const [view, setView] = useSearchTab<'checks' | 'history'>('doctor', ['checks', 'history'], initialView)
   // restore: end
 
   const check = useCallback(async () => {
@@ -124,7 +139,8 @@ export function DoctorPage(): ReactNode {
     void check()
   }, [check])
 
-  const groups = GROUP_ORDER.map((g) => ({ group: g, checks: report?.checks.filter((c) => c.group === g) ?? [] })).filter((g) => g.checks.length > 0)
+  const { allows } = useLevel()
+  const groups = GROUP_ORDER.map((g) => ({ group: g, checks: report?.checks.filter((c) => c.group === g && (allows('advanced') || c.status !== 'pass')) ?? [] })).filter((g) => g.checks.length > 0)
 
   return (
     <div className="page">
@@ -155,7 +171,8 @@ export function DoctorPage(): ReactNode {
         )}
         {!report && !error && <Spinner label={t('doctor.page.running')} />}
         {report && (
-          <Card title={t('doctor.page.result')} icon={Stethoscope}>
+          <Card searchId="p.devices.doctor.doctor.page.result" title={t('doctor.page.result')} icon={Stethoscope}>
+            <SectionHeader title={t(`doctor.verdict.${doctorVerdict(report.counts)}`)} actions={<StatusChip tone={report.counts.fail ? 'danger' : report.counts.warn ? 'warn' : 'ok'}>{t('doctor.page.result')}</StatusChip>} />
             <div className="row doctor-summary">
               <Badge tone="ok">{t('doctor.page.passed', { count: report.counts.pass })}</Badge>
               <Badge tone="warn">{t('doctor.page.toLook', { count: report.counts.warn })}</Badge>
@@ -184,11 +201,11 @@ export function DoctorPage(): ReactNode {
           </Card>
         ))}
 
-        <HealthPanel /> {/* health */}
+        <Level min="advanced"><HealthPanel /></Level> {/* health */}
 
-        <FpsDiagPanel />
+        <Level min="debug"><FpsDiagPanel /></Level>
 
-        <Card title={t('doctor.backup.title')} icon={FileDown} searchId="doctor.backup">
+        <Card min="advanced" title={t('doctor.backup.title')} icon={FileDown} searchId="doctor.backup">
           <p className="small muted">{t('doctor.backup.intro')}</p>
           <div className="btn-row">
             <AsyncButton
@@ -224,7 +241,7 @@ export function DoctorPage(): ReactNode {
           )}
         </Card>
 
-        <Card title={t('doctor.diag.title')} icon={ScrollText} searchId="doctor.diag">
+        <Card min="debug" title={t('doctor.diag.title')} icon={ScrollText} searchId="doctor.diag">
           <p className="small muted">{t('doctor.diag.intro')}</p>
           <div className="btn-row">
             <AsyncButton
