@@ -4,6 +4,7 @@
  * Each setting's anchor is a `data-search-id` on its page (Card / SettingRow `searchId`).
  */
 import { registerSearch } from './registry'
+import './entries-f-sboverlay' // sboverlay: the soundboard overlay's entries
 
 // ---- Settings page
 registerSearch([

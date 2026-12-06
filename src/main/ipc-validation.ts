@@ -44,6 +44,7 @@ import { saferunIpcArgSchemas } from './saferun/ipc-schemas' // saferun: import
 import { batteryIpcArgSchemas } from './battery/ipc-schemas' // battery: import
 import { screenIpcArgSchemas } from './screen/ipc-schemas' // screen: import
 import { voiceFxIpcArgSchemas } from './voicefx/ipc-schemas' // voicefx: import
+import { sboIpcArgSchemas } from './sboverlay/ipc-schemas' // sboverlay: import
 import { depsIpcArgSchemas } from './deps/ipc-schemas' // deps: import
 // netq: begin
 import { netqGameServerSchema, netqSettingsSchema, netqTargetInputSchema } from '../shared/netq'
@@ -182,6 +183,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...batteryIpcArgSchemas, // battery: registered here
   ...screenIpcArgSchemas, // screen: registered here
   ...voiceFxIpcArgSchemas, // voicefx: registered here
+  ...sboIpcArgSchemas, // sboverlay: registered here
   ...depsIpcArgSchemas, // deps: registered here
   // netq: begin
   'netq:get': none,

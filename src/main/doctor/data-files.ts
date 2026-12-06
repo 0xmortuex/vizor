@@ -54,6 +54,7 @@ import { BATTERY_FILE, BATTERY_FILE_VERSION, BATTERY_MIGRATIONS, batteryFileSche
 import { SCREEN_FILE, SCREEN_FILE_VERSION, screenFileSchema } from '../../shared/screen' // screen
 import { SCREEN_COLOR_FILE, SCREEN_COLOR_FILE_VERSION, screenColorFileSchema } from '../../shared/screen-color' // screen
 import { VOICEFX_FILE, VOICEFX_FILE_VERSION, voiceFxFileSchema } from '../../shared/voicefx' // voicefx
+import { SBO_FILE, SBO_FILE_VERSION, sboFileSchema } from '../../shared/sboverlay' // sboverlay
 import { DISPLAY_FILE, DISPLAY_FILE_VERSION, displayFileSchema, NOTIFICATIONS_FILE, NOTIFICATIONS_FILE_VERSION, notificationsFileSchema, STARTUP_FILE, STARTUP_FILE_VERSION, startupFileSchema } from '../../shared/extras'
 // extras: end
 
@@ -365,6 +366,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // voicefx: end
+  // sboverlay: begin
+  {
+    name: SBO_FILE,
+    get label(): string {
+      return t('sboverlay.files.label')
+    },
+    required: false,
+    currentVersion: SBO_FILE_VERSION,
+    describe(_v, raw) {
+      const d = sboFileSchema.parse(raw)
+      return [d.enabled ? t('sboverlay.files.on') : t('sboverlay.files.off'), t('sboverlay.files.chosen', { count: d.chosen.length })]
+    }
+  },
+  // sboverlay: end
   {
     name: NOTIFICATIONS_FILE,
     get label(): string {

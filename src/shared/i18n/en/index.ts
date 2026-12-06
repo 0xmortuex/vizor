@@ -33,6 +33,7 @@ import { runcard } from './runcard'
 import { assist } from './assist'
 import { deps } from './deps'
 import { ui } from './ui'
+import { sboverlay } from './sboverlay' // sboverlay
 
 export const en = {
   common,
@@ -68,5 +69,6 @@ export const en = {
   runcard,
   assist,
   deps,
-  ui
+  ui,
+  sboverlay // sboverlay
 } as const

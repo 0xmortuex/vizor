@@ -13,7 +13,7 @@ export interface RendererLocation {
   rendererDir: string
 }
 
-export function pageUrl(loc: RendererLocation, page: 'index' | 'overlay' | 'crosshair' | 'taskbar'): string {
+export function pageUrl(loc: RendererLocation, page: 'index' | 'overlay' | 'crosshair' | 'taskbar' | 'sboverlay'): string { // sboverlay: its page
   if (loc.devServerUrl) return page === 'index' ? `${loc.devServerUrl}/` : `${loc.devServerUrl}/${page}.html`
   return pathToFileURL(path.join(loc.rendererDir, `${page}.html`)).href
 }
@@ -197,3 +197,38 @@ export function createCrosshairWindow(opts: { preload: string; loc: RendererLoca
   void win.loadURL(url)
   return win
 }
+
+// sboverlay: begin
+/**
+ * The soundboard overlay: transparent, frameless, always on top at the screen-saver level, NOT focusable
+ * (a click on a pad does not take the focus from the game), not in the taskbar. Unlike the FPS overlay it
+ * takes mouse clicks while shown. Its own preload gives it only the pick message and its view; it is
+ * created hidden and shown with showInactive. Nothing is injected into any game.
+ */
+export function createSbOverlayWindow(opts: { preload: string; loc: RendererLocation }): BrowserWindow {
+  const win = new BrowserWindow({
+    width: 300,
+    height: 200,
+    transparent: true,
+    frame: false,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    focusable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    hasShadow: false,
+    show: false,
+    title: `${APP_NAME} soundboard overlay`,
+    backgroundColor: '#00000000',
+    webPreferences: { ...securePrefs(opts.preload), backgroundThrottling: false }
+  })
+  win.setAlwaysOnTop(true, 'screen-saver')
+  const url = pageUrl(opts.loc, 'sboverlay')
+  lockDown(win, url)
+  void win.loadURL(url)
+  return win
+}
+// sboverlay: end

@@ -19,8 +19,9 @@ export default defineConfig({
         input: {
           index: resolve(__dirname, 'src/preload/index.ts'),
           // sounds: begin
-          'sounds-engine': resolve(__dirname, 'src/preload/sounds-engine.ts')
+          'sounds-engine': resolve(__dirname, 'src/preload/sounds-engine.ts'),
           // sounds: end
+          sboverlay: resolve(__dirname, 'src/preload/sboverlay.ts') // sboverlay: the overlay window's own preload
         },
         output: { format: 'cjs' }
       }
@@ -37,8 +38,9 @@ export default defineConfig({
           crosshair: resolve(__dirname, 'src/renderer/crosshair.html'),
           taskbar: resolve(__dirname, 'src/renderer/taskbar.html'), // battery: the bar on the Windows taskbar
           // sounds: begin
-          'sounds-engine': resolve(__dirname, 'src/renderer/sounds-engine.html')
+          'sounds-engine': resolve(__dirname, 'src/renderer/sounds-engine.html'),
           // sounds: end
+          sboverlay: resolve(__dirname, 'src/renderer/sboverlay.html') // sboverlay: the soundboard overlay
         }
       }
     }

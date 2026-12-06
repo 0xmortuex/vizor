@@ -170,6 +170,13 @@ import { VoiceService } from './voice/service'
 import { FakeRecogniser } from './voice/fake'
 import { WindowsRecogniser } from './voice/recogniser'
 // voice: end
+// sboverlay: begin
+import { SBO_FILE } from '../shared/sboverlay'
+import { SbOverlayService } from './sboverlay/service'
+import { createSboHandlers } from './sboverlay/handlers'
+import { frontDisplayBounds, frontProcessId, SboWindow } from './sboverlay/window'
+import { isKeyDown } from './sboverlay/keystate'
+// sboverlay: end
 // voicefx: begin
 import { VOICEFX_FILE } from '../shared/voicefx'
 import { VoiceFxService } from './voicefx/service'
@@ -1131,6 +1138,7 @@ export async function startApp(): Promise<void> {
   let quick: QuickService | null = null // set below, like `sounds`
   let voice: VoiceService | null = null // voice: set below; its push key must not clash with a sound or quick key
   let voiceFx: VoiceFxService | null = null // voicefx: set below; its start/stop key is checked like the others
+  let sbOverlay: SbOverlayService | null = null // sboverlay: set below; its hold key is checked like the others
   /** The strip also shows Sounds and Microphone state, which change on their own. */
   const pushQuick = (): void => {
     if (quick) send(mainWindow, 'quick:state', quick.state())
@@ -1216,6 +1224,7 @@ export async function startApp(): Promise<void> {
     voice?.applyKey() // voice: ... and the voice push-to-listen key
     screenColor?.applyKey() // screen: ... and the picture filter's on/off key
     voiceFx?.applyHotkey() // voicefx: ... and the voice changer's start/stop key
+    sbOverlay?.applyHotkey() // sboverlay: ... and the soundboard overlay's hold key
   }
 
   const commit = (next: AppData): AppData => {
@@ -1418,6 +1427,7 @@ export async function startApp(): Promise<void> {
     sendSnapshot: (snapshot) => {
       send(mainWindow, 'sounds:snapshot', snapshot)
       pushQuick() // sessions: the quick strip shows what plays
+      sbOverlay?.soundsChanged() // sboverlay: a shown overlay marks what plays
       if (tray) updateTray(tray, controller.getStatus(), store.get(), trayActions, mic.trayItems())
     },
     sendError: (message) => send(mainWindow, 'sounds:error', { message }),
@@ -1430,7 +1440,8 @@ export async function startApp(): Promise<void> {
       ...(quick?.ownHotkeysNamed() ?? []),
       ...(voice?.ownHotkeysNamed() ?? []), // voice
       ...(screenColor?.ownHotkeysNamed() ?? []), // screen
-      ...(voiceFx?.ownHotkeysNamed() ?? []) // voicefx
+      ...(voiceFx?.ownHotkeysNamed() ?? []), // voicefx
+      ...(sbOverlay?.ownHotkeysNamed() ?? []) // sboverlay
       // sessions: end
     ],
     isGameActive: () => controller.runningGames().length > 0,
@@ -2002,7 +2013,7 @@ export async function startApp(): Promise<void> {
     },
     soundHotkeys: () => {
       const file = soundsRuntime.service.snapshot().file
-      return [...collectBindings(file).map((b) => ({ name: ownerLabel(file, b.owner, t), accelerator: b.accelerator })), ...(voice?.ownHotkeysNamed() ?? []), ...(screenColor?.ownHotkeysNamed() ?? []), ...(voiceFx?.ownHotkeysNamed() ?? [])] // voice, screen, voicefx
+      return [...collectBindings(file).map((b) => ({ name: ownerLabel(file, b.owner, t), accelerator: b.accelerator })), ...(voice?.ownHotkeysNamed() ?? []), ...(screenColor?.ownHotkeysNamed() ?? []), ...(voiceFx?.ownHotkeysNamed() ?? []), ...(sbOverlay?.ownHotkeysNamed() ?? [])] // voice, screen, voicefx, sboverlay
     },
     mic: () => {
       const st = mic.status()
@@ -2042,7 +2053,8 @@ export async function startApp(): Promise<void> {
       ...otherHotkeys(store.get(), collectBindings(soundsRuntime.service.snapshot().file).map((b) => ({ name: ownerLabel(soundsRuntime.service.snapshot().file, b.owner, t), accelerator: b.accelerator })), tMain),
       ...quickService.ownHotkeysNamed(),
       ...(screenColor?.ownHotkeysNamed() ?? []), // screen
-      ...(voiceFx?.ownHotkeysNamed() ?? []) // voicefx
+      ...(voiceFx?.ownHotkeysNamed() ?? []), // voicefx
+      ...(sbOverlay?.ownHotkeysNamed() ?? []) // sboverlay
     ],
     execute: async (action) => {
       switch (action.kind) {
@@ -2109,7 +2121,8 @@ export async function startApp(): Promise<void> {
       ...otherHotkeys(store.get(), collectBindings(soundsRuntime.service.snapshot().file).map((b) => ({ name: ownerLabel(soundsRuntime.service.snapshot().file, b.owner, t), accelerator: b.accelerator })), tMain),
       ...quickService.ownHotkeysNamed(),
       ...voiceService.ownHotkeysNamed(),
-      ...(screenColor?.ownHotkeysNamed() ?? []) // screen
+      ...(screenColor?.ownHotkeysNamed() ?? []), // screen
+      ...(sbOverlay?.ownHotkeysNamed() ?? []) // sboverlay
     ],
     micRunning: () => mic.status().running,
     push: (s) => send(mainWindow, 'voicefx:state', s),
@@ -2290,13 +2303,56 @@ export async function startApp(): Promise<void> {
       ...otherHotkeys(store.get(), collectBindings(soundsRuntime.service.snapshot().file).map((b) => ({ name: ownerLabel(soundsRuntime.service.snapshot().file, b.owner, t), accelerator: b.accelerator })), tMain),
       ...quickService.ownHotkeysNamed(),
       ...voiceService.ownHotkeysNamed(),
-      ...(voiceFx?.ownHotkeysNamed() ?? []) // voicefx
+      ...(voiceFx?.ownHotkeysNamed() ?? []), // voicefx
+      ...(sbOverlay?.ownHotkeysNamed() ?? []) // sboverlay
     ],
     changed: (s) => send(mainWindow, 'screen:color', s),
     report: (message) => controller.reportError(message),
     log: (line) => helperLog.info(line)
   })
   screenColor = colorService
+  // sboverlay: begin (hold a key in a game: a grid of soundboard pads on top, picked by click or number key)
+  const sbOverlayWindow = new SboWindow({
+    preload: path.join(__dirname, '../preload/sboverlay.js'),
+    loc,
+    language: () => mainLanguage(),
+    settings: () => store.get().settings,
+    onPick: (soundId) => sbOverlayService.pick(soundId, 'mouse').catch((err: unknown) => controller.reportError((err as Error).message))
+  })
+  const sbOverlayService: SbOverlayService = new SbOverlayService({
+    filePath: path.join(dataDir, SBO_FILE),
+    safeMode,
+    hotkeysOff: safeMode ? t('main.safe.hotkeys') : null,
+    registrar: {
+      register: (accelerator, callback) => globalShortcut.register(accelerator, callback),
+      unregister: (accelerator) => globalShortcut.unregister(accelerator)
+    },
+    others: () => [
+      ...otherHotkeys(store.get(), collectBindings(soundsRuntime.service.snapshot().file).map((b) => ({ name: ownerLabel(soundsRuntime.service.snapshot().file, b.owner, t), accelerator: b.accelerator })), tMain),
+      ...quickService.ownHotkeysNamed(),
+      ...voiceService.ownHotkeysNamed(),
+      ...voiceFxService.ownHotkeysNamed(),
+      ...colorService.ownHotkeysNamed()
+    ],
+    sounds: () => {
+      const snap = soundsRuntime.service.snapshot()
+      return { sounds: snap.file.sounds, missing: snap.missing, playing: snap.playing }
+    },
+    play: (soundId) => soundsRuntime.service.play(soundId),
+    window: sbOverlayWindow,
+    displayArea: () => frontDisplayBounds(),
+    keyDown: (vk) => isKeyDown(vk),
+    foreground: () => frontProcessId(),
+    push: (s) => send(mainWindow, 'sboverlay:state', s),
+    reportError: (message) => controller.reportError(message)
+  })
+  sbOverlay = sbOverlayService
+  sbOverlayService.applyHotkey()
+  app.once('will-quit', () => {
+    sbOverlayService.shutdown()
+    sbOverlayWindow.destroy()
+  })
+  // sboverlay: end
   colorService.start().catch((err: unknown) => controller.reportError((err as Error).message))
   // screen: end
   const batteryService = new BatteryService({
@@ -2374,6 +2430,7 @@ export async function startApp(): Promise<void> {
     ...createScreenHandlers({ resolution, color: colorService }), // screen: handlers
     ...createDepsHandlers(depsService), // deps: handlers
     ...createVoiceFxHandlers(voiceFxService), // voicefx: handlers
+    ...createSboHandlers(sbOverlayService), // sboverlay: handlers
     'i18n:get': () => mainLanguage(),
     'app:info': () => ({ appName: APP_NAME, version: app.getVersion(), safeMode, dataDir, isDev: !app.isPackaged }),
     'window:minimize': () => mainWindow?.minimize(),
