@@ -19,6 +19,7 @@ import { requestDoctorHistory } from '../restore-nav' // restore: link to the Hi
 import { NetqSettingsCard } from './netq/SettingsCard'
 // netq: end
 import { LookCard } from './LookCard'
+import { UpdatesCard } from './updates/UpdatesCard' // whatsnew
 import { helperBasicActions, helperSummaryKey, hotkeyConflict, normalizeZapretDir, zapretDirProblem, type HotkeyOwner } from './settings-logic'
 
 export function SettingsPage(): ReactNode {
@@ -106,6 +107,7 @@ export function SettingsPage(): ReactNode {
           </div>
         </Card>
 <LookCard />
+        <UpdatesCard /> {/* whatsnew */}
 <Card title={t('settings.helper.title')} icon={Wrench} className="span-all" actions={<HelperBadge h={h} />} searchId="settings.helper">
           <div className="grid cols-2">
             <div className="stack">

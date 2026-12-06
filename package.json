@@ -31,6 +31,7 @@
     "smoke:helper": "electron-vite build && node scripts/helper-smoke.mjs"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "koffi": "^3.3.3",
     "systeminformation": "^5.33.15",
     "zod": "^4.6.6"

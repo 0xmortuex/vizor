@@ -62,6 +62,7 @@ import { voicePatchSchema } from '../shared/voice' // voice: import
 // sessions: end
 import { lagExportRequestSchema, lagNeighbourhoodRequestSchema, lagSettingsSchema } from '../shared/lag' // lag: import (flight: export + neighbourhood)
 import { diaryEditSchema, diaryExportRequestSchema } from '../shared/diary' // diary: import
+import { updatesSettingsPatchSchema } from '../shared/updates' // whatsnew: import
 import { bindingSchema, sceneInputSchema } from '../shared/scenes' // scenes: import
 import { cardIncludeSchema, cardUserInputSchema } from '../shared/runcard' // runcard: import
 import { coachModelSchema, coachSubjectSchema } from '../shared/coach' // coach: import
@@ -238,6 +239,14 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   'diary:export': z.tuple([diaryExportRequestSchema]),
   'diary:resetBroken': none,
   // diary: end
+  // whatsnew: begin
+  'updates:get': none,
+  'updates:check': none,
+  'updates:install': none,
+  'updates:settings': z.tuple([updatesSettingsPatchSchema]),
+  'updates:dismissWhatsNew': none,
+  'updates:resetBroken': none,
+  // whatsnew: end
   'culprits:export': none, // leaderboard
   'regression:get': z.tuple([idSchema]), // regress
   'forecast:get': z.tuple([idSchema]), // forecast

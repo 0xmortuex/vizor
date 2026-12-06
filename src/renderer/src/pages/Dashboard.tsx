@@ -13,6 +13,7 @@ import { BypassBadge, HelperBadge } from '../components/status'
 import { QuickStrip } from '../components/QuickStrip' // quick: the strip
 import { ScenesPanel } from '../components/ScenesPanel' // scenes
 import { BottleneckLine } from '../components/BottleneckCard' // bottleneck
+import { WhatsNewCard } from './updates/WhatsNewCard' // whatsnew
 import { pretty } from '../format'
 import { useI18n } from '../i18n'
 import type { Translate } from '../../../shared/i18n'
@@ -57,6 +58,7 @@ export function Dashboard(): ReactNode {
       <PageHead title={t('shell.nav.dashboard')} sub={t('dashboard.sub')} />
 
       <ReadyCard />
+      <WhatsNewCard /> {/* whatsnew: the running version's notes, once */}
 
       {info.safeMode && (
         <div style={{ marginBottom: 16 }}>

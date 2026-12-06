@@ -34,6 +34,7 @@ import { blackbox } from './blackbox'
 import { runcard } from './runcard'
 import { assist } from './assist'
 import { deps } from './deps'
+import { updates } from './updates' // whatsnew
 import { ui } from './ui'
 
 export const tr = {
@@ -70,5 +71,6 @@ export const tr = {
   runcard,
   assist,
   deps,
+  updates, // whatsnew
   ui
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

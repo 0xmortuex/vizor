@@ -33,3 +33,11 @@ nsis:
   createDesktopShortcut: true
   artifactName: ${productName}-Setup-${version}.${ext}
 npmRebuild: false
+# whatsnew: begin
+# Where the in-app updater looks (src/shared/updates.ts UPDATE_FEED says the same). Also makes electron-builder
+# write resources/app-update.yml and latest.yml. `pnpm build` passes --publish never: nothing is uploaded.
+publish:
+  provider: github
+  owner: 0xmortuex
+  repo: game-control-center
+# whatsnew: end

@@ -123,6 +123,11 @@ import { RunCardService } from './runcard/service'
 import { DIARY_FILE, type DiaryFacts } from '../shared/diary'
 import { DiaryService } from './diary/service'
 // diary: end
+// whatsnew: begin (imports)
+import { UPDATES_FILE } from '../shared/updates'
+import { createElectronUpdaterPort } from './updates/port'
+import { UpdatesService } from './updates/service'
+// whatsnew: end (imports)
 // coach: begin
 import { COACH_FILE } from '../shared/coach'
 import { CoachService } from './coach/service'
@@ -348,6 +353,7 @@ export async function startApp(): Promise<void> {
   let migrated: { from: number; backup: string } | null = null
   // The first entry is the Windows display language; a settings file without a language follows it at each start.
   const systemLanguage = languageFromLocales([...app.getPreferredSystemLanguages(), app.getLocale()])
+  const existingInstall = fs.existsSync(path.join(dataDir, DATA_FILE)) // whatsnew: an install that ran before gets the "What's new" card
   const store = openStore(dataDir, systemLanguage, (from, backup) => {
     migrated = { from, backup }
   })
@@ -979,6 +985,21 @@ export async function startApp(): Promise<void> {
     }
   }
   // diary: end
+  // whatsnew: begin (updates from the GitHub releases and the "What's new" card; never in safe mode)
+  const updates = new UpdatesService({
+    filePath: path.join(dataDir, UPDATES_FILE),
+    currentVersion: app.getVersion(),
+    safeMode,
+    isPackaged: app.isPackaged,
+    existingInstall,
+    createUpdater: () => createElectronUpdaterPort({ info: (line) => helperLog.info(line), error: (line) => helperLog.error(line) }),
+    now: () => new Date(),
+    emit: (s) => send(mainWindow, 'updates:state', s),
+    log: { info: (line) => helperLog.info(line), error: (line) => helperLog.error(line) },
+    quit: () => app.quit()
+  })
+  app.on('quit', () => updates.onQuit())
+  // whatsnew: end
   // conductor: begin (what a person switched off or moved per game, and the last run)
   const conductorService = new ConductorService(path.join(dataDir, CONDUCTOR_FILE), () => new Set(store.get().games.map((g) => g.id)))
   // conductor: end
@@ -2645,6 +2666,14 @@ export async function startApp(): Promise<void> {
     'diary:export': (req) => diary.exportMarkdown(req.gameId),
     'diary:resetBroken': () => diary.resetBroken(),
     // diary: end
+    // whatsnew: begin
+    'updates:get': () => updates.snapshot(),
+    'updates:check': () => updates.check(),
+    'updates:install': () => updates.install(),
+    'updates:settings': (patch) => updates.settings(patch),
+    'updates:dismissWhatsNew': () => updates.dismissWhatsNew(),
+    'updates:resetBroken': () => updates.resetBroken(),
+    // whatsnew: end
     // runcard: begin
     'runcard:prepare': (id, user) => runcards.prepare(id, user),
     'runcard:make': (id, user, include) => runcards.make(id, user, include),
@@ -2883,4 +2912,5 @@ export async function startApp(): Promise<void> {
   if (tray) updateTray(tray, controller.getStatus(), store.get(), trayActions, mic.trayItems()) // mic: arg
   // audio: the earlier microphone settings of a game preset are put back inside controller.init() (before the watcher starts)
   mic.autoStart() // mic: start microphone processing at startup when the option is on
+  updates.startup() // whatsnew: remember the version, then look for an update when automatic checking is on
 }

@@ -47,6 +47,7 @@ import type { RegressionReport } from './regression' // regress
 import type { Forecast } from './forecast' // forecast
 // sessions: end
 import type { DiaryEdit, DiaryExportRequest, DiarySnapshot } from './diary' // diary
+import type { UpdatesSettingsPatch, UpdatesSnapshot } from './updates' // whatsnew
 // voice: begin
 import type { VoicePatch, VoiceState } from './voice'
 // voice: end
@@ -805,6 +806,19 @@ export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMa
   /** diary.json could not be read: move it aside (never deleted) and start fresh. */
   'diary:resetBroken': { args: []; result: DiarySnapshot }
   // diary: end
+  // whatsnew: begin
+  /** Updates and "What's new" (updates.json). */
+  'updates:get': { args: []; result: UpdatesSnapshot }
+  /** Look for an update now; a newer version downloads in the background. A failure comes back in lastError. */
+  'updates:check': { args: []; result: UpdatesSnapshot }
+  /** "Restart to install": quit (normal cleanup) and start the downloaded installer. Raises when nothing is ready. */
+  'updates:install': { args: []; result: void }
+  'updates:settings': { args: [UpdatesSettingsPatch]; result: UpdatesSnapshot }
+  /** Hide the Dashboard's "What's new" card for this version. */
+  'updates:dismissWhatsNew': { args: []; result: UpdatesSnapshot }
+  /** updates.json could not be read: move it aside (never deleted) and start fresh. */
+  'updates:resetBroken': { args: []; result: UpdatesSnapshot }
+  // whatsnew: end
   // leaderboard: begin
   /** Ask where to save and write the culprit leaderboard as masked Markdown; the path, or null when cancelled. */
   'culprits:export': { args: []; result: string | null }
@@ -1115,6 +1129,14 @@ export const INVOKE_CHANNELS = [
   'diary:export',
   'diary:resetBroken',
   // diary: end
+  // whatsnew: begin
+  'updates:get',
+  'updates:check',
+  'updates:install',
+  'updates:settings',
+  'updates:dismissWhatsNew',
+  'updates:resetBroken',
+  // whatsnew: end
   'culprits:export', // leaderboard
   'regression:get', // regress
   'forecast:get', // forecast
@@ -1249,6 +1271,7 @@ export interface EventMap {
   /** To the bar on the taskbar: what to draw. */
   'battery:taskbar': TaskbarPayload, // battery: event
   'deps:state': DepStatus, // deps: event (progress and every change of a dependency card)
+  'updates:state': UpdatesSnapshot, // whatsnew: event (every change of the updater or the What's new card)
   'screen:color': ScreenColorState, // screen: event (eye protection and the picture filter changed, also from the hotkey)
   'voicefx:state': VoiceFxSnapshot, // voicefx: event
   /** About ten a second while the voice changer runs and its tab is open. */
@@ -1293,6 +1316,7 @@ export const EVENT_CHANNELS = [
   'battery:snapshot', // battery: event
   'battery:taskbar', // battery: event
   'deps:state', // deps: event
+  'updates:state', // whatsnew: event
   'screen:color', // screen: event
   'voicefx:state', // voicefx: event
   'voicefx:level' // voicefx: event

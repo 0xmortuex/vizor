@@ -27,6 +27,7 @@ import { ISP_FILE, ISP_FILE_VERSION, ispFileSchema } from '../../shared/isp'
 // isp: end
 import { SESSIONS_MIGRATIONS } from '../sessions/service'
 import { DIARY_FILE, DIARY_FILE_VERSION, diaryFileSchema } from '../../shared/diary' // diary
+import { UPDATES_FILE, UPDATES_FILE_VERSION, updatesFileSchema } from '../../shared/updates' // whatsnew
 import { RUNCARDS_FILE, RUNCARDS_FILE_VERSION, runcardsFileSchema } from '../../shared/runcard' // runcard
 import { COACH_FILE, COACH_FILE_VERSION, coachFileSchema } from '../../shared/coach' // coach
 import { MAX_HISTORY, STORAGE_HISTORY_FILE, STORAGE_HISTORY_VERSION, storageHistorySchema } from '../../shared/storage-chat' // storagechat
@@ -392,6 +393,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // diary: end
+  // whatsnew: begin
+  {
+    name: UPDATES_FILE,
+    get label(): string {
+      return t('updates.doctor.label')
+    },
+    required: false,
+    currentVersion: UPDATES_FILE_VERSION,
+    describe(_v, raw) {
+      const d = updatesFileSchema.parse(raw)
+      return [d.autoCheck ? t('updates.doctor.autoOn') : t('updates.doctor.autoOff'), t('updates.doctor.channel', { channel: d.channel })]
+    }
+  },
+  // whatsnew: end
   // saferun: begin
   {
     name: SAFERUN_FILE,

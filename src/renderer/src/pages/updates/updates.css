@@ -1,0 +1,64 @@
+/* Updates card (Settings) and "What's new" card (Dashboard). Theme variables only (docs/DESIGN.md). */
+.updates-status {
+  margin: 0;
+}
+
+.updates-raw {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.whatsnew-wrap {
+  margin-bottom: 16px;
+}
+
+.whatsnew-scroll {
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 6px;
+  border-radius: var(--radius);
+}
+
+.changelog-scroll {
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+  padding-right: 6px;
+  border-radius: var(--radius);
+}
+
+.changelog-entry + .changelog-entry {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--edge-card);
+}
+
+.changelog-entry > h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+}
+
+.changelog-body {
+  color: var(--text);
+}
+
+.changelog-body h3,
+.changelog-body h4 {
+  margin: 12px 0 4px;
+  font-size: 0.95em;
+  color: var(--text);
+}
+
+.changelog-body p {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+}
+
+.changelog-body ul {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+
+.changelog-body li {
+  margin: 2px 0;
+  color: var(--text-muted);
+}
