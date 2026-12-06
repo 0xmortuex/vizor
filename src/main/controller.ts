@@ -152,12 +152,29 @@ export interface ProfilesHooks {
   /** Runs inside `init`, before the watcher starts: a profile the last run left on is put back. */
   recoverOnStartup(): Promise<{ notes: string[]; problems: string[] }>
   /** Returns the one toast to show (what was done, a failure, or "another game's profile is on"), or null. */
-  gameStarted(game: GameProfile): Promise<{ title: string; body: string } | null>
+  gameStarted(game: GameProfile, beforeLaunch?: boolean): Promise<{ title: string; body: string } | null> // launch: beforeLaunch holds the steps that need the game's process
+  /** launch: the game launched from Vizor runs now: the held steps are applied. */
+  gameAppeared?(game: GameProfile): Promise<{ title: string; body: string } | null>
   /** Returns what could not be put back. */
   gameExited(game: GameProfile): Promise<string[]>
   shutdown(): Promise<string[]>
 }
 // profiles: end
+
+// launch: begin
+/** Play from Vizor: told when the prepared game appears and when it closes (after everything was put back). */
+export interface LaunchHooks {
+  gameAppeared(gameId: string): void
+  gameClosed(gameId: string): void
+}
+
+/** Start steps that change the game's own process (or ask about it): before a launch they wait until the game runs. */
+function heldBeforeLaunch(id: MovableStep, game: GameProfile): boolean {
+  if (id === 'advanced') return true
+  if (id === 'boost') return !game.boost.auto || game.boost.raisePriority
+  return false
+}
+// launch: end
 
 /** Records an event in the notification centre (the same events the app already shows elsewhere). */
 export type NoticeSink = (kind: NoticeKind, title: string, body: string) => void
@@ -268,6 +285,7 @@ export interface ControllerDeps {
   scenes?: ScenesHooks // scenes: bundles of settings
   profiles?: ProfilesHooks // profiles: per-game resolution, picture, crosshair, microphone and boost
   conductor?: ConductorHooks // conductor: run sheet choice and last run
+  launch?: LaunchHooks // launch: Play from Vizor
   /** What the FPS target choice reads from Windows (the window in front, parent PIDs, visible windows); absent = list order. */
   fpsTarget?: TargetProbe
   listPowerPlans: () => Promise<PowerPlan[]>
@@ -343,6 +361,10 @@ export class AppController {
   // acgate: end
   /** protected games: when each running game (lower-case exe) was first seen, for the delayed ETW capture. */
   private readonly gameUpSince = new Map<string, number>()
+  // launch: begin (games prepared by Play: gameId -> where they are; the steps held until the game runs)
+  private readonly prepared = new Map<string, 'preparing' | 'prepared' | 'running'>()
+  private readonly held = new Map<string, () => Promise<void>>()
+  // launch: end
 
   constructor(private readonly d: ControllerDeps) {
     this.watcher = new ProcessWatcher({
@@ -604,7 +626,9 @@ export class AppController {
     const weak = this.d.weakGuard?.weakReason(game) ?? null
     if (e.type === 'started') {
       this.gameUpSince.set(key, this.nowMs())
-      if (weak) {
+      if (this.prepared.has(game.id)) {
+        await this.preparedGameAppeared(game) // launch: already applied before the launch, never twice
+      } else if (weak) {
         await this.onWeakStarted(game, e.pids)
       } else {
         await this.onGameStarted(game)
@@ -613,8 +637,10 @@ export class AppController {
       this.gameUpSince.delete(key)
       const seen = this.weakSeen.get(key)
       this.weakSeen.delete(key)
+      const launched = this.prepared.delete(game.id) // launch: a game Vizor prepared is put back like any other, once
       // A weak name that never ran inside the game's folder was never recognised, so there is nothing to undo.
-      if (!(weak && seen !== 'inside')) await this.onGameExited(game)
+      if (launched || !(weak && seen !== 'inside')) await this.onGameExited(game)
+      if (launched) this.d.launch?.gameClosed(game.id) // launch
     }
     this.syncFps(false)
     this.d.ui.statusChanged()
@@ -642,10 +668,13 @@ export class AppController {
     }
   }
 
-  private async onGameStarted(game: GameProfile): Promise<void> {
+  /** launch: `beforeLaunch` = Play: the game is not running yet; the session starts and the process steps run when it appears. */
+  private async onGameStarted(game: GameProfile, beforeLaunch = false): Promise<void> {
     this.d.restore?.gameStarted(game) // restore: changes from here on belong to this game's session
-    this.d.frames?.begin(game.exe) // extras: a fresh frame record for this run
-    this.sessionHook('start', (s) => s.gameStarted(game, this.captureApplied(game))) // sessions: the clock starts now
+    if (!beforeLaunch) {
+      this.d.frames?.begin(game.exe) // extras: a fresh frame record for this run
+      this.sessionHook('start', (s) => s.gameStarted(game, this.captureApplied(game))) // sessions: the clock starts now
+    }
     // acgate: begin (what the game's anti-cheat documents as risky is looked at first; nothing holds the game back)
     const skip = new Set<GateFeature>(this.runGate(game))
     if (this.isProtected(game)) this.applyProtectedPolicy(game, skip) // protected games: nothing on the process is touched by itself
@@ -749,7 +778,14 @@ export class AppController {
       }
       // audio: end
     }
-    for (const id of movableOrder(choice.order)) await movable[id]()
+    const heldIds: MovableStep[] = [] // launch
+    for (const id of movableOrder(choice.order)) {
+      if (beforeLaunch && heldBeforeLaunch(id, game)) {
+        heldIds.push(id) // launch: run when the game appears
+        continue
+      }
+      await movable[id]()
+    }
     // scenes: begin (after everything the game itself switched on, so the anti-cheat gate has already spoken)
     try {
       const toast = await this.d.scenes?.gameStarted(game)
@@ -760,7 +796,7 @@ export class AppController {
     // scenes: end
     // profiles: begin (after everything else, scenes included)
     try {
-      const toast = await this.d.profiles?.gameStarted(game)
+      const toast = await this.d.profiles?.gameStarted(game, beforeLaunch) // launch: beforeLaunch
       if (toast) this.d.ui.notify(toast.title, toast.body, () => this.d.ui.navigate('games', game.id))
     } catch (err) {
       this.reportError(t('profiles.ctrl.start', { game: game.name, error: msg(err) }))
@@ -768,10 +804,94 @@ export class AppController {
     // profiles: end
     this.settleRun(run, game)
     // conductor: end
+    // launch: begin (what waits for the game's process runs once, when the game appears)
+    if (beforeLaunch) {
+      this.held.set(game.id, async () => {
+        for (const id of heldIds) await movable[id]()
+        try {
+          const toast = await this.d.profiles?.gameAppeared?.(game)
+          if (toast) this.d.ui.notify(toast.title, toast.body, () => this.d.ui.navigate('games', game.id))
+        } catch (err) {
+          this.reportError(t('profiles.ctrl.start', { game: game.name, error: msg(err) }))
+        }
+        this.settleRun(run, game)
+      })
+      return
+    }
+    // launch: end
     this.sessionHook('applied', (s) => s.gameApplied(game, this.captureApplied(game))) // sessions: what the start switched on
   }
 
-  private async onGameExited(game: GameProfile): Promise<void> {
+  // launch: begin
+  /** Where a game prepared by Play is: preparing, prepared (waiting for it), running; null = not prepared. */
+  preparedState(gameId: string): 'preparing' | 'prepared' | 'running' | null {
+    return this.prepared.get(gameId) ?? null
+  }
+
+  /**
+   * Play: apply the game's start steps before it runs, through the same start as detection uses.
+   * When the game then appears, detection sees it is prepared and does not apply anything twice.
+   */
+  async prepareLaunch(gameId: string): Promise<void> {
+    const game = this.data.games.find((g) => g.id === gameId)
+    if (!game) throw new Error(t('main.ctrl.boost.gameMissing', { id: gameId }))
+    if (this.prepared.has(gameId)) throw new Error(t('launch.err.alreadyPrepared', { game: game.name }))
+    const exe = game.exe.toLowerCase()
+    if ([...this.watcher.running().keys()].some((k) => k.toLowerCase() === exe)) throw new Error(t('launch.err.alreadyRunning', { game: game.name }))
+    this.prepared.set(gameId, 'preparing')
+    try {
+      await this.onGameStarted(game, true)
+    } catch (err) {
+      // What the start did apply is put back before the failure is reported.
+      this.prepared.delete(gameId)
+      const left = await this.onGameExited(game)
+      throw new Error([msg(err), ...left].join('\n'), { cause: err })
+    }
+    if (this.prepared.get(gameId) === 'running') {
+      await this.runHeld(game) // the game appeared while it was being prepared
+    } else {
+      this.prepared.set(gameId, 'prepared')
+    }
+    this.d.ui.statusChanged()
+  }
+
+  /** "Undo the preparation": the game never appeared; everything Play applied is put back. Returns what could not be. */
+  async undoPreparation(gameId: string): Promise<string[]> {
+    const state = this.prepared.get(gameId)
+    if (state === 'running') throw new Error(t('launch.err.undoRunning'))
+    if (state !== 'prepared') throw new Error(t('launch.err.nothingPrepared'))
+    this.prepared.delete(gameId)
+    const game = this.data.games.find((g) => g.id === gameId)
+    if (!game) {
+      this.held.delete(gameId)
+      throw new Error(t('main.ctrl.boost.gameMissing', { id: gameId }))
+    }
+    const problems = await this.onGameExited(game)
+    this.d.ui.statusChanged()
+    return problems
+  }
+
+  private async preparedGameAppeared(game: GameProfile): Promise<void> {
+    const was = this.prepared.get(game.id)
+    this.prepared.set(game.id, 'running')
+    // Vizor started this game itself, so a shared program name counts as the game.
+    if (this.d.weakGuard?.weakReason(game)) this.weakSeen.set(game.exe.toLowerCase(), 'inside')
+    this.d.frames?.begin(game.exe) // extras: a fresh frame record for this run
+    this.sessionHook('start', (s) => s.gameStarted(game, this.captureApplied(game))) // sessions: the clock starts when the game runs
+    if (was === 'prepared') await this.runHeld(game) // while still preparing, prepareLaunch runs them when it is done
+    this.d.launch?.gameAppeared(game.id)
+  }
+
+  private async runHeld(game: GameProfile): Promise<void> {
+    const held = this.held.get(game.id)
+    this.held.delete(game.id)
+    if (held) await held()
+    this.sessionHook('applied', (s) => s.gameApplied(game, this.captureApplied(game))) // sessions: what the start switched on
+  }
+  // launch: end
+
+  private async onGameExited(game: GameProfile): Promise<string[]> {
+    this.held.delete(game.id) // launch: steps still waiting for the game are dropped
     const appliedAtExit = this.captureApplied(game) // sessions: what was on, before anything is put back
     const problems: string[] = [] // sessions: the restore steps that failed
     // conductor: begin (each put-back step says whether it worked, for the run's summary)
@@ -892,6 +1012,7 @@ export class AppController {
     // acgate: end
     this.finishRun(game, run, problems) // conductor: the summary of what was put back
     this.sessionHook('exit', (s) => s.gameExited(game, appliedAtExit, problems, summary, gateNotes)) // sessions: end of this game's session
+    return problems // launch: "Undo the preparation" shows them
   }
 
   // conductor: begin

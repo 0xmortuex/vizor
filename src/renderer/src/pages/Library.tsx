@@ -10,6 +10,8 @@ import { useT } from '../i18n'
 import { useApp } from '../state'
 import { AsyncButton, Badge, Button, Card, Modal, Notice, PageHead, Spinner } from '../components/ui'
 import { LibraryDetail } from './LibraryDetail'
+import { PlayButton, PlayNotices, usePlay, type PlayModel } from '../components/PlayButton' // launch
+import type { GameProfile } from '../../../shared/schemas' // launch
 
 function PresetCard({ p, installed, hasProfile, confirmed, onOpen }: { p: GamePreset; installed: boolean; hasProfile: boolean; confirmed: Record<string, string>; onOpen: () => void }): ReactNode {
   const t = useT()
@@ -53,6 +55,20 @@ function UnmatchedCard({ app, hasProfile, onCreate }: { app: UnmatchedSteamApp; 
     </div>
   )
 }
+
+// launch: begin
+/** A library card with Play under it, for a game that has a profile (Play starts the profile's game). */
+function WithPlay({ game, model, running, children }: { game: GameProfile | undefined; model: PlayModel; running: boolean; children: ReactNode }): ReactNode {
+  if (!game) return children
+  return (
+    <div className="lib-play">
+      {children}
+      <PlayButton game={game} model={model} running={running} small />
+      <PlayNotices game={game} model={model} />
+    </div>
+  )
+}
+// launch: end
 
 /** Pick the program of an installed app that has no preset and create a basic profile (everything unticked, auto-apply off). */
 function BasicProfileModal({ app, onClose }: { app: UnmatchedSteamApp; onClose: () => void }): ReactNode {
@@ -190,9 +206,11 @@ export function useLibraryData(): {
 }
 
 export function LibraryPage(): ReactNode {
-  const { data, focusGameId } = useApp()
+  const { data, status, focusGameId } = useApp() // launch: status
   const t = useT()
   const { snap, snapError, detection, detectError, scanning, scan } = useLibraryData()
+  const play = usePlay() // launch
+  const isRunning = (g: GameProfile | undefined): boolean => !!g && status.runningGames.some((r) => r.gameId === g.id) // launch
   const [query, setQuery] = useState('')
   const [genres, setGenres] = useState<ReadonlySet<PresetGenre>>(new Set())
   const [openId, setOpenId] = useState<string | null>(focusGameId)
@@ -305,14 +323,24 @@ export function LibraryPage(): ReactNode {
               : `${unmatched.length > 0 ? t('library.shownPlus', { count: shown, unmatched: unmatched.length }) : t('library.shown', { count: shown })}${presets.some((p) => p.confidence === 'high') ? '' : ` ${t('library.noHigh')}`}`}
           </div>
           <Section title={t('library.section.installed')} count={sections.installed.length} note={t('library.section.installedNote')}>
-            {sections.installed.map((p) => (
-              <PresetCard key={p.id} p={p} installed hasProfile={profileIds.has(p.id)} confirmed={confirmed} onOpen={() => setOpenId(p.id)} />
-            ))}
+            {sections.installed.map((p) => {
+              const game = data.games.find((g) => g.presetId === p.id) // launch
+              return (
+                <WithPlay key={p.id} game={game} model={play} running={isRunning(game)}>
+                  <PresetCard p={p} installed hasProfile={profileIds.has(p.id)} confirmed={confirmed} onOpen={() => setOpenId(p.id)} />
+                </WithPlay>
+              )
+            })}
           </Section>
           <Section title={t('library.section.unmatched')} count={unmatched.length} note={t('library.section.unmatchedNote')}>
-            {unmatched.map((a) => (
-              <UnmatchedCard key={a.appId} app={a} hasProfile={basicProfileNames.has(a.name.toLowerCase())} onCreate={() => setBasicFor(a)} />
-            ))}
+            {unmatched.map((a) => {
+              const game = data.games.find((g) => g.presetId === 'generic-any-game' && g.name.toLowerCase() === a.name.toLowerCase()) // launch: linked by name, as basicProfileNames
+              return (
+                <WithPlay key={a.appId} game={game} model={play} running={isRunning(game)}>
+                  <UnmatchedCard app={a} hasProfile={basicProfileNames.has(a.name.toLowerCase())} onCreate={() => setBasicFor(a)} />
+                </WithPlay>
+              )
+            })}
           </Section>
           <Section title={t('library.section.others')} count={sections.others.length}>
             {sections.others.map((p) => (

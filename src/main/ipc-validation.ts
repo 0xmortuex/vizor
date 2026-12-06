@@ -50,6 +50,7 @@ import { depsIpcArgSchemas } from './deps/ipc-schemas' // deps: import
 import { recapIpcArgSchemas } from './recap/ipc-schemas' // recap: import
 import { netfixIpcArgSchemas } from './netfix/ipc-schemas' // netfix: import
 import { profilesIpcArgSchemas } from './profiles/ipc-schemas' // profiles: import
+import { launchIpcArgSchemas } from './launch/ipc-schemas' // launch: import
 // netq: begin
 import { netqGameServerSchema, netqSettingsSchema, netqTargetInputSchema } from '../shared/netq'
 // netq: end
@@ -195,6 +196,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...recapIpcArgSchemas, // recap: registered here
   ...netfixIpcArgSchemas, // netfix: registered here
   ...profilesIpcArgSchemas, // profiles: registered here
+  ...launchIpcArgSchemas, // launch: registered here
   // netq: begin
   'netq:get': none,
   'netq:subscribe': z.tuple([z.boolean()]),

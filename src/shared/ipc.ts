@@ -724,7 +724,28 @@ export type ProfilesChannel = (typeof PROFILES_INVOKE_CHANNELS)[number]
 
 // profiles: end (types)
 
-export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, NetfixInvokeMap /* netfix */, ProfilesInvokeMap { // all feature maps
+// launch: begin (types)
+import type { LaunchPlayResult, LaunchState } from './launch'
+
+export interface LaunchInvokeMap {
+  /** Launches in progress and recent ones, and the programs picked per game (reads only). */
+  'launch:get': { args: []; result: LaunchState }
+  /** Play (gameId): apply the game's start steps, then start it. "unknown" = Vizor does not know how to start it. */
+  'launch:play': { args: [string]; result: LaunchPlayResult }
+  /** "Undo the preparation" of the launch that is waiting for its game. */
+  'launch:undo': { args: []; result: LaunchState }
+  /** Pick the game's program in a file dialog (gameId); null when the dialog was cancelled. */
+  'launch:pickExe': { args: [string]; result: LaunchState | null }
+  'launch:clearExe': { args: [string]; result: LaunchState }
+  /** game-launch.json could not be read: move it aside (never deleted) and start empty. */
+  'launch:resetBroken': { args: []; result: LaunchState }
+}
+
+export const LAUNCH_INVOKE_CHANNELS = ['launch:get', 'launch:play', 'launch:undo', 'launch:pickExe', 'launch:clearExe', 'launch:resetBroken'] as const satisfies readonly (keyof LaunchInvokeMap)[]
+export type LaunchChannel = (typeof LAUNCH_INVOKE_CHANNELS)[number]
+// launch: end (types)
+
+export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, LaunchInvokeMap /* launch */ { // all feature maps
   'app:info': { args: []; result: AppInfo }
   /** The language the app is shown in now (the setting, or the Windows display language when there is none). */
   'i18n:get': { args: []; result: Language }
@@ -1210,6 +1231,7 @@ export const INVOKE_CHANNELS = [
   ...NL_INVOKE_CHANNELS, // nlcontrol: registered here
   ...DEVWATCH_INVOKE_CHANNELS, // devwatch: registered here
   ...PROFILES_INVOKE_CHANNELS, // profiles: registered here
+  ...LAUNCH_INVOKE_CHANNELS, // launch: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',

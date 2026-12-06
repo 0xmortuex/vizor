@@ -119,6 +119,21 @@ export class LibraryService {
     return [...paths.values()].some((p) => p !== null && dirs.some((d) => isPathInside(p, d)))
   }
 
+  // launch: begin
+  /** What detection found (it runs once when it has not run yet). Read only. */
+  async detectionNow(): Promise<DetectionResult> {
+    return this.detection ?? (await this.detect())
+  }
+
+  /** Full path of the program `exe` in the folder where this preset's game was found, or null. */
+  exePathInFolder(presetId: string, exe: string): string | null {
+    const found = this.detection?.games.find((g) => g.presetId === presetId)
+    if (!found || !this.snapshot().presets.some((p) => p.id === presetId)) return null
+    const hit = this.candidates(presetId).find((c) => c.name.toLowerCase() === exe.toLowerCase())
+    return hit ? path.win32.join(found.installDir, hit.relPath) : null
+  }
+  // launch: end
+
   preset(id: string): GamePreset {
     const p = this.snapshot().presets.find((x) => x.id === id)
     if (!p) throw new Error(t('library.service.noPreset', { id }))
