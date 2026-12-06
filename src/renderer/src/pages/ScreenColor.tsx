@@ -1,3 +1,4 @@
+import { Level } from '../levels'
 // screen: the Screen page's eye protection and picture filter cards (from Vizor)
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Eye, Power, RotateCcw, Save, SlidersHorizontal, Sparkles, Trash2, Upload } from 'lucide-react'
@@ -50,7 +51,7 @@ export function EyeCard({ state, setState }: { state: ScreenColorState; setState
   const tint = `rgb(${Math.round(246 * r)}, ${Math.round(246 * g)}, ${Math.round(246 * b)})`
 
   return (
-    <Card
+    <Card searchId="p.display.screencolor.screen.eye.title"
       title={t('screen.eye.title')}
       icon={Eye}
       actions={
@@ -130,7 +131,7 @@ function EngineMissing({ state, setState }: { state: ScreenColorState; setState:
         </Notice>
       )}
       {state.engine.error && <Notice tone="warn">{state.engine.error}</Notice>}
-      <Field label={t('screen.engine.path')} htmlFor="sc-engine">
+      <Field searchId="p.display.screencolor.screen.engine.path" label={t('screen.engine.path')} htmlFor="sc-engine">
         <div className="row">
           <input id="sc-engine" className="input" style={{ flex: 1 }} value={p} placeholder="vizor-filter-engine.exe" onChange={(e) => setP(e.target.value)} />
           <Button size="small" disabled={p.trim() === ''} onClick={() => void save(p.trim())}>
@@ -162,7 +163,7 @@ export function FilterCard({ state, setState }: { state: ScreenColorState; setSt
     if (next) setState(next)
   }
   return (
-    <Card
+    <Card searchId="p.display.screencolor.screen.filter.title"
       title={t('screen.filter.title')}
       icon={Power}
       actions={
@@ -207,7 +208,7 @@ export function FilterCard({ state, setState }: { state: ScreenColorState; setSt
           {t('screen.filter.antiCheat')}
         </Notice>
         <div className="stack tight">
-          <Field label={t('screen.filter.hotkey')} hint={state.hotkeyProblem ?? undefined}>
+          <Field searchId="p.display.screencolor.screen.filter.hotkey" label={t('screen.filter.hotkey')} hint={state.hotkeyProblem ?? undefined}>
             <div className="row">
               <HotkeyInput
                 value={state.file.hotkey ?? ''}
@@ -223,7 +224,7 @@ export function FilterCard({ state, setState }: { state: ScreenColorState; setSt
             </div>
           </Field>
         </div>
-        <EngineMissing state={state} setState={setState} />
+        <Level min="advanced"><EngineMissing state={state} setState={setState} /></Level>
       </div>
     </Card>
   )
@@ -284,7 +285,7 @@ export function LooksCard({ state, setState }: { state: ScreenColorState; setSta
   }, [previewKey, scene, engineThere])
 
   return (
-    <Card title={t('screen.looks.title')} icon={Sparkles}>
+    <Card searchId="p.display.screencolor.screen.looks.title" title={t('screen.looks.title')} icon={Sparkles}>
       <div className="stack">
         <p className="small muted">{t('screen.looks.sub')}</p>
         {!engineThere && <p className="small muted">{t('screen.looks.noEngine')}</p>}
@@ -361,7 +362,7 @@ export function SlidersCard({ state, setState }: { state: ScreenColorState; setS
   }
 
   return (
-    <Card
+    <Card searchId="p.display.screencolor.screen.sliders.title" min="advanced"
       title={t('screen.sliders.title')}
       icon={SlidersHorizontal}
       actions={
@@ -425,7 +426,7 @@ export function ProfilesCard({ state, setState }: { state: ScreenColorState; set
     }
   }
   return (
-    <Card title={t('screen.profiles.title')} icon={Save}>
+    <Card searchId="p.display.screencolor.screen.profiles.title" min="advanced" title={t('screen.profiles.title')} icon={Save}>
       <div className="stack">
         <p className="small muted">{t('screen.profiles.sub')}</p>
         <div className="row">

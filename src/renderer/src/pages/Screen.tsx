@@ -1,3 +1,4 @@
+import { Level } from '../levels'
 // screen: the Screen page (from Vizor): resolution list, eye protection and the picture filter
 import { useEffect, useState, type ReactNode } from 'react'
 import { Monitor, Plus, Star, Trash2, Undo2 } from 'lucide-react'
@@ -41,7 +42,7 @@ function ResolutionCard({ state, setState }: { state: ScreenState; setState: (s:
   }
 
   return (
-    <Card
+    <Card searchId="p.display.screen.screen.res.title"
       title={t('screen.res.title')}
       icon={Monitor}
       actions={state.current && <span className="small muted">{t('screen.res.now', { width: state.current.width, height: state.current.height, hz: state.current.refreshHz })}</span>}
@@ -104,13 +105,13 @@ function ResolutionCard({ state, setState }: { state: ScreenState; setState: (s:
             </AsyncButton>
           </div>
         )}
-        <div className="stack tight">
+        <Level min="advanced"><div className="stack tight">
           <strong>{t('screen.res.addTitle')}</strong>
           <div className="row wrap">
-            <Field label={t('screen.res.width')} htmlFor="res-w">
+            <Field searchId="p.display.screen.screen.res.width" label={t('screen.res.width')} htmlFor="res-w">
               <input id="res-w" className="input" inputMode="numeric" value={width} onChange={(e) => setWidth(e.target.value)} style={{ width: 110 }} />
             </Field>
-            <Field label={t('screen.res.height')} htmlFor="res-h">
+            <Field searchId="p.display.screen.screen.res.height" label={t('screen.res.height')} htmlFor="res-h">
               <input
                 id="res-h"
                 className="input"
@@ -126,7 +127,7 @@ function ResolutionCard({ state, setState }: { state: ScreenState; setState: (s:
             </AsyncButton>
           </div>
           <p className="small muted">{t('screen.res.addHint')}</p>
-        </div>
+        </div></Level>
       </div>
     </Card>
   )

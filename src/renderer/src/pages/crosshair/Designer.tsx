@@ -50,7 +50,7 @@ export function Designer({
   const view = { w: 128, h: 88 }
 
   return (
-    <Card title={t('crosshair.designer.title')} icon={Eye} className="span-all">
+    <Card searchId="p.display.crosshair.designer.crosshair.designer.title" title={t('crosshair.designer.title')} icon={Eye} className="span-all">
       <div className="xh-designer">
         <div className="stack">
           <div className="row between">
@@ -88,7 +88,7 @@ export function Designer({
               </Button>
             )}
           </div>
-          <Field label={t('crosshair.designer.name')} htmlFor="xh-name" hint={editingName ? t('crosshair.designer.editing', { name: editingName }) : t('crosshair.designer.newDesign')}>
+          <Field searchId="p.display.crosshair.designer.crosshair.designer.name" label={t('crosshair.designer.name')} htmlFor="xh-name" hint={editingName ? t('crosshair.designer.editing', { name: editingName }) : t('crosshair.designer.newDesign')}>
             <input id="xh-name" className="input" value={name} maxLength={40} onChange={(e) => onName(e.target.value)} />
           </Field>
           <div className="row">
@@ -104,7 +104,7 @@ export function Designer({
         </div>
 
         <div className="stack xh-controls">
-          <Field label={t('crosshair.designer.style')} htmlFor="xh-style">
+          <Field searchId="p.display.crosshair.designer.crosshair.designer.style" label={t('crosshair.designer.style')} htmlFor="xh-style">
             <select
               id="xh-style"
               className="input"
@@ -163,7 +163,7 @@ export function Designer({
 
           {s !== 'dot' && s !== 'grid' && (
             <div className="stack tight">
-              <SwitchRow title={t('crosshair.designer.centreDot')} checked={spec.centerDot.enabled} onChange={(enabled) => set({ centerDot: { ...spec.centerDot, enabled } })} />
+              <SwitchRow searchId="p.display.crosshair.designer.crosshair.designer.centreDot" title={t('crosshair.designer.centreDot')} checked={spec.centerDot.enabled} onChange={(enabled) => set({ centerDot: { ...spec.centerDot, enabled } })} />
               {spec.centerDot.enabled && (
                 <NumberField label={t('crosshair.designer.centreDotSize')} value={spec.centerDot.size} min={L.dotSize.min} max={L.dotSize.max} unit="px" onChange={(size) => set({ centerDot: { ...spec.centerDot, size } })} />
               )}
@@ -192,7 +192,7 @@ export function Designer({
           />
 
           <div className="stack tight">
-            <SwitchRow title={t('crosshair.designer.outline')} checked={spec.outline.enabled} onChange={(enabled) => set({ outline: { ...spec.outline, enabled } })} />
+            <SwitchRow searchId="p.display.crosshair.designer.crosshair.designer.outline" title={t('crosshair.designer.outline')} checked={spec.outline.enabled} onChange={(enabled) => set({ outline: { ...spec.outline, enabled } })} />
             {spec.outline.enabled && (
               <>
                 <NumberField
@@ -207,7 +207,7 @@ export function Designer({
               </>
             )}
           </div>
-          <SwitchRow title={t('crosshair.designer.shadow')} desc={t('crosshair.designer.shadowDesc')} checked={spec.shadow} onChange={(shadow) => set({ shadow })} />
+          <SwitchRow searchId="p.display.crosshair.designer.crosshair.designer.shadow" title={t('crosshair.designer.shadow')} desc={t('crosshair.designer.shadowDesc')} checked={spec.shadow} onChange={(shadow) => set({ shadow })} />
         </div>
       </div>
     </Card>
