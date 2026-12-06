@@ -9,6 +9,7 @@ import { LANGUAGES } from './i18n/types'
 import { THEME_CONTRASTS, THEME_IDS, UI_FONT_IDS, UI_SIZE_IDS, UI_STYLES } from './themes'
 import { UI_LEVELS } from './levels'
 import { NAV_LAYOUTS } from './nav'
+import { noticePrefsSchema } from './notice-prefs' // notifprefs
 
 export * from './crosshair-schema'
 
@@ -141,6 +142,8 @@ export const settingsSchema = z.object({
    */
   language: z.enum(LANGUAGES).optional(),
   startMinimized: z.boolean(),
+  /** notifprefs: which Windows notifications are shown (src/shared/notice-prefs.ts). Absent: all of them. */
+  notices: noticePrefsSchema.optional(), // notifprefs
   zapretDir: z.string().min(3).max(260),
   overlay: z.object({
     hotkey: acceleratorSchema,

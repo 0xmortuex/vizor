@@ -58,7 +58,7 @@ import { noticeTarget, type NoticeAbout } from '../shared/notice-targets' // uxf
 // conductor: end
 
 export interface ControllerUi {
-  notify(title: string, body: string, onClick: () => void): void // uxfix: every notification opens what it is about
+  notify(title: string, body: string, onClick: () => void, about: NoticeAbout): void // uxfix: every notification opens what it is about; notifprefs: `about` = its kind (the per-kind switch)
   setOverlayVisible(visible: boolean): void
   statusChanged(): void
   navigate(page: string, gameId?: string, anchor?: string): void // uxfix: anchor = the element to scroll to
@@ -674,7 +674,7 @@ export class AppController {
     if (inside) {
       this.d.frames?.begin(game.exe) // extras
       this.sessionHook('start', (s) => s.gameStarted(game, this.captureApplied(game))) // sessions: counted as played, nothing applied
-      this.d.ui.notify(t('main.ctrl.weak.title', { game: game.name }), t('main.ctrl.weak.body', { exe: game.exe }), this.opens('weak-game', game.id))
+      this.d.ui.notify(t('main.ctrl.weak.title', { game: game.name }), t('main.ctrl.weak.body', { exe: game.exe }), this.opens('weak-game', game.id), 'weak-game')
       this.d.ui.statusChanged()
     }
   }
@@ -702,7 +702,7 @@ export class AppController {
       if (b.state === 'stopped' || b.state === 'error') {
         await this.d.bypass.start(game.bypassProfileId, game.exe).catch((err: unknown) => {
           this.failStep(run, 'bypass', t('main.ctrl.start.bypass', { game: game.name, error: msg(err) })) // conductor
-          this.d.ui.notify(t('main.ctrl.start.bypassTitle', { game: game.name }), msg(err), this.opens('bypass-failed'))
+          this.d.ui.notify(t('main.ctrl.start.bypassTitle', { game: game.name }), msg(err), this.opens('bypass-failed'), 'bypass-failed')
         })
       }
     }
@@ -728,7 +728,7 @@ export class AppController {
           }
         } catch (err) {
           this.failStep(run, 'refresh-rate', t('main.ctrl.start.refresh', { game: game.name, error: msg(err) }))
-          this.d.ui.notify(t('main.ctrl.start.refreshTitle', { game: game.name }), msg(err), this.opens('refresh-failed', game.id))
+          this.d.ui.notify(t('main.ctrl.start.refreshTitle', { game: game.name }), msg(err), this.opens('refresh-failed', game.id), 'refresh-failed')
         }
       },
       // extras: end
@@ -745,7 +745,7 @@ export class AppController {
           if (!skip.has('crosshair') && !off.has('crosshair')) this.d.crosshair?.gameStarted(game) // acgate: skip
         } catch (err) {
           this.failStep(run, 'crosshair', t('main.ctrl.start.crosshair', { game: game.name, error: msg(err) }))
-          this.d.ui.notify(t('main.ctrl.start.crosshairTitle', { game: game.name }), msg(err), this.opens('crosshair-failed'))
+          this.d.ui.notify(t('main.ctrl.start.crosshairTitle', { game: game.name }), msg(err), this.opens('crosshair-failed'), 'crosshair-failed')
         }
       },
       boost: async () => {
@@ -764,7 +764,7 @@ export class AppController {
             if (!nothingLeft) await this.applyBoost(game.id).catch((err: unknown) => this.failStep(run, 'boost', t('main.ctrl.start.boost', { game: game.name, error: msg(err) })))
           } else {
             this.boost = { ...this.boost, pendingGameId: game.id }
-            this.d.ui.notify(t('main.ctrl.start.boostReadyTitle', { game: game.name }), t('main.ctrl.start.boostReadyBody'), this.opens('boost-ready', game.id))
+            this.d.ui.notify(t('main.ctrl.start.boostReadyTitle', { game: game.name }), t('main.ctrl.start.boostReadyBody'), this.opens('boost-ready', game.id), 'boost-ready')
           }
         }
       },
@@ -800,7 +800,7 @@ export class AppController {
     // scenes: begin (after everything the game itself switched on, so the anti-cheat gate has already spoken)
     try {
       const toast = await this.d.scenes?.gameStarted(game)
-      if (toast) this.d.ui.notify(toast.title, toast.body, this.opens('scene', game.id))
+      if (toast) this.d.ui.notify(toast.title, toast.body, this.opens('scene', game.id), 'scene')
     } catch (err) {
       this.reportError(t('main.ctrl.start.scene', { game: game.name, error: msg(err) }))
     }
@@ -808,7 +808,7 @@ export class AppController {
     // profiles: begin (after everything else, scenes included)
     try {
       const toast = await this.d.profiles?.gameStarted(game, beforeLaunch) // launch: beforeLaunch
-      if (toast) this.d.ui.notify(toast.title, toast.body, this.opens('profile', game.id))
+      if (toast) this.d.ui.notify(toast.title, toast.body, this.opens('profile', game.id), 'profile')
     } catch (err) {
       this.reportError(t('profiles.ctrl.start', { game: game.name, error: msg(err) }))
     }
@@ -821,7 +821,7 @@ export class AppController {
         for (const id of heldIds) await movable[id]()
         try {
           const toast = await this.d.profiles?.gameAppeared?.(game)
-          if (toast) this.d.ui.notify(toast.title, toast.body, this.opens('profile', game.id))
+          if (toast) this.d.ui.notify(toast.title, toast.body, this.opens('profile', game.id), 'profile')
         } catch (err) {
           this.reportError(t('profiles.ctrl.start', { game: game.name, error: msg(err) }))
         }
@@ -1201,7 +1201,7 @@ export class AppController {
               this.opens('gate', game.id)() // uxfix: the click also shows the game, where the result is listed
             }
           : this.opens('gate', game.id)
-      this.d.ui.notify(notice.title, notice.body, onClick)
+      this.d.ui.notify(notice.title, notice.body, onClick, 'gate')
     }
     return gate.skipped(game.id)
   }
@@ -1259,7 +1259,7 @@ export class AppController {
       if (found.length === 0 || !this.runningGames().some((r) => r.gameId === game.id)) return
       const g = gateTexts(t)
       this.gateNotes.set(game.id, [...(this.gateNotes.get(game.id) ?? []), g.recordDrivers(found)])
-      this.d.ui.notify(g.driversTitle(game.name), g.driversFound(anticheat, found), this.opens('drivers'))
+      this.d.ui.notify(g.driversTitle(game.name), g.driversFound(anticheat, found), this.opens('drivers'), 'drivers')
     } catch (err) {
       this.reportError(t('main.ctrl.gate.scanFailed', { game: game.name, error: msg(err) }))
     }
@@ -1273,7 +1273,7 @@ export class AppController {
       await this.d.bypass.stop()
       const note = gateTexts(t).bypassStopped(game.name)
       this.gateNotes.set(game.id, [...(this.gateNotes.get(game.id) ?? []), note])
-      this.d.ui.notify(t('games.notify.bypassStopped', { game: game.name }), note, this.opens('bypass-stopped', game.id))
+      this.d.ui.notify(t('games.notify.bypassStopped', { game: game.name }), note, this.opens('bypass-stopped', game.id), 'bypass-stopped')
     } catch (err) {
       const why = gateTexts(t).bypassStopFailed(game.name, msg(err))
       this.gateNotes.set(game.id, [...(this.gateNotes.get(game.id) ?? []), why])
@@ -1339,7 +1339,7 @@ export class AppController {
     }
     const line = gateTexts(t).skippedByYou(risky)
     this.gateNotes.set(gameId, [...(this.gateNotes.get(gameId) ?? []), line])
-    this.d.ui.notify(t('games.notify.riskySkipped', { game: game.name }), line, this.opens('risky-skipped', game.id))
+    this.d.ui.notify(t('games.notify.riskySkipped', { game: game.name }), line, this.opens('risky-skipped', game.id), 'risky-skipped')
     this.d.ui.statusChanged()
     return [...risky]
   }

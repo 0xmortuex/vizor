@@ -41,7 +41,7 @@ describe('notification click targets', () => {
     const src = (f: string): string => fs.readFileSync(path.join(__dirname, '..', 'src', 'main', f), 'utf8')
     // the controller's notifications all pass a click
     for (const line of src('controller.ts').split('\n').filter((l) => l.includes('this.d.ui.notify('))) {
-      expect(line, line.trim()).toMatch(/this\.opens\(|onClick\)/)
+      expect(line, line.trim()).toMatch(/this\.opens\(|onClick, /) // notifprefs: the kind follows the click
     }
     // the app shows notifications only through the keeper (which keeps them so the click is not lost)
     expect(src('app.ts')).not.toMatch(/new Notification\(\{[^)]*\}\)\.show\(\)/)
@@ -69,9 +69,9 @@ describe('ToastKeeper', () => {
 
   it('holds a shown notification until it is clicked, then runs the click', () => {
     const made: ReturnType<typeof fake>[] = []
-    const keeper = new ToastKeeper({ make: () => { const n = fake(); made.push(n); return n }, failed: () => undefined })
+    const keeper = new ToastKeeper({ make: () => { const n = fake(); made.push(n); return n }, failed: () => undefined, allowed: () => true })
     let clicked = 0
-    keeper.show('t', 'b', () => clicked++)
+    keeper.show('recap', 't', 'b', () => clicked++)
     expect(made[0]?.shown).toBe(true)
     expect(keeper.size).toBe(1)
     made[0]?.fire('click')
@@ -82,12 +82,12 @@ describe('ToastKeeper', () => {
   it('reports a failed notification and lets it go; keeps only the newest ones', () => {
     const made: ReturnType<typeof fake>[] = []
     const failed: string[] = []
-    const keeper = new ToastKeeper({ make: () => { const n = fake(); made.push(n); return n }, failed: (title, e) => failed.push(`${title}: ${e}`), limit: 2 })
-    keeper.show('a', 'b', () => undefined)
+    const keeper = new ToastKeeper({ make: () => { const n = fake(); made.push(n); return n }, failed: (title, e) => failed.push(`${title}: ${e}`), allowed: () => true, limit: 2 })
+    keeper.show('recap', 'a', 'b', () => undefined)
     made[0]?.fire('failed', 'no toast service')
     expect(failed).toEqual(['a: no toast service'])
     expect(keeper.size).toBe(0)
-    for (const x of ['1', '2', '3']) keeper.show(x, 'b', () => undefined)
+    for (const x of ['1', '2', '3']) keeper.show('recap', x, 'b', () => undefined)
     expect(keeper.size).toBe(2)
   })
 })
