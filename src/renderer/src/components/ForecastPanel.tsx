@@ -8,15 +8,19 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react'
 import { levelTitle, type Forecast, type ForecastItem, type ForecastLevel, type ForecastLink } from '../../../shared/forecast'
 import { invoke } from '../api'
-import { useT } from '../i18n'
+import { useI18n, useT } from '../i18n'
 import { useApp, type PageId } from '../state'
 import { Button } from './ui'
 import './forecast.css'
 
 export type ForecastState = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; forecast: Forecast }
 
-/** Reads the forecast when the component appears (the main process answers from a one minute cache). */
+/**
+ * Reads the forecast when the component appears (the main process answers from a one minute cache).
+ * The texts are written in the main process's language, so a language switch reads it again.
+ */
 export function useForecast(gameId: string): ForecastState {
+  const { lang } = useI18n()
   const [state, setState] = useState<ForecastState>({ kind: 'loading' })
   useEffect(() => {
     let alive = true
@@ -27,7 +31,7 @@ export function useForecast(gameId: string): ForecastState {
     return () => {
       alive = false
     }
-  }, [gameId])
+  }, [gameId, lang])
   return state
 }
 
