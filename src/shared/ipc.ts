@@ -488,7 +488,7 @@ export type BatteryChannel = (typeof BATTERY_INVOKE_CHANNELS)[number]
 // battery: end (types)
 
 // screen: begin (types)
-import type { ScreenState, Size } from './screen'
+import type { CustomTiming, ScreenState, Size } from './screen' // refresh: CustomTiming
 import type { FilterMode, FilterParams, FilterPreview, LookKey, ScreenColorState } from './screen-color'
 
 export interface ScreenInvokeMap {
@@ -497,6 +497,11 @@ export interface ScreenInvokeMap {
   /** Switch the main display to this size (an NVIDIA custom resolution is added first when Windows does not list it). */
   'screen:resApply': { args: [Size]; result: ScreenState }
   'screen:resBack': { args: []; result: ScreenState }
+  // refresh: begin
+  /** After NVIDIA refused a custom resolution: add it at this rate with this timing, then switch to it. */
+  'screen:resCustom': { args: [Size, number, CustomTiming]; result: ScreenState }
+  'screen:resCustomDismiss': { args: []; result: ScreenState }
+  // refresh: end
   'screen:resAdd': { args: [Size]; result: ScreenState }
   'screen:resRemove': { args: [Size]; result: ScreenState }
   'screen:resFavourite': { args: [Size, boolean]; result: ScreenState }
@@ -532,6 +537,8 @@ export const SCREEN_INVOKE_CHANNELS = [
   'screen:get',
   'screen:resApply',
   'screen:resBack',
+  'screen:resCustom', // refresh
+  'screen:resCustomDismiss', // refresh
   'screen:resAdd',
   'screen:resRemove',
   'screen:resFavourite',

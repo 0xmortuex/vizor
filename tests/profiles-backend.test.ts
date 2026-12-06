@@ -97,7 +97,7 @@ const GAME: GameProfile = {
   overlay: false
 }
 
-function setup(): { engine: () => ProfileEngine; res: MemoryResolutionBackend; color: FakeColor; mic: FakeMic; boost: FakeBoost } {
+function setup(): { engine: () => ProfileEngine; res: MemoryResolutionBackend; resolution: ResolutionService; color: FakeColor; mic: FakeMic; boost: FakeBoost } {
   const res = new MemoryResolutionBackend()
   const resolution = new ResolutionService({ filePath: path.join(dir, 'screen.json'), safeMode: true, backend: res, log: () => undefined })
   const color = new FakeColor()
@@ -106,7 +106,7 @@ function setup(): { engine: () => ProfileEngine; res: MemoryResolutionBackend; c
   const backend = createProfileBackend({ resolution, color, mic, boost })
   const engine = (): ProfileEngine =>
     new ProfileEngine({ filePath: path.join(dir, PROFILES_FILE), backend, recorder: NO_RECORDER, now: () => new Date(), safeMode: true, log: () => undefined, gateSkipped: () => new Set() })
-  return { engine, res, color, mic, boost }
+  return { engine, res, resolution, color, mic, boost }
 }
 
 const ref = { id: GAME.id, name: GAME.name }
@@ -121,6 +121,26 @@ describe('game profiles through the real services', () => {
     await e.gameExited(ref)
     expect(s.res.mode).toMatchObject({ width: 1920, height: 1080 })
     expect(e.state().active).toBeNull()
+  })
+
+  // refresh: the exact rate and stretch come back, and the Screen page's Go back target is not touched
+  it('puts the exact earlier refresh rate back and leaves the Go back target alone', async () => {
+    const s = setup()
+    s.res.mode = { width: 1920, height: 1080, refreshHz: 60 }
+    const svc = s.resolution
+    svc.apply({ width: 1280, height: 720 })
+    svc.goBack()
+    const target = svc.state().previous
+    expect(target).toEqual({ width: 1280, height: 720, refreshHz: 60, stretch: true })
+    s.res.calls.length = 0
+    const e = s.engine()
+    e.set(GAME.id, { ...emptyProfile(), resolution: { width: 1440, height: 1080 } })
+    await e.gameStarted(ref)
+    expect(s.res.calls).toEqual(['set 1440x1080@144 stretch'])
+    await e.gameExited(ref)
+    expect(s.res.calls.at(-1)).toBe('set 1920x1080@60')
+    expect(s.res.mode).toEqual({ width: 1920, height: 1080, refreshHz: 60 })
+    expect(svc.state().previous).toEqual(target)
   })
 
   it('applies a look and puts the earlier filter settings, mode and on/off back', async () => {

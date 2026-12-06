@@ -8,7 +8,7 @@ import { z } from 'zod'
 import { PRESETS, type TweakId } from '../../shared/boost2'
 import { micSettingsSchema, type MicPresetName, type MicSettings } from '../../shared/mic'
 import { wantedCode, type ProfileSettings, type ProfileStepKind } from '../../shared/profiles'
-import type { ScreenState, Size } from '../../shared/screen'
+import type { ExactMode, ScreenState, Size } from '../../shared/screen'
 import { currentLook, filterModeSchema, filterParamsSchema, type FilterMode, type FilterParams, type LookKey, type ScreenColorState } from '../../shared/screen-color'
 import type { RestoreResult } from '../../shared/types'
 import type { ProfileBackend, StepPlan } from './engine'
@@ -16,7 +16,12 @@ import { t } from '../i18n'
 
 export interface ResolutionLike {
   state(): ScreenState
-  apply(size: Size): ScreenState
+  /** refresh: a profile switches with `remember: false` so the Screen page's Go back target stays the user's. */
+  apply(size: Size, opts?: { remember?: boolean }): ScreenState
+  /** The mode in use now: size, refresh rate and stretch. */
+  exactNow(): ExactMode
+  /** Put back exactly this mode. */
+  restore(mode: ExactMode): ScreenState
 }
 
 export interface ColorLike {
@@ -53,7 +58,11 @@ const sizeCode = (s: Size): string => `${s.width} x ${s.height}`
 
 const filterTokenSchema = z.object({ on: z.boolean(), mode: filterModeSchema, params: filterParamsSchema }).strict()
 const eyeTokenSchema = z.object({ on: z.boolean(), level: z.number().int().min(0).max(100) }).strict()
-const sizeTokenSchema = z.object({ width: z.number().int().min(1), height: z.number().int().min(1) }).strict()
+// refresh: the rate and stretch are kept so the exact mode comes back; a token written before they were (a profile
+// still on from an older version) holds only the size and goes back at that size's highest rate, as it did then.
+const sizeTokenSchema = z
+  .object({ width: z.number().int().min(1), height: z.number().int().min(1), refreshHz: z.number().int().min(1).max(1000).optional(), stretch: z.boolean().optional() })
+  .strict()
 const micTokenSchema = z.object({ settings: micSettingsSchema }).strict()
 const boostTokenSchema = z.object({ gameId: z.string().min(1).max(80) }).strict()
 
@@ -133,8 +142,8 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
     async apply(kind, p, game): Promise<Record<string, unknown>> {
       switch (kind) {
         case 'resolution': {
-          const before = currentSize()
-          d.resolution.apply(p.resolution as Size)
+          const before = d.resolution.exactNow()
+          d.resolution.apply(p.resolution as Size, { remember: false })
           return { ...before }
         }
         case 'filter': {
@@ -177,7 +186,8 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
       switch (kind) {
         case 'resolution': {
           const before = sizeTokenSchema.parse(token)
-          d.resolution.apply(before)
+          if (before.refreshHz !== undefined) d.resolution.restore({ width: before.width, height: before.height, refreshHz: before.refreshHz, stretch: before.stretch ?? false })
+          else d.resolution.apply({ width: before.width, height: before.height }, { remember: false })
           return null
         }
         case 'filter': {

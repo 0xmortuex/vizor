@@ -4,8 +4,9 @@
  * so tests never touch it.
  */
 import koffi, { type TypeObject } from 'koffi'
-import type { ScreenMode, Size } from '../../shared/screen'
+import type { CustomTiming, ScreenMode, Size } from '../../shared/screen'
 import type { ResolutionBackend } from './resolution'
+import { NvCustomError } from './nv-error'
 import { t } from '../i18n'
 
 const ENUM_CURRENT_SETTINGS = 0xffffffff
@@ -33,7 +34,9 @@ const NV_GET_DISPLAY_ID_BY_NAME = 0xae457190
 const NV_GET_TIMING = 0x175167e9
 const NV_TRY_CUSTOM_DISPLAY = 0x1f7db630
 const NV_SAVE_CUSTOM_DISPLAY = 0x49882876
+// NV_TIMING_OVERRIDE (nvapi.h): CURRENT 0, AUTO 1, EDID 2, DMT 3, DMT_RB 4, CVT 5, CVT_RB 6, GTF 7.
 const NV_TIMING_OVERRIDE_AUTO = 1
+const NV_TIMING_OVERRIDE_CVT_RB = 6
 
 interface User32 {
   enumSettings: (device: null, mode: number, devmode: Uint8Array) => number
@@ -139,6 +142,35 @@ function loadNv(): Nv | null {
 
 const version = (type: TypeObject, v: number): number => koffi.sizeof(type) | (v << 16)
 
+/** An NV_TIMING in words for Debug: visible/total, front porch, sync width, pixel clock, rate and NVIDIA's name for it. */
+function timingText(tm: Record<string, unknown>): string {
+  const n = (k: string): number => Number(tm[k] ?? 0)
+  const etc = (tm['etc'] ?? {}) as Record<string, unknown>
+  const name = String(etc['name'] ?? '').replace(/\0.*$/s, '')
+  const hz = Number(etc['rrx1k'] ?? 0) / 1000
+  return `H ${n('HVisible')}/${n('HTotal')} fp ${n('HFrontPorch')} sync ${n('HSyncWidth')}, V ${n('VVisible')}/${n('VTotal')} fp ${n('VFrontPorch')} sync ${n('VSyncWidth')}, pixel clock ${(n('pclk') / 100).toFixed(2)} MHz, ${hz.toFixed(3)} Hz${name ? `, ${name}` : ''}`
+}
+
+/** The display id and the timing NVAPI works out (GetTiming only: nothing on the display changes). */
+function nvTiming(n: Nv, size: Size, refreshHz: number, timing: CustomTiming, native: Size): { displayId: number; timing: Record<string, unknown> } {
+  const name = primaryDeviceName(loadUser32())
+  if (!name) throw new NvCustomError(t('screen.nv.noDisplay'), null, null, null)
+  const id = [0]
+  const r0 = n.fn(NV_GET_DISPLAY_ID_BY_NAME, n.protos.getId, name, id)
+  if (r0 !== 0) throw new NvCustomError(t('screen.nv.noDisplay'), null, r0, `GetDisplayIdByDisplayName(${name})`)
+  const displayId = id[0] as number
+  // auto: the size asked for, the driver's own choice (Vizor's way). cvtRb: a CVT reduced-blanking signal at the
+  // native size, so the monitor still gets its own size and the GPU scales the picture, like `auto` does at the
+  // rates the monitor lists.
+  const at = timing === 'cvtRb' ? native : size
+  const type = timing === 'cvtRb' ? NV_TIMING_OVERRIDE_CVT_RB : NV_TIMING_OVERRIDE_AUTO
+  const timingInput = { version: version(n.TIMING_INPUT, 1), width: at.width, height: at.height, rr: refreshHz, flag0: 0, flag1: 0, flag2: 0, type }
+  const out: Record<string, unknown> = {}
+  const r = n.fn(NV_GET_TIMING, n.protos.getTiming, displayId, timingInput, out)
+  if (r !== 0) throw new NvCustomError(t('screen.nv.timing', { code: r }), 'timing', r, `GetTiming ${at.width}x${at.height} @ ${refreshHz} Hz, type ${type}`)
+  return { displayId, timing: out }
+}
+
 export function createRealResolutionBackend(): ResolutionBackend {
   return {
     modes(): ScreenMode[] {
@@ -180,30 +212,35 @@ export function createRealResolutionBackend(): ResolutionBackend {
       if (r !== DISP_CHANGE_SUCCESSFUL) throw new Error(t('screen.res.failed', { size: `${size.width} x ${size.height}`, code: r }))
     },
 
+    currentStretch(): boolean | null {
+      const raw = emptyDevMode()
+      if (!loadUser32().enumSettings(null, ENUM_CURRENT_SETTINGS, raw)) throw new Error('EnumDisplaySettings could not read the current display mode')
+      const v = new DataView(raw.buffer)
+      if ((v.getUint32(OFF_FIELDS, true) & DM_DISPLAYFIXEDOUTPUT) === 0) return null
+      return v.getUint32(OFF_FIXED_OUTPUT, true) === DMDFO_STRETCH
+    },
+
     nvidiaAvailable(): boolean {
       return loadNv() !== null
     },
 
-    addCustomResolution(size: Size, refreshHz: number): void {
+    computeTiming(size: Size, refreshHz: number, timing: CustomTiming, native: Size): string {
       const n = loadNv()
-      if (!n) throw new Error(t('screen.nv.unavailable'))
-      const name = primaryDeviceName(loadUser32())
-      if (!name) throw new Error(t('screen.nv.noDisplay'))
-      const id = [0]
-      if (n.fn(NV_GET_DISPLAY_ID_BY_NAME, n.protos.getId, name, id) !== 0) throw new Error(t('screen.nv.noDisplay'))
-      const displayId = id[0] as number
+      if (!n) throw new NvCustomError(t('screen.nv.unavailable'), null, null, null)
+      return timingText(nvTiming(n, size, refreshHz, timing, native).timing)
+    },
 
-      const timingInput = { version: version(n.TIMING_INPUT, 1), width: size.width, height: size.height, rr: refreshHz, flag0: 0, flag1: 0, flag2: 0, type: NV_TIMING_OVERRIDE_AUTO }
-      const timing: Record<string, unknown> = {}
-      let r = n.fn(NV_GET_TIMING, n.protos.getTiming, displayId, timingInput, timing)
-      if (r !== 0) throw new Error(t('screen.nv.timing', { code: r }))
-
-      const custom = { version: version(n.CUSTOM_DISPLAY, 1), width: size.width, height: size.height, depth: 32, colorFormat: 0, x: 0, y: 0, w: 1, h: 1, xRatio: 1, yRatio: 1, timing, hwModeSetOnly: 0 }
+    addCustomResolution(size: Size, refreshHz: number, timing: CustomTiming, native: Size): void {
+      const n = loadNv()
+      if (!n) throw new NvCustomError(t('screen.nv.unavailable'), null, null, null)
+      const { displayId, timing: tm } = nvTiming(n, size, refreshHz, timing, native)
+      const detail = timingText(tm)
+      const custom = { version: version(n.CUSTOM_DISPLAY, 1), width: size.width, height: size.height, depth: 32, colorFormat: 0, x: 0, y: 0, w: 1, h: 1, xRatio: 1, yRatio: 1, timing: tm, hwModeSetOnly: 0 }
       const ids = [displayId]
-      r = n.fn(NV_TRY_CUSTOM_DISPLAY, n.protos.tryCustom, ids, 1, custom)
-      if (r !== 0) throw new Error(t('screen.nv.tryFailed', { code: r }))
+      let r = n.fn(NV_TRY_CUSTOM_DISPLAY, n.protos.tryCustom, ids, 1, custom)
+      if (r !== 0) throw new NvCustomError(t('screen.nv.tryFailed', { code: r }), 'try', r, detail)
       r = n.fn(NV_SAVE_CUSTOM_DISPLAY, n.protos.save, ids, 1, 1, 1)
-      if (r !== 0) throw new Error(t('screen.nv.saveFailed', { code: r }))
+      if (r !== 0) throw new NvCustomError(t('screen.nv.saveFailed', { code: r }), 'save', r, detail)
     }
   }
 }
