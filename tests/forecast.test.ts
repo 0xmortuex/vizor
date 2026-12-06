@@ -331,8 +331,8 @@ describe('forecast: each risk on and off', () => {
   })
 
   it('anti-cheat: only for kernel anti-cheat games; a risky feature or a flagged driver is a watch', () => {
-    const row = (over: Partial<GateGameRow>): GateGameRow => ({ gameName: 'g', anticheat: 'Vanguard, kernel-level', kernel: true, mode: 'warn', stopBypass: false, risky: [], ...over })
-    const drv: DriverRow = { id: 'rtcore', label: 'RTCore driver', state: 'found', detail: 'driver RTCore64 (running)', why: '', affects: '', gccText: '', source: '', reviewed: '', attention: true }
+    const row = (over: Partial<GateGameRow>): GateGameRow => ({ gameName: 'g', productId: null, anticheat: 'Vanguard, kernel-level', kernel: true, mode: 'warn', stopBypass: false, risky: [], ...over })
+    const drv: DriverRow = { id: 'rtcore', label: 'RTCore driver', state: 'found', detail: 'driver RTCore64 (running)', why: '', affects: '', gccText: '', source: '', reviewed: '', attention: true, expectedBy: [] }
     expect(byCause(composeForecast(base({ anticheat: { row: row({}), scan: [] } })), 'anticheat')).toBeUndefined()
     const a = byCause(composeForecast(base({ anticheat: { row: row({}), scan: [drv] } })), 'anticheat')!
     expect(a.level).toBe('watch')
@@ -476,7 +476,7 @@ describe('forecast service: cached reads', () => {
         regression: null,
         changes: [],
         wifi: null,
-        anticheat: { row: { gameName: id, anticheat: 'EAC', kernel: true, mode: 'warn', stopBypass: false, risky: [] } }
+        anticheat: { row: { gameName: id, productId: 'eac', anticheat: 'EAC', kernel: true, mode: 'warn', stopBypass: false, risky: [] } }
       }),
       live: () => {
         live++
@@ -527,7 +527,7 @@ describe('forecast service: cached reads', () => {
         regression: null,
         changes: [],
         wifi: null,
-        anticheat: { row: { gameName: 'g', anticheat: 'EAC', kernel: true, mode: 'warn', stopBypass: false, risky: [] } }
+        anticheat: { row: { productId: null, gameName: 'g', anticheat: 'EAC', kernel: true, mode: 'warn', stopBypass: false, risky: [] } }
       }),
       live: () => Promise.resolve({ runningPrograms: [], memory: null }),
       scan: () => Promise.reject(new Error('driverquery failed')),

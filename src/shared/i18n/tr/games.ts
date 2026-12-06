@@ -226,14 +226,38 @@ export const games = {
   'scan.blocklistOff': 'Windows\'un savunmasız sürücü engelleme listesi kapalı.',
 
   // ---- main/acgate/driver-scan.ts --------------------------------------------------------------
-  'scan.bcdeditAdmin': 'Windows\'un önyükleme ayarları yalnızca yönetici oturumundan okunabilir ve bu uygulama bunun için yükseltilmiş haklar istemez ({detail}).',
+  'scan.bcdeditAdmin': 'Windows önyükleme ayarlarını yalnızca yönetici olarak çalışan bir programa gösterir; Vizor yalnızca okumak için yönetici hakları istemez ({detail}).',
   'scan.noSecureBoot': 'Windows burada bir Güvenli Önyükleme durumu bildirmiyor (eski BIOS modunda başlayan bir bilgisayarda bu durum yoktur).',
   'scan.noBlocklist': 'Bu ayar kayıt defterinde yok; varsayılan bir Windows kurulumu böyle görünür.',
 
   // ---- main/acgate/doctor-rows.ts --------------------------------------------------------------
   'doctor.rowTitle': 'Hile önleyici: {label}',
-  'doctor.context': '{why} Kaynak: {source} (inceleme tarihi {date}). Bu uygulamanın yaptığı: {gcc}',
-  'doctor.rowTodo': 'Yalnızca çekirdek düzeyinde hile önleyicisi olan bir oyun için önemlidir. Yukarıdaki satırı oynadığınız oyunların hile önleyicileriyle karşılaştırın.',
+  // uxfix: begin
+  'doctor.source': 'Neden: {why} Kaynak: {source} (inceleme tarihi {date}). Vizor\'ın yaptığı: {vizor}',
+  'doctor.sourceExpected': '{product} için gerekli: {text} Kaynak: {source} (inceleme tarihi {date}).',
+  'doctor.gameWithAc': '{game} ({anticheat})',
+  'doctor.blocklist.title': 'Microsoft Savunmasız Sürücü Engelleme Listesi',
+  'doctor.blocklist.notNeeded':
+    'Kapalı. Oyunlarınızın hiçbiri buna ihtiyaç duyduğu belgelenmiş bir hile önleyici kullanmıyor, yapmanız gereken bir şey yok. Yalnızca bilgi için gösteriliyor.',
+  'doctor.blocklist.needed': 'Kapalı ve oyununuzun buna ihtiyacı var: {games}. {why}',
+  'doctor.blocklist.whyVanguard':
+    'Riot Vanguard, Windows\'un Bellek bütünlüğü koruması kapalıyken oyunu başlatmayı reddedebilir ("VAN: RESTRICTION" hatası). Windows bu engelleme listesini yalnızca Bellek bütünlüğü açıkken uygular; liste kapalıysa bilgisayar Vanguard\'ın istediği durumda değildir.',
+  'doctor.todo.blocklist':
+    'Windows Güvenliği › Cihaz güvenliği › Çekirdek yalıtımı ayrıntıları\'nı açın ve "Microsoft Savunmasız Sürücü Engelleme Listesi"ni açık konuma getirin. Vanguard "VAN: RESTRICTION" gösterirse aynı sayfada "Bellek bütünlüğü"nü de açın. Windows isterse bilgisayarı yeniden başlatın. Vizor bu ayarı yalnızca okur, asla değiştirmez.',
+  'doctor.todo.testsigning':
+    'Komut İstemi\'ni yönetici olarak açın, "bcdedit /set testsigning off" komutunu çalıştırın ve bilgisayarı yeniden başlatın. Vizor bu ayarı yalnızca okur, asla değiştirmez.',
+  'doctor.todo.secureboot':
+    'Güvenli Önyükleme\'yi bilgisayarınızın UEFI/BIOS kurulumunda açın (genellikle Boot ya da Security altında; tam yerini anakart üreticinizin kılavuzu söyler), sonra Windows\'u yeniden başlatın. Vizor bu ayarı yalnızca okur, asla değiştirmez.',
+  'doctor.todo.windivert':
+    'Bu, Vizor\'ın kendi bypass\'ıdır. Bir oyun başlarken durdurmak için: Oyunlar sayfası › oyun › Hile önleyici › "Bu oyundan önce bypass\'ı durdur" seçeneğini açın.',
+  'doctor.todo.winring0':
+    'Bu sürücüyü yükleyen programı (çoğunlukla bir fan, RGB ya da izleme aracı) kapatın veya güncelleyin, sonra oynamadan önce bilgisayarı yeniden başlatın. Vizor onu yüklemez ya da kaldırmaz.',
+  'doctor.todo.rtcore': 'MSI Afterburner\'ı güncelleyin ya da kaldırın, sonra bilgisayarı yeniden başlatın. Vizor bu sürücüye dokunmaz.',
+  'doctor.todo.rtss':
+    'Oyundan önce RivaTuner Statistics Server\'ı kapatın ya da oyununuzun hile önleyici listesinde RTSS sürümünüze bakın. Vizor\'ın kendi overlay\'i ve nişangâhı onu kullanmaz.',
+  'doctor.todo.cheatengine': 'Cheat Engine\'i kapatın; sürücüsü yüklü kalırsa bilgisayarı yeniden başlatın. Vizor ona dokunmaz.',
+  'doctor.todo.processhacker': 'Oyunu başlatmadan önce Process Hacker / System Informer\'ı kapatın. Vizor ona dokunmaz.',
+  // uxfix: end
   'doctor.gamesTitle': 'Oyun başına hile önleyici',
   'doctor.noGames': 'Oyunlar sayfasında henüz oyun yok.',
   'doctor.noKernel':
@@ -242,7 +266,7 @@ export const games = {
   'doctor.gameLineStop': '{game}: {anticheat}; denetim "{mode}"; oyundan önce bypass durdurulur',
   'doctor.gameLineRisky': '{game}: {anticheat}; denetim "{mode}"; riskli olarak belgelenmiş ve açık: {features}',
   'doctor.gameLineStopRisky': '{game}: {anticheat}; denetim "{mode}"; oyundan önce bypass durdurulur; riskli olarak belgelenmiş ve açık: {features}',
-  'doctor.gamesTodo': 'Bir oyunda, riskli olarak belgelenmiş bir şey açıkken denetim kapalı. Değiştirmek için oyunu Oyunlar sayfasında açın.',
+  'doctor.gamesTodo': 'Bir oyunda, riskli olarak belgelenmiş bir şey açıkken hile önleyici denetimi kapalı. Oyunlar sayfası › o oyun › Hile önleyici › "Bu oyun başlamadan önce": "Beni uyar" ya da "Bu oyun için riskli işlemleri engelle" seçeneğini seçin.', // uxfix
 
   // ---- main/controller.ts (acgate notifications) ----------------------------------------------
   'notify.bypassStopped': '{game} için bypass durduruldu',

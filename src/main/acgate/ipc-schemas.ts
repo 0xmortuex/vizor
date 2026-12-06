@@ -8,5 +8,6 @@ const none = z.tuple([])
 export const acgateIpcArgSchemas: { [C in AcgateChannel]: z.ZodType<InvokeMap[C]['args']> } = {
   'acgate:table': none,
   'acgate:scanDrivers': none,
-  'acgate:skipSession': z.tuple([idSchema])
+  'acgate:skipSession': z.tuple([idSchema]),
+  'acgate:openCoreIsolation': none // uxfix
 }

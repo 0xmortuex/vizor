@@ -25,12 +25,15 @@ interface Decoded {
 export function ShareCodePanel({
   current,
   newId,
-  onOpenInDesigner
+  onOpenInDesigner,
+  onShow
 }: {
   /** What the designer holds right now (Advanced: copy its code, save it as a file). */
   current: { name: string; spec: CrosshairSpec }
   newId: (name: string) => string
   onOpenInDesigner: (name: string, spec: CrosshairSpec) => void
+  /** uxfix: "Show on screen": the page makes the decoded crosshair its current design, then shows it (its sync must not replace it). */
+  onShow: (name: string, spec: CrosshairSpec) => Promise<void>
 }): ReactNode {
   const t = useT()
   const { run, status } = useApp()
@@ -165,7 +168,7 @@ export function ShareCodePanel({
               >
                 {t('crosshair.xc.save')}
               </AsyncButton>
-              <AsyncButton icon={Eye} onRun={() => run(t('crosshair.showAction'), () => invoke('crosshair:preview', decoded.spec))}>
+              <AsyncButton icon={Eye} onRun={() => onShow(name.trim() === '' ? decoded.name : name.trim(), decoded.spec)}>
                 {t('crosshair.xc.show')}
               </AsyncButton>
               {allows('advanced') && (

@@ -10,7 +10,8 @@ import type { AppInfo, AppStatus } from '../../shared/types'
 import { errorMessage, invoke, on } from './api'
 import { useI18n, useT } from './i18n'
 import { applyAppearance } from './appearance'
-import type { PageId } from '../../shared/nav'
+import { revealAnchor } from './search/highlight' // uxfix
+import type { NavPageId, PageId } from '../../shared/nav'
 
 // audio: 'audio' is the page. 'microphone' and 'sounds' are the ids that existed before it: go()/navigate send them to the
 // Audio page on the matching tab, so old deep links, tray entries and quick actions keep working. `page` is never one of them.
@@ -92,11 +93,19 @@ export function AppProvider({ children }: { children: (ready: boolean) => ReactN
     )
     const offs = [
       on('status', setStatus),
-      on('data', setData),
-      on('navigate', (n) => open(n.page, n.gameId))
+      on('data', setData)
     ]
     return () => offs.forEach((off) => off())
-  }, [open])
+  }, [])
+  // uxfix: a notification about one element also scrolls to it and highlights it, like the header search
+  useEffect(
+    () =>
+      on('navigate', (n) => {
+        open(n.page, n.gameId)
+        if (n.anchor) revealAnchor(n.anchor, t('ui.notice.anchorMissing', { page: t(`shell.nav.${(resolveAudioPage(n.page)?.page ?? n.page) as NavPageId}`) })).catch((err: unknown) => pushToast('error', errorMessage(err)))
+      }),
+    [open, t, pushToast]
+  )
 
   useEffect(() => {
     if (data) applyAppearance(document.documentElement, data.settings, lang)

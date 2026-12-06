@@ -73,17 +73,22 @@ function setup(opts: { autoBoost?: boolean; preSession?: BoostSession; preGamma?
     isAlive: () => true,
     launch: async (p) => void log.push(`launch ${p}`)
   }
-  const ui: ControllerUi & { notes: string[]; overlay: boolean[] } = {
+  const ui: ControllerUi & { notes: string[]; overlay: boolean[]; clicks: Map<string, () => void>; went: unknown[][] } = {
     notes: [],
     overlay: [],
-    notify(title) {
+    clicks: new Map(), // uxfix
+    went: [], // uxfix
+    notify(title, _body, onClick) {
       this.notes.push(title)
+      this.clicks.set(title, onClick) // uxfix
     },
     setOverlayVisible(v) {
       this.overlay.push(v)
     },
     statusChanged: () => undefined,
-    navigate: () => undefined
+    navigate(...args) {
+      this.went.push(args) // uxfix
+    }
   }
   const helper = new HelperConnection({
     safeMode: true,
@@ -256,7 +261,25 @@ describe('crosshair with a game profile', () => {
     expect(t.ctl.getStatus().crosshair.error).toMatch(/GPU process crashed/)
     expect(t.ctl.getStatus().gamma.active).toBe('light')
     expect(t.helperCalls[0]).toMatchObject({ type: 'winws.start' })
+    // uxfix: its click opens the Crosshair page at the state card
+    t.ui.clicks.get('The crosshair did not show for Roblox')?.()
+    expect(t.ui.went).toEqual([['crosshair', undefined, 'p.display.crosshair.crosshair.stateTitle']])
   })
+
+  // uxfix: begin
+  it('clicking the "boost is ready" notification opens Game boost on that game, scrolled to it', async () => {
+    const t = setup()
+    await t.ctl.init()
+    t.setProcesses([{ name: 'RobloxPlayerBeta.exe', pid: 100 }])
+    await t.ctl.watcher.tick()
+    await new Promise((r) => setTimeout(r, 0))
+    const click = t.ui.clicks.get('Roblox started')
+    expect(click).toBeTypeOf('function')
+    expect(t.ui.went).toEqual([])
+    click?.()
+    expect(t.ui.went).toEqual([['boost', 'roblox', 'boost.game']])
+  })
+  // uxfix: end
 
   it('quitting hides and destroys the crosshair window', async () => {
     const t = setup({ crosshair: { show: true } })

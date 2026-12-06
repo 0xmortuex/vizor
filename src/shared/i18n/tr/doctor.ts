@@ -15,6 +15,11 @@ export const doctor = {
   "fix.openBoost": "Oyun hızlandırmayı açın",
   "fix.openCleaner": "Temizleyiciyi açın",
   "fix.openGames": "Oyunları açın",
+  "fix.openCoreIsolation": "Çekirdek yalıtımını açın", // uxfix
+  'status.info': 'BİLGİ', // uxfix
+  'page.infoMore': 'Ayrıntıları gösterin', // uxfix
+  'page.source': 'Kaynak (Hata ayıklama):', // uxfix
+  'page.coreIsolationRun': 'Windows Güvenliği\'nde Çekirdek yalıtımını açma', // uxfix
   'status.pass': 'GEÇTİ',
   'status.warn': 'UYARI',
   'status.fail': 'BAŞARISIZ',
@@ -459,7 +464,7 @@ export const doctor = {
   'healthMain.tempNeedsAdmin':
     'Windows ACPI sıcaklığını yalnızca yöneticiye verir; işlemci ve grafik sıcaklıkları için bu uygulamanın yüklemediği bir sürücü ya da üretici aracı gerekir',
   'healthMain.tempNeedsAdminTodo':
-    'ACPI bölgesini okumak için Vizor\'ı yönetici olarak çalıştırın ya da bir oyun çalışırken sıcaklıkları grafik kartınızın veya anakart üreticinizin aracıyla izleyin.',
+    'Vizor\'ın yönetici yardımcısı sıcaklık okumaz; bunun için Vizor\'ın kendisinin yönetici olarak çalışması gerekir: Vizor\'ı kapatın (tepsi simgesi › Çıkış), sonra Vizor\'a sağ tıklayıp Yönetici olarak çalıştır\'ı seçin ve Doktor\'u yeniden açın. Ya da bir oyun çalışırken sıcaklıkları grafik kartınızın veya anakart üreticinizin aracıyla izleyin.', // uxfix
   'healthMain.tempRefused': 'Windows bunu vermedi ({error})',
   'healthMain.noZone': 'bu bilgisayar bir ACPI ısı bölgesi bildirmiyor (işlemci ve grafik sıcaklıkları için bu uygulamanın yüklemediği bir sürücü ya da üretici aracı gerekir)',
   'healthMain.part.drive': 'sürücü',

@@ -88,7 +88,11 @@ export const driverEntrySchema = z.object({
 })
 export type DriverEntry = z.infer<typeof driverEntrySchema>
 
-const systemEntrySchema = z.object({ label: text, why: text, affects: text, gccText: text, source: text, reviewed: isoDay })
+// uxfix: begin (a setting that only matters for some anti-cheats names them, each with its own source and review date)
+export const expectedBySchema = z.object({ product: z.string().regex(/^[a-z0-9-]{2,24}$/), text, source: text, reviewed: isoDay })
+export type ExpectedBy = z.infer<typeof expectedBySchema>
+// uxfix: end
+const systemEntrySchema = z.object({ label: text, why: text, affects: text, gccText: text, source: text, reviewed: isoDay, expectedBy: z.array(expectedBySchema).max(20).default([]) }) // uxfix: expectedBy
 
 export const acTableSchema = z.object({
   version: z.number().int().min(1),
@@ -117,6 +121,11 @@ export function parseAcTable(raw: unknown, t: Translate): AcTable {
       }
     }
   }
+  // uxfix: begin (an expectedBy line must name a product of the table)
+  for (const e of Object.values(r.data.system).flatMap((x) => x.expectedBy)) {
+    if (!r.data.products.some((p) => p.id === e.product)) throw new Error(t('games.acTable.invalid', { problem: `system.expectedBy: unknown product "${e.product}"` }))
+  }
+  // uxfix: end
   for (const d of r.data.drivers) {
     for (const m of [...d.match.drivers, ...d.match.processes]) {
       try {
@@ -391,6 +400,17 @@ export interface DriverRow {
   reviewed: string
   /** A row that wants attention (something found / a setting that matters is on or off). */
   attention: boolean
+  /** uxfix: the anti-cheats this row matters for; empty = every kernel anti-cheat. */
+  expectedBy: ExpectedBy[]
+}
+
+/**
+ * uxfix: does the row want attention for games with these anti-cheat products? A row that names the
+ * anti-cheats it matters for (the block list) wants it only when one of them is among the products.
+ */
+export function rowWantsAttention(row: Pick<DriverRow, 'attention' | 'expectedBy'>, productIds: readonly (string | null)[]): boolean {
+  if (!row.attention) return false
+  return row.expectedBy.length === 0 || row.expectedBy.some((e) => productIds.includes(e.product))
 }
 
 export interface DriverScanResult {
@@ -422,7 +442,8 @@ export function scanDrivers(table: AcTable, facts: DriverFacts, now: Date, t: Tr
       gccText: e.gccText,
       source: e.source,
       reviewed: e.reviewed,
-      attention: found
+      attention: found,
+      expectedBy: [] // uxfix
     })
   }
   const sys = (
@@ -443,7 +464,8 @@ export function scanDrivers(table: AcTable, facts: DriverFacts, now: Date, t: Tr
     gccText: s.gccText,
     source: s.source,
     reviewed: s.reviewed,
-    attention: v === attentionWhen
+    attention: v === attentionWhen,
+    expectedBy: s.expectedBy // uxfix
   })
   rows.push(sys('testsigning', table.system.testsigning, facts.testSigning, facts.testSigningWhy, t('games.scan.testSigningOn'), t('games.scan.testSigningOff'), 'on'))
   rows.push(sys('secureboot', table.system.secureboot, facts.secureBoot, facts.secureBootWhy, t('games.scan.secureBootOn'), t('games.scan.secureBootOff'), 'off'))
@@ -462,6 +484,8 @@ export function parseTestSigning(bcdeditOutput: string): TriState {
 
 export interface GateGameRow {
   gameName: string
+  /** uxfix: the table product of the game's anti-cheat, or null. */
+  productId: string | null
   anticheat: string
   kernel: boolean | null
   mode: GateMode
@@ -474,6 +498,7 @@ export function gameGateRow(gameName: string, profile: AcProfile, choice: GateCh
   const risky = configured.filter((f) => profile.claims.find((c) => c.feature === f)?.status === 'risky')
   return {
     gameName,
+    productId: profile.productId, // uxfix
     anticheat: antiCheatName(profile, t),
     kernel: profile.kernel,
     mode: resolveGateMode(choice),

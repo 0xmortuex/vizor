@@ -14,6 +14,11 @@ export const doctor = {
   "fix.openBoost": "Open Game boost",
   "fix.openCleaner": "Open Cleaner",
   "fix.openGames": "Open Games",
+  "fix.openCoreIsolation": "Open Core isolation", // uxfix
+  'status.info': 'INFO', // uxfix
+  'page.infoMore': 'Show details', // uxfix
+  'page.source': 'Source (Debug):', // uxfix
+  'page.coreIsolationRun': 'Open Core isolation in Windows Security', // uxfix
   // shared words: check status, check groups, change-journal sources
   'status.pass': 'PASS',
   'status.warn': 'WARN',
@@ -468,7 +473,7 @@ export const doctor = {
   'healthMain.tempNeedsAdmin':
     'Windows only gives the ACPI temperature to an administrator, and processor and graphics temperatures need a driver or a vendor tool this app does not install',
   'healthMain.tempNeedsAdminTodo':
-    "Run Vizor as administrator to read the ACPI zone, or watch temperatures with your graphics card or motherboard maker's tool while a game runs.",
+    "Vizor's admin helper does not read temperatures, so this needs Vizor itself to run as administrator: close Vizor (tray icon › Quit), then right-click Vizor › Run as administrator, and open Doctor again. Or watch temperatures with your graphics card or motherboard maker's tool while a game runs.", // uxfix
   'healthMain.tempRefused': 'Windows would not give it ({error})',
   'healthMain.noZone': 'this PC does not report an ACPI thermal zone (processor and graphics temperatures need a driver or vendor tool this app does not install)',
   'healthMain.part.drive': 'drive',

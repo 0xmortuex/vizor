@@ -225,14 +225,38 @@ export const games = {
   'scan.blocklistOff': "Windows' vulnerable-driver block list is off.",
 
   // ---- main/acgate/driver-scan.ts --------------------------------------------------------------
-  'scan.bcdeditAdmin': "Windows' boot settings can only be read from an admin session, and this app does not elevate for it ({detail}).",
+  'scan.bcdeditAdmin': "Windows only shows its boot settings to a program running as administrator, and Vizor does not ask for admin rights just to read them ({detail}).",
   'scan.noSecureBoot': 'Windows does not report a Secure Boot state here (a PC that starts in legacy BIOS mode has none).',
   'scan.noBlocklist': 'The setting is not present in the registry, which is how a default Windows install looks.',
 
   // ---- main/acgate/doctor-rows.ts --------------------------------------------------------------
   'doctor.rowTitle': 'Anti-cheat: {label}',
-  'doctor.context': '{why} Source: {source} (reviewed {date}). What this app does: {gcc}',
-  'doctor.rowTodo': 'Only matters for a game with a kernel-level anti-cheat. Check the line above against the anti-cheat of the games you play.',
+  // uxfix: begin (plain "what to do" per row; the table's reasons and sources are the Debug-level citation)
+  'doctor.source': 'Why: {why} Source: {source} (reviewed {date}). What Vizor does: {vizor}',
+  'doctor.sourceExpected': 'Needed by {product}: {text} Source: {source} (reviewed {date}).',
+  'doctor.gameWithAc': '{game} ({anticheat})',
+  'doctor.blocklist.title': 'Microsoft Vulnerable Driver Blocklist',
+  'doctor.blocklist.notNeeded':
+    'It is off. None of your games uses an anti-cheat that is documented to need it, so there is nothing to do. Shown for information only.',
+  'doctor.blocklist.needed': 'It is off, and your game needs it: {games}. {why}',
+  'doctor.blocklist.whyVanguard':
+    "Riot Vanguard can refuse to start the game (error \"VAN: RESTRICTION\") when Windows' Memory integrity protection is off. Windows only enforces this block list while Memory integrity is on, so with the list off the PC is not in the state Vanguard asks for.",
+  'doctor.todo.blocklist':
+    'Open Windows Security › Device security › Core isolation details and turn "Microsoft Vulnerable Driver Blocklist" on. If Vanguard shows "VAN: RESTRICTION", also turn "Memory integrity" on there. Restart the PC if Windows asks. Vizor only reads this setting and never changes it.',
+  'doctor.todo.testsigning':
+    'Open Command Prompt as administrator, run "bcdedit /set testsigning off" and restart the PC. Vizor only reads this setting and never changes it.',
+  'doctor.todo.secureboot':
+    "Turn Secure Boot on in your PC's UEFI/BIOS setup (usually under Boot or Security; your motherboard maker's manual names the exact place), then start Windows again. Vizor only reads this setting and never changes it.",
+  'doctor.todo.windivert':
+    'This is Vizor\'s own bypass. To stop it when a game starts: Games page › the game › Anti-cheat › turn on "Stop the bypass before this game".',
+  'doctor.todo.winring0':
+    'Close or update the program that loads this driver (often a fan, RGB or monitoring tool), then restart the PC before playing. Vizor does not load or remove it.',
+  'doctor.todo.rtcore': 'Update or uninstall MSI Afterburner, then restart the PC. Vizor does not touch this driver.',
+  'doctor.todo.rtss':
+    "Close RivaTuner Statistics Server before the game, or check your game's anti-cheat list for your RTSS version. Vizor's own overlay and crosshair do not use it.",
+  'doctor.todo.cheatengine': 'Close Cheat Engine, and restart the PC if its driver stays loaded. Vizor does not touch it.',
+  'doctor.todo.processhacker': 'Close Process Hacker / System Informer before you start the game. Vizor does not touch it.',
+  // uxfix: end
   'doctor.gamesTitle': 'Anti-cheat per game',
   'doctor.noGames': 'No games on the Games page yet.',
   'doctor.noKernel':
@@ -241,7 +265,7 @@ export const games = {
   'doctor.gameLineStop': '{game}: {anticheat}; gate "{mode}"; the bypass is stopped before it',
   'doctor.gameLineRisky': '{game}: {anticheat}; gate "{mode}"; documented as risky and switched on: {features}',
   'doctor.gameLineStopRisky': '{game}: {anticheat}; gate "{mode}"; the bypass is stopped before it; documented as risky and switched on: {features}',
-  'doctor.gamesTodo': 'A game has the gate turned off while something documented as risky is switched on for it. Open the game on the Games page to change it.',
+  'doctor.gamesTodo': 'A game has the anti-cheat check turned off while something documented as risky is switched on for it. Games page › that game › Anti-cheat › "Before this game starts": choose "Warn me" or "Block risky actions for this game".', // uxfix
 
   // ---- main/controller.ts (acgate notifications) ----------------------------------------------
   'notify.bypassStopped': 'The bypass was stopped for {game}',

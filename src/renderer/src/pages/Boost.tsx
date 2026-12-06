@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Eye, Plus, Rocket, Search, Undo2, X } from 'lucide-react'
 import type { BoostConfig, GameProfile } from '../../../shared/schemas'
 import type { BoostPlan, ProcessGroup } from '../../../shared/types'
-import { invoke } from '../api'
+import { invoke, on } from '../api'
 import { useApp } from '../state'
 import { useT } from '../i18n'
 import { AsyncButton, Badge, Button, Card, Modal, Notice, PageHead, Segmented, Spinner, SwitchRow } from '../components/ui'
@@ -191,6 +191,8 @@ export function BoostPage(): ReactNode {
   const [previewed, setPreviewed] = useState<Set<string>>(new Set())
 
   useEffect(() => setPlan(null), [gameId])
+  // uxfix: a click on a "boost is ready" notification shows that game, also when this page is already open
+  useEffect(() => on('navigate', (n) => { if (n.page === 'boost' && n.gameId) setGameId(n.gameId) }), [])
   // The advanced boost's state is read here so the checklist at the top and the Advanced card agree.
   const advanced = useAdvancedModel(gameId)
 
@@ -262,7 +264,7 @@ export function BoostPage(): ReactNode {
         </Card>
       )}
 
-      <div className="stack" style={{ marginBottom: 16 }}>
+      <div className="stack" style={{ marginBottom: 16 }} data-search-id="boost.game">
         {pending && (
           <Notice tone="warn" title={t('boost.page.pendingTitle', { game: game.name })}>
             {t('boost.page.pendingText')}
