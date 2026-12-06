@@ -2,30 +2,20 @@
  * Ties the Doctor pieces to the app: one object the IPC handlers call.
  *
  * Reads only. The one thing it changes on this PC is a file the person chose in a save
- * dialog (backup, diagnostics) and, for a restore the person confirmed, the staged folder
- * `restore-staged\` which is applied at the next start (see backup.ts).
+ * dialog (diagnostics) and removing a staged restore (`restore-staged\`, see backup.ts).
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import type { BackupExportResult, DiagnosticsResult, DoctorReport, RestorePreview, BackupRestoreResult } from '../../shared/doctor'
+import type { DiagnosticsResult, DoctorReport } from '../../shared/doctor'
 import type { FpsDiagState, FpsTestResult } from '../../shared/fps-diag'
 import type { HelperStatus, HotkeyStatus } from '../../shared/types'
 import type { LegacyReport } from '../../shared/zapret'
-import {
-  BackupRefusedError,
-  buildBackup,
-  cancelStagedRestore,
-  parseBackup,
-  planRestore,
-  stageRestore,
-  stagedRestoreExists,
-  type BackupEnvelope
-} from './backup'
+import { cancelStagedRestore, stagedRestoreExists } from './backup'
 import { buildReport, probe, type DataFileProbe, type DoctorSnapshot, type FpsCaptureFacts, type MicEngineFacts, type ZapretFacts } from './checks'
 import { DATA_FILES, inspectDataFile } from './data-files'
 import { buildDiagnostics, LOG_TAIL_LINES, tailLines, type DiagnosticsEnv } from './diagnostics'
 import { createRedactor, type Redactor } from './redact'
-import { fmt, t } from '../i18n'
+import { t } from '../i18n'
 import { gameReadyChecks, type GameReadyFacts } from '../extras/game-ready' // extras
 // acgate: begin
 import type { DoctorCheck } from '../../shared/doctor'
@@ -84,22 +74,14 @@ export interface DoctorServiceDeps {
   blackboxLines?: () => string[] // blackbox
   /** The Save dialog; null = cancelled. Raises in safe mode (see app.ts). */
   pickSavePath: (opts: { title: string; defaultName: string; filterName: string; extensions: string[] }) => Promise<string | null>
-  pickOpenPath: (opts: { title: string; filterName: string; extensions: string[] }) => Promise<string | null>
-  /** Restart the app so a staged restore is applied. Not called in safe mode. */
-  restart: () => void
   log: (line: string) => void
 }
-
-const MAX_BACKUP_BYTES = 25 * 1024 * 1024
 
 function dayStamp(d: Date): string {
   return d.toISOString().slice(0, 10)
 }
 
 export class DoctorService {
-  private pending: { id: string; envelope: BackupEnvelope; sourcePath: string } | null = null
-  private counter = 0
-
   constructor(private readonly deps: DoctorServiceDeps) {}
 
   // ---- reading the data folder ---------------------------------------------------
@@ -220,63 +202,12 @@ export class DoctorService {
   }
 
   // ---- backup ----------------------------------------------------------------------
-
-  /** Write every existing data file into one backup file the person chooses. Null when the dialog is cancelled. */
-  async exportBackup(): Promise<BackupExportResult | null> {
-    const texts = this.currentTexts()
-    const files = [...texts.entries()].filter((e): e is [string, string] => e[1] !== null).map(([name, content]) => ({ name, content }))
-    const absent = [...texts.entries()].filter(([, t]) => t === null).map(([n]) => n)
-    const now = this.deps.now()
-    // Built before the dialog so a damaged current file is reported at once, not after choosing a place.
-    const { text } = buildBackup({ files, appVersion: this.deps.appVersion, now })
-    const target = await this.deps.pickSavePath({
-      title: t('doctor.service.saveBackupTitle'),
-      defaultName: `vizor-${dayStamp(now)}.vizor-backup.json`,
-      filterName: t('doctor.service.backupFilter'),
-      extensions: ['json']
-    })
-    if (target === null) return null
-    fs.writeFileSync(target, text, 'utf8')
-    this.deps.log(`doctor: backup written (${files.map((f) => f.name).join(', ')})`)
-    return { path: target, files: files.map((f) => f.name), absent, bytes: Buffer.byteLength(text, 'utf8') }
-  }
-
-  /** Choose a backup, check it completely, and say what restoring would change. Changes nothing. */
-  async previewRestore(): Promise<RestorePreview | null> {
-    const source = await this.deps.pickOpenPath({ title: t('doctor.service.openBackupTitle'), filterName: t('doctor.service.backupFilter'), extensions: ['json'] })
-    if (source === null) return null
-    const size = fs.statSync(source).size
-    if (size > MAX_BACKUP_BYTES) throw new BackupRefusedError(t('doctor.service.tooBig', { mb: fmt().number(Math.round(size / 1048576)) }))
-    const envelope = parseBackup(fs.readFileSync(source, 'utf8'))
-    const id = `restore-${++this.counter}`
-    this.pending = { id, envelope, sourcePath: source }
-    return planRestore(envelope, this.currentTexts(), source, id)
-  }
-
-  /**
-   * Stage the previewed restore. Only the latest preview can be applied. The files are
-   * replaced at the next start, with a .bak of each current file first.
-   */
-  applyRestore(id: string): BackupRestoreResult {
-    const p = this.pending
-    if (!p || p.id !== id) throw new Error(t('doctor.service.previewStale'))
-    // Planned again against the files as they are now, so what is staged is what would change now.
-    const plan = planRestore(p.envelope, this.currentTexts(), p.sourcePath, p.id)
-    const staged = stageRestore(this.deps.dataDir, p.envelope, plan, this.deps.now())
-    this.pending = null
-    this.deps.log(`doctor: restore staged for the next start (${staged.join(', ')})`)
-    if (this.deps.safeMode) {
-      return { files: staged, restarting: false, message: t('doctor.service.stagedSafe') }
-    }
-    // A short delay so the page can show the result before the window goes away.
-    setTimeout(() => this.deps.restart(), 1500)
-    return { files: staged, restarting: true, message: t('doctor.service.restarting') }
-  }
+  // Backing up and restoring is src/main/settings-backup (the Settings and Doctor pages share it); a
+  // restore it stages is applied at the next start by backup.ts and can be cancelled here.
 
   /** Remove a staged restore that has not been applied yet. */
   cancelRestore(): void {
     cancelStagedRestore(this.deps.dataDir)
-    this.pending = null
     this.deps.log('doctor: staged restore cancelled')
   }
 

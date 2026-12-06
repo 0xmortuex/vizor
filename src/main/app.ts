@@ -148,6 +148,11 @@ import { createProfilesHandlers } from './profiles/handlers'
 import { profileOwner, profilesHooks } from './profiles/hooks'
 import { PROFILES_FILE } from '../shared/profiles'
 // profiles: end (imports)
+// backup: begin (imports)
+import { SettingsBackupService } from './settings-backup/service'
+import { createBackupHandlers } from './settings-backup/handlers'
+import { BACKUP_FILE_SUFFIX } from '../shared/settings-backup'
+// backup: end (imports)
 // scenes: end
 import { ExecError, runPowerShell } from './exec'
 import { hashFileSha256 } from './mic/discovery'
@@ -1644,7 +1649,7 @@ export async function startApp(): Promise<void> {
   const openDialog = async (o: { title: string; filterName: string; extensions: string[] }): Promise<string | null> => {
     if (safeMode) {
       if (!doctorDir) throw new Error(t('main.safe.fileDialogs'))
-      return path.join(doctorDir, 'restore.gcc-backup.json')
+      return path.join(doctorDir, `restore${BACKUP_FILE_SUFFIX}`) // backup
     }
     const options = { title: o.title, properties: ['openFile' as const], filters: [{ name: o.filterName, extensions: o.extensions }] }
     const r = mainWindow && !mainWindow.isDestroyed() ? await dialog.showOpenDialog(mainWindow, options) : await dialog.showOpenDialog(options)
@@ -1746,6 +1751,16 @@ export async function startApp(): Promise<void> {
     blackboxLines: () => blackBoxDiagnosticsLines(blackbox.facts(), queryEvents(blackbox.dir, { limit: 20, newestFirst: true }).events),
     // blackbox: end
     pickSavePath: saveDialog,
+    log: (line) => helperLog.info(line)
+  })
+  // doctor: end
+  // backup: begin (back up and restore Vizor's own data; Settings and Doctor pages)
+  const settingsBackup = new SettingsBackupService({
+    dataDir,
+    appVersion: app.getVersion(),
+    safeMode,
+    now: () => new Date(),
+    pickSavePath: saveDialog,
     pickOpenPath: openDialog,
     restart: () => {
       app.relaunch()
@@ -1753,7 +1768,7 @@ export async function startApp(): Promise<void> {
     },
     log: (line) => helperLog.info(line)
   })
-  // doctor: end
+  // backup: end
 
   // health: begin (hardware health watchdog: read-only, at most once a day, own file health.json)
   const healthFixture = safeMode ? (process.env['GCC_HEALTH_FIXTURE'] ?? null) : null
@@ -2564,6 +2579,7 @@ export async function startApp(): Promise<void> {
     ...createBatteryHandlers(batteryService), // battery: handlers
     ...createScreenHandlers({ resolution, color: colorService }), // screen: handlers
     ...createProfilesHandlers(profiles), // profiles: handlers
+    ...createBackupHandlers(settingsBackup), // backup: handlers
     ...createDepsHandlers(depsService), // deps: handlers
     ...createVoiceFxHandlers(voiceFxService), // voicefx: handlers
     ...createRecapHandlers(recapService), // recap: handlers

@@ -42,17 +42,6 @@ export interface DoctorReport {
 
 // ---- backup / restore --------------------------------------------------------
 
-export const BACKUP_EXTENSION = '.gcc-backup.json'
-
-export interface BackupExportResult {
-  path: string
-  /** Names of the files written into the backup. */
-  files: string[]
-  /** Files that did not exist yet (nothing saved on that page) and so are not in the backup. */
-  absent: string[]
-  bytes: number
-}
-
 export type RestoreChange = 'added' | 'replaced' | 'identical'
 
 export interface RestoreFilePreview {
@@ -81,14 +70,6 @@ export interface RestorePreview {
   untouched: string[]
   /** Nothing would change (every file is identical). */
   nothingToDo: boolean
-}
-
-export interface BackupRestoreResult {
-  /** The files that will be replaced at the next start. */
-  files: string[]
-  /** True when the app restarts by itself now; false when you have to restart it (safe mode). */
-  restarting: boolean
-  message: string
 }
 
 // ---- diagnostics ---------------------------------------------------------------

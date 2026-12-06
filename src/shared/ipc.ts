@@ -30,7 +30,7 @@ import type {
 } from './zapret'
 // zapret: end
 // doctor: begin (imports)
-import type { BackupExportResult, BackupRestoreResult, DiagnosticsResult, DoctorReport, RestorePreview } from './doctor'
+import type { DiagnosticsResult, DoctorReport } from './doctor'
 import type { HealthReport } from './health' // health
 import type { FpsDiagState, FpsTestResult } from './fps-diag'
 // doctor: end (imports)
@@ -246,12 +246,6 @@ export type ToolsChannel = (typeof TOOLS_INVOKE_CHANNELS)[number]
 export interface DoctorInvokeMap {
   /** Read-only health checks: PASS / WARN / FAIL with what to do. Nothing is fixed. */
   'doctor:run': { args: []; result: DoctorReport }
-  /** Ask where to save and write one backup file of the app's own data files; null when cancelled. */
-  'doctor:backupExport': { args: []; result: BackupExportResult | null }
-  /** Ask for a backup file, check it completely and say what a restore would change; changes nothing. null when cancelled. */
-  'doctor:backupPreview': { args: []; result: RestorePreview | null }
-  /** Stage the previewed restore (the id the preview gave). It is applied at the next start, after a .bak of each file. */
-  'doctor:backupApply': { args: [string]; result: BackupRestoreResult }
   /** Remove a staged restore that has not been applied yet. */
   'doctor:backupCancel': { args: []; result: void }
   /** Ask where to save and write a masked text report; null when cancelled. Never uploaded. */
@@ -270,9 +264,6 @@ export interface DoctorInvokeMap {
 
 export const DOCTOR_INVOKE_CHANNELS = [
   'doctor:run',
-  'doctor:backupExport',
-  'doctor:backupPreview',
-  'doctor:backupApply',
   'doctor:backupCancel',
   'doctor:diagnostics',
   'doctor:fpsDiag',
@@ -723,6 +714,29 @@ export const PROFILES_INVOKE_CHANNELS = ['profiles:get', 'profiles:set', 'profil
 export type ProfilesChannel = (typeof PROFILES_INVOKE_CHANNELS)[number]
 
 // profiles: end (types)
+
+// backup: begin (types; merged into InvokeMap by the interface declaration in this block)
+import type { BackupApplyResult, BackupArea, BackupExportResult, BackupInventory, BackupOptions, BackupPreview } from './settings-backup'
+
+export interface BackupInvokeMap {
+  /** What a settings backup made now would hold: areas, sizes, the sound files, every data file (reads only). */
+  'backup:inventory': { args: []; result: BackupInventory }
+  /** Write a .vizorbackup file the person chooses; null when the dialog is cancelled. */
+  'backup:export': { args: [BackupOptions]; result: BackupExportResult | null }
+  /** Choose a backup and check it completely; changes nothing. Null when cancelled. */
+  'backup:preview': { args: []; result: BackupPreview | null }
+  /** Restore the previewed backup (preview id, areas): saves the current data first, then stages the files for the next start. */
+  'backup:apply': { args: [string, BackupArea[]]; result: BackupApplyResult }
+  /** Restart the app so the restored files are used. Refused in safe mode. */
+  'backup:restart': { args: []; result: void }
+}
+
+export const BACKUP_INVOKE_CHANNELS = ['backup:inventory', 'backup:export', 'backup:preview', 'backup:apply', 'backup:restart'] as const satisfies readonly (keyof BackupInvokeMap)[]
+export type BackupChannel = (typeof BACKUP_INVOKE_CHANNELS)[number]
+
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- declaration merging: adds the backup channels without editing the shared extends list
+export interface InvokeMap extends BackupInvokeMap {}
+// backup: end (types)
 
 export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, NetfixInvokeMap /* netfix */, ProfilesInvokeMap { // all feature maps
   'app:info': { args: []; result: AppInfo }
@@ -1210,6 +1224,7 @@ export const INVOKE_CHANNELS = [
   ...NL_INVOKE_CHANNELS, // nlcontrol: registered here
   ...DEVWATCH_INVOKE_CHANNELS, // devwatch: registered here
   ...PROFILES_INVOKE_CHANNELS, // profiles: registered here
+  ...BACKUP_INVOKE_CHANNELS, // backup: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',

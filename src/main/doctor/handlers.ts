@@ -10,9 +10,6 @@ export type DoctorHandlers = {
 export function createDoctorHandlers(doctor: DoctorService, health: HealthService): DoctorHandlers {
   return {
     'doctor:run': () => doctor.run(),
-    'doctor:backupExport': () => doctor.exportBackup(),
-    'doctor:backupPreview': () => doctor.previewRestore(),
-    'doctor:backupApply': (id) => doctor.applyRestore(id),
     'doctor:backupCancel': () => doctor.cancelRestore(),
     'doctor:diagnostics': () => doctor.writeDiagnostics(),
     'doctor:fpsDiag': () => doctor.fpsDiag(),

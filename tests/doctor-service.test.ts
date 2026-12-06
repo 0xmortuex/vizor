@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { STAGED_DIR, applyStagedRestore } from '../src/main/doctor/backup'
+import { STAGED_DIR, buildBackup, planRestore, stageRestore } from '../src/main/doctor/backup'
 import { DoctorService, type DoctorReaders, type DoctorServiceDeps } from '../src/main/doctor/service'
 import { defaultMicFile } from '../src/shared/mic'
 import { legacyDefaultData } from './legacy-data'
@@ -52,15 +52,11 @@ function readers(over: Partial<DoctorReaders> = {}): DoctorReaders {
 interface Harness {
   svc: DoctorService
   saveTo: { value: string | null }
-  openFrom: { value: string | null }
-  restarted: { count: number }
   logs: string[]
 }
 
 function harness(over: Partial<DoctorServiceDeps> = {}, r: DoctorReaders = readers()): Harness {
   const saveTo = { value: null as string | null }
-  const openFrom = { value: null as string | null }
-  const restarted = { count: 0 }
   const logs: string[] = []
   const svc = new DoctorService({
     safeMode: false,
@@ -72,12 +68,10 @@ function harness(over: Partial<DoctorServiceDeps> = {}, r: DoctorReaders = reade
     identity: { userName: 'Fadi', homeDir: 'C:\\Users\\Fadi', computerName: 'FADI-PC' },
     logFiles: [path.join(dataDir, 'helper.log'), path.join(dataDir, 'helper.log.1')],
     pickSavePath: () => Promise.resolve(saveTo.value),
-    pickOpenPath: () => Promise.resolve(openFrom.value),
-    restart: () => void (restarted.count += 1),
     log: (l) => logs.push(l),
     ...over
   })
-  return { svc, saveTo, openFrom, restarted, logs }
+  return { svc, saveTo, logs }
 }
 
 describe('run', () => {
@@ -105,130 +99,18 @@ describe('run', () => {
   })
 })
 
-describe('backup export', () => {
-  it('writes one hash-protected file with the existing data files and lists the absent ones', async () => {
+// Backing up and restoring moved to the settings backup (tests/settings-backup.test.ts); the Doctor only reports and cancels a staged restore.
+describe('staged restore', () => {
+  it('the report shows a staged restore and cancelRestore removes it', async () => {
+    const mic = JSON.stringify({ ...defaultMicFile(), app: { ...defaultMicFile().app, startMinimised: true } }, null, 2)
+    const { envelope } = buildBackup({ files: [{ name: 'mic.json', content: mic }], appVersion: '9.9.9', now: new Date() })
+    const current = new Map<string, string | null>([['mic.json', fs.readFileSync(path.join(dataDir, 'mic.json'), 'utf8')]])
+    stageRestore(dataDir, envelope, planRestore(envelope, current, 'x', 'p1'), new Date())
     const h = harness()
-    h.saveTo.value = path.join(out, 'b.vizor-backup.json')
-    const r = await h.svc.exportBackup()
-    expect(r?.files.sort()).toEqual(['data.json', 'mic.json'])
-    expect(r?.absent.sort()).toEqual(['autotune.json', 'battery.json', 'blackbox.json', 'boost-compare.json', 'boost2.json', 'bypass-extra.json', 'coach.json', 'conductor.json', 'devwatch.json', 'diary.json', 'display.json', 'game-profiles.json', 'guide.json', 'health.json', 'isp-evidence.json', 'journal.json', 'mixer.json', 'netq.json', 'nlcontrol.json', 'notifications.json', 'quick.json', 'recap.json', 'runcards.json', 'saferun.json', 'sboverlay.json', 'scenes.json', 'screen-color.json', 'screen.json', 'sessions.json', 'sounds.json', 'startup.json', 'storage-history.json', 'tools.json', 'updates.json', 'voice.json', 'voicefx.json'])
-    const env = JSON.parse(fs.readFileSync(h.saveTo.value, 'utf8')) as { format: string; hash: string; files: { name: string }[] }
-    expect(env.format).toBe('gcc-backup')
-    expect(env.hash).toMatch(/^[0-9a-f]{64}$/)
-    expect(env.files.map((f) => f.name).sort()).toEqual(['data.json', 'mic.json'])
-  })
-
-  it('cancelling the dialog writes nothing', async () => {
-    const h = harness()
-    expect(await h.svc.exportBackup()).toBeNull()
-    expect(fs.readdirSync(out)).toEqual([])
-  })
-
-  it('refuses to back up a damaged current file and says which', async () => {
-    fs.writeFileSync(path.join(dataDir, 'mic.json'), '{ nope')
-    const h = harness()
-    h.saveTo.value = path.join(out, 'b.json')
-    await expect(h.svc.exportBackup()).rejects.toThrow(/mic\.json/)
-    expect(fs.existsSync(path.join(out, 'b.json'))).toBe(false)
-  })
-})
-
-describe('restore', () => {
-  async function makeBackup(): Promise<string> {
-    const h = harness()
-    h.saveTo.value = path.join(out, 'b.vizor-backup.json')
-    await h.svc.exportBackup()
-    return h.saveTo.value
-  }
-
-  it('preview then apply stages the files, changes nothing live, and restarts', async () => {
-    const backup = await makeBackup()
-    // Settings changed after the backup was made.
-    const changed = JSON.stringify({ ...defaultMicFile(), app: { ...defaultMicFile().app, startMinimised: true } }, null, 2)
-    fs.writeFileSync(path.join(dataDir, 'mic.json'), changed)
-
-    vi.useFakeTimers()
-    const h = harness()
-    h.openFrom.value = backup
-    const preview = await h.svc.previewRestore()
-    expect(preview?.files.find((f) => f.name === 'mic.json')?.change).toBe('replaced')
-    expect(preview?.files.find((f) => f.name === 'data.json')?.change).toBe('identical')
-    expect(h.restarted.count).toBe(0)
-
-    const res = h.svc.applyRestore(preview?.id ?? '')
-    expect(res.files).toEqual(['mic.json'])
-    expect(res.restarting).toBe(true)
-    expect(fs.readFileSync(path.join(dataDir, 'mic.json'), 'utf8')).toBe(changed)
-    expect(fs.existsSync(path.join(dataDir, STAGED_DIR))).toBe(true)
-    expect(h.restarted.count).toBe(0)
-    vi.advanceTimersByTime(2000)
-    expect(h.restarted.count).toBe(1)
-
-    // The next start applies it, keeping the current file as .bak.
-    const applied = applyStagedRestore(dataDir, () => 5)
-    expect(applied?.replaced).toEqual([{ name: 'mic.json', backup: path.join(dataDir, 'mic.json.bak') }])
-    expect(fs.readFileSync(path.join(dataDir, 'mic.json.bak'), 'utf8')).toBe(changed)
-    expect(JSON.parse(fs.readFileSync(path.join(dataDir, 'mic.json'), 'utf8')).app.startMinimised).toBe(false)
-  })
-
-  it('safe mode stages but does not restart', async () => {
-    const backup = await makeBackup()
-    fs.writeFileSync(path.join(dataDir, 'mic.json'), JSON.stringify({ ...defaultMicFile(), app: { ...defaultMicFile().app, startMinimised: true } }))
-    vi.useFakeTimers()
-    const h = harness({ safeMode: true })
-    h.openFrom.value = backup
-    const preview = await h.svc.previewRestore()
-    const res = h.svc.applyRestore(preview?.id ?? '')
-    expect(res.restarting).toBe(false)
-    vi.advanceTimersByTime(5000)
-    expect(h.restarted.count).toBe(0)
-  })
-
-  it('apply with an unknown or old id is refused', async () => {
-    const backup = await makeBackup()
-    fs.writeFileSync(path.join(dataDir, 'mic.json'), JSON.stringify({ ...defaultMicFile(), app: { ...defaultMicFile().app, startMinimised: true } }))
-    const h = harness()
-    h.openFrom.value = backup
-    const first = await h.svc.previewRestore()
-    await h.svc.previewRestore()
-    expect(() => h.svc.applyRestore(first?.id ?? '')).toThrow(/out of date/)
-    expect(() => h.svc.applyRestore('restore-999')).toThrow(/out of date/)
-  })
-
-  it('a newer-version backup is refused at the preview', async () => {
-    const backup = await makeBackup()
-    const env = JSON.parse(fs.readFileSync(backup, 'utf8')) as { version: number }
-    env.version = 99
-    fs.writeFileSync(backup, JSON.stringify(env))
-    const h = harness()
-    h.openFrom.value = backup
-    await expect(h.svc.previewRestore()).rejects.toThrow(/newer/)
-  })
-
-  it('a backup identical to the live files cannot be staged', async () => {
-    const backup = await makeBackup()
-    const h = harness()
-    h.openFrom.value = backup
-    const p = await h.svc.previewRestore()
-    expect(p?.nothingToDo).toBe(true)
-    expect(() => h.svc.applyRestore(p?.id ?? '')).toThrow(/nothing to restore/i)
-  })
-
-  it('cancelling the file dialog gives no preview', async () => {
-    expect(await harness().svc.previewRestore()).toBeNull()
-  })
-
-  it('cancelRestore removes a staged restore', async () => {
-    const backup = await makeBackup()
-    fs.writeFileSync(path.join(dataDir, 'mic.json'), JSON.stringify({ ...defaultMicFile(), app: { ...defaultMicFile().app, startMinimised: true } }))
-    vi.useFakeTimers()
-    const h = harness({ safeMode: true })
-    h.openFrom.value = backup
-    const p = await h.svc.previewRestore()
-    h.svc.applyRestore(p?.id ?? '')
     expect((await h.svc.run()).restoreStaged).toBe(true)
     h.svc.cancelRestore()
     expect((await h.svc.run()).restoreStaged).toBe(false)
+    expect(fs.existsSync(path.join(dataDir, STAGED_DIR))).toBe(false)
   })
 })
 

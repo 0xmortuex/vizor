@@ -20,6 +20,7 @@ import { NetqSettingsCard } from './netq/SettingsCard'
 // netq: end
 import { LookCard } from './LookCard'
 import { UpdatesCard } from './updates/UpdatesCard' // whatsnew
+import { BackupCard } from './backup/BackupCard' // backup
 import { helperBasicActions, helperSummaryKey, hotkeyConflict, normalizeZapretDir, zapretDirProblem, type HotkeyOwner } from './settings-logic'
 
 export function SettingsPage(): ReactNode {
@@ -108,6 +109,7 @@ export function SettingsPage(): ReactNode {
         </Card>
 <LookCard />
         <UpdatesCard /> {/* whatsnew */}
+        <BackupCard where="settings" /> {/* backup */}
 <Card title={t('settings.helper.title')} icon={Wrench} className="span-all" actions={<HelperBadge h={h} />} searchId="settings.helper">
           <div className="grid cols-2">
             <div className="stack">
