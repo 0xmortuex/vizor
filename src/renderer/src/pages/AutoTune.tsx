@@ -11,8 +11,10 @@ import { invoke } from '../api'
 import { useApp } from '../state'
 import { useI18n } from '../i18n'
 import type { Formatter } from '../../../shared/i18n'
-import { AsyncButton, Badge, Button, Card, Modal, Notice, Segmented, SwitchRow } from '../components/ui'
+import { AsyncButton, Badge, Button, Card, Modal, Notice, Segmented, Switch } from '../components/ui'
 import { useSnapshot } from './Boost2'
+import { Level, useLevel } from '../levels'
+import { SettingRow, StatusChip } from '../components/ds'
 
 // The labels are the catalog keys tune.card.state.<state>.
 const STATE_TONE: Record<TuneRow['state'], 'ok' | 'warn' | 'danger' | 'default' | 'accent'> = {
@@ -39,6 +41,7 @@ export function AutoTuneCard({ gameId, gameName }: { gameId: string; gameName: s
   const { value, error, reload, set } = useSnapshot<TuneSnapshot>(() => invoke('tune:state', gameId), 3000, gameId)
   const [confirmReset, setConfirmReset] = useState(false)
   const [showAllLog, setShowAllLog] = useState(false)
+  const debug = useLevel().allows('debug')
 
   if (error && !value) return <Notice tone="danger" title={t('tune.card.readError')}>{error}</Notice>
   if (!value || value.gameId !== gameId) return <p className="muted">{t('tune.card.reading')}</p>
@@ -53,29 +56,23 @@ export function AutoTuneCard({ gameId, gameName }: { gameId: string; gameName: s
   const canApply = s.kept.length > 0
 
   return (
-    <Card title={t('tune.card.title', { game: gameName })} icon={FlaskConical}>
+    <Card title={t('tune.card.title', { game: gameName })} icon={FlaskConical} searchId="boost.autotune">
       <div className="stack" id="autotune">
         <p className="muted" style={{ margin: 0 }}>
           {t('tune.card.intro')}
         </p>
         {s.loadError && <Notice tone="danger">{s.loadError}</Notice>}
 
-        <SwitchRow
-          title={t('tune.card.switch', { game: gameName })}
-          desc={t('tune.card.switchDesc')}
-          checked={s.enabled}
-          onChange={(v) => void save({ enabled: v })}
-        />
-        <SwitchRow
-          title={t('tune.card.pause')}
-          desc={t('tune.card.pauseDesc')}
-          checked={s.paused}
-          onChange={(v) => void run(t('tune.card.pauseRun'), () => invoke('tune:pause', v)).then(() => reload())}
-        />
+        <SettingRow title={t('tune.card.switch', { game: gameName })} desc={t('tune.card.switchDesc')}>
+          <Switch label={t('tune.card.switch', { game: gameName })} checked={s.enabled} onChange={(v) => void save({ enabled: v })} />
+        </SettingRow>
+        <SettingRow searchId="p.perf.autotune.tune.card.pause" title={t('tune.card.pause')} desc={t('tune.card.pauseDesc')}>
+          <Switch label={t('tune.card.pause')} checked={s.paused} onChange={(v) => void run(t('tune.card.pauseRun'), () => invoke('tune:pause', v)).then(() => reload())} />
+        </SettingRow>
 
         <div className="row wrap">
-          <Badge tone={s.done ? 'ok' : s.enabled && !s.paused ? 'accent' : 'default'}>{s.stateLabel}</Badge>
-          {s.enabled && !s.fpsReady && <Badge tone="warn">{t('tune.card.overlayOff')}</Badge>}
+          <StatusChip tone={s.done ? 'ok' : s.enabled && !s.paused ? 'on' : 'off'}>{s.stateLabel}</StatusChip>
+          {s.enabled && !s.fpsReady && <StatusChip tone="warn">{t('tune.card.overlayOff')}</StatusChip>}
           <Segmented
             label={t('tune.card.howToTest')}
             value={s.mode}
@@ -106,7 +103,7 @@ export function AutoTuneCard({ gameId, gameName }: { gameId: string; gameName: s
             <tr>
               <th>{t('tune.card.col.tweak')}</th>
               <th>{t('tune.card.col.result')}</th>
-              <th>{t('tune.card.col.sessions')}</th>
+              {debug && <th>{t('tune.card.col.sessions')}</th>}
               <th>
                 <span className="sr-only">{t('tune.card.col.decision')}</span>
               </th>
@@ -127,12 +124,14 @@ export function AutoTuneCard({ gameId, gameName }: { gameId: string; gameName: s
                     </div>
                     <div className="small muted">{r.text}</div>
                   </td>
-                  <td className="small">
-                    {r.sessionsOn} / {r.sessionsOff}
-                    <div className="faint">
-                      {t('tune.card.blocks', { on: String(r.blocksOn), off: String(r.blocksOff) })}
-                    </div>
-                  </td>
+                  {debug && (
+                    <td className="small">
+                      {r.sessionsOn} / {r.sessionsOff}
+                      <div className="faint">
+                        {t('tune.card.blocks', { on: String(r.blocksOn), off: String(r.blocksOff) })}
+                      </div>
+                    </td>
+                  )}
                   <td>
                     <div className="btn-row">
                       <Button size="small" variant={r.overridden === 'keep' ? 'primary' : 'default'} aria-label={t('tune.card.keepAria', { unit: r.title })} onClick={() => void run(t('tune.card.saveChoice'), () => invoke('tune:override', gameId, r.unit, r.overridden === 'keep' ? 'auto' : 'keep')).then((v) => v && set(v))}>
@@ -167,6 +166,7 @@ export function AutoTuneCard({ gameId, gameName }: { gameId: string; gameName: s
         </div>
         {!canApply && <p className="faint small" style={{ margin: 0 }}>{t('tune.card.nothingKept')}</p>}
 
+        <Level min="debug">
         <div className="stack tight">
           <h3 style={{ margin: 0 }}>{t('tune.card.logTitle')}</h3>
           {log.length === 0 ? (
@@ -202,6 +202,7 @@ export function AutoTuneCard({ gameId, gameName }: { gameId: string; gameName: s
             <Notice tone="info">{s.caveat}</Notice>
           </div>
         </details>
+        </Level>
       </div>
       {confirmReset && (
         <Modal

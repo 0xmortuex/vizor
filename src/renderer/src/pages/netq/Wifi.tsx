@@ -76,7 +76,7 @@ export function WifiTab({ onOpenQuality, onOpenDoctor }: { onOpenQuality: () => 
   const corrTone = snap.correlation.status === 'lines-up' ? 'warn' : snap.correlation.status === 'no-link' ? 'ok' : 'info'
   return (
     <div className="stack">
-      <Card title={t('network.wifi.linkTitle')} icon={Wifi} actions={<span className="faint small mono">{t('network.wifi.masks', { ssid: c.ssidMask, bssid: c.bssidMask })}</span>}>
+      <Card searchId="p.perf.netq.wifi.network.wifi.linkTitle" title={t('network.wifi.linkTitle')} icon={Wifi} actions={<span className="faint small mono">{t('network.wifi.masks', { ssid: c.ssidMask, bssid: c.bssidMask })}</span>}>
         <div className="stack">
           <p className="small">{snap.headline}</p>
           <div className="stat-row">
@@ -111,12 +111,12 @@ export function WifiTab({ onOpenQuality, onOpenDoctor }: { onOpenQuality: () => 
         </div>
       </Card>
 
-      <Card title={t('network.wifi.lagTitle')} icon={Radio}>
+      <Card searchId="p.perf.netq.wifi.network.wifi.lagTitle" title={t('network.wifi.lagTitle')} icon={Radio}>
         <Notice tone={corrTone}>{snap.correlation.text}</Notice>
       </Card>
 
       <div className="grid cols-2">
-        <Card title={t('network.wifi.crowding')}>
+        <Card searchId="p.perf.netq.wifi.network.wifi.crowding" title={t('network.wifi.crowding')}>
           {snap.congestion ? (
             <div className="stack">
               <Badge tone={snap.congestion.level === 'high' ? 'danger' : snap.congestion.level === 'moderate' ? 'warn' : 'ok'}>
@@ -130,7 +130,7 @@ export function WifiTab({ onOpenQuality, onOpenDoctor }: { onOpenQuality: () => 
             <p className="small muted">{snap.congestionNote}</p>
           )}
         </Card>
-        <Card title={t('network.wifi.powerTitle')}>
+        <Card searchId="p.perf.netq.wifi.network.wifi.powerTitle" title={t('network.wifi.powerTitle')}>
           {snap.powerSaving ? (
             <p className="small">{t('network.wifi.powerDetail', { ac: powerSavingText(snap.powerSaving.ac, t), dc: powerSavingText(snap.powerSaving.dc, t) })}</p>
           ) : (
@@ -140,7 +140,7 @@ export function WifiTab({ onOpenQuality, onOpenDoctor }: { onOpenQuality: () => 
       </div>
 
       {snap.recommendations.length > 0 && (
-        <Card title={t('network.wifi.todo')}>
+        <Card searchId="p.perf.netq.wifi.network.wifi.todo" title={t('network.wifi.todo')}>
           <ul className="stack">
             {snap.recommendations.map((r) => (
               <li key={r.id} className="small">

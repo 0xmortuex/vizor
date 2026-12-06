@@ -1,3 +1,5 @@
+import { BigToggleCard } from '../components/ds'
+import { Level } from '../levels'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Eye, Plus, Rocket, Search, Undo2, X } from 'lucide-react'
 import type { BoostConfig, GameProfile } from '../../../shared/schemas'
@@ -14,7 +16,7 @@ import { AdvancedBoost, useAdvancedModel } from './Boost2'
 import { AutoTuneCard } from './AutoTune'
 // tune: end
 // guide: begin
-import { BoostGuide } from './BoostGuide'
+import { BoostGuide, RecommendedSetup } from './BoostGuide'
 // bottleneck: begin
 import { BottleneckForGame } from '../components/BottleneckCard'
 // bottleneck: end
@@ -235,7 +237,8 @@ export function BoostPage(): ReactNode {
 
       {/* guide: begin */}
       <div style={{ marginBottom: 16 }}>
-        <BoostGuide game={game} gameCount={options.length} model={advanced} saveBoost={saveAsync} />
+        <RecommendedSetup game={game} model={advanced} saveBoost={saveAsync} />
+        <Level min="advanced"><BoostGuide game={game} gameCount={options.length} model={advanced} saveBoost={saveAsync} /></Level>
       </div>
       {/* guide: end */}
 
@@ -260,20 +263,20 @@ export function BoostPage(): ReactNode {
       <div className="grid cols-2">
         <Card title={t('boost.settings.title', { game: game.name })} icon={Rocket}>
           <div className="stack">
-            <SwitchRow title={t('boost.settings.enable')} desc={t('boost.settings.enableDesc', { exe: game.exe })} checked={bc.enabled} onChange={(v) => save({ ...bc, enabled: v, auto: v ? bc.auto : false })} />
-            <SwitchRow
+            <BigToggleCard searchId="p.perf.boost.boost.settings.enable" title={t('boost.settings.enable')} desc={t('boost.settings.enableDesc', { exe: game.exe })} checked={bc.enabled} onChange={(v) => save({ ...bc, enabled: v, auto: v ? bc.auto : false })} />
+            <SwitchRow searchId="p.perf.boost.boost.settings.auto"
               title={t('boost.settings.auto')}
               desc={previewed.has(gameId) || bc.auto ? t('boost.settings.autoDesc') : t('boost.settings.autoNeedsPreview')}
               checked={bc.auto}
               disabled={!bc.enabled || (!previewed.has(gameId) && !bc.auto)}
               onChange={(v) => save({ ...bc, auto: v })}
             />
-            <div className="divider" />
+            <Level min="advanced"><div className="divider" />
             <AppList label={t('boost.settings.closeApps')} names={bc.closeApps} onAdd={() => setPicker('close')} onRemove={(n) => save({ ...bc, closeApps: bc.closeApps.filter((x) => x !== n) })} />
-            <SwitchRow title={t('boost.settings.relaunch')} checked={bc.relaunchClosed} onChange={(v) => save({ ...bc, relaunchClosed: v })} />
+            <SwitchRow searchId="p.perf.boost.boost.settings.relaunch" title={t('boost.settings.relaunch')} checked={bc.relaunchClosed} onChange={(v) => save({ ...bc, relaunchClosed: v })} />
             <AppList label={t('boost.settings.suspendApps')} names={bc.suspendApps} onAdd={() => setPicker('suspend')} onRemove={(n) => save({ ...bc, suspendApps: bc.suspendApps.filter((x) => x !== n) })} />
             <div className="divider" />
-            <SwitchRow title={t('boost.settings.priority')} desc={t('boost.settings.priorityDesc')} checked={bc.raisePriority} onChange={(v) => save({ ...bc, raisePriority: v })} />
+            <SwitchRow searchId="p.perf.boost.boost.settings.priority" title={t('boost.settings.priority')} desc={t('boost.settings.priorityDesc')} checked={bc.raisePriority} onChange={(v) => save({ ...bc, raisePriority: v })} />
             <div className="switch-row">
               <div className="text">
                 <span>{t('boost.settings.powerPlan')}</span>
@@ -290,10 +293,10 @@ export function BoostPage(): ReactNode {
                 ]}
               />
             </div>
-          </div>
+          </Level></div>
         </Card>
 
-        <Card
+        <Card searchId="p.perf.boost.boost.preview.title"
           title={t('boost.preview.title')}
           icon={Eye}
           actions={
@@ -351,24 +354,24 @@ export function BoostPage(): ReactNode {
 
       {/* setup: begin */}
       <div style={{ marginTop: 16 }}>
-        <SetupChecksCard />
+        <Level min="advanced"><SetupChecksCard /></Level>
       </div>
       {/* setup: end */}
 
       {/* boost2: begin */}
       <div style={{ marginTop: 16 }}>
-        <AdvancedBoost gameId={gameId} gameName={game.name} model={advanced} />
+        <Level min="advanced"><AdvancedBoost gameId={gameId} gameName={game.name} model={advanced} /></Level>
       </div>
       {/* boost2: end */}
       {/* tune: begin */}
       <div style={{ marginTop: 16 }}>
-        <AutoTuneCard gameId={gameId} gameName={game.name} />
+        <Level min="advanced"><AutoTuneCard gameId={gameId} gameName={game.name} /></Level>
       </div>
       {/* tune: end */}
 
       {/* bottleneck: begin */}
       <div style={{ marginTop: 16 }}>
-        <BottleneckForGame gameId={gameId} gameName={game.name} />
+        <Level min="advanced"><BottleneckForGame gameId={gameId} gameName={game.name} /></Level>
       </div>
       {/* bottleneck: end */}
 

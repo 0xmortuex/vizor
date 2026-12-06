@@ -1,3 +1,5 @@
+import { Level } from '../levels'
+import { Level } from '../levels'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { FileDown, Plus, Save, ScrollText, ShieldCheck, Trash } from 'lucide-react'
 import type { BypassProfile } from '../../../shared/schemas'
@@ -159,7 +161,7 @@ export function BypassPage(): ReactNode {
       </div>
 
       <div className="grid sidebar-layout">
-        <Card title={t('bypass.page.profiles')} icon={ShieldCheck} actions={<Button size="small" icon={Plus} onClick={() => void newProfile()}>{t('bypass.page.new')}</Button>}>
+        <Card searchId="p.perf.bypass.bypass.page.profiles" title={t('bypass.page.profiles')} icon={ShieldCheck} actions={<Button size="small" icon={Plus} onClick={() => void newProfile()}>{t('bypass.page.new')}</Button>}>
           <div className="list" role="listbox" aria-label={t('bypass.page.profilesAria')}>
             {data.bypassProfiles.map((p) => (
               <button key={p.id} type="button" role="option" className="list-item" aria-selected={p.id === selectedId} onClick={() => setSelectedId(p.id)}>
@@ -231,17 +233,17 @@ export function BypassPage(): ReactNode {
                     )}
                   </div>
                 )}
-                <Field label={t('bypass.page.name')} htmlFor="bp-name">
+                <Field searchId="p.perf.bypass.bypass.page.name" label={t('bypass.page.name')} htmlFor="bp-name">
                   <input id="bp-name" className="input" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
                 </Field>
-                <Field
+                <Field searchId="p.perf.bypass.bypass.page.args"
                   label={t('bypass.page.args')}
                   htmlFor="bp-args"
                   hint={t('bypass.page.argsHint')}
                 >
                   <textarea id="bp-args" className="input" rows={9} spellCheck={false} value={draft.args} onChange={(e) => setDraft({ ...draft, args: e.target.value })} />
                 </Field>
-                <div className="row between">
+                <Level min="advanced"><div className="row between">
                   <div className="btn-row">
                     <input aria-label={t('bypass.page.batAria')} className="input" style={{ width: 160 }} value={batName} onChange={(e) => setBatName(e.target.value)} />
                     <AsyncButton
@@ -290,18 +292,18 @@ export function BypassPage(): ReactNode {
                       {t('common.save')}
                     </AsyncButton>
                   </div>
-                </div>
+                </div></Level>
               </div>
             </Card>
           )}
 
-          <Card title={t('bypass.log.title')} icon={ScrollText}>
+          <Card searchId="p.perf.bypass.bypass.log.title" min="debug" title={t('bypass.log.title')} icon={ScrollText}>
             <LogView lines={lines} />
           </Card>
         </div>
       </div>
       {/* zapret: begin */}
-      <BypassExtra onOverview={onZapretOverview} />
+      <Level min="advanced"><BypassExtra onOverview={onZapretOverview} /></Level>
       {/* zapret: end */}
     </div>
   )

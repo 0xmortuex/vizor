@@ -115,7 +115,7 @@ function GameServersCard({ snapshot, set }: { snapshot: NetqSnapshot; set: (s: N
   }
 
   return (
-    <Card title={t('network.q.serverTitle')} icon={Gamepad2}>
+    <Card searchId="p.perf.netq.quality.network.q.serverTitle" title={t('network.q.serverTitle')} icon={Gamepad2}>
       <div className="stack">
         <p className="muted small" style={{ margin: 0 }}>
           {t('network.q.serverIntro')}
@@ -124,7 +124,7 @@ function GameServersCard({ snapshot, set }: { snapshot: NetqSnapshot; set: (s: N
           <div className="empty">{t('network.q.noGames')}</div>
         ) : (
           <>
-            <Field label={t('network.q.game')} htmlFor="nq-game">
+            <Field searchId="p.perf.netq.quality.network.q.game" label={t('network.q.game')} htmlFor="nq-game">
               <select id="nq-game" className="input" value={gameId} onChange={(e) => choose(e.target.value)}>
                 <option value="">{t('network.q.chooseGame')}</option>
                 {games.map((g) => (
@@ -212,8 +212,8 @@ export function QualityTab(): ReactNode {
       <Notice>{t('network.q.intro', { window: snapshot.windowSize })}</Notice>
       {snapshot.runningGames.length > 0 && <Notice tone="info">{t('network.q.runningNow', { games: snapshot.runningGames.join(', ') })}</Notice>}
       <div className="grid cols-2">
-        <Card title={t('network.q.background')} icon={Activity}>
-          <SwitchRow
+        <Card searchId="p.perf.netq.quality.network.q.background" title={t('network.q.background')} icon={Activity}>
+          <SwitchRow searchId="p.perf.netq.quality.network.settings.monitor"
             title={t('network.settings.monitor')}
             desc={t('network.q.monitorDesc')}
             checked={snapshot.file.settings.monitorWhileGame}
@@ -238,7 +238,7 @@ export function QualityTab(): ReactNode {
             onRemove={() => void run(t('network.ping.removeRun'), () => invoke('netq:removeTarget', target.id)).then((s) => s && set(s))}
           />
         ))}
-        <Card
+        <Card searchId="p.perf.netq.quality.network.ping.addTitle"
           title={t('network.ping.addTitle')}
           icon={Plus}
           actions={
@@ -254,21 +254,21 @@ export function QualityTab(): ReactNode {
               void add()
             }}
           >
-            <Field label={t('network.ping.name')} htmlFor="nq-label">
+            <Field searchId="p.perf.netq.quality.network.ping.name" label={t('network.ping.name')} htmlFor="nq-label">
               <input id="nq-label" className="input" value={label} placeholder={t('network.q.namePlaceholder')} onChange={(e) => setLabel(e.target.value)} />
             </Field>
-            <Field label={t('network.ping.host')} htmlFor="nq-host">
+            <Field searchId="p.perf.netq.quality.network.ping.host" label={t('network.ping.host')} htmlFor="nq-host">
               <input id="nq-host" className="input mono" value={host} placeholder={t('network.q.hostExample')} onChange={(e) => setHost(e.target.value)} />
             </Field>
             <div className="row">
-              <Field label={t('network.q.how')} htmlFor="nq-method">
+              <Field searchId="p.perf.netq.quality.network.q.how" label={t('network.q.how')} htmlFor="nq-method">
                 <select id="nq-method" className="input" value={method} onChange={(e) => setMethod(e.target.value === 'icmp' ? 'icmp' : 'tcp')}>
                   <option value="tcp">{t('network.q.tcpOption')}</option>
                   <option value="icmp">{t('network.q.icmpOption')}</option>
                 </select>
               </Field>
               {method === 'tcp' && (
-                <Field label={t('network.q.port')} htmlFor="nq-port">
+                <Field searchId="p.perf.netq.quality.network.q.port" label={t('network.q.port')} htmlFor="nq-port">
                   <input id="nq-port" className="input mono" style={{ width: 90 }} inputMode="numeric" value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, '').slice(0, 5))} />
                 </Field>
               )}
