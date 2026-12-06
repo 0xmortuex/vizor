@@ -18,6 +18,7 @@ import './entries-g-oldapp' // oldapp
 import './entries-xhairbasic' // xhairbasic
 import './entries-hotkeys' // hotkeys
 import './entries-optimize' // optimize: "Optimize my PC" on the Dashboard
+import './entries-g-backup' // backup: back up and restore
 
 // ---- Settings page
 registerSearch([
@@ -44,7 +45,7 @@ registerSearch([
   { kind: 'setting', id: 'gamma.curve', page: 'gamma', anchor: 'gamma.curve', title: 'gamma.customCurve', crumbs: [], keywords: 'ui.kw.gammaCurve', min: 'advanced' },
   { kind: 'setting', id: 'gamma.hotkey', page: 'gamma', anchor: 'gamma.hotkey', title: 'gamma.hotkeyCard', crumbs: [], keywords: 'ui.kw.gammaHotkey', min: 'advanced' },
   { kind: 'setting', id: 'crosshair.perGame', page: 'crosshair', anchor: 'crosshair.perGame', title: 'crosshair.perGame.title', crumbs: [], keywords: 'ui.kw.crosshairGame', min: 'advanced' },
-  { kind: 'setting', id: 'doctor.backup', page: 'doctor', anchor: 'doctor.backup', tab: 'checks', title: 'doctor.backup.title', crumbs: [], keywords: 'ui.kw.backup', min: 'advanced' },
+  { kind: 'setting', id: 'doctor.backup', page: 'doctor', anchor: 'doctor.backup', tab: 'checks', title: 'backup.search.title', crumbs: [], keywords: 'ui.kw.backup', min: 'advanced' }, // backup: the shared card
   { kind: 'setting', id: 'doctor.diag', page: 'doctor', anchor: 'doctor.diag', tab: 'checks', title: 'doctor.diag.title', crumbs: [], keywords: 'ui.kw.diag', min: 'debug' },
   { kind: 'setting', id: 'network.addPing', page: 'network', anchor: 'network.addPing', tab: 'ping', title: 'network.ping.addTitle', crumbs: [], keywords: 'ui.kw.ping', min: 'advanced' },
   // the Audio page's tabs

@@ -46,6 +46,7 @@ import { sboverlay } from './sboverlay' // sboverlay
 import { profiles } from './profiles' // profiles
 import { hotkeys } from './hotkeys' // hotkeys
 import { optimize } from './optimize' // optimize
+import { backup } from './backup' // backup
 
 export const tr = {
   common,
@@ -92,5 +93,6 @@ export const tr = {
   profiles, // profiles
   oldapp, // oldapp
   hotkeys, // hotkeys
-  optimize // optimize
+  optimize, // optimize
+  backup // backup
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

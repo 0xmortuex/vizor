@@ -40,11 +40,21 @@ export function parseWithSchema<S extends z.ZodType>(filePath: string, raw: unkn
   return parsed.data
 }
 
-/** Write JSON atomically: write a temp file next to it, then rename over. */
+/**
+ * Write JSON atomically: write a temp file next to it, flush it to disk, then rename over.
+ * backup: the flush matters. Without it a power cut just after the rename can leave the file at
+ * its full length but filled with zero bytes (seen on a real sessions.json).
+ */
 export function writeJsonFile(filePath: string, data: unknown): void {
   fs.mkdirSync(path.dirname(filePath), { recursive: true })
   const tmp = `${filePath}.${process.pid}.tmp`
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8')
+  const fd = fs.openSync(tmp, 'w')
+  try {
+    fs.writeFileSync(fd, JSON.stringify(data, null, 2), 'utf8')
+    fs.fsyncSync(fd)
+  } finally {
+    fs.closeSync(fd)
+  }
   fs.renameSync(tmp, filePath)
 }
 

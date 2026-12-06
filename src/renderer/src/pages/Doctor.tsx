@@ -4,12 +4,12 @@ import { requestSearchTab, useSearchTab } from '../search/tabs'
 import { revealAnchor } from '../search/highlight'
 import { SectionHeader, StatusChip } from '../components/ds'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { FileDown, FileUp, RefreshCw, ScrollText, Stethoscope } from 'lucide-react'
-import { type BackupExportResult, type CheckGroup, type CheckStatus, type DiagnosticsResult, type DoctorCheck, type DoctorReport, type RestorePreview, type BackupRestoreResult } from '../../../shared/doctor'
+import { RefreshCw, ScrollText, Stethoscope } from 'lucide-react'
+import { type CheckGroup, type CheckStatus, type DiagnosticsResult, type DoctorCheck, type DoctorReport } from '../../../shared/doctor'
 import { errorMessage, invoke } from '../api'
 import { useApp } from '../state'
 import { useI18n, useT } from '../i18n'
-import { AsyncButton, Badge, Button, Card, Modal, Notice, PageHead, Segmented, Spinner } from '../components/ui'
+import { AsyncButton, Badge, Button, Card, Notice, PageHead, Segmented, Spinner } from '../components/ui'
 import { FpsDiagPanel } from '../components/FpsDiagPanel'
 import { CoachExplain } from '../components/CoachExplain' // coach
 import { doctorFindingSubject } from '../../../shared/coach-subjects' // coach
@@ -19,6 +19,7 @@ import { takeDoctorTabRequest } from '../restore-nav' // restore
 import { DependencyCard } from '../components/DependencyCard' // deps
 import { DevWatchCard } from './DevWatch/DevWatchPanel' // devwatch
 import { DriverCard } from './driver/DriverCard' // driver
+import { BackupCard } from './backup/BackupCard' // backup
 import './doctor.css'
 
 const STATUS_TONE: Record<CheckStatus, 'ok' | 'warn' | 'danger'> = { pass: 'ok', warn: 'warn', fail: 'danger' }
@@ -61,62 +62,11 @@ function CheckRow({ check }: { check: DoctorCheck }): ReactNode {
   )
 }
 
-function RestoreDialog({ preview, onClose, onApply }: { preview: RestorePreview; onClose: () => void; onApply: () => Promise<void> }): ReactNode {
-  const { t, fmt } = useI18n()
-  return (
-    <Modal
-      title={t('doctor.restore.title')}
-      onClose={onClose}
-      footer={
-        <>
-          <Button onClick={onClose}>{t('doctor.restore.cancel')}</Button>
-          <AsyncButton variant="danger" disabled={preview.nothingToDo} onRun={onApply}>
-            {t('doctor.restore.apply')}
-          </AsyncButton>
-        </>
-      }
-    >
-      <div className="stack">
-        <p className="small muted">
-          {t('doctor.restore.made', {
-            at: fmt.date(new Date(preview.backupCreatedAt), { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
-            version: preview.backupAppVersion
-          })}
-        </p>
-        <ul className="doctor-restore">
-          {preview.files.map((f) => (
-            <li key={f.name}>
-              <div className="row between">
-                <strong>{f.name}</strong>
-                <Badge tone={f.change === 'identical' ? 'default' : f.change === 'added' ? 'accent' : 'warn'}>{t(`doctor.restore.change.${f.change}`)}</Badge>
-              </div>
-              <div className="small muted">{f.label}</div>
-              {f.change !== 'identical' && (
-                <div className="small">
-                  {t('doctor.restore.now', { value: f.before.length > 0 ? f.before.join(', ') : (f.beforeNote ?? t('doctor.restore.missing')) })}
-                  <br />
-                  {t('doctor.restore.after', { value: f.after.join(', ') })}
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-        {preview.untouched.length > 0 && <p className="small muted">{t('doctor.restore.untouched', { files: preview.untouched.join(', ') })}</p>}
-        <p className="small muted">{t('doctor.restore.howItWorks')}</p>
-        {preview.nothingToDo && <Notice tone="info">{t('doctor.restore.nothingToDo')}</Notice>}
-      </div>
-    </Modal>
-  )
-}
-
 export function DoctorPage(): ReactNode {
   const { run, info } = useApp()
   const { t, fmt } = useI18n()
   const [report, setReport] = useState<DoctorReport | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [backup, setBackup] = useState<BackupExportResult | null>(null)
-  const [preview, setPreview] = useState<RestorePreview | null>(null)
-  const [restored, setRestored] = useState<BackupRestoreResult | null>(null)
   const [diag, setDiag] = useState<DiagnosticsResult | null>(null)
   const busy = useRef(false)
   // restore: the History tab (restore points); Settings can ask for it
@@ -211,41 +161,7 @@ export function DoctorPage(): ReactNode {
 
         <Level min="debug"><FpsDiagPanel /></Level>
 
-        <Card min="advanced" title={t('doctor.backup.title')} icon={FileDown} searchId="doctor.backup">
-          <p className="small muted">{t('doctor.backup.intro')}</p>
-          <div className="btn-row">
-            <AsyncButton
-              icon={FileDown}
-              onRun={async () => {
-                const r = await run(t('doctor.backup.run'), () => invoke('doctor:backupExport'))
-                if (r) setBackup(r)
-              }}
-            >
-              {t('doctor.backup.now')}
-            </AsyncButton>
-            <AsyncButton
-              icon={FileUp}
-              onRun={async () => {
-                setRestored(null)
-                const p = await run(t('doctor.backup.readRun'), () => invoke('doctor:backupPreview'))
-                if (p) setPreview(p)
-              }}
-            >
-              {t('doctor.backup.restore')}
-            </AsyncButton>
-          </div>
-          {backup && (
-            <Notice tone="ok" title={t('doctor.backup.saved')}>
-              {t('doctor.backup.savedText', { path: backup.path, files: backup.files.join(', '), kb: fmt.number(Math.round(backup.bytes / 1024)) })}
-              {backup.absent.length > 0 && <span> {t('doctor.backup.absent', { files: backup.absent.join(', ') })}</span>}
-            </Notice>
-          )}
-          {restored && (
-            <Notice tone="ok" title={restored.restarting ? t('doctor.backup.restoring') : t('doctor.backup.ready')}>
-              {t('doctor.backup.restoredText', { message: restored.message, files: restored.files.join(', ') })}
-            </Notice>
-          )}
-        </Card>
+        <BackupCard where="doctor" onRestored={() => void check()} /> {/* backup: the one backup, shared with Settings */}
 
         <Card min="debug" title={t('doctor.diag.title')} icon={ScrollText} searchId="doctor.diag">
           <p className="small muted">{t('doctor.diag.intro')}</p>
@@ -271,20 +187,6 @@ export function DoctorPage(): ReactNode {
         {info.safeMode && <p className="small muted">{t('doctor.page.safeMode')}</p>}
       </div>
 
-      {preview && (
-        <RestoreDialog
-          preview={preview}
-          onClose={() => setPreview(null)}
-          onApply={async () => {
-            const r = await run(t('doctor.backup.applyRun'), () => invoke('doctor:backupApply', preview.id))
-            setPreview(null)
-            if (r) {
-              setRestored(r)
-              await check()
-            }
-          }}
-        />
-      )}
     </div>
   )
 }

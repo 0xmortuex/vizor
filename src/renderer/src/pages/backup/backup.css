@@ -1,0 +1,89 @@
+/* backup: the Back up and restore card (Settings and Doctor pages). Theme variables only. */
+.backup-areas {
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius);
+  margin: 0;
+  padding: 8px 12px;
+  display: grid;
+  gap: 6px;
+}
+
+.backup-areas legend {
+  font-size: 0.85em;
+  color: var(--text-muted);
+  padding: 0 4px;
+}
+
+.backup-leftout {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+
+.backup-preview-areas,
+.backup-preview-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.backup-preview-areas > li {
+  padding: 10px 0;
+  border-top: 1px solid var(--panel-border);
+}
+
+.backup-preview-areas > li:first-child {
+  border-top: 0;
+}
+
+.backup-preview-areas > li.off {
+  color: var(--text-muted);
+}
+
+.backup-preview-areas .check-row {
+  margin: 0;
+}
+
+.backup-preview-files {
+  margin-top: 6px;
+  padding-left: 14px;
+  display: grid;
+  gap: 4px;
+}
+
+.backup-debug summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.backup-files {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85em;
+  margin-top: 8px;
+}
+
+.backup-files th,
+.backup-files td {
+  text-align: left;
+  padding: 4px 6px;
+  border-top: 1px solid var(--panel-border);
+  vertical-align: top;
+}
+
+.backup-files tr.excluded td {
+  color: var(--text-muted);
+}
+
+.backup-problem {
+  color: var(--danger);
+}
+
+.backup-files td:nth-child(3),
+.backup-files td:nth-child(4),
+.backup-files th {
+  white-space: nowrap;
+}
+
+.backup-debug {
+  overflow-x: auto;
+}

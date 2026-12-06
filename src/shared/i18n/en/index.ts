@@ -44,6 +44,7 @@ import { sboverlay } from './sboverlay' // sboverlay
 import { profiles } from './profiles' // profiles
 import { hotkeys } from './hotkeys' // hotkeys
 import { optimize } from './optimize' // optimize
+import { backup } from './backup' // backup
 
 export const en = {
   common,
@@ -90,5 +91,6 @@ export const en = {
   profiles, // profiles
   oldapp, // oldapp
   hotkeys, // hotkeys
-  optimize // optimize
+  optimize, // optimize
+  backup // backup
 } as const

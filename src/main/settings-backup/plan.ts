@@ -1,0 +1,240 @@
+/**
+ * What a settings backup carries, decided once for EVERY file in src/main/doctor/data-files.ts
+ * (tests/settings-backup.test.ts fails when a data file is added without a decision here).
+ *
+ * - A file is either in one area, or never backed up with the reason why. data.json is split over
+ *   three areas (settings, games, crosshairs).
+ * - Per-machine things are excluded: device ids, undo records of something changed on this PC,
+ *   measurements of this hardware or connection, logs, change journals, setup progress.
+ * - Inside an included file, the per-machine FIELDS are blanked on export and, on restore, taken
+ *   from the file this PC already has (so an undo record of this PC is never lost or replaced).
+ * - No secrets are kept in data files today. Any file whose JSON has a key that looks like a token
+ *   or password is still left out of a backup (`looksLikeSecret`).
+ */
+import { DATA_FILE } from '../../shared/app'
+import { MIC_FILE } from '../../shared/mic'
+import { SOUNDS_FILE } from '../../shared/sounds'
+import { BYPASS_EXTRA_FILE } from '../../shared/zapret'
+import { TOOLS_FILE } from '../tools/store'
+import { BOOST2_CONFIG_FILE, BOOST_COMPARE_FILE } from '../../shared/boost2'
+import { AUTOTUNE_FILE } from '../../shared/autotune'
+import { GUIDE_FILE } from '../../shared/guide'
+import { QUICK_FILE } from '../../shared/quick-actions'
+import { VOICE_FILE } from '../../shared/voice'
+import { SESSIONS_FILE } from '../../shared/sessions'
+import { NETQ_FILE } from '../netq/store'
+import { ISP_FILE } from '../../shared/isp'
+import { DIARY_FILE } from '../../shared/diary'
+import { UPDATES_FILE } from '../../shared/updates'
+import { RUNCARDS_FILE } from '../../shared/runcard'
+import { COACH_FILE } from '../../shared/coach'
+import { STORAGE_HISTORY_FILE } from '../../shared/storage-chat'
+import { SCENES_FILE } from '../../shared/scenes'
+import { PROFILES_FILE } from '../../shared/profiles'
+import { SAFERUN_FILE } from '../../shared/saferun'
+import { JOURNAL_FILE } from '../../shared/restore'
+import { CONDUCTOR_FILE } from '../../shared/conductor'
+import { BLACKBOX_FILE } from '../../shared/blackbox'
+import { HEALTH_FILE } from '../../shared/health'
+import { MIXER_FILE } from '../../shared/mixer'
+import { BATTERY_FILE } from '../../shared/battery'
+import { SCREEN_FILE } from '../../shared/screen'
+import { SCREEN_COLOR_FILE } from '../../shared/screen-color'
+import { VOICEFX_FILE } from '../../shared/voicefx'
+import { SBO_FILE } from '../../shared/sboverlay'
+import { DISPLAY_FILE, NOTIFICATIONS_FILE, STARTUP_FILE } from '../../shared/extras'
+import { NL_FILE } from '../../shared/nlcontrol'
+import { RECAP_FILE } from '../../shared/recap'
+import { DEVWATCH_FILE } from '../../shared/devwatch'
+import { DRIVER_FILE } from '../../shared/driver'
+import { OLDAPP_FILE } from '../../shared/oldapp'
+import { OPTIMIZE_FILE } from '../../shared/optimize'
+import type { BackupArea } from '../../shared/settings-backup'
+
+/** An i18n key under `backup.why.*`: the reason shown in the Debug list. */
+export type ExclusionReason = 'devices' | 'undo' | 'measured' | 'log' | 'journal' | 'zapret' | 'localModel' | 'display' | 'setup' | 'token' | 'cache' | 'self'
+
+/** A field inside an included file that belongs to this PC: its value in a backup is `empty`. */
+export interface MachineField {
+  path: readonly string[]
+  empty: unknown
+  /** Why (for the code reader; the Debug list shows the file's areas only). */
+  why: string
+}
+
+export type FileRule = { kind: 'area'; areas: readonly BackupArea[]; machineFields: readonly MachineField[] } | { kind: 'excluded'; reason: ExclusionReason }
+
+const area = (a: BackupArea, machineFields: readonly MachineField[] = []): FileRule => ({ kind: 'area', areas: [a], machineFields })
+const excluded = (reason: ExclusionReason): FileRule => ({ kind: 'excluded', reason })
+
+/** The areas of data.json and the top-level keys each one owns (settings minus the two below). */
+export const DATA_JSON_AREAS = ['settings', 'games', 'crosshairs'] as const satisfies readonly BackupArea[]
+
+export const FILE_RULES: Readonly<Record<string, FileRule>> = {
+  // data.json: settings (look, language, level, overlay, gamma, ping targets), games + bypass profiles + library, crosshairs.
+  // settings.zapretDir is a folder on this PC: always kept from the PC being restored (see restore.ts).
+  [DATA_FILE]: { kind: 'area', areas: DATA_JSON_AREAS, machineFields: [] },
+
+  // settings
+  [QUICK_FILE]: area('settings'),
+  [VOICE_FILE]: area('settings'),
+  [NETQ_FILE]: area('settings'),
+  [BLACKBOX_FILE]: area('settings'),
+  [SCENES_FILE]: area('settings', [{ path: ['active'], empty: null, why: 'the scene that is on now, with the undo record of what it changed on this PC' }]),
+  [UPDATES_FILE]: area('settings', [
+    { path: ['lastCheckAt'], empty: null, why: 'when THIS PC last looked for an update' },
+    { path: ['lastError'], empty: null, why: 'the last update error on this PC' },
+    { path: ['lastRunVersion'], empty: null, why: 'the version that last ran on this PC (drives "What\'s new")' },
+    { path: ['whatsNew'], empty: null, why: 'the "What\'s new" card of this PC' }
+  ]),
+
+  // games
+  [PROFILES_FILE]: area('games', [{ path: ['active'], empty: null, why: 'the game profile that is on now, with the undo record of what it changed on this PC' }]),
+  [BOOST2_CONFIG_FILE]: area('games'),
+  [CONDUCTOR_FILE]: area('games'),
+
+  // audio
+  [MIC_FILE]: area('audio', [
+    { path: ['app', 'gameRestore'], empty: null, why: 'the microphone settings to put back after a game on this PC (undo record)' },
+    { path: ['app', 'enginePath'], empty: null, why: 'an engine program chosen by hand on this PC' },
+    { path: ['app', 'importPath'], empty: null, why: 'a micboost file on this PC' }
+  ]),
+  [VOICEFX_FILE]: area('audio'),
+  [MIXER_FILE]: area('audio', [{ path: ['held'], empty: [], why: 'app volumes this PC changed and must put back (undo record)' }]),
+
+  // sounds (the sound files themselves are an option of the export)
+  [SOUNDS_FILE]: area('sounds', [
+    // Device ids are Chromium's ids on this PC; the device NAME (deviceLabel) is kept and finds the device again.
+    { path: ['settings', 'cable', 'deviceId'], empty: null, why: "Chromium's id of an output device on this PC" },
+    { path: ['settings', 'headphones', 'deviceId'], empty: null, why: "Chromium's id of an output device on this PC" }
+  ]),
+  [SBO_FILE]: area('sounds'),
+
+  // screen
+  [SCREEN_FILE]: area('screen', [{ path: ['previous'], empty: null, why: 'the resolution to go back to on this PC (undo record)' }]),
+  [SCREEN_COLOR_FILE]: area('screen'),
+
+  // history (unticked by default)
+  [RECAP_FILE]: area('history'),
+  [SESSIONS_FILE]: area('history', [{ path: ['active'], empty: [], why: 'play sessions running on this PC right now' }]),
+  [DIARY_FILE]: area('history'),
+  [RUNCARDS_FILE]: area('history'),
+
+  // never backed up
+  [BATTERY_FILE]: excluded('devices'), // the device ids and battery levels of devices connected to this PC
+  [DEVWATCH_FILE]: excluded('devices'), // this PC's audio devices and the fixes made for them
+  [JOURNAL_FILE]: excluded('journal'), // the change journal: undo records of changes made to this PC
+  [STARTUP_FILE]: excluded('undo'), // startup programs this PC switched off, kept to put them back
+  [DISPLAY_FILE]: excluded('display'), // refresh rates of this PC's monitor and a change in progress
+  [BYPASS_EXTRA_FILE]: excluded('zapret'), // the Zapret files imported into this PC's folder and their undo steps
+  [ISP_FILE]: excluded('measured'), // measurements of this PC's internet connection
+  [BOOST_COMPARE_FILE]: excluded('measured'), // FPS comparisons measured on this hardware
+  [AUTOTUNE_FILE]: excluded('measured'), // what auto-tune learned on this hardware
+  [HEALTH_FILE]: excluded('measured'), // hardware readings of this PC
+  [STORAGE_HISTORY_FILE]: excluded('measured'), // scans of this PC's disks
+  [TOOLS_FILE]: excluded('log'), // the cleaning log of this PC
+  [NOTIFICATIONS_FILE]: excluded('log'), // notices about things that happened on this PC
+  [SAFERUN_FILE]: excluded('log'), // files tried in this PC's Windows Sandbox
+  [NL_FILE]: excluded('localModel'), // names a helper model installed on this PC, and runs made here
+  [COACH_FILE]: excluded('localModel'), // names a local AI model installed on this PC
+  [OLDAPP_FILE]: excluded('log'), // whether this PC's old Game Control Center prompt was hidden
+  [DRIVER_FILE]: excluded('measured'), // this PC's graphics driver and the last lookup
+  [OPTIMIZE_FILE]: excluded('undo'), // the last Optimize run on this PC, kept to undo it
+  [GUIDE_FILE]: excluded('setup') // the setup wizard and tour progress of this PC
+}
+
+/** Things outside the data-file list that a backup never reads, with the reason (shown in the Debug list). */
+export const NEVER_INCLUDED: readonly { what: string; reason: ExclusionReason }[] = [
+  { what: 'helper-session.json', reason: 'token' },
+  { what: 'dns-snapshot.json', reason: 'undo' },
+  { what: 'gamma-restore.json, boost-session.json, boost2-session.json', reason: 'undo' },
+  { what: 'restore-staged\\, *.bak', reason: 'undo' },
+  { what: 'helper.log, *.log', reason: 'log' },
+  { what: 'electron\\ (window position, caches)', reason: 'cache' },
+  { what: 'PCBlackBox events', reason: 'log' },
+  { what: 'backups\\', reason: 'self' }
+]
+
+export function ruleFor(name: string): FileRule | null {
+  return FILE_RULES[name] ?? null
+}
+
+/** The included files of an area (data.json is in three). */
+export function filesOfArea(a: BackupArea): string[] {
+  return Object.entries(FILE_RULES)
+    .filter(([, r]) => r.kind === 'area' && r.areas.includes(a))
+    .map(([name]) => name)
+}
+
+// ---- per-machine fields ---------------------------------------------------------------
+
+export function getPath(obj: unknown, path: readonly string[]): { found: boolean; value: unknown } {
+  let at: unknown = obj
+  for (const key of path) {
+    if (typeof at !== 'object' || at === null || Array.isArray(at) || !(key in at)) return { found: false, value: undefined }
+    at = (at as Record<string, unknown>)[key]
+  }
+  return { found: true, value: at }
+}
+
+/** A copy of `obj` with `value` at `path`; the parents must exist (a missing parent is left alone). */
+export function setPath(obj: unknown, path: readonly string[], value: unknown): unknown {
+  if (path.length === 0) return value
+  if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) return obj
+  const [head, ...rest] = path as [string, ...string[]]
+  const o = obj as Record<string, unknown>
+  if (rest.length > 0 && !(head in o)) return obj
+  return { ...o, [head]: rest.length === 0 ? value : setPath(o[head], rest, value) }
+}
+
+/** The file as it goes into a backup: every per-machine field blanked. */
+export function blankMachineFields(raw: unknown, fields: readonly MachineField[]): unknown {
+  return fields.reduce((acc, f) => (getPath(acc, f.path).found ? setPath(acc, f.path, f.empty) : acc), raw)
+}
+
+/** The file as it is restored: every per-machine field taken from this PC's file (`current`, null when there is none). */
+export function keepMachineFields(fromBackup: unknown, current: unknown, fields: readonly MachineField[]): unknown {
+  return fields.reduce((acc, f) => {
+    if (!getPath(acc, f.path).found) return acc
+    const mine = current === null ? { found: false, value: undefined } : getPath(current, f.path)
+    return setPath(acc, f.path, mine.found ? mine.value : f.empty)
+  }, fromBackup)
+}
+
+// ---- secrets ---------------------------------------------------------------------------
+
+const SECRET_WORDS = new Set(['token', 'tokens', 'secret', 'secrets', 'password', 'passwords', 'passwd', 'apikey', 'authorization', 'bearer', 'cookie', 'cookies', 'credential', 'credentials', 'privatekey'])
+const SECRET_PAIRS = [
+  ['api', 'key'],
+  ['private', 'key'],
+  ['access', 'key'],
+  ['client', 'secret'],
+  ['session', 'key']
+] as const
+
+function keyLooksSecret(key: string): boolean {
+  const words = key
+    .split(/[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/)
+    .filter((w) => w !== '')
+    .map((w) => w.toLowerCase())
+  if (words.some((w) => SECRET_WORDS.has(w))) return true
+  return SECRET_PAIRS.some(([a, b]) => words.some((w, i) => w === a && words[i + 1] === b))
+}
+
+/** The first key path in the JSON that looks like it names a token or password, or null. */
+export function looksLikeSecret(raw: unknown, at: string[] = []): string | null {
+  if (Array.isArray(raw)) {
+    for (let i = 0; i < raw.length; i++) {
+      const hit = looksLikeSecret(raw[i], [...at, String(i)])
+      if (hit) return hit
+    }
+    return null
+  }
+  if (typeof raw !== 'object' || raw === null) return null
+  for (const [k, v] of Object.entries(raw)) {
+    if (keyLooksSecret(k)) return [...at, k].join('.')
+    const hit = looksLikeSecret(v, [...at, k])
+    if (hit) return hit
+  }
+  return null
+}
