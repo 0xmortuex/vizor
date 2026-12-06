@@ -10,10 +10,12 @@ import type { AppInfo, AppStatus } from '../../shared/types'
 import { errorMessage, invoke, on } from './api'
 import { useI18n, useT } from './i18n'
 import { applyAppearance } from './appearance'
+import type { PageId } from '../../shared/nav'
 
 // audio: 'audio' is the page. 'microphone' and 'sounds' are the ids that existed before it: go()/navigate send them to the
 // Audio page on the matching tab, so old deep links, tray entries and quick actions keep working. `page` is never one of them.
-export type PageId = 'dashboard' | 'bypass' | 'boost' | 'network' | 'overlay' | 'crosshair' | 'gamma' | 'games' | 'library' | 'settings' | 'audio' | 'microphone' | 'tools' | 'sounds' | 'doctor' | 'sessions' | 'battery' | 'screen' // tools: 'tools'; doctor: 'doctor'; battery: 'battery'
+// The page ids live in the navigation model (src/shared/nav.ts).
+export type { PageId } from '../../shared/nav'
 export interface Toast {
   id: number
   kind: 'error' | 'ok'

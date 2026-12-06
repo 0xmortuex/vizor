@@ -531,7 +531,8 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     currentVersion: GUIDE_FILE_VERSION,
     describe(_v, raw) {
       const d = guideFileSchema.parse(raw)
-      return [d.tourSeenVersion > 0 ? t('doctor.files.tourSeen', { version: d.tourSeenVersion }) : t('doctor.files.tourNotSeen')]
+      const wizard = d.wizard === 'done' ? 'doctor.files.wizardDone' : d.wizard === 'skipped' ? 'doctor.files.wizardSkipped' : d.wizard === 'banner' ? 'doctor.files.wizardBanner' : 'doctor.files.wizardNotSeen'
+      return [t(wizard)]
     }
   }
 ]

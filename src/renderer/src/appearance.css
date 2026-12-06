@@ -156,6 +156,115 @@
   color: var(--text-muted);
 }
 
+/* ------------------------------------------------------------ navigation layout picker
+   A drawing of each layout in the theme's own colours, so it changes with the theme. */
+.layout-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.layout-card {
+  gap: 6px;
+}
+
+.layout-desc {
+  padding: 0 4px 4px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.layout-preview {
+  display: flex;
+  gap: 5px;
+  height: 92px;
+  padding: 6px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--edge-card);
+}
+
+.lp-side,
+.lp-rail,
+.lp-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 5px;
+  border-radius: 4px;
+  background: var(--surface-card);
+}
+
+.lp-side {
+  width: 34%;
+}
+
+.lp-rail {
+  width: 13%;
+  align-items: center;
+}
+
+.lp-rail > span {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--text-faint);
+}
+
+.lp-rail > span.on {
+  background: var(--accent-strong);
+}
+
+.lp-panel {
+  width: 26%;
+}
+
+.lp-head {
+  width: 45%;
+  height: 3px;
+  margin-top: 2px;
+  border-radius: 2px;
+  background: var(--text-faint);
+}
+
+.lp-line {
+  height: 6px;
+  border-radius: 2px;
+  background: var(--panel-raised);
+}
+
+.lp-line.on {
+  background: var(--accent-strong);
+}
+
+.lp-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px;
+}
+
+.lp-search {
+  width: 70%;
+  height: 9px;
+  border-radius: 3px;
+  border: 1px solid var(--edge-control);
+}
+
+.lp-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  flex: 1;
+}
+
+.lp-tiles > span {
+  border-radius: 4px;
+  background: var(--surface-card);
+  border: 1px solid var(--edge-card);
+}
+
 /* ------------------------------------------------------------ HUD style
    Cut (bevelled) corners instead of round ones, and narrow capital headings, as in Vizor.
    corner-shape keeps borders, shadows and focus rings on the cut shape and clips nothing inside. */
@@ -180,7 +289,8 @@
     .nav-item,
     .card-head .card-icon,
     .theme-card,
-    .font-tile
+    .font-tile,
+    .layout-preview
   ) {
   corner-shape: bevel;
 }

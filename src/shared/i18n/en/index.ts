@@ -32,6 +32,7 @@ import { blackbox } from './blackbox'
 import { runcard } from './runcard'
 import { assist } from './assist'
 import { deps } from './deps'
+import { ui } from './ui'
 
 export const en = {
   common,
@@ -66,5 +67,6 @@ export const en = {
   blackbox,
   runcard,
   assist,
-  deps
+  deps,
+  ui
 } as const

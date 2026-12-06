@@ -81,6 +81,8 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   'window:minimize': none,
   'window:toggleMaximize': none,
   'window:hide': none,
+  'app:startWithWindows': none,
+  'app:setStartWithWindows': z.tuple([z.boolean()]),
   'data:get': none,
   'status:get': none,
   'settings:update': z.tuple([settingsSchema.partial().strict()]),

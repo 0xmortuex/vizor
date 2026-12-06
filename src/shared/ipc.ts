@@ -624,6 +624,10 @@ export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMa
   'window:minimize': { args: []; result: void }
   'window:toggleMaximize': { args: []; result: void }
   'window:hide': { args: []; result: void }
+  /** The app starts (hidden in the tray) when the person signs in to Windows. */
+  'app:startWithWindows': { args: []; result: boolean }
+  /** Turn starting with Windows on or off; resolves to the state after the change. Refused in safe mode. */
+  'app:setStartWithWindows': { args: [boolean]; result: boolean }
   'data:get': { args: []; result: AppData }
   'status:get': { args: []; result: AppStatus }
   'settings:update': { args: [SettingsPatch]; result: AppData }
@@ -967,6 +971,8 @@ export const INVOKE_CHANNELS = [
   'window:minimize',
   'window:toggleMaximize',
   'window:hide',
+  'app:startWithWindows',
+  'app:setStartWithWindows',
   'data:get',
   'status:get',
   'settings:update',

@@ -3,37 +3,6 @@ import type { AreaTranslation } from '../types'
 import type { assist as en } from '../en/assist'
 
 export const assist = {
-  'tour.welcome.title': 'Game Control Center\'a hoş geldiniz',
-  'tour.welcome.text': 'Bu kısa tur, nelerin nerede olduğunu gösterir. Yaklaşık bir dakika sürer. İstediğiniz an Esc ile çıkabilir, üstteki ? düğmesinden ya da Ayarlar\'dan yeniden açabilirsiniz.',
-  'tour.dashboard.title': 'Genel bakış',
-  'tour.dashboard.text': 'Ana sayfa. Şu anda neyin çalıştığını gösterir ve en çok kullandığınız şeyler için tek tıklık düğmeler sunar.',
-  'tour.games.title': 'Oyunlar',
-  'tour.games.text': 'Oyunlarınız burada. Her oyun kendi hızlandırma, oyun içi gösterge ve bypass seçimlerini hatırlar; uygulama oyun başladığında bunu fark eder.',
-  'tour.library.title': 'Kitaplık',
-  'tour.library.text': 'Her oyun için hazır öneriler: uygulamanın o oyun için yapabilecekleri. Beğendiklerinizi işaretleyin ve oyunu tek adımda ekleyin.',
-  'tour.bypass.title': 'Bypass',
-  'tour.bypass.text': 'Ağınızın engellediği oyunlar ve siteler için Zapret bağlantı bypass\'ını başlatır ve durdurur.',
-  'tour.boost.title': 'Oyun hızlandırma',
-  'tour.boost.text':
-    'Oyun çalışırken bilgisayarınızı rahatlatır, oyun kapanınca her şeyi eski haline getirir. Sayfanın en üstünde kendi kısa kontrol listesi vardır: oyunu seçin, hazır ayar seçin, önizleyin, uygulayın, karşılaştırın.',
-  'tour.overlay.title': 'Oyun içi gösterge',
-  'tour.overlay.text': 'Oyununuzun üzerinde FPS, ping ve yükü gösterir. Bir hızlandırmayı karşılaştırmadan önce açın; karşılaştırma sayıları buradan okur.',
-  'tour.network.title': 'Ağ',
-  'tour.network.text': 'Bağlantı kalitenizi canlı gösterir; böylece kötü bir bağlantıyı yavaş bir oyundan ayırt edebilirsiniz.',
-  'tour.doctor.title': 'Doktor',
-  'tour.doctor.text':
-    'Bu bilgisayarın ve uygulamanın her özelliğin beklediği gibi kurulu olup olmadığını denetler. Yalnızca okur, kendiliğinden hiçbir şeyi düzeltmez. Ayarlarınızın yedeğini de alabilir.',
-  'tour.extras.title': 'Ses ve Araçlar',
-  'tour.extras.text': 'Ses, sesinizi temizleyip öne çıkarır ve kısayol tuşuyla aynı görüşmeye ses klipleri çalar. Araçlar gereksiz dosyaları temizler ve bir sürücüyü neyin doldurduğunu gösterir.',
-  'tour.done.title': 'Hazırsınız',
-  'tour.done.text': 'Oyunlar sayfasıyla başlayın ya da Oyun hızlandırma sayfasını açıp kontrol listesini izleyin. Bazı ayarların gerektirdiği yönetici yardımcısı Ayarlar\'dadır.',
-  'tour.rememberRun': 'Turu hatırla',
-  'tour.skip': 'Turu atla',
-  'tour.back': 'Geri',
-  'tour.next': 'İleri',
-  'tour.done': 'Bitti',
-  'tour.stepOf': 'Adım {n} / {total}',
-
   'bell.title': 'Bildirimler',
   'bell.unreadAria': 'Bildirimler, {count} okunmamış',
   'bell.markAll': 'Tümünü okundu say',

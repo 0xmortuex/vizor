@@ -293,5 +293,6 @@ export const main = {
   'helper.promptCancelled': 'The Windows admin prompt was cancelled; nothing was changed.',
   'helper.elevatedFailed': 'Elevated step failed (exit code {code}).',
   'helper.elevatedFailedDetail': 'Elevated step failed (exit code {code}). {detail}',
-  'helper.unknownCode': 'unknown'
+  'helper.unknownCode': 'unknown',
+  'loginItem.safeMode': 'Safe mode: starting with Windows was not changed.'
 } as const satisfies AreaCatalog

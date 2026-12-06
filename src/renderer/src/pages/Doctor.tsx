@@ -188,7 +188,7 @@ export function DoctorPage(): ReactNode {
 
         <FpsDiagPanel />
 
-        <Card title={t('doctor.backup.title')} icon={FileDown}>
+        <Card title={t('doctor.backup.title')} icon={FileDown} searchId="doctor.backup">
           <p className="small muted">{t('doctor.backup.intro')}</p>
           <div className="btn-row">
             <AsyncButton
@@ -224,7 +224,7 @@ export function DoctorPage(): ReactNode {
           )}
         </Card>
 
-        <Card title={t('doctor.diag.title')} icon={ScrollText}>
+        <Card title={t('doctor.diag.title')} icon={ScrollText} searchId="doctor.diag">
           <p className="small muted">{t('doctor.diag.intro')}</p>
           <div className="btn-row">
             <AsyncButton

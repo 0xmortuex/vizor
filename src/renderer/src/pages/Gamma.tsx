@@ -54,7 +54,7 @@ export function GammaPage(): ReactNode {
           </Notice>
         </div>
       )}
-      <Card title={t('gamma.presets')} icon={SunMedium}>
+      <Card title={t('gamma.presets')} icon={SunMedium} searchId="gamma.presets">
         <div className="preset-grid">
           {PRESETS.map((id) => {
             const s = settingsForPreset(id, g.custom)
@@ -70,7 +70,7 @@ export function GammaPage(): ReactNode {
         </div>
       </Card>
       <div className="grid cols-2" style={{ marginTop: 16 }}>
-        <Card title={t('gamma.customCurve')} icon={SlidersHorizontal}>
+        <Card title={t('gamma.customCurve')} icon={SlidersHorizontal} searchId="gamma.curve">
           <div className="row" style={{ alignItems: 'flex-start', gap: 22 }}>
             <CurveGraph s={custom} size={180} label={t('gamma.customPreview')} />
             <div className="stack" style={{ flex: 1, minWidth: 180 }}>
@@ -104,7 +104,7 @@ export function GammaPage(): ReactNode {
             </div>
           </div>
         </Card>
-        <Card title={t('gamma.hotkeyCard')} icon={SunMedium}>
+        <Card title={t('gamma.hotkeyCard')} icon={SunMedium} searchId="gamma.hotkey">
           <div className="stack">
             <Field label={t('gamma.toggleHotkey')}>
               <HotkeyInput label={t('gamma.hotkeyLabel')} value={g.hotkey} onChange={(hotkey) => void run(t('gamma.saveHotkey'), () => invoke('settings:update', { gamma: { ...g, hotkey } }))} />

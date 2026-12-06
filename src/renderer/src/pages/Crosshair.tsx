@@ -159,7 +159,7 @@ export function CrosshairPage(): ReactNode {
           }}
         />
 
-        <Card title={t('crosshair.perGame.title')} icon={Gamepad2} className="span-all">
+        <Card title={t('crosshair.perGame.title')} icon={Gamepad2} className="span-all" searchId="crosshair.perGame">
           {data.games.length === 0 ? (
             <p className="muted" style={{ margin: 0 }}>
               {t('crosshair.perGame.none')}

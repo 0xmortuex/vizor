@@ -50,8 +50,10 @@ describe('shared UI components', () => {
   })
 
   it('the sidebar scrolls and tightens on a short window, so the helper footer is never cut off', () => {
-    expect(css).toMatch(/\.sidebar \{[^}]*overflow-y: auto/)
-    expect(css).toMatch(/@media \(max-height: 760px\) \{\s*\.sidebar \{/)
+    // the page list scrolls between the fixed game card and footer (components/shell.css)
+    const shellCss = readFileSync(new URL('../src/renderer/src/components/shell.css', import.meta.url), 'utf8')
+    expect(shellCss).toMatch(/\.nav-groups \{[^}]*overflow-y: auto/)
+    expect(shellCss).toMatch(/@media \(max-height: 760px\) \{\s*\.nav-groups \{/)
   })
 
   it('segmented groups wrap inside a narrow card (the five microphone presets ran out of it at 980 wide)', () => {
@@ -60,10 +62,13 @@ describe('shared UI components', () => {
 
   it('the window has a skip link that moves focus to the page, so a keyboard user does not tab through 16 controls on every page', () => {
     const main = readFileSync(new URL('../src/renderer/src/main.tsx', import.meta.url), 'utf8')
-    expect(main).toMatch(/className="skip-link"/)
+    const shell = readFileSync(new URL('../src/renderer/src/components/Shell.tsx', import.meta.url), 'utf8')
     expect(main).toMatch(/<main className="content" id="main" tabIndex=\{-1\}/)
-    // the link comes first in the document, before the title bar buttons and the sidebar
-    expect(main.indexOf('skip-link')).toBeLessThan(main.indexOf('<TitleBar />'))
+    // the link comes first in the shell, before the header buttons and the sidebar (both layouts)
+    const frame = shell.slice(shell.indexOf('export function ShellFrame'))
+    expect(frame).toMatch(/className="skip-link"/)
+    expect(frame.indexOf('skip-link')).toBeLessThan(frame.indexOf('<GroupedSidebar />'))
+    expect(frame.indexOf('skip-link')).toBeLessThan(frame.indexOf('<AppHeader'))
     expect(css).toMatch(/\.skip-link:focus \{[^}]*transform: none/)
   })
 

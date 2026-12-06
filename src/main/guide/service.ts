@@ -1,6 +1,6 @@
 /**
  * What the getting-started help remembers (guide.json): whether the Game boost checklist is open
- * and which tour the owner has seen. A file that cannot be read is never overwritten: changes raise
+ * and whether the setup wizard was finished, skipped or offered. A file that cannot be read is never overwritten: changes raise
  * until `resetBroken` moves it aside (same rules as quick.json and sessions.json).
  */
 import {
@@ -8,7 +8,6 @@ import {
   createDefaultGuideFile,
   GUIDE_FILE_VERSION,
   guideFileSchema,
-  shouldOfferTour,
   type GuideFile,
   type GuidePatch,
   type GuideState
@@ -29,8 +28,8 @@ export const GUIDE_SPEC: VersionedFileSpec<GuideFile> = {
 export interface GuideDeps {
   filePath: string
   safeMode: boolean
-  /** The tour opens by itself even in safe mode (for the screenshot and check scripts). */
-  forceTour: boolean
+  /** The setup wizard opens by itself even in safe mode (for the screenshot and check scripts). */
+  forceWizard: boolean
 }
 
 export class GuideService {
@@ -41,10 +40,9 @@ export class GuideService {
   }
 
   state(): GuideState {
-    const file = this.store.get()
-    // A file that could not be read must not re-open the tour at every start.
-    const offerTour = this.store.loadError === null && shouldOfferTour(file, { safeMode: this.d.safeMode, force: this.d.forceTour })
-    return { file, offerTour, loadError: this.store.loadError }
+    // Whether the wizard opens is decided in the renderer (src/shared/wizard.ts wizardOffer), which also
+    // knows the settings; a file that could not be read never opens it (the renderer checks loadError).
+    return { file: this.store.get(), forceWizard: this.d.forceWizard, loadError: this.store.loadError }
   }
 
   update(patch: GuidePatch): GuideState {

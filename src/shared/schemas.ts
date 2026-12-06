@@ -7,6 +7,8 @@ import { z } from 'zod'
 import { crosshairSettingsSchema, gameCrosshairSchema, userCrosshairSchema } from './crosshair-schema'
 import { LANGUAGES } from './i18n/types'
 import { THEME_CONTRASTS, THEME_IDS, UI_FONT_IDS, UI_SIZE_IDS, UI_STYLES } from './themes'
+import { UI_LEVELS } from './levels'
+import { NAV_LAYOUTS } from './nav'
 
 export * from './crosshair-schema'
 
@@ -117,15 +119,19 @@ export const settingsSchema = z.object({
    */
   themeContrast: z.enum(THEME_CONTRASTS).optional(),
   /**
-   * Simple shows the everyday pages and puts the rest under "More tools"; Advanced shows everything.
-   * Absent in a file written before the mode existed: that means Advanced, so nobody's interface
-   * changes. Only a new install is created with 'simple' (src/main/store.ts).
+   * The older Simple / Advanced mode, replaced by `uiLevel`. Still read so older files load: 'simple' means
+   * Basic, 'advanced' Advanced; absent (and no `uiLevel`) means Advanced (src/shared/levels.ts). No longer written.
    */
   uiMode: z.enum(['simple', 'advanced']).optional(),
+  /** The detail level: Basic or Advanced (src/shared/levels.ts). A new install is created with 'basic'. */
+  uiLevel: z.enum(UI_LEVELS).optional(),
+  /** Debug details (raw numbers, logs, PIDs). Only shown while `uiLevel` is Advanced. Absent: off. */
+  uiDebug: z.boolean().optional(),
+  /** The navigation layout: 'grouped' sidebar (absent, the default) or 'rail' (icon rail + section panel). */
+  navLayout: z.enum(NAV_LAYOUTS).optional(),
   /**
-   * Advanced mode: the pages shown as plain sidebar buttons, in this order; every other page sits
-   * under "More". Absent until the owner stars or unstars a page: the built-in list is used
-   * (NAV_FAVOURITES in friendly.ts).
+   * The starred sidebar pages of the older Advanced mode. No longer used (the sidebar is grouped now); still
+   * read so files that have it load.
    */
   navFavourites: z.array(z.string().min(1).max(40)).max(40).optional(),
   /**

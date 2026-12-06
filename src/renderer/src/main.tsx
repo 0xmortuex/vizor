@@ -2,9 +2,9 @@ import { StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
 import { AppProvider, useApp } from './state'
-import { Sidebar, TitleBar } from './components/Shell'
-import { TourHost } from './components/Tour' // guide: the tour
-import { CommandPalette } from './components/CommandPalette' // friendly: quick find (Ctrl+K)
+import { ShellFrame } from './components/Shell'
+import { WizardBanner, WizardProvider } from './components/Wizard' // the setup wizard (it replaced the tour)
+import './search' // the search registry with every page's entries
 import { Spinner, Toasts } from './components/ui'
 import { installEditShortcuts } from './edit-shortcuts'
 import { I18nProvider, useT } from './i18n'
@@ -79,30 +79,16 @@ function Page(): ReactNode {
 
 function App(): ReactNode {
   const { page } = useApp()
-  const t = useT()
   return (
-    <div className="shell">
-      <a
-        className="skip-link"
-        href="#main"
-        onClick={(e) => {
-          e.preventDefault()
-          document.getElementById('main')?.focus()
-        }}
-      >
-        {t('shell.skipToPage')}
-      </a>
-      <TitleBar />
-      <div className="body">
-        <Sidebar />
+    <WizardProvider>
+      <ShellFrame>
         <main className="content" id="main" tabIndex={-1} key={page}>
+          <WizardBanner />
           <Page />
         </main>
-      </div>
-      <Toasts />
-      <TourHost /> {/* guide: the tour */}
-      <CommandPalette /> {/* friendly: quick find (Ctrl+K) */}
-    </div>
+        <Toasts />
+      </ShellFrame>
+    </WizardProvider>
   )
 }
 

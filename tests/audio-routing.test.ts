@@ -36,10 +36,11 @@ describe('page ids', () => {
 
   it('the sidebar has one Audio item and no Microphone or Sounds item; the router and tray use the new id', () => {
     const root = path.join(__dirname, '..')
-    const shell = fs.readFileSync(path.join(root, 'src/renderer/src/components/Shell.tsx'), 'utf8')
-    expect(shell).toMatch(/id: 'audio'/)
-    expect(shell).not.toMatch(/id: 'microphone'/)
-    expect(shell).not.toMatch(/id: 'sounds'/)
+    // the sidebar is drawn from the navigation model (src/shared/nav.ts, tested in nav-model.test.ts)
+    const nav = fs.readFileSync(path.join(root, 'src/shared/nav.ts'), 'utf8')
+    expect(nav).toMatch(/id: 'audio'/)
+    expect(nav).not.toMatch(/id: 'microphone'/)
+    expect(nav).not.toMatch(/id: 'sounds'/)
     const main = fs.readFileSync(path.join(root, 'src/renderer/src/main.tsx'), 'utf8')
     expect(main).toMatch(/case 'audio':/)
   })

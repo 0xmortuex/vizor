@@ -83,7 +83,7 @@
 .fc-summary[data-worst='fine'] {
   color: var(--ok);
 }
-.palette .fc {
+.search-panel .fc {
   padding: 10px 14px 14px;
   max-height: 60vh;
   overflow: auto;
@@ -110,23 +110,23 @@
 }
 
 /* Quick find's list rules (flex rows, selection colour) must not restyle the forecast inside it. */
-.palette .fc ul {
+.search-panel .fc ul {
   max-height: none;
   overflow: visible;
   padding: 0;
 }
-.palette .fc li.fc-item {
+.search-panel .fc li.fc-item {
   display: grid;
   grid-template-columns: auto 1fr;
   justify-content: normal;
   cursor: default;
   background: none;
 }
-.palette .fc .fc-evidence {
+.search-panel .fc .fc-evidence {
   padding-left: 16px;
   list-style: disc;
 }
-.palette .fc .fc-evidence li {
+.search-panel .fc .fc-evidence li {
   display: list-item;
   padding: 0;
   cursor: default;

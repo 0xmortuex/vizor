@@ -5,7 +5,7 @@
  * a restart.
  */
 import type { Settings } from '../../shared/schemas'
-import { isDarkTheme, THEME_VAR_NAMES, themeVars, UI_FONTS, UI_SIZES } from '../../shared/themes'
+import { designVars, isDarkTheme, THEME_VAR_NAMES, themeVars, UI_FONTS, UI_SIZES } from '../../shared/themes'
 import type { Language } from '../../shared/i18n/types'
 import './appearance.css'
 
@@ -17,6 +17,8 @@ export function applyAppearance(root: HTMLElement, s: Settings, lang: Language):
     if (v === undefined) root.style.removeProperty(name)
     else root.style.setProperty(name, v)
   }
+  // the design system's edges (docs/DESIGN.md), for every theme
+  for (const [name, v] of Object.entries(designVars(s.theme, s.themeContrast))) root.style.setProperty(name, v)
 
   const family = UI_FONTS[s.uiFont ?? 'segoe-var']
   for (const name of ['--font', '--font-display']) {

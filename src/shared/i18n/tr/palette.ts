@@ -3,28 +3,8 @@ import type { AreaTranslation } from '../types'
 import type { palette as en } from '../en/palette'
 
 export const palette = {
-  dialog: 'Hızlı bul',
-  searchLabel: 'Sayfalarda ve eylemlerde ara',
   // The sentence interpreter only understands English, so the example stays in English.
-  placeholder: 'Arayın veya İngilizce bir cümle yazın, örneğin: get my PC ready for Valorant',
   reading: 'Cümleniz okunuyor...',
-  noMatch: '"{query}" ile eşleşen bir şey yok. "ping" veya "mikrofon" gibi daha kısa bir kelime deneyin.',
-  results: 'Sonuçlar',
-  groupPage: 'Sayfa',
-  groupAction: 'Eylem',
-  'act.overlay': 'Oyun içi göstergeyi göster veya gizle',
-  'act.restore': 'Hızlandırmadan sonra eski haline getir',
-  'act.restoreDone': 'Hızlandırma geri alındı',
-  'act.gammaOff': 'Gama aydınlatmayı kapat',
-  'act.gammaLight': 'Gama aydınlatma: hafif',
-  'act.gammaStrong': 'Gama aydınlatma: güçlü',
-  'act.tour': 'Başlangıç turunu göster',
-  'act.modeAdvanced': 'Tüm sayfaları göster (Gelişmiş mod)',
-  'act.modeSimple': 'Yalnızca günlük sayfaları göster (Basit mod)',
-  'act.forecast': 'Oynamadan önce: {game}',
-  'act.sentence': 'Şunu yap: {text}',
-  'run.restore': 'Geri alma',
-  'run.mode': 'Mod',
   'keywords.dashboard': 'ana sayfa, hazır, durum, pano',
   'keywords.games': 'oyun ekle, profiller',
   'keywords.library': 'hazır ayarlar, öneriler, katalog',
@@ -40,11 +20,5 @@ export const palette = {
   'keywords.tools': 'temizle, gereksiz dosyalar, disk, alan, bellek, başlatıcılar',
   'keywords.doctor': 'kontrol, sorunlar, yedek, geri yükle, tanılama, düzelt',
   'keywords.sessions': 'geçmiş, oyun süresi, çökme',
-  'keywords.settings': 'tema, kısayol tuşları, yönetici yardımcısı, zapret klasörü, basit, gelişmiş, mod, dil',
-  'keywords.actOverlay': 'kare hızı, istatistik',
-  'keywords.actRestore': 'geri al, hızlandırma',
-  'keywords.actGamma': 'parlaklık',
-  'keywords.actTour': 'yardım, rehber',
-  'keywords.actMode': 'basit, gelişmiş, mod, diğer araçlar',
-  'keywords.actForecast': 'tahmin, hazır, risk, ne ters gidebilir, çalışır mı'
+  'keywords.settings': 'tema, kısayol tuşları, yönetici yardımcısı, zapret klasörü, basit, gelişmiş, mod, dil'
 } satisfies AreaTranslation<typeof en>

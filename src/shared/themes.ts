@@ -305,3 +305,47 @@ export type UiSizeId = keyof typeof UI_SIZES
 /** 'soft': rounded corners (the app's look so far). 'hud': Vizor's own look, cut corners and narrow capital headings. */
 export const UI_STYLES = ['soft', 'hud'] as const
 export type UiStyleId = (typeof UI_STYLES)[number]
+
+// ------------------------------------------------------------------ design system edges (docs/DESIGN.md)
+
+/** Solid page / card / border / text colours of every theme, for the edge colours below. */
+function solidSurfaces(id: ThemeId, mode: ThemeContrast): { BG: string; PANEL: string; BORDER: string; FG: string } {
+  if (id === 'dark') return { BG: '#0a0c12', PANEL: '#161a25', BORDER: '#2a2e38', FG: '#eef0f6' }
+  if (id === 'light') return { BG: '#eef1f7', PANEL: '#ffffff', BORDER: '#dcdee5', FG: '#141826' }
+  const p = vizorPalette(id, mode)
+  return { BG: p.BG, PANEL: p.PANEL, BORDER: p.BORDER, FG: p.FG }
+}
+
+/** The first shade from `from` towards `to` (2% steps) with at least `ratio` against every colour of `backs`. */
+function edgeShade(from: string, to: string, backs: readonly string[], ratio: number): string {
+  for (let step = 0; step <= 50; step++) {
+    const c = mix(from, to, step / 50)
+    if (backs.every((b) => contrast(c, b) >= ratio)) return c
+  }
+  throw new Error(`no edge shade between ${from} and ${to} reaches ${ratio}:1`)
+}
+
+/** Contrast of the two edge colours: interactive controls need 3:1 (WCAG 1.4.11); a card's outline a visible step. */
+export const EDGE_CONTROL_RATIO = 3
+export const EDGE_CARD_RATIO = 1.5
+
+/** Every design-system variable applyAppearance sets for every theme (the 'dark' and 'light' themes too). */
+export const DESIGN_VAR_NAMES = ['--edge-card', '--edge-control', '--surface-card'] as const
+
+/**
+ * The edges of the design system (src/renderer/src/components/ds.css):
+ *  - --edge-control: the outline of an interactive control (switch, segmented control, input, a clickable
+ *    tile), at least 3:1 against both the card and the page;
+ *  - --edge-card: a card's outline, a visible step (1.5:1) against both, so cards stay apart from the page
+ *    with the darker 'dark-cards' surfaces;
+ *  - --surface-card: the card's solid colour (the app's own dark/light panels are translucent).
+ */
+export function designVars(id: ThemeId, mode: ThemeContrast = 'dark-cards'): Record<(typeof DESIGN_VAR_NAMES)[number], string> {
+  const s = solidSurfaces(id, mode)
+  const backs = [s.PANEL, s.BG]
+  return {
+    '--edge-card': edgeShade(s.BORDER, s.FG, backs, EDGE_CARD_RATIO),
+    '--edge-control': edgeShade(s.BORDER, s.FG, backs, EDGE_CONTROL_RATIO),
+    '--surface-card': s.PANEL
+  }
+}

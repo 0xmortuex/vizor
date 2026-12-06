@@ -1,14 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { CircleHelp, FolderCog, History, KeyRound, Lock, Palette, Wrench } from 'lucide-react'
+import { FolderCog, History, KeyRound, Lock, Palette, Sparkles, Wrench } from 'lucide-react'
 import { APP_NAME } from '../../../shared/app'
-import { effectiveUiMode } from '../../../shared/friendly'
 import { LANGUAGE_NAMES, LANGUAGES } from '../../../shared/i18n'
 import { useI18n } from '../i18n'
 import { invoke } from '../api'
-import { useGuide } from '../hooks' // guide: the tour
-import { showTour } from '../components/Tour' // guide: the tour
+import { useGuide } from '../hooks' // guide: the help file (setup wizard)
+import { showWizard } from '../components/wizard-events'
+import { useLevel } from '../levels'
+import { SettingRow } from '../components/ds'
 import { useApp } from '../state'
-import { AsyncButton, Button, Card, Field, HotkeyInput, Notice, PageHead, Segmented, SwitchRow } from '../components/ui'
+import { AsyncButton, Button, Card, Field, HotkeyInput, Notice, PageHead, Segmented, Switch, SwitchRow } from '../components/ui'
 import { QuickHotkeys } from '../components/QuickHotkeys' // quick: hotkeys
 import { VoicePanel } from '../components/VoicePanel' // voice
 import { HelperBadge } from '../components/status'
@@ -25,7 +26,8 @@ export function SettingsPage(): ReactNode {
   const { t, lang } = useI18n()
   const s = data.settings
   const [zapretDir, setZapretDir] = useState(s.zapretDir)
-  const guide = useGuide() // guide: the tour
+  const guide = useGuide() // guide: the help file (setup wizard)
+  const lv = useLevel()
   useEffect(() => setZapretDir(s.zapretDir), [s.zapretDir])
   const h = status.helper
   const dirProblem = zapretDirProblem(zapretDir, t)
@@ -40,7 +42,7 @@ export function SettingsPage(): ReactNode {
     <div className="page">
       <PageHead title={t('settings.title')} sub={t('settings.sub', { app: APP_NAME, version: info.version, dev: info.isDev ? t('settings.subDev') : '', dir: info.dataDir })} />
       <div className="grid cols-2">
-        <Card title={t('settings.helper.title')} icon={Wrench} className="span-all" actions={<HelperBadge h={h} />}>
+        <Card title={t('settings.helper.title')} icon={Wrench} className="span-all" actions={<HelperBadge h={h} />} searchId="settings.helper">
           <div className="grid cols-2">
             <div className="stack">
               <p style={{ margin: 0 }}>{t('settings.helper.why')}</p>
@@ -82,7 +84,7 @@ export function SettingsPage(): ReactNode {
 
         <Card title={t('settings.appearance.title')} icon={Palette}>
           <div className="stack">
-            <div className="switch-row">
+            <div className="switch-row" data-search-id="settings.language">
               <div className="text">
                 <span>{t('settings.appearance.language')}</span>
                 <span className="desc">{t('settings.appearance.languageDesc')}</span>
@@ -94,58 +96,59 @@ export function SettingsPage(): ReactNode {
                 options={LANGUAGES.map((value) => ({ value, label: LANGUAGE_NAMES[value] }))}
               />
             </div>
-            <div className="switch-row">
-              <div className="text">
-                <span>{t('settings.appearance.interface')}</span>
-                <span className="desc">{t('settings.appearance.interfaceDesc')}</span>
-              </div>
+            <SettingRow title={t('ui.level.label')} desc={t('ui.level.desc')} searchId="settings.level">
               <Segmented
-                label={t('settings.appearance.interfaceMode')}
-                value={effectiveUiMode(s)}
-                onChange={(uiMode) => void run(t('settings.appearance.interfaceMode'), () => invoke('settings:update', { uiMode }))}
+                label={t('ui.level.label')}
+                value={lv.uiLevel}
+                onChange={(l) => void lv.setUiLevel(l)}
                 options={[
-                  { value: 'simple', label: t('settings.appearance.simple') },
-                  { value: 'advanced', label: t('settings.appearance.advanced') }
+                  { value: 'basic', label: t('ui.level.basic') },
+                  { value: 'advanced', label: t('ui.level.advanced') }
                 ]}
               />
+            </SettingRow>
+            <SettingRow title={t('ui.level.debugToggle')} desc={t('ui.level.debugDesc')} searchId="settings.debug" min="advanced">
+              <Switch checked={lv.debugOn} label={t('ui.level.debugToggle')} onChange={(v) => void lv.setDebug(v)} />
+            </SettingRow>
+            <div data-search-id="settings.startMinimized">
+              <SwitchRow
+                title={t('settings.appearance.startMinimized')}
+                desc={t('settings.appearance.startMinimizedDesc')}
+                checked={s.startMinimized}
+                onChange={(v) => void run(t('common.save'), () => invoke('settings:update', { startMinimized: v }))}
+              />
             </div>
-            <SwitchRow
-              title={t('settings.appearance.startMinimized')}
-              desc={t('settings.appearance.startMinimizedDesc')}
-              checked={s.startMinimized}
-              onChange={(v) => void run(t('common.save'), () => invoke('settings:update', { startMinimized: v }))}
-            />
             <p className="faint small" style={{ margin: 0 }}>
               {t('settings.appearance.closeNote')}
             </p>
           </div>
         </Card>
 
-        {/* guide: begin */}
-        <Card title={t('settings.guide.title')} icon={CircleHelp}>
+        {/* guide: begin (the setup wizard) */}
+        <Card title={t('ui.wizard.settings.title')} icon={Sparkles} searchId="settings.wizard">
           <div className="stack">
             <p className="muted small" style={{ margin: 0 }}>
-              {t('settings.guide.text')}
+              {t('ui.wizard.settings.text')}
             </p>
             {guide.state?.loadError && (
-              <Notice tone="warn" title={t('settings.guide.loadError')}>
+              <Notice tone="warn" title={t('ui.wizard.settings.loadError')}>
                 {guide.state.loadError}
               </Notice>
             )}
             {guide.error && <Notice tone="warn">{guide.error}</Notice>}
             <div className="btn-row">
-              <Button icon={CircleHelp} onClick={showTour}>
-                {t('settings.guide.showAgain')}
+              <Button icon={Sparkles} onClick={showWizard}>
+                {t('ui.wizard.settings.open')}
               </Button>
               {guide.state?.loadError && (
-                <AsyncButton onRun={() => run(t('settings.guide.resetRun'), () => guide.resetBroken(), t('settings.guide.resetDone'))}>{t('settings.guide.reset')}</AsyncButton>
+                <AsyncButton onRun={() => run(t('ui.wizard.settings.resetRun'), () => guide.resetBroken(), t('ui.wizard.settings.resetDone'))}>{t('ui.wizard.settings.reset')}</AsyncButton>
               )}
             </div>
           </div>
         </Card>
         {/* guide: end */}
 
-        <Card title={t('settings.hotkeys.title')} icon={KeyRound}>
+        <Card title={t('settings.hotkeys.title')} icon={KeyRound} searchId="settings.hotkeys">
           <div className="stack">
             <Field label={t('settings.hotkeys.overlay')}>
               <HotkeyInput label={t('settings.hotkeys.overlayInput')} value={s.overlay.hotkey} onChange={(hotkey) => saveHotkey('overlay', hotkey)} />
@@ -196,7 +199,7 @@ export function SettingsPage(): ReactNode {
         <BlackBoxSettingsCard />
         {/* blackbox: end */}
 
-        <Card title={t('settings.zapret.title')} icon={FolderCog} className="span-all">
+        <Card title={t('settings.zapret.title')} icon={FolderCog} className="span-all" searchId="settings.zapret">
           <div className="stack">
             <Field label={t('settings.zapret.folder')} htmlFor="zapret-dir" hint={t('settings.zapret.folderHint')}>
               <div className="row">

@@ -44,7 +44,7 @@ export function OverlayPage(): ReactNode {
         }
       />
       <div className="grid cols-2">
-        <Card title={t('overlay.page.look')} icon={Gauge}>
+        <Card title={t('overlay.page.look')} icon={Gauge} searchId="overlay.look">
           <div className="stack">
             <div className="row" style={{ alignItems: 'flex-start', gap: 24 }}>
               <div className="field">
@@ -73,7 +73,7 @@ export function OverlayPage(): ReactNode {
             {status.hotkeys.overlay && <Notice tone="warn">{status.hotkeys.overlay}</Notice>}
           </div>
         </Card>
-        <Card title={t('overlay.page.whatShows')} icon={Info}>
+        <Card title={t('overlay.page.whatShows')} icon={Info} searchId="overlay.shows">
           <div className="stack tight">
             <SwitchRow
               title={t('overlay.page.fpsTitle')}

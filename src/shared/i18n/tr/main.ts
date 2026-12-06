@@ -277,5 +277,6 @@ export const main = {
   'helper.promptCancelled': 'Windows yönetici onayı iptal edildi; hiçbir şey değiştirilmedi.',
   'helper.elevatedFailed': 'Yükseltilmiş haklarla çalışan adım başarısız oldu (çıkış kodu {code}).',
   'helper.elevatedFailedDetail': 'Yükseltilmiş haklarla çalışan adım başarısız oldu (çıkış kodu {code}). {detail}',
-  'helper.unknownCode': 'bilinmiyor'
+  'helper.unknownCode': 'bilinmiyor',
+  'loginItem.safeMode': 'Güvenli mod: Windows ile başlatma değiştirilmedi.'
 } satisfies AreaTranslation<typeof en>

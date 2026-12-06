@@ -23,7 +23,7 @@ export function createDefaultData(zapretDir: string, language: Language = 'en'):
     version: APP_DATA_VERSION,
     settings: {
       theme: 'dark',
-      uiMode: 'simple',
+      uiLevel: 'basic',
       language,
       startMinimized: false,
       zapretDir,

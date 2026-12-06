@@ -34,6 +34,7 @@ import { blackbox } from './blackbox'
 import { runcard } from './runcard'
 import { assist } from './assist'
 import { deps } from './deps'
+import { ui } from './ui'
 
 export const tr = {
   common,
@@ -68,5 +69,6 @@ export const tr = {
   blackbox,
   runcard,
   assist,
-  deps
+  deps,
+  ui
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

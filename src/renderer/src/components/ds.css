@@ -1,0 +1,307 @@
+/* The design system (components/ds.tsx, docs/DESIGN.md). Theme variables only, so every theme, both
+   contrast modes, the Soft and HUD styles and every text size work.
+   --edge-card / --edge-control come from src/shared/themes.ts designVars(): a card's outline is a visible
+   step from the page and the card (1.5:1), an interactive control's outline at least 3:1. */
+
+/* ---- edges for the existing components too: cards stay apart from the page with 'dark-cards' */
+.card {
+  border-color: var(--edge-card);
+}
+
+.input,
+.switch,
+.segmented {
+  border-color: var(--edge-control);
+}
+
+.switch[aria-checked='true'] {
+  border-color: transparent;
+}
+
+/* ---- search highlight: the element a search result opened */
+[data-search-hit='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+  animation: search-hit 2.4s var(--ease);
+}
+
+@keyframes search-hit {
+  0%,
+  30% {
+    box-shadow: 0 0 0 8px var(--accent-soft);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-search-hit='true'] {
+    animation: none;
+  }
+}
+
+/* ---- status chip and level tag */
+.ds-chip {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: var(--panel-raised);
+  color: var(--text-muted);
+}
+
+.ds-chip[data-tone='on'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ds-chip[data-tone='ok'] {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.ds-chip[data-tone='warn'] {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.ds-chip[data-tone='danger'] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.ds-chip[data-tone='info'] {
+  color: var(--text);
+}
+
+.ds-level-tag {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--edge-control);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.ds-level-tag[data-level='debug'] {
+  border-style: dashed;
+}
+
+/* ---- section header */
+.ds-section-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 12px;
+}
+
+.ds-section-header h2 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ds-section-header p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ---- tiles */
+.ds-tile-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 18px;
+}
+
+.ds-tile-grid[data-cols='3'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ds-tile-grid[data-cols='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 1100px) {
+  .ds-tile-grid[data-cols='4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ds-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--edge-card);
+  background: var(--surface-card);
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+}
+
+.ds-tile[data-clickable='true'] {
+  cursor: pointer;
+  transition:
+    border-color 140ms var(--ease),
+    transform 120ms var(--ease);
+}
+
+.ds-tile[data-clickable='true']:hover {
+  border-color: var(--edge-control);
+}
+
+.ds-tile[data-clickable='true']:active {
+  transform: translateY(1px);
+}
+
+.ds-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ds-tile-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ds-tile-value {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.ds-tile-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ---- big toggle card */
+.ds-toggle-card {
+  display: grid;
+  gap: 10px;
+  padding: 18px 20px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--edge-card);
+  background: var(--surface-card);
+}
+
+.ds-toggle-card[data-on='true'] {
+  border-color: color-mix(in srgb, var(--accent-strong) 55%, var(--edge-card));
+}
+
+.ds-toggle-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ds-toggle-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ds-toggle-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ds-toggle-text h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.ds-toggle-text p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.ds-toggle-card .switch {
+  width: 52px;
+  height: 30px;
+}
+
+.ds-toggle-card .switch::after {
+  width: 22px;
+  height: 22px;
+}
+
+.ds-toggle-card .switch[aria-checked='true']::after {
+  transform: translateX(22px);
+}
+
+.ds-details-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 4px 8px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ds-details-btn:hover {
+  color: var(--text);
+}
+
+.ds-details-btn[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.ds-details {
+  padding-top: 10px;
+  border-top: 1px solid var(--panel-border);
+}
+
+/* ---- HUD style: the cut corners of Vizor */
+[data-ui-style='hud'] :is(.ds-tile, .ds-toggle-card, .ds-chip, .game-card, .search-field, .search-panel, .level-seg, .rail-item, .nav-item, .wizard-choice, .wizard-req, .wizard-banner, .helper-line) {
+  corner-shape: bevel;
+}
+
+[data-ui-style='hud'] :is(.ds-tile-value, .wizard-head h1) {
+  font-family: 'Bahnschrift', var(--font-display);
+  font-stretch: condensed;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}

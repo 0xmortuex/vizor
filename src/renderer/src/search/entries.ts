@@ -1,0 +1,61 @@
+/**
+ * The settings and features the search knows today (seeded by the redesign foundation). Page agents add
+ * their own entries next to these: one `registerSearch([...])` per page, imported from ./index.ts.
+ * Each setting's anchor is a `data-search-id` on its page (Card / SettingRow `searchId`).
+ */
+import { registerSearch } from './registry'
+
+// ---- Settings page
+registerSearch([
+  { kind: 'setting', id: 'settings.helper', page: 'settings', anchor: 'settings.helper', title: 'settings.helper.title', crumbs: [], keywords: 'ui.kw.helper', min: 'basic' },
+  { kind: 'setting', id: 'settings.theme', page: 'settings', anchor: 'settings.theme', title: 'settings.look.theme', crumbs: ['settings.look.title'], keywords: 'ui.kw.theme', min: 'basic' },
+  { kind: 'setting', id: 'settings.layout', page: 'settings', anchor: 'settings.layout', title: 'ui.nav.layout', crumbs: ['settings.look.title'], keywords: 'ui.kw.layout', min: 'basic' },
+  { kind: 'setting', id: 'settings.font', page: 'settings', anchor: 'settings.font', title: 'settings.look.font', crumbs: ['settings.look.title'], keywords: 'ui.kw.font', min: 'basic' },
+  { kind: 'setting', id: 'settings.size', page: 'settings', anchor: 'settings.size', title: 'settings.look.size', crumbs: ['settings.look.title'], keywords: 'ui.kw.size', min: 'basic' },
+  { kind: 'setting', id: 'settings.style', page: 'settings', anchor: 'settings.style', title: 'settings.look.style', crumbs: ['settings.look.title'], keywords: 'ui.kw.style', min: 'basic' },
+  { kind: 'setting', id: 'settings.language', page: 'settings', anchor: 'settings.language', title: 'settings.appearance.language', crumbs: ['settings.appearance.title'], keywords: 'ui.kw.language', min: 'basic' },
+  { kind: 'setting', id: 'settings.level', page: 'settings', anchor: 'settings.level', title: 'ui.level.label', crumbs: ['settings.appearance.title'], keywords: 'ui.kw.level', min: 'basic' },
+  { kind: 'setting', id: 'settings.debug', page: 'settings', anchor: 'settings.debug', title: 'ui.level.debugToggle', crumbs: ['settings.appearance.title'], keywords: 'ui.kw.debug', min: 'advanced' },
+  { kind: 'setting', id: 'settings.startMinimized', page: 'settings', anchor: 'settings.startMinimized', title: 'settings.appearance.startMinimized', crumbs: ['settings.appearance.title'], keywords: 'ui.kw.startMinimized', min: 'basic' },
+  { kind: 'setting', id: 'settings.wizard', page: 'settings', anchor: 'settings.wizard', title: 'ui.wizard.settings.title', crumbs: [], keywords: 'ui.kw.wizard', min: 'basic' },
+  { kind: 'setting', id: 'settings.hotkeys', page: 'settings', anchor: 'settings.hotkeys', title: 'settings.hotkeys.title', crumbs: [], keywords: 'ui.kw.hotkeys', min: 'basic' },
+  { kind: 'setting', id: 'settings.zapret', page: 'settings', anchor: 'settings.zapret', title: 'settings.zapret.title', crumbs: [], keywords: 'ui.kw.zapret', min: 'basic' }
+])
+
+// ---- other pages (their main cards)
+registerSearch([
+  { kind: 'setting', id: 'overlay.look', page: 'overlay', anchor: 'overlay.look', title: 'overlay.page.look', crumbs: [], keywords: 'ui.kw.overlayLook', min: 'basic' },
+  { kind: 'setting', id: 'overlay.shows', page: 'overlay', anchor: 'overlay.shows', title: 'overlay.page.whatShows', crumbs: [], keywords: 'ui.kw.overlayShows', min: 'basic' },
+  { kind: 'setting', id: 'gamma.presets', page: 'gamma', anchor: 'gamma.presets', title: 'gamma.presets', crumbs: [], keywords: 'ui.kw.gammaPresets', min: 'advanced' },
+  { kind: 'setting', id: 'gamma.curve', page: 'gamma', anchor: 'gamma.curve', title: 'gamma.customCurve', crumbs: [], keywords: 'ui.kw.gammaCurve', min: 'advanced' },
+  { kind: 'setting', id: 'gamma.hotkey', page: 'gamma', anchor: 'gamma.hotkey', title: 'gamma.hotkeyCard', crumbs: [], keywords: 'ui.kw.gammaHotkey', min: 'advanced' },
+  { kind: 'setting', id: 'crosshair.perGame', page: 'crosshair', anchor: 'crosshair.perGame', title: 'crosshair.perGame.title', crumbs: [], keywords: 'ui.kw.crosshairGame', min: 'basic' },
+  { kind: 'setting', id: 'doctor.backup', page: 'doctor', anchor: 'doctor.backup', title: 'doctor.backup.title', crumbs: [], keywords: 'ui.kw.backup', min: 'basic' },
+  { kind: 'setting', id: 'doctor.diag', page: 'doctor', anchor: 'doctor.diag', title: 'doctor.diag.title', crumbs: [], keywords: 'ui.kw.diag', min: 'debug' },
+  { kind: 'setting', id: 'network.addPing', page: 'network', anchor: 'network.addPing', title: 'network.ping.addTitle', crumbs: [], keywords: 'ui.kw.ping', min: 'advanced' },
+  // the Audio page's tabs
+  { kind: 'setting', id: 'audio.microphone', page: 'audio', audioTab: 'microphone', title: 'ui.search.tab.microphone', crumbs: [], keywords: 'ui.kw.mic', min: 'basic' },
+  { kind: 'setting', id: 'audio.voicefx', page: 'audio', audioTab: 'voicefx', title: 'ui.search.tab.voicefx', crumbs: [], keywords: 'ui.kw.voicefx', min: 'basic' },
+  { kind: 'setting', id: 'audio.soundboard', page: 'audio', audioTab: 'soundboard', title: 'ui.search.tab.soundboard', crumbs: [], keywords: 'ui.kw.soundboard', min: 'basic' },
+  { kind: 'setting', id: 'audio.hotkeys', page: 'audio', audioTab: 'hotkeys', title: 'ui.search.tab.hotkeys', crumbs: [], keywords: 'ui.kw.soundHotkeys', min: 'basic' },
+  { kind: 'setting', id: 'audio.mixer', page: 'audio', audioTab: 'mixer', title: 'ui.search.tab.mixer', crumbs: [], keywords: 'ui.kw.mixer', min: 'advanced' },
+  { kind: 'setting', id: 'audio.routing', page: 'audio', audioTab: 'routing', title: 'ui.search.tab.routing', crumbs: [], keywords: 'ui.kw.routing', min: 'advanced' }
+])
+
+// ---- features (actions that run from the search)
+registerSearch([
+  { kind: 'feature', id: 'act.overlay', page: 'overlay', title: 'ui.search.act.overlay', crumbs: [], keywords: 'ui.kw.overlayAct', min: 'basic', action: (c) => c.run(c.t('shell.nav.overlay'), () => c.invoke('overlay:toggle')) },
+  { kind: 'feature', id: 'act.crosshair', page: 'crosshair', title: 'ui.search.act.crosshair', crumbs: [], keywords: 'ui.kw.crosshairAct', min: 'basic', action: (c) => c.run(c.t('shell.nav.crosshair'), () => c.invoke('crosshair:toggle')) },
+  { kind: 'feature', id: 'act.restore', page: 'boost', title: 'ui.search.act.restore', crumbs: [], keywords: 'ui.kw.restore', min: 'basic', action: (c) => c.run(c.t('ui.search.act.restore'), () => c.invoke('boost:restore'), c.t('ui.search.act.restoreDone')) },
+  { kind: 'feature', id: 'act.micStart', page: 'audio', title: 'ui.search.act.micStart', crumbs: [], keywords: 'ui.kw.micAct', min: 'basic', action: (c) => c.run(c.t('ui.search.act.micStart'), () => c.invoke('mic:start')) },
+  { kind: 'feature', id: 'act.micStop', page: 'audio', title: 'ui.search.act.micStop', crumbs: [], keywords: 'ui.kw.micAct', min: 'basic', action: (c) => c.run(c.t('ui.search.act.micStop'), () => c.invoke('mic:stop')) },
+  { kind: 'feature', id: 'act.doctor', page: 'doctor', title: 'ui.search.act.doctor', crumbs: [], keywords: 'ui.kw.doctorAct', min: 'basic', action: (c) => c.go('doctor') },
+  { kind: 'feature', id: 'act.gammaOff', page: 'gamma', title: 'ui.search.act.gammaOff', crumbs: [], keywords: 'ui.kw.gammaAct', min: 'advanced', action: (c) => c.run(c.t('shell.nav.gamma'), () => c.invoke('gamma:apply', 'off')) },
+  { kind: 'feature', id: 'act.gammaLight', page: 'gamma', title: 'ui.search.act.gammaLight', crumbs: [], keywords: 'ui.kw.gammaAct', min: 'advanced', action: (c) => c.run(c.t('shell.nav.gamma'), () => c.invoke('gamma:apply', 'light')) },
+  { kind: 'feature', id: 'act.gammaStrong', page: 'gamma', title: 'ui.search.act.gammaStrong', crumbs: [], keywords: 'ui.kw.gammaAct', min: 'advanced', action: (c) => c.run(c.t('shell.nav.gamma'), () => c.invoke('gamma:apply', 'strong')) },
+  { kind: 'feature', id: 'act.levelAdvanced', page: 'settings', title: 'ui.search.act.levelAdvanced', crumbs: [], keywords: 'ui.kw.level', min: 'basic', when: (s) => s.uiLevel === 'basic', action: (c) => c.raiseTo('advanced') },
+  { kind: 'feature', id: 'act.levelBasic', page: 'settings', title: 'ui.search.act.levelBasic', crumbs: [], keywords: 'ui.kw.level', min: 'basic', when: (s) => s.uiLevel === 'advanced', action: (c) => c.run(c.t('ui.level.run'), () => c.invoke('settings:update', { uiLevel: 'basic' })) },
+  { kind: 'feature', id: 'act.debugOn', page: 'settings', title: 'ui.search.act.debugOn', crumbs: [], keywords: 'ui.kw.debug', min: 'advanced', when: (s) => !s.debugOn || s.uiLevel === 'basic', action: (c) => c.raiseTo('debug') },
+  { kind: 'feature', id: 'act.debugOff', page: 'settings', title: 'ui.search.act.debugOff', crumbs: [], keywords: 'ui.kw.debug', min: 'debug', when: (s) => s.level === 'debug', action: (c) => c.run(c.t('ui.level.run'), () => c.invoke('settings:update', { uiDebug: false })) },
+  { kind: 'feature', id: 'act.wizard', page: 'settings', title: 'ui.search.act.wizard', crumbs: [], keywords: 'ui.kw.wizard', min: 'basic', action: (c) => c.openWizard() }
+])

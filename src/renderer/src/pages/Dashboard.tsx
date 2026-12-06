@@ -5,7 +5,7 @@ import { invoke } from '../api'
 import { useApp, useNow } from '../state'
 import { useNetworkSamples, useSessions } from '../hooks'
 import { AsyncButton, Badge, Button, Card, EmptyState, LatencyGraph, Notice, PageHead, Switch } from '../components/ui'
-import { ReadyCard, SetupCard } from '../components/ReadySetup'
+import { ReadyCard } from '../components/ReadySetup'
 import { Term } from '../components/Term'
 import { BypassBadge, HelperBadge } from '../components/status'
 import { QuickStrip } from '../components/QuickStrip' // quick: the strip
@@ -55,7 +55,6 @@ export function Dashboard(): ReactNode {
       <PageHead title={t('shell.nav.dashboard')} sub={t('dashboard.sub')} />
 
       <ReadyCard />
-      <SetupCard />
 
       {info.safeMode && (
         <div style={{ marginBottom: 16 }}>

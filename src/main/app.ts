@@ -67,6 +67,7 @@ import { addRobloxPreset, applySettingsPatch, createDefaultData, DataStore, remo
 import { createCrosshairWindow, createMainWindow, createOverlayWindow, createTaskbarBarWindow, overlayBounds, pageUrl, type RendererLocation } from './windows'
 import { createTray, updateTray } from './tray'
 import { fmt, mainLanguage, setMainLanguage, t, t as mainT, t as tMain } from './i18n'
+
 import { i18nFor } from '../shared/i18n'
 import { languageFromLocales, type Language } from '../shared/i18n'
 import { desiredShortcut, ensureStartShortcut } from './start-shortcut'
@@ -282,6 +283,9 @@ import { fakeLauncher, realFeatureReader, realLauncher, type FakeMode } from './
 import { SafeRunService } from './saferun/service'
 // saferun: end
 
+/** The argument a start with Windows passes: the window stays hidden in the tray. */
+const START_MINIMISED_ARG = '--minimised'
+
 function openStore(dataDir: string, language: Language, onMigrated: (from: number, backup: string) => void): DataStore | null {
   const file = path.join(dataDir, DATA_FILE)
   // A new install points the Zapret folder at the app's own copy (filled by a Zapret import).
@@ -481,7 +485,7 @@ export async function startApp(): Promise<void> {
     console.error(`mic.json could not be read at startup: ${(err as Error).message}`)
   }
   // mic: end
-  let mainWindow: BrowserWindow | null = createMainWindow({ preload, loc, icon: iconPath, show: !settings.startMinimized && !micStartMinimised && !process.argv.includes('--minimised'), background: themeWindowBackground(settings.theme, settings.themeContrast) })
+  let mainWindow: BrowserWindow | null = createMainWindow({ preload, loc, icon: iconPath, show: !settings.startMinimized && !micStartMinimised && !process.argv.includes(START_MINIMISED_ARG), background: themeWindowBackground(settings.theme, settings.themeContrast) })
   let overlayWindow: BrowserWindow | null = null
   let overlayKeeper: OverlayKeeper | null = null // keeps the overlay window on top and on the game's display
   let quitting = false
@@ -2160,7 +2164,7 @@ export async function startApp(): Promise<void> {
   })
   // nlcontrol: end
   // guide: begin (what the getting-started help remembers)
-  const guideService = new GuideService({ filePath: path.join(dataDir, GUIDE_FILE), safeMode, forceTour: process.env['GCC_SHOW_TOUR'] === '1' })
+  const guideService = new GuideService({ filePath: path.join(dataDir, GUIDE_FILE), safeMode, forceWizard: process.env['GCC_SHOW_WIZARD'] === '1' })
   // guide: end
   app.once('will-quit', () => quickService.shutdown())
   // The history's heartbeat: what a crash can cost is at most this much of the last session.
@@ -2378,6 +2382,13 @@ export async function startApp(): Promise<void> {
       else mainWindow.maximize()
     },
     'window:hide': () => mainWindow?.hide(),
+    // Start with Windows: Electron's login item, started with --minimised (the window stays in the tray).
+    'app:startWithWindows': () => app.getLoginItemSettings({ args: [START_MINIMISED_ARG] }).openAtLogin,
+    'app:setStartWithWindows': (on) => {
+      if (safeMode) throw new Error(t('main.loginItem.safeMode'))
+      app.setLoginItemSettings({ openAtLogin: on, args: [START_MINIMISED_ARG] })
+      return app.getLoginItemSettings({ args: [START_MINIMISED_ARG] }).openAtLogin
+    },
     'data:get': () => store.get(),
     'status:get': () => controller.getStatus(),
     'settings:update': (patch) => {

@@ -1,0 +1,323 @@
+/* The setup wizard (components/Wizard.tsx): one question per full screen. Theme variables only. */
+
+.wizard {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  grid-template-rows: 48px minmax(0, 1fr) auto;
+  background:
+    radial-gradient(1000px 520px at 80% -10%, var(--bg-glow-1), transparent 60%),
+    var(--bg);
+  color: var(--text);
+}
+
+.wizard-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-left: 18px;
+  border-bottom: 1px solid var(--panel-border);
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.wizard-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.wizard-count {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.wizard-close {
+  align-self: stretch;
+  width: 48px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+.wizard-close:hover {
+  background: var(--panel-raised);
+  color: var(--text);
+}
+
+.wizard-close:focus-visible {
+  outline-offset: -3px;
+}
+
+.wizard-body {
+  overflow-y: auto;
+  padding: 40px 32px;
+}
+
+.wizard-step {
+  max-width: 880px;
+  margin: 0 auto;
+  animation: page-in 260ms var(--ease);
+}
+
+.wizard-head {
+  margin-bottom: 26px;
+}
+
+.wizard-head h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.wizard-head h1:focus {
+  outline: none;
+}
+
+.wizard-head h1:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.wizard-head p {
+  margin: 8px 0 0;
+  max-width: 68ch;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.wizard-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--panel-border);
+  background: color-mix(in srgb, var(--surface-card) 50%, var(--bg));
+}
+
+.wizard-dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wizard-dots button {
+  display: block;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--edge-control);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    width 160ms var(--ease),
+    background 160ms var(--ease);
+}
+
+.wizard-dots button[data-outcome='done'] {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+
+.wizard-dots button[aria-current='step'] {
+  width: 28px;
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+
+/* big choices (language, detail level) */
+.wizard-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.wizard-choice {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-height: 110px;
+  padding: 22px;
+  border-radius: var(--radius-lg);
+  border: 2px solid var(--edge-card);
+  background: var(--surface-card);
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.wizard-choice:hover {
+  border-color: var(--edge-control);
+}
+
+.wizard-choice[aria-pressed='true'] {
+  border-color: var(--accent-strong);
+  box-shadow: 0 0 0 1px var(--accent-strong);
+}
+
+.wizard-choice-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.wizard-choice-title svg {
+  color: var(--accent);
+}
+
+.wizard-choice-text {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+/* requirements */
+.wizard-req {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--edge-card);
+  background: var(--surface-card);
+}
+
+.wizard-req-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.wizard-req h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.wizard-req p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.wizard-req .card {
+  box-shadow: none;
+}
+
+/* games */
+.wizard-games {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wizard-games li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--edge-card);
+  background: var(--surface-card);
+}
+
+.wizard-games li > svg {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.wizard-game-added {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.wizard-startup {
+  max-width: 640px;
+}
+
+/* summary */
+.wizard-summary {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wizard-summary li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--edge-card);
+  background: var(--surface-card);
+}
+
+.wizard-summary .ok {
+  color: var(--ok);
+  flex: none;
+}
+
+.wizard-skip-mark {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px dashed var(--edge-control);
+}
+
+/* the one-time offer to an existing install */
+.wizard-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 1180px;
+  margin: 0 auto 18px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  border: 1px solid var(--edge-control);
+  background: var(--accent-soft);
+}
+
+.wizard-banner strong {
+  font-size: 15px;
+}
+
+.wizard-banner p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+@media (max-width: 900px) {
+  .wizard-choices,
+  .wizard-games {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

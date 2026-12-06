@@ -3,87 +3,13 @@
  * the system; every function takes what it needs and returns data, so it is unit tested
  * (tests/friendly-*.test.ts).
  *
- *  - Simple / Advanced mode: which sidebar pages are shown directly and which sit under "More tools".
  *  - The Dashboard "Ready check": Ready / Almost / Needs attention, with one next step.
- *  - The "Set up" card: three first-run steps, each done, skipped or open.
- *  - The quick find (Ctrl+K): ranking of pages and actions for a typed query.
  *  - Plain-language error text: "what happened / what to do", technical detail kept apart.
  *  - The glossary for the <Term> helper.
+ * The detail levels are in levels.ts, the navigation in nav.ts, the search in search.ts and the setup
+ * wizard in wizard.ts.
  */
 import type { I18n, Translate } from './i18n'
-
-// ---- Simple / Advanced -------------------------------------------------------------------------
-
-export type UiMode = 'simple' | 'advanced'
-
-/**
- * The mode in effect. A settings file written before the mode existed has no `uiMode`; those people
- * keep the full interface they know. Only a brand-new install is written with `uiMode: 'simple'`.
- */
-export function effectiveUiMode(settings: { uiMode?: UiMode | undefined }): UiMode {
-  return settings.uiMode ?? 'advanced'
-}
-
-/**
- * Pages that sit under "More tools" in Simple mode. Every other page (including ones added later)
- * stays in the main list. Advanced mode shows everything in one list, as before.
- */
-export const MORE_TOOLS_PAGES: readonly string[] = ['library', 'bypass', 'network', 'crosshair', 'gamma', 'tools', 'sessions']
-
-export interface NavSplit {
-  primary: string[]
-  more: string[]
-  /** The "More tools" group must be open: the page being shown lives in it. */
-  moreForcedOpen: boolean
-}
-
-export function splitNav(mode: UiMode, ids: readonly string[], current: string): NavSplit {
-  if (mode === 'advanced') return { primary: [...ids], more: [], moreForcedOpen: false }
-  const more = ids.filter((id) => MORE_TOOLS_PAGES.includes(id))
-  return { primary: ids.filter((id) => !MORE_TOOLS_PAGES.includes(id)), more, moreForcedOpen: more.includes(current) }
-}
-
-// ---- Sidebar favourites (Advanced mode) --------------------------------------------------------
-
-/**
- * Advanced mode: the pages that stay as plain buttons, in this order. Every other page (also one
- * added later) sits under one folded "More". Simple mode does not use this; it keeps its own short
- * list and "More tools". This is the list until the owner stars or unstars a page; from then on
- * their own list is kept in the settings (navFavourites).
- */
-export const NAV_FAVOURITES: readonly string[] = ['dashboard', 'games', 'audio', 'bypass', 'overlay', 'settings']
-
-export function effectiveFavourites(settings: { navFavourites?: readonly string[] | undefined }): readonly string[] {
-  return settings.navFavourites ?? NAV_FAVOURITES
-}
-
-/** Star or unstar a page. A new favourite goes to the end of the list. */
-export function toggleFavourite(favourites: readonly string[], id: string): string[] {
-  return favourites.includes(id) ? favourites.filter((f) => f !== id) : [...favourites, id]
-}
-
-export interface NavFavourites {
-  main: string[]
-  more: string[]
-  moreOpen: boolean
-  /** The page being shown lives under More, so More cannot be folded. */
-  moreForcedOpen: boolean
-  /** Something under More is switched on (shown as a dot while More is folded). */
-  moreActive: boolean
-}
-
-export function favouriteNav(ids: readonly string[], current: string, opened: boolean, activePages: readonly string[], favourites: readonly string[] = NAV_FAVOURITES): NavFavourites {
-  const more = ids.filter((id) => !favourites.includes(id))
-  const moreForcedOpen = more.includes(current)
-  return {
-    // a saved list may name a page twice, or a page this version does not have
-    main: [...new Set(favourites)].filter((id) => ids.includes(id)),
-    more,
-    moreOpen: moreForcedOpen || opened,
-    moreForcedOpen,
-    moreActive: more.some((id) => activePages.includes(id))
-  }
-}
 
 // ---- Ready check -------------------------------------------------------------------------------
 
@@ -169,90 +95,6 @@ export function deriveReadyCheck(i: ReadyInput, t: Translate): ReadyResult {
     reasons: reasons.map(({ id, severity, text }) => ({ id, severity, text })),
     next: { label: first.label, target: first.target }
   }
-}
-
-// ---- "Set up" card -----------------------------------------------------------------------------
-
-export type SetupStepId = 'helper' | 'game' | 'overlay'
-export const SETUP_STEP_IDS: readonly SetupStepId[] = ['helper', 'game', 'overlay']
-
-export interface SetupInput {
-  helper: ReadyInput['helper']
-  games: readonly { id: string; presetId?: string | null; overlay: boolean; gammaPreset: string; boost: { enabled: boolean } }[]
-  overlayVisibleNow: boolean
-  /** The overlay was on at least once while the card was showing (remembered in guide.json). */
-  overlayEverOn: boolean
-  /** Steps the person chose to skip. */
-  skipped: readonly SetupStepId[]
-}
-
-export interface SetupStep {
-  id: SetupStepId
-  title: string
-  text: string
-  state: 'done' | 'skipped' | 'open'
-  button: string
-}
-
-/** The seeded Roblox profile that a new install starts with only counts once the person has touched it. */
-export function hasOwnGame(games: SetupInput['games']): boolean {
-  return games.some((g) => {
-    if (g.id !== 'roblox') return true
-    return g.presetId != null || g.overlay || g.gammaPreset !== 'off' || g.boost.enabled
-  })
-}
-
-export function deriveSetupSteps(i: SetupInput, t: Translate): SetupStep[] {
-  const done: Record<SetupStepId, boolean> = {
-    helper: i.helper === 'connected' || i.helper === 'installed' || i.helper === 'starting',
-    game: hasOwnGame(i.games),
-    overlay: i.overlayVisibleNow || i.overlayEverOn
-  }
-  return SETUP_STEP_IDS.map((id) => ({
-    id,
-    title: t(`dashboard.setup.${id}.title`),
-    text: t(`dashboard.setup.${id}.text`),
-    button: t(`dashboard.setup.${id}.button`),
-    state: done[id] ? 'done' : i.skipped.includes(id) ? 'skipped' : 'open'
-  }))
-}
-
-/** The card stays until every step is done or skipped, or the person closes it. */
-export function setupCardVisible(steps: readonly SetupStep[], dismissed: boolean): boolean {
-  if (dismissed) return false
-  return steps.some((s) => s.state === 'open')
-}
-
-// ---- Quick find (Ctrl+K) -----------------------------------------------------------------------
-
-export interface PaletteEntry {
-  id: string
-  label: string
-  /** Extra words that should find this entry ("dns" finds Network). */
-  keywords: readonly string[]
-  group: 'Pages' | 'Actions'
-}
-
-/** Higher is better; 0 = no match. Prefix of the label beats a word start beats a substring beats a keyword. */
-export function scorePaletteEntry(entry: PaletteEntry, query: string): number {
-  const q = query.trim().toLowerCase()
-  if (q === '') return 1
-  const label = entry.label.toLowerCase()
-  if (label === q) return 100
-  if (label.startsWith(q)) return 80
-  if (label.split(/[\s/-]+/).some((w) => w.startsWith(q))) return 60
-  if (label.includes(q)) return 40
-  if (entry.keywords.some((k) => k.toLowerCase().startsWith(q))) return 30
-  if (entry.keywords.some((k) => k.toLowerCase().includes(q))) return 15
-  return 0
-}
-
-export function rankPalette(entries: readonly PaletteEntry[], query: string): PaletteEntry[] {
-  return entries
-    .map((e, order) => ({ e, order, s: scorePaletteEntry(e, query) }))
-    .filter((x) => x.s > 0)
-    .sort((a, b) => b.s - a.s || a.order - b.order)
-    .map((x) => x.e)
 }
 
 // ---- Plain-language errors ---------------------------------------------------------------------

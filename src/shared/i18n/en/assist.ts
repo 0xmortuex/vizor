@@ -2,39 +2,6 @@
 import type { AreaCatalog } from '../types'
 
 export const assist = {
-  // ---- the getting-started tour (src/shared/guide.ts, components/Tour.tsx) ----
-  'tour.welcome.title': 'Welcome to Game Control Center',
-  'tour.welcome.text': 'This short tour shows where things are. It takes about a minute. You can leave at any time with Esc, and open it again from the ? button at the top or from Settings.',
-  'tour.dashboard.title': 'Dashboard',
-  'tour.dashboard.text': 'The home page. It shows what is running right now and has one-click buttons for the things you use most.',
-  'tour.games.title': 'Games',
-  'tour.games.text': 'Your games live here. Each game remembers its own boost, overlay and bypass choices, and the app notices when it starts.',
-  'tour.library.title': 'Library',
-  'tour.library.text': 'Ready-made suggestions for each game: what the app can do for it. Tick what you like and add the game in one step.',
-  'tour.bypass.title': 'Bypass',
-  'tour.bypass.text': 'Starts and stops the Zapret connection bypass for games and sites that your network blocks.',
-  'tour.boost.title': 'Game boost',
-  'tour.boost.text':
-    'Frees up your PC while a game runs and puts everything back when it exits. The page has its own short checklist at the top: pick the game, choose a preset, preview, apply, compare.',
-  'tour.overlay.title': 'Overlay',
-  'tour.overlay.text': 'Shows FPS, ping and load on top of your game. Turn it on before you compare a boost, because the comparison reads its numbers.',
-  'tour.network.title': 'Network',
-  'tour.network.text': 'Shows your connection quality live, so you can tell a bad connection from a slow game.',
-  'tour.doctor.title': 'Doctor',
-  'tour.doctor.text':
-    'Checks that this PC and the app are set up the way each feature expects. It only reads and fixes nothing by itself. It can also save a backup of your settings.',
-  'tour.extras.title': 'Audio and Tools',
-  'tour.extras.text':
-    'Audio cleans up and lifts your voice, and plays sound clips on a hotkey, into the same call. Tools cleans junk files and shows what fills a drive.',
-  'tour.done.title': 'You are set',
-  'tour.done.text': 'Start with the Games page, or open Game boost and follow its checklist. Settings has the admin helper, which some tweaks need.',
-  'tour.rememberRun': 'Remember the tour',
-  'tour.skip': 'Skip the tour',
-  'tour.back': 'Back',
-  'tour.next': 'Next',
-  'tour.done': 'Done',
-  'tour.stepOf': 'Step {n} of {total}',
-
   // ---- notification centre (components/NotificationBell.tsx, src/main/extras/notifications.ts) ----
   'bell.title': 'Notifications',
   'bell.unreadAria': 'Notifications, {count} unread',

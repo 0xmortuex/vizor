@@ -1,8 +1,12 @@
-/** Settings: theme, font, size and style of the main window (ported from Vizor's look options). */
+/**
+ * Settings: theme, navigation layout, font, size and style of the main window (ported from Vizor's look
+ * options). The theme and layout pickers are also used by the setup wizard.
+ */
 import type { ReactNode } from 'react'
 import { Brush, Check } from 'lucide-react'
 import { THEME_IDS, themeSwatch, UI_FONT_IDS, UI_FONTS, UI_SIZE_IDS, UI_STYLES, type ThemeContrast, type ThemeId } from '../../../shared/themes'
 import type { SettingsPatch } from '../../../shared/schemas'
+import { effectiveNavLayout, NAV_LAYOUTS, type NavLayout } from '../../../shared/nav'
 import { invoke } from '../api'
 import { useT } from '../i18n'
 import { useApp } from '../state'
@@ -33,6 +37,91 @@ function ThemePreview({ id, mode }: { id: ThemeId; mode: ThemeContrast | undefin
   )
 }
 
+/** The theme cards. */
+export function ThemePicker(): ReactNode {
+  const { data, run } = useApp()
+  const t = useT()
+  const s = data.settings
+  return (
+    <div className="theme-grid" role="group" aria-label={t('settings.look.theme')}>
+      {THEME_IDS.map((id) => {
+        const name = t(`settings.look.theme.${id}`)
+        const on = s.theme === id
+        return (
+          <button key={id} type="button" className="theme-card" aria-pressed={on} aria-label={name} onClick={() => void run(t('settings.look.theme'), () => invoke('settings:update', { theme: id }))}>
+            <ThemePreview id={id} mode={s.themeContrast} />
+            <span className="theme-name">
+              {name}
+              {on && <Check size={15} aria-hidden="true" />}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** A small drawing of a navigation layout: a grouped sidebar, or a rail with a section panel. */
+function LayoutPreview({ layout }: { layout: NavLayout }): ReactNode {
+  return (
+    <span className="layout-preview" data-layout={layout} aria-hidden="true">
+      {layout === 'rail' ? (
+        <>
+          <span className="lp-rail">
+            <span />
+            <span className="on" />
+            <span />
+            <span />
+          </span>
+          <span className="lp-panel">
+            <span className="lp-line on" />
+            <span className="lp-line" />
+            <span className="lp-line" />
+          </span>
+        </>
+      ) : (
+        <span className="lp-side">
+          <span className="lp-head" />
+          <span className="lp-line on" />
+          <span className="lp-line" />
+          <span className="lp-head" />
+          <span className="lp-line" />
+          <span className="lp-line" />
+        </span>
+      )}
+      <span className="lp-main">
+        <span className="lp-search" />
+        <span className="lp-tiles">
+          <span />
+          <span />
+          <span />
+        </span>
+      </span>
+    </span>
+  )
+}
+
+/** Grouped sidebar (B, the default) or icon rail + panel (A). Changes at once. */
+export function LayoutPicker(): ReactNode {
+  const { data, run } = useApp()
+  const t = useT()
+  const current = effectiveNavLayout(data.settings)
+  return (
+    <div className="layout-grid" role="group" aria-label={t('ui.nav.layout')}>
+      {NAV_LAYOUTS.map((l) => (
+        <button key={l} type="button" className="theme-card layout-card" aria-pressed={current === l} onClick={() => void run(t('ui.nav.layout'), () => invoke('settings:update', { navLayout: l }))}>
+          <LayoutPreview layout={l} />
+          <span className="theme-name">
+            {t(`ui.nav.layout.${l}`)}
+            {current === l && <Check size={15} aria-hidden="true" />}
+          </span>
+          <span className="layout-desc">{t(`ui.nav.layout.${l}Desc`)}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export function LookCard(): ReactNode {
   const { data, run } = useApp()
   const t = useT()
@@ -43,29 +132,23 @@ export function LookCard(): ReactNode {
   return (
     <Card title={t('settings.look.title')} icon={Brush} className="span-all">
       <div className="stack">
-        <div className="look-section">
+        <div className="look-section" data-search-id="settings.theme">
           <div className="text">
             <span>{t('settings.look.theme')}</span>
             <span className="desc">{t('settings.look.themeDesc')}</span>
           </div>
-          <div className="theme-grid" role="group" aria-label={t('settings.look.theme')}>
-            {THEME_IDS.map((id) => {
-              const name = t(`settings.look.theme.${id}`)
-              const on = s.theme === id
-              return (
-                <button key={id} type="button" className="theme-card" aria-pressed={on} aria-label={name} onClick={() => save(t('settings.look.theme'), { theme: id })}>
-                  <ThemePreview id={id} mode={s.themeContrast} />
-                  <span className="theme-name">
-                    {name}
-                    {on && <Check size={15} aria-hidden="true" />}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+          <ThemePicker />
         </div>
 
-        <div className="look-section">
+        <div className="look-section" data-search-id="settings.layout">
+          <div className="text">
+            <span>{t('ui.nav.layout')}</span>
+            <span className="desc">{t('ui.nav.layoutDesc')}</span>
+          </div>
+          <LayoutPicker />
+        </div>
+
+        <div className="look-section" data-search-id="settings.font">
           <div className="text">
             <span>{t('settings.look.font')}</span>
             <span className="desc">{t('settings.look.fontDesc')}</span>
@@ -87,7 +170,7 @@ export function LookCard(): ReactNode {
           </div>
         </div>
 
-        <div className="switch-row">
+        <div className="switch-row" data-search-id="settings.size">
           <div className="text">
             <span>{t('settings.look.size')}</span>
             <span className="desc">{t('settings.look.sizeDesc')}</span>
@@ -100,7 +183,7 @@ export function LookCard(): ReactNode {
           />
         </div>
 
-        <div className="switch-row">
+        <div className="switch-row" data-search-id="settings.style">
           <div className="text">
             <span>{t('settings.look.style')}</span>
             <span className="desc">{t('settings.look.styleDesc')}</span>

@@ -207,7 +207,7 @@ function PingTab(): ReactNode {
             </div>
           </Card>
         ))}
-        <Card title={t('network.ping.addTitle')} icon={Plus}>
+        <Card title={t('network.ping.addTitle')} icon={Plus} searchId="network.addPing">
           <form
             className="stack"
             onSubmit={(e) => {

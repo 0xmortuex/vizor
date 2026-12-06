@@ -1,20 +1,17 @@
 /**
- * The two cards at the top of the Dashboard:
- *  - the Ready check: Ready / Almost ready / Needs attention, built from signals the app already has,
- *    with one button for the most useful next step;
- *  - the Set up card: three first-run steps (admin helper, first game, overlay), each skippable,
- *    gone when they are done or closed.
- * The rules are in src/shared/friendly.ts and are unit tested.
+ * The Ready check at the top of the Dashboard: Ready / Almost ready / Needs attention, built from signals
+ * the app already has, with one button for the most useful next step. (The three-step "Set up" card that
+ * sat below it was replaced by the setup wizard, components/Wizard.tsx.) The rules are in
+ * src/shared/friendly.ts and are unit tested.
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react'
-import { deriveReadyCheck, deriveSetupSteps, setupCardVisible, type ReadyInput } from '../../../shared/friendly'
+import { deriveReadyCheck, type ReadyInput } from '../../../shared/friendly'
 import type { DoctorReport } from '../../../shared/doctor'
 import { invoke } from '../api'
-import { useGuide } from '../hooks'
 import { useApp } from '../state'
 import { useT } from '../i18n'
-import { AsyncButton, Badge, Button, Card } from './ui'
+import { Button } from './ui'
 import { ForecastSummary, useForecast } from './ForecastPanel' // forecast
 import './friendly.css'
 
@@ -113,77 +110,5 @@ export function ReadyCard(): ReactNode {
         </Button>
       )}
     </section>
-  )
-}
-
-export function SetupCard(): ReactNode {
-  const { data, status, go } = useApp()
-  const t = useT()
-  const guide = useGuide()
-  const file = guide.state?.file
-  const overlayOn = status.overlay.visible
-  // Remember that the overlay was on once, so turning it off again does not reopen the step.
-  useEffect(() => {
-    if (overlayOn && file && !file.overlayEverOn && !guide.state?.loadError) void guide.update({ overlayEverOn: true }).catch(() => undefined)
-    // guide.update is stable; the file object changes on every update
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [overlayOn, file?.overlayEverOn])
-
-  // Only for people who chose or were given a mode (new installs): the owner's existing install is left alone.
-  if (data.settings.uiMode === undefined) return null
-  if (!file || guide.state?.loadError) return null
-  // After the tour: while it is still on offer the Dashboard stays quiet.
-  if (guide.state?.offerTour) return null
-  const steps = deriveSetupSteps({
-    helper: status.helper.state,
-    games: data.games,
-    overlayVisibleNow: overlayOn,
-    overlayEverOn: file.overlayEverOn === true,
-    skipped: file.setupSkipped ?? []
-  }, t)
-  if (!setupCardVisible(steps, file.setupClosed === true)) return null
-  const doneCount = steps.filter((s) => s.state === 'done').length
-  const open = (id: string): void => {
-    go(id === 'helper' ? 'settings' : id === 'game' ? 'library' : 'overlay')
-  }
-  return (
-    <div className="setup-card">
-      <Card title={t('dashboard.setupCard.title')} actions={<Badge>{t('dashboard.setupCard.progress', { done: doneCount, total: steps.length })}</Badge>}>
-        <ol className="setup-steps">
-          {steps.map((s, i) => (
-            <li key={s.id} className="setup-step" data-state={s.state}>
-              <span aria-hidden="true">{s.state === 'done' ? <CircleCheck size={20} /> : <span className="faint">{i + 1}</span>}</span>
-              <div>
-                <div className="step-title">
-                  {s.title}
-                  {s.state === 'done' && <span className="sr-only"> {t('dashboard.setupCard.done')}</span>}
-                  {s.state === 'skipped' && <span className="faint small"> {t('dashboard.setupCard.skipped')}</span>}
-                </div>
-                <div className="step-text">{s.text}</div>
-              </div>
-              {s.state !== 'done' && (
-                <div className="btn-row">
-                  {s.state === 'open' && (
-                    <>
-                      <Button size="small" variant="primary" onClick={() => open(s.id)}>
-                        {s.button}
-                      </Button>
-                      <AsyncButton size="small" variant="ghost" onRun={() => guide.update({ setupSkipped: [...(file.setupSkipped ?? []), s.id] })}>
-                        {t('dashboard.setupCard.skip')}
-                      </AsyncButton>
-                    </>
-                  )}
-                </div>
-              )}
-            </li>
-          ))}
-        </ol>
-        <div className="btn-row" style={{ marginTop: 12 }}>
-          <AsyncButton size="small" variant="ghost" onRun={() => guide.update({ setupClosed: true })}>
-            {t('dashboard.setupCard.hide')}
-          </AsyncButton>
-        </div>
-      </Card>
-    </div>
   )
 }

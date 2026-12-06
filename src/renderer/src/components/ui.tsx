@@ -22,9 +22,10 @@ export function EmptyState({ icon: Icon, title, children, action }: { icon?: Luc
   )
 }
 
-export function Card({ title, icon: Icon, actions, children, className }: { title?: string; icon?: LucideIcon; actions?: ReactNode; children: ReactNode; className?: string }): ReactNode {
+/** `searchId`: the `data-search-id` a search result scrolls to (docs/DESIGN.md "Search"). */
+export function Card({ title, icon: Icon, actions, children, className, searchId }: { title?: string; icon?: LucideIcon; actions?: ReactNode; children: ReactNode; className?: string; searchId?: string }): ReactNode {
   return (
-    <section className={`card ${className ?? ''}`} aria-label={title}>
+    <section className={`card ${className ?? ''}`} aria-label={title} data-search-id={searchId}>
       {title && (
         <div className="card-head">
           {Icon && (
