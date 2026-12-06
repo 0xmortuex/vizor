@@ -48,7 +48,7 @@ Warm Stone is the default for new profiles. Existing profiles retain their saved
 
 Settings sits at the bottom of the navigation. The grouped sidebar is the default. **Settings › Theme and look › Navigation layout** also offers an icon rail with a section panel.
 
-The **Basic / Advanced** switch is in the sidebar footer and Settings. Debug is separate and only applies while Advanced is enabled. Library, Network, Gamma light, Tools and Sessions are listed in Advanced and remain reachable through search in Basic.
+The **Basic / Advanced** switch is in the sidebar footer and Settings. Debug is separate and only applies while Advanced is enabled. Library, Gamma light, Tools and Sessions are listed in Advanced and remain reachable through search in Basic.
 
 Press **Ctrl+K** to search pages, settings, features and your games. A setting result selects the relevant page and section, opens folded details, then highlights the control. Results above your current level ask you to enable that level first.
 
@@ -70,7 +70,7 @@ Closing an application differs from pausing it: review the list before applying.
 
 ![Game boost](docs/screenshots/boost-basic-warm-stone.png)
 
-**Network** has sections for ping, connection quality, DNS selection and benchmarking, diagnostics, ISP reports and Wi-Fi checks. Search selects the relevant section before highlighting a setting.
+**Network** in Basic shows Fix my connection, a plain connection status and the DNS in use, with Restore DNS when Vizor changed it. Advanced adds sections for ping, connection quality, DNS selection and benchmarking, diagnostics, ISP reports and Wi-Fi checks; Debug adds the raw adapter and ping data. Search selects the relevant section before highlighting a setting.
 
 **Bypass** manages Zapret profiles and their start/stop controls. Profile arguments and additional management tools are advanced options; logs belong to Debug. A separate Zapret installation is required.
 

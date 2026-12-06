@@ -19,6 +19,10 @@ import { IspReportTab } from './netq/IspReport'
 // isp: end (imports)
 import { WifiTab } from './netq/Wifi' // wifi
 import { NetFixCard } from './netfix/NetFix' // netfix
+// netbasic: begin (imports)
+import { DnsStatusCard, NetStatusCard } from './netbasic/NetBasic'
+import { Level, useLevel } from '../levels'
+// netbasic: end (imports)
 import { MAX_TARGETS, MAX_TARGET_LABEL, msText, newPingTarget, pctText } from './network-logic'
 
 /** Public DNS presets. Product names stay as they are; `null` is the provider's own (DHCP) setting, worded per language. */
@@ -123,6 +127,14 @@ function DnsCard(): ReactNode {
               ))}
             </tbody>
           </table>
+        )}
+        {/* netbasic: the raw adapter list */}
+        {adapters !== null && (
+          <Level min="debug">
+            <pre className="netbasic-raw mono small" tabIndex={0} aria-label={t('netbasic.debug.adaptersAria')}>
+              {JSON.stringify(adapters, null, 2)}
+            </pre>
+          </Level>
         )}
       </div>
     </Card>
@@ -257,6 +269,18 @@ function PingTab(): ReactNode {
           </form>
         </Card>
       </div>
+      {/* netbasic: the raw statistics of each target */}
+      <Level min="debug">
+        <Card title={t('netbasic.debug.pingTitle')}>
+          <pre className="netbasic-raw mono small" tabIndex={0}>
+            {JSON.stringify(
+              targets.map(({ samples, ...rest }) => ({ ...rest, samples: samples.length })),
+              null,
+              2
+            )}
+          </pre>
+        </Card>
+      </Level>
     </>
   )
 }
@@ -268,6 +292,21 @@ export function NetworkPage(): ReactNode {
   const [tab, setTab] = useSearchTab<NetTab>('network', ['ping', 'quality', 'dns', 'doctor', 'isp', 'wifi'], 'ping')
   const { t } = useI18n()
   const tabs: NetTab[] = ['ping', 'quality', 'dns', 'doctor', 'isp', 'wifi']
+  // netbasic: begin (Basic shows the fix card, a plain status and the DNS in use; the tabs are Advanced)
+  const { allows } = useLevel()
+  if (!allows('advanced')) {
+    return (
+      <div className="page">
+        <PageHead title={t('network.title')} sub={t('netbasic.sub')} />
+        <NetFixCard />
+        <div className="grid cols-2">
+          <NetStatusCard />
+          <DnsStatusCard />
+        </div>
+      </div>
+    )
+  }
+  // netbasic: end
   return (
     <div className="page">
       <PageHead title={t('network.title')} sub={t(`network.sub.${tab}`)} />

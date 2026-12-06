@@ -34,6 +34,7 @@ import { assist } from './assist'
 import { deps } from './deps'
 import { updates } from './updates' // whatsnew
 import { netfix } from './netfix' // netfix
+import { netbasic } from './netbasic' // netbasic
 import { ui } from './ui'
 import { recap } from './recap' // recap
 import { devwatch } from './devwatch' // devwatch
@@ -80,5 +81,6 @@ export const en = {
   devwatch, // devwatch
   sboverlay, // sboverlay
   netfix, // netfix
+  netbasic, // netbasic
   profiles // profiles
 } as const

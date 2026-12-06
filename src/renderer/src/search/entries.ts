@@ -11,6 +11,7 @@ import './entries-f-vfxpresets' // vfxpresets
 import './entries-f-devwatch' // devwatch
 import './entries-f-sboverlay' // sboverlay: the soundboard overlay's entries
 import './entries-f-netfix' // netfix
+import './entries-netbasic' // netbasic
 import './entries-f-profiles' // profiles: game profiles on the Games page
 
 // ---- Settings page
