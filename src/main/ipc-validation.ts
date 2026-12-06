@@ -42,6 +42,7 @@ import { nlIpcArgSchemas } from './nlcontrol/ipc-schemas' // nlcontrol: import
 import { blackboxIpcArgSchemas } from './blackbox/ipc-schemas' // blackbox: import
 import { devwatchIpcArgSchemas } from './devwatch/ipc-schemas' // devwatch: import
 import { oldappIpcArgSchemas } from './oldapp/ipc-schemas' // oldapp: import
+import { notifprefsIpcArgSchemas } from './notice-example' // notifprefs: import
 import { saferunIpcArgSchemas } from './saferun/ipc-schemas' // saferun: import
 import { batteryIpcArgSchemas } from './battery/ipc-schemas' // battery: import
 import { screenIpcArgSchemas } from './screen/ipc-schemas' // screen: import
@@ -192,6 +193,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...blackboxIpcArgSchemas, // blackbox: registered here
   ...devwatchIpcArgSchemas, // devwatch: registered here
   ...oldappIpcArgSchemas, // oldapp: registered here
+  ...notifprefsIpcArgSchemas, // notifprefs: registered here
   ...saferunIpcArgSchemas, // saferun: registered here
   ...batteryIpcArgSchemas, // battery: registered here
   ...screenIpcArgSchemas, // screen: registered here

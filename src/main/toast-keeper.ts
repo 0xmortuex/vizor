@@ -3,7 +3,13 @@
  * more is garbage-collected after `show()`, and with it the click handler: the toast stays on screen
  * (and in the Windows notification centre) but a click on it does nothing. The keeper holds every shown
  * notification until it is clicked or fails, keeping the newest `limit` ones.
+ *
+ * notifprefs: it is also the one place that decides whether a kind of notification is shown at all
+ * (`allowed`, the per-kind switches in Settings). The callers record every notification in the in-app
+ * notification centre before calling `show`, so one that is turned off here is not lost.
  */
+import type { NoticeAbout } from '../shared/notice-targets' // notifprefs
+
 export interface ToastLike {
   on(event: 'click', listener: () => void): unknown
   on(event: 'failed', listener: (event: unknown, error: string) => void): unknown
@@ -14,6 +20,8 @@ export interface ToastKeeperDeps {
   make(title: string, body: string): ToastLike
   /** A failed toast: logged by the caller, not shown again (a notice about a notice would loop). */
   failed(title: string, error: string): void
+  /** notifprefs: whether this kind of notification is turned on (Settings > Notifications). */
+  allowed(about: NoticeAbout): boolean
   limit?: number
 }
 
@@ -27,7 +35,19 @@ export class ToastKeeper {
     return this.kept.length
   }
 
-  show(title: string, body: string, onClick: () => void): void {
+  /** Shows the notification if its kind is turned on. Returns whether it was shown. */
+  show(about: NoticeAbout, title: string, body: string, onClick: () => void): boolean {
+    if (!this.d.allowed(about)) return false
+    this.display(title, body, onClick)
+    return true
+  }
+
+  /** notifprefs: "Show an example" in Settings: shown even when its kind is turned off (the person asked for it). */
+  showExample(title: string, body: string, onClick: () => void): void {
+    this.display(title, body, onClick)
+  }
+
+  private display(title: string, body: string, onClick: () => void): void {
     const n = this.d.make(title, body)
     this.kept.push(n)
     const limit = this.d.limit ?? 30

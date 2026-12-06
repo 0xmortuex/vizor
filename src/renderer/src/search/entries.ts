@@ -21,6 +21,7 @@ import './entries-optimize' // optimize: "Optimize my PC" on the Dashboard
 import './entries-g-backup' // backup: back up and restore
 import './entries-launch' // launch: Play on the Games page
 import './entries-ovtheme' // ovtheme
+import './entries-notifprefs' // notifprefs: Settings > Notifications
 
 // ---- Settings page
 registerSearch([

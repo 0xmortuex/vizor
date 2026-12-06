@@ -746,6 +746,18 @@ export const OLDAPP_INVOKE_CHANNELS = ['oldapp:get', 'oldapp:refresh', 'oldapp:d
 export type OldappChannel = (typeof OLDAPP_INVOKE_CHANNELS)[number]
 // oldapp: end (types)
 
+// notifprefs: begin (types; per-kind Windows notification switches, Settings > Notifications)
+import type { NoticeAbout } from './notice-targets'
+
+export interface NotifprefsInvokeMap {
+  /** "Show an example": shows one sample Windows notification of this kind, even if the kind is off. Refused in safe mode. */
+  'notifprefs:example': { args: [NoticeAbout]; result: void }
+}
+
+export const NOTIFPREFS_INVOKE_CHANNELS = ['notifprefs:example'] as const satisfies readonly (keyof NotifprefsInvokeMap)[]
+export type NotifprefsChannel = (typeof NOTIFPREFS_INVOKE_CHANNELS)[number]
+// notifprefs: end (types)
+
 // driver: begin (types)
 import type { DriverSnapshot, DriverTrack } from './driver'
 
@@ -828,7 +840,7 @@ export const LAUNCH_INVOKE_CHANNELS = ['launch:get', 'launch:play', 'launch:undo
 export type LaunchChannel = (typeof LAUNCH_INVOKE_CHANNELS)[number]
 // launch: end (types)
 
-export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */ { // all feature maps
+export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'app:info': { args: []; result: AppInfo }
   /** The language the app is shown in now (the setting, or the Windows display language when there is none). */
@@ -1321,6 +1333,7 @@ export const INVOKE_CHANNELS = [
   ...OPTIMIZE_INVOKE_CHANNELS, // optimize: registered here
   ...BACKUP_INVOKE_CHANNELS, // backup: registered here
   ...LAUNCH_INVOKE_CHANNELS, // launch: registered here
+  ...NOTIFPREFS_INVOKE_CHANNELS, // notifprefs: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',

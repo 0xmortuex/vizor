@@ -14,6 +14,8 @@ import path from 'node:path'
 import { app, BrowserWindow, clipboard, dialog, net, Notification, powerMonitor, screen, session, shell, type Tray } from 'electron'
 import { ToastKeeper } from './toast-keeper' // uxfix
 import { noticeTarget, type NoticeAbout } from '../shared/notice-targets' // uxfix
+import { noticeAllowed } from '../shared/notice-prefs' // notifprefs
+import { createNotifprefsHandlers } from './notice-example' // notifprefs
 import { APP_MODEL_ID, APP_NAME, DATA_FILE, GAMMA_RESTORE_FILE, HELPER_LOG_FILE, HELPER_SESSION_FILE } from '../shared/app'
 import type { EventChannel, EventMap } from '../shared/ipc'
 import { APP_DATA_VERSION, type AppData } from '../shared/schemas'
@@ -630,7 +632,8 @@ export async function startApp(): Promise<void> {
   // uxfix: begin (Windows notifications are kept until clicked, so a click is never lost; each opens what it is about)
   const toasts = new ToastKeeper({
     make: (title, body) => new Notification({ title, body, icon: iconPath }),
-    failed: (title, error) => helperLog.error(`Notification "${title}" could not be shown: ${error}`)
+    failed: (title, error) => helperLog.error(`Notification "${title}" could not be shown: ${error}`),
+    allowed: (about) => noticeAllowed(store.get().settings.notices, about) // notifprefs: the per-kind switches
   })
   const openNotice = (about: NoticeAbout, gameId?: string): void => {
     const to = noticeTarget(about, gameId)
@@ -1161,7 +1164,7 @@ export async function startApp(): Promise<void> {
         console.log(`[safe mode] notification: ${title} - ${body}`)
         return
       }
-      toasts.show(title, body, () => openNotice('recap')) // uxfix
+      toasts.show('recap', title, body, () => openNotice('recap')) // uxfix; notifprefs: kind
     }
   })
   const recapSessionHooks = sessionHooksWithRecap(diarySessionHooks, sessionsService, recapService, (m) => controller.reportError(m))
@@ -1272,14 +1275,14 @@ export async function startApp(): Promise<void> {
     scheduler: realScheduler,
     ownPids: new Set([process.pid]),
     ui: {
-      notify: (title, body, onClick) => {
-        recordNotice('info', title, body) // extras: every toast is also kept in the notification centre
+      notify: (title, body, onClick, about) => {
+        recordNotice('info', title, body) // extras: every toast is also kept in the notification centre (notifprefs: also when its kind is off)
         if (safeMode) {
           // Safe mode shows nothing outside the app window.
           console.log(`[safe mode] notification: ${title} - ${body}`)
           return
         }
-        toasts.show(title, body, onClick) // uxfix
+        toasts.show(about, title, body, onClick) // uxfix; notifprefs: shown only if its kind is on
       },
       setOverlayVisible,
       statusChanged: () => {
@@ -1384,7 +1387,7 @@ export async function startApp(): Promise<void> {
       crosshairService.toggle()
     } catch (e) {
       showError('main.err.crosshair', e)
-      if (!safeMode) toasts.show(t('main.crosshairNotShown'), (e as Error).message, () => openNotice('crosshair-failed')) // uxfix
+      if (!safeMode) toasts.show('crosshair-failed', t('main.crosshairNotShown'), (e as Error).message, () => openNotice('crosshair-failed')) // uxfix; notifprefs: kind (the bell got it through reportError)
     }
   }
   tray = createTray(trayIconPath, showMain)
@@ -2731,7 +2734,7 @@ export async function startApp(): Promise<void> {
         console.log(`[safe mode] notification: ${title} - ${body}`)
         return
       }
-      toasts.show(title, body, () => openNotice('battery')) // uxfix
+      toasts.show('battery', title, body, () => openNotice('battery')) // uxfix; notifprefs: kind
     },
     report: (message) => controller.reportError(message),
     ...(safeMode && process.env['VIZOR_BATTERY_POLL_MS'] ? { pollMs: Number(process.env['VIZOR_BATTERY_POLL_MS']) } : {})
@@ -2821,6 +2824,7 @@ export async function startApp(): Promise<void> {
     ...createOptimizeHandlers(optimize), // optimize: handlers
     ...createBackupHandlers(settingsBackup), // backup: handlers
     ...createLaunchHandlers(launchService, pickLaunchExe), // launch: handlers
+    ...createNotifprefsHandlers({ safeMode, show: (about, title, body) => toasts.showExample(title, body, () => openNotice(about)) }), // notifprefs: handlers
     ...createDepsHandlers(depsService), // deps: handlers
     ...createVoiceFxHandlers(voiceFxService), // voicefx: handlers
     ...createRecapHandlers(recapService), // recap: handlers

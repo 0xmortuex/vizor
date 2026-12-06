@@ -23,6 +23,7 @@ import { LookCard } from './LookCard'
 import { UpdatesCard } from './updates/UpdatesCard' // whatsnew
 import { OldAppCard } from './oldapp/OldAppCard' // oldapp
 import { BackupCard } from './backup/BackupCard' // backup
+import { NotificationsCard } from './NotificationsCard' // notifprefs
 import { helperBasicActions, helperSummaryKey, hotkeyConflict, normalizeZapretDir, zapretDirProblem, type HotkeyOwner } from './settings-logic'
 
 export function SettingsPage(): ReactNode {
@@ -113,6 +114,7 @@ export function SettingsPage(): ReactNode {
 <LookCard />
         <UpdatesCard /> {/* whatsnew */}
         <BackupCard where="settings" /> {/* backup */}
+        <NotificationsCard /> {/* notifprefs */}
 <Card title={t('settings.helper.title')} icon={Wrench} className="span-all" actions={<HelperBadge h={h} />} searchId="settings.helper">
           <div className="grid cols-2">
             <div className="stack">

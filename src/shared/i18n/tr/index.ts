@@ -49,6 +49,7 @@ import { optimize } from './optimize' // optimize
 import { backup } from './backup' // backup
 import { launch } from './launch' // launch
 import { datamove } from './datamove' // rename
+import { notifprefs } from './notifprefs' // notifprefs
 
 export const tr = {
   common,
@@ -98,5 +99,6 @@ export const tr = {
   optimize, // optimize
   backup, // backup
   datamove, // rename
-  launch // launch
+  launch, // launch
+  notifprefs // notifprefs
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }
