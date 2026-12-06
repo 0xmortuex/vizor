@@ -25,7 +25,8 @@ export function PresetLibrary({
   onEdit,
   onImported,
   newId,
-  current
+  current,
+  onShowShared
 }: {
   /** Load a crosshair into the designer. `saved` is false for stock ones (they are copied, not edited). */
   onEdit: (e: { id: string; name: string; spec: CrosshairSpec; stock: boolean }) => void
@@ -33,6 +34,8 @@ export function PresetLibrary({
   newId: (name: string) => string
   /** What the designer holds right now (for "save as a file"). */
   current: { name: string; spec: CrosshairSpec }
+  /** uxfix: the share-code panel's "Show on screen". */
+  onShowShared: (name: string, spec: CrosshairSpec) => Promise<void>
 }): ReactNode {
   const t = useT()
   const { data, run } = useApp()
@@ -143,7 +146,7 @@ export function PresetLibrary({
 
         <div className="divider" />
         <h3 className="xh-h">{t('crosshair.lib.share')}</h3>
-        <ShareCodePanel current={current} newId={newId} onOpenInDesigner={onImported} />
+        <ShareCodePanel current={current} newId={newId} onOpenInDesigner={onImported} onShow={onShowShared} />
       </div>
 
       {renaming && (

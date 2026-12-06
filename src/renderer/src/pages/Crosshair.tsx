@@ -151,6 +151,12 @@ export function CrosshairPage(): ReactNode {
             setLoadedNote(t('crosshair.loaded.imported', { name }))
             document.getElementById('xh-style')?.scrollIntoView({ block: 'center' })
           }}
+          onShowShared={async (name, spec) => {
+            // uxfix: the decoded crosshair becomes the page's design first; otherwise the sync above sends the old design ~150 ms later
+            setState({ spec, name: name.slice(0, 40), editingId: null })
+            setLoadedNote(t('crosshair.loaded.imported', { name }))
+            await run(t('crosshair.showAction'), () => invoke('crosshair:preview', spec))
+          }}
         />
 
         <Level min="advanced"><NativeHelpers
