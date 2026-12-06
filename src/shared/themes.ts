@@ -153,7 +153,7 @@ function darkenedUntilReadable(p: BasePalette, fixed: { color: string; alpha: nu
 }
 
 /** The theme's palette after tinting, with every text colour made readable. What themeVars() maps and the swatch draws. */
-export function vizorPalette(id: VizorId, mode: ThemeContrast = 'pale-text'): BasePalette & {
+export function vizorPalette(id: VizorId, mode: ThemeContrast = 'dark-cards'): BasePalette & {
   ACC: string
   ACC_HI: string
   ACC_TXT: string
@@ -231,7 +231,7 @@ export const THEME_VAR_NAMES = [
 ] as const
 
 /** CSS variables a theme sets on <html>. Empty for 'dark' and 'light' (styles.css has their values). */
-export function themeVars(id: ThemeId, mode: ThemeContrast = 'pale-text'): Partial<Record<(typeof THEME_VAR_NAMES)[number], string>> {
+export function themeVars(id: ThemeId, mode: ThemeContrast = 'dark-cards'): Partial<Record<(typeof THEME_VAR_NAMES)[number], string>> {
   if (id === 'dark' || id === 'light') return {}
   const dark = VIZOR[id].dark
   const p = vizorPalette(id, mode)
@@ -265,14 +265,14 @@ export function themeVars(id: ThemeId, mode: ThemeContrast = 'pale-text'): Parti
 }
 
 /** The window background shown before the page paints (BrowserWindow backgroundColor). */
-export function themeWindowBackground(id: ThemeId, mode: ThemeContrast = 'pale-text'): string {
+export function themeWindowBackground(id: ThemeId, mode: ThemeContrast = 'dark-cards'): string {
   if (id === 'dark') return '#0a0c12'
   if (id === 'light') return '#eef1f7'
   return vizorPalette(id, mode).BG
 }
 
 /** Colours of the small preview on a theme card in Settings. 'dark' and 'light' use styles.css's values. */
-export function themeSwatch(id: ThemeId, mode: ThemeContrast = 'pale-text'): { bg: string; side: string; panel: string; border: string; title: string; dim: string; accent: string } {
+export function themeSwatch(id: ThemeId, mode: ThemeContrast = 'dark-cards'): { bg: string; side: string; panel: string; border: string; title: string; dim: string; accent: string } {
   if (id === 'dark') return { bg: '#0a0c12', side: '#161a25', panel: '#131721', border: '#282c36', title: '#eef0f6', dim: '#8b93a8', accent: '#7c6cff' }
   if (id === 'light') return { bg: '#eef1f7', side: '#e3e7f0', panel: '#fbfcfd', border: '#dcdee5', title: '#141826', dim: '#5a627a', accent: '#4c3bd6' }
   const p = vizorPalette(id, mode)

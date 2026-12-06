@@ -113,7 +113,7 @@ export const settingsSchema = z.object({
   uiStyle: z.enum(UI_STYLES).optional(),
   /**
    * Internal, not in Settings yet: how dark Vizor themes reach 4.5:1 text contrast (src/shared/themes.ts
-   * THEME_CONTRASTS). Absent: 'pale-text'. Kept until the owner picks one of the two.
+   * THEME_CONTRASTS). Absent: 'dark-cards' (the owner's pick, 2026-12-06).
    */
   themeContrast: z.enum(THEME_CONTRASTS).optional(),
   /**
