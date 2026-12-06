@@ -390,5 +390,22 @@ export const crosshair = {
   'err.nothingToDraw': 'There is no crosshair to draw.',
   'err.couldNotShow': 'Could not show the crosshair: {error}',
   'err.background': 'Crosshair: {error}',
-  unsavedDesign: 'Unsaved design'
+  unsavedDesign: 'Unsaved design',
+  // xhaircode: begin (pages/crosshair/ShareCode.tsx, PresetLibrary.tsx)
+  'xc.read': 'Read the code',
+  'xc.decodedTitle': 'Crosshair in the code: {style}',
+  'xc.decodedHint': 'The code is valid. Nothing is saved or shown yet: give it a name and save it to your crosshairs.',
+  'xc.name': 'Name',
+  'xc.save': 'Save to my crosshairs',
+  'xc.show': 'Show on screen',
+  'xc.openInDesigner': 'Open in the designer',
+  'xc.discard': 'Discard',
+  'xc.decodedJson': 'Decoded code (JSON)',
+  'xc.id': 'Id: {id}',
+  'xc.copyDesign': "Copy the design's code",
+  'xc.designerShare': 'The design in the designer ("{name}"):',
+  'xc.copyHint': 'To share a crosshair from your library, use the copy button on its tile.',
+  'xc.searchTitle': 'Crosshair share codes',
+  'xc.kw': 'share code, import, paste, export, copy code, crosshair code, VIZOR-XH1'
+  // xhaircode: end
 } as const satisfies AreaCatalog

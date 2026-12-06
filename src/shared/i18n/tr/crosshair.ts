@@ -391,5 +391,22 @@ export const crosshair = {
   'err.nothingToDraw': 'Çizilecek bir nişangah yok.',
   'err.couldNotShow': 'Nişangah gösterilemedi: {error}',
   'err.background': 'Nişangah: {error}',
-  unsavedDesign: 'Kaydedilmemiş tasarım'
+  unsavedDesign: 'Kaydedilmemiş tasarım',
+  // xhaircode: begin
+  'xc.read': 'Kodu okuyun',
+  'xc.decodedTitle': 'Koddaki nişangah: {style}',
+  'xc.decodedHint': 'Kod geçerli. Henüz hiçbir şey kaydedilmedi veya gösterilmedi: bir ad verin ve nişangahlarınıza kaydedin.',
+  'xc.name': 'Ad',
+  'xc.save': 'Nişangahlarıma kaydet',
+  'xc.show': 'Ekranda göster',
+  'xc.openInDesigner': 'Tasarımcıda aç',
+  'xc.discard': 'Vazgeç',
+  'xc.decodedJson': 'Çözülen kod (JSON)',
+  'xc.id': 'Kimlik: {id}',
+  'xc.copyDesign': 'Tasarımın kodunu kopyala',
+  'xc.designerShare': 'Tasarımcıdaki tasarım ("{name}"):',
+  'xc.copyHint': 'Kitaplığınızdaki bir nişangahı paylaşmak için kutucuğundaki kopyalama düğmesini kullanın.',
+  'xc.searchTitle': 'Nişangah paylaşım kodları',
+  'xc.kw': 'paylaşım kodu, içe aktar, yapıştır, dışa aktar, kodu kopyala, nişangah kodu, VIZOR-XH1'
+  // xhaircode: end
 } satisfies AreaTranslation<typeof en>

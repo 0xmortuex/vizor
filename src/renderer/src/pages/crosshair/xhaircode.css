@@ -1,0 +1,26 @@
+/* xhaircode: the decoded share code preview (pages/crosshair/ShareCode.tsx). Theme variables only. */
+.xc-decoded {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--edge-card);
+  background: var(--surface-card);
+}
+
+.xc-decoded-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.xc-decoded-title {
+  margin: 0 0 2px;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.xc-id {
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}

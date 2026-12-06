@@ -123,7 +123,8 @@ export function CrosshairPage(): ReactNode {
           </div>
         </Card>
 
-        <Designer
+        {/* xhaircode: the detailed editor is Advanced; Basic picks from the library and pastes codes */}
+        <Level min="advanced"><Designer
           spec={state.spec}
           onSpec={(spec) => setState({ ...state, spec })}
           name={state.name}
@@ -135,7 +136,7 @@ export function CrosshairPage(): ReactNode {
           onSaveNew={() => void saveNew()}
           onShow={() => void run(t('crosshair.showAction'), () => invoke('crosshair:preview', state.spec))}
           onHide={() => void run(t('crosshair.hide'), () => invoke('crosshair:hide'))}
-        />
+        /></Level>
 
         <PresetLibrary
           current={{ name: state.name, spec: state.spec }}

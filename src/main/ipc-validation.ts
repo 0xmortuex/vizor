@@ -127,6 +127,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   'crosshair:copy': z.tuple([z.string().min(1).max(10000)]),
   'crosshair:exportFile': z.tuple([z.string().trim().min(1).max(40), crosshairSpecSchema]),
   'crosshair:importFile': none,
+  'crosshair:list': none, // xhaircode
   'library:get': none,
   'library:detect': none,
   'library:candidates': z.tuple([idSchema]),
