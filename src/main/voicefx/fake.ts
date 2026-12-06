@@ -34,8 +34,8 @@ export interface FakeVoiceFxOptions {
   // vfxpresets: end
 }
 
-/** vfxpresets: the features the fake engine reports by default (engine 1.1.0). */
-export const FAKE_FEATURES = ['effects', 'preview', 'stats']
+/** vfxpresets: the features the fake engine reports by default (engine 1.2.0; vfxlat: "latency"). */
+export const FAKE_FEATURES = ['effects', 'preview', 'stats', 'latency']
 
 export const FAKE_INPUTS = ['Microsoft Sound Mapper - Input', 'Microphone (Fake USB Mic)']
 export const FAKE_OUTPUTS = ['Microsoft Sound Mapper - Output', 'Speakers (Fake)', 'CABLE Input (VB-Audio Virtual C']
@@ -219,7 +219,9 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
           procMsMax: 3.2,
           pitchDelayMs: 18.1,
           streamLatencyMs: this.running ? { input: 46.4, output: 46.4 } : null,
-          lastPreview: null
+          lastPreview: null,
+          // vfxlat: engine 1.2.0 numbers
+          ...(this.has('latency') ? { hostApi: 'WASAPI', measuredMs: this.running ? 31.5 : null } : {})
         })
         return
       // vfxpresets: end

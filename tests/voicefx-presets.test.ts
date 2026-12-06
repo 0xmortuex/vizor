@@ -113,7 +113,7 @@ describe('vfxpresets: protocol additions (backwards compatible)', () => {
       lastPreview: { sampleMs: 3900, cached: false, renderMs: 44, seconds: 2.6, output: 'Headphones', outputLatencyMs: 90 }
     }
     const r = parseVoiceFxLine(JSON.stringify(line))
-    expect(r).toEqual({ ok: true, event: line })
+    expect(r).toEqual({ ok: true, event: { ...line, hostApi: null, measuredMs: null } }) // vfxlat: absent from engine 1.1.0
     expect(parseVoiceFxLine(JSON.stringify({ ...line, streamLatencyMs: null, lastPreview: null })).ok).toBe(true)
     expect(parseVoiceFxLine(JSON.stringify({ ...line, rate: 'fast' })).ok).toBe(false)
     expect(parseVoiceFxLine(JSON.stringify({ ...line, streamLatencyMs: { input: 1 } })).ok).toBe(false)
@@ -153,7 +153,7 @@ describe('vfxpresets: presets and values', () => {
   })
 
   it('the delay estimate adds device latency and the pitch shifter, and needs a running stream', () => {
-    const s: VoiceFxStats = { running: true, rate: 44100, blockMs: 23.2, procMsAvg: 1, procMsMax: 2, pitchDelayMs: 18.1, streamLatencyMs: { input: 46.4, output: 46.4 }, lastPreview: null }
+    const s: VoiceFxStats = { running: true, rate: 44100, blockMs: 23.2, procMsAvg: 1, procMsMax: 2, pitchDelayMs: 18.1, streamLatencyMs: { input: 46.4, output: 46.4 }, lastPreview: null, hostApi: null, measuredMs: null } // vfxlat: hostApi, measuredMs
     expect(estimatedDelayMs(s)).toBe(110.9)
     expect(estimatedDelayMs({ ...s, streamLatencyMs: null })).toBeNull()
   })
@@ -214,7 +214,7 @@ describe('vfxpresets: engine client (fake engine, no audio)', () => {
   it('reads the features; preview answers at once and ends with previewed', async () => {
     const { e, children } = engine({ previewMs: 50 })
     await e.ensure()
-    expect(e.status().features).toEqual(['effects', 'preview', 'stats'])
+    expect(e.status().features).toEqual(['effects', 'preview', 'stats', 'latency']) // vfxlat: engine 1.2.0
     const done: (string | null)[] = []
     e.on('previewed', (err) => done.push(err))
     await e.preview({ text: 'hello', voice: null, effects: VOICEFX_PRESETS.robot })

@@ -174,6 +174,12 @@ function parseStats(value: Record<string, unknown>, id: { id?: number | string }
       outputLatencyMs: isNum(lp['outputLatencyMs']) ? lp['outputLatencyMs'] : null
     }
   }
+  // vfxlat: begin (engine 1.2.0; absent from older engines)
+  const hostApi = value['hostApi']
+  if (hostApi !== undefined && hostApi !== null && typeof hostApi !== 'string') return bad('stats "hostApi" must be a string or null', line)
+  const measured = value['measuredMs']
+  if (measured !== undefined && measured !== null && !isNum(measured)) return bad('stats "measuredMs" must be a number or null', line)
+  // vfxlat: end
   return {
     ok: true,
     event: {
@@ -186,7 +192,9 @@ function parseStats(value: Record<string, unknown>, id: { id?: number | string }
       procMsMax: value['procMsMax'] as number,
       pitchDelayMs: value['pitchDelayMs'] as number,
       streamLatencyMs,
-      lastPreview
+      lastPreview,
+      hostApi: typeof hostApi === 'string' ? hostApi : null, // vfxlat
+      measuredMs: isNum(measured) ? measured : null // vfxlat
     }
   }
 }

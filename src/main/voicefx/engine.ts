@@ -240,7 +240,9 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
       procMsMax: e.procMsMax,
       pitchDelayMs: e.pitchDelayMs,
       streamLatencyMs: e.streamLatencyMs,
-      lastPreview: e.lastPreview
+      lastPreview: e.lastPreview,
+      hostApi: e.hostApi, // vfxlat
+      measuredMs: e.measuredMs // vfxlat
     }
   }
 

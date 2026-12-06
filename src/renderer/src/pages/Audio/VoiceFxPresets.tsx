@@ -9,7 +9,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Activity, Bot, ChevronsDown, ChevronsUp, Headphones, Mountain, Radio, RefreshCw, Smile, Square, type LucideIcon } from 'lucide-react'
 import type { VoiceFxSnapshot } from '../../../../shared/voicefx'
-import { estimatedDelayMs, presetFor, VOICEFX_EFFECT_RANGES, VOICEFX_PRESET_IDS, type VoiceFxDebug, type VoiceFxEffectKey, type VoiceFxPresetId } from '../../../../shared/voicefx-effects'
+import { estimatedDelayMs, liveDelayMs, presetFor, VOICEFX_EFFECT_RANGES, VOICEFX_PRESET_IDS, type VoiceFxDebug, type VoiceFxEffectKey, type VoiceFxPresetId } from '../../../../shared/voicefx-effects'
 import { errorMessage, invoke } from '../../api'
 import { SectionHeader, StatusChip, TileGrid } from '../../components/ds'
 import { Button, Card, Field, Notice } from '../../components/ui'
@@ -183,6 +183,7 @@ function DebugBody(): ReactNode {
   const ms = (v: number): string => t('audio.vfx.fx.ms', { value: fmt.number(v, { maximumFractionDigits: 1 }) })
   const s = debug?.stats ?? null
   const delay = s ? estimatedDelayMs(s) : null
+  const live = s ? liveDelayMs(s) : null // vfxlat
   return (
     <Card
       searchId="audio.vfx.debug"
@@ -208,6 +209,20 @@ function DebugBody(): ReactNode {
           <dl className="vfx-debug-stats">
             <dt>{t('audio.vfx.debug.delay')}</dt>
             <dd>{delay === null ? t('audio.vfx.debug.delayStopped') : ms(delay)}</dd>
+            {/* vfxlat: begin */}
+            {s.hostApi !== null && (
+              <>
+                <dt>{t('audio.vfx.debug.live')}</dt>
+                <dd>
+                  {live === null || s.measuredMs === null
+                    ? t('audio.vfx.debug.delayStopped')
+                    : t('audio.vfx.debug.liveValue', { total: ms(live), stream: ms(s.measuredMs), pitch: ms(s.pitchDelayMs) })}
+                </dd>
+                <dt>{t('audio.vfx.debug.hostApi')}</dt>
+                <dd>{s.hostApi}</dd>
+              </>
+            )}
+            {/* vfxlat: end */}
             <dt>{t('audio.vfx.debug.rate')}</dt>
             <dd>{t('audio.vfx.fx.hz', { value: fmt.number(s.rate) })}</dd>
             <dt>{t('audio.vfx.debug.block')}</dt>
