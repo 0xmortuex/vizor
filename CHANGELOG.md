@@ -29,6 +29,11 @@ Eight new features, and Vizor can now update itself.
 ### Crosshair
 - Share codes: paste a crosshair code from a friend, check the preview, give it a name and save it to your library. The designer is now in Advanced; in Basic you pick from your saved crosshairs.
 
+### Data folder
+- Vizor now keeps its data in %APPDATA%\vizor. If you used Game Control Center, your data is copied there once from %APPDATA%\game-control-center, and every file is checked. The old folder is kept. If the copy fails, nothing is deleted and Vizor keeps using the old folder; the Doctor page says why.
+- If you use the admin helper, set it up again once in Settings › Admin helper so it uses the new folder. Vizor tells you when this is needed.
+- The voice command wake phrase "hey gcc" is now "hey vizor".
+
 ## 2.4.36 - 2026-12-06
 
 Game Control Center is now **Vizor**: the Game Control Center tools in a redesigned Windows 11 app,

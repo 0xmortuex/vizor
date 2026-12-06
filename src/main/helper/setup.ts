@@ -45,6 +45,57 @@ export function quoteArg(arg: string): string {
   return out + '\\'.repeat(backslashes * 2) + '"'
 }
 
+// rename: begin (reading back the data folder a registered task was given)
+/** Split a Windows argument string (CommandLineToArgvW rules, as quoteArg writes them) into the arguments. */
+export function splitArgs(s: string): string[] {
+  const out: string[] = []
+  const n = s.length
+  let i = 0
+  for (;;) {
+    while (i < n && (s[i] === ' ' || s[i] === '\t')) i++
+    if (i >= n) return out
+    let arg = ''
+    let quoted = false
+    while (i < n && (quoted || (s[i] !== ' ' && s[i] !== '\t'))) {
+      let backslashes = 0
+      while (s[i] === '\\') {
+        backslashes++
+        i++
+      }
+      if (s[i] === '"') {
+        arg += '\\'.repeat(Math.floor(backslashes / 2))
+        if (backslashes % 2 === 1) arg += '"'
+        else quoted = !quoted
+        i++
+      } else {
+        arg += '\\'.repeat(backslashes)
+        if (i < n && (quoted || (s[i] !== ' ' && s[i] !== '\t'))) arg += s[i++]
+      }
+    }
+    out.push(arg)
+  }
+}
+
+/** The value of --data-dir= in a task's arguments, or null when there is none. */
+export function dataDirFromArguments(args: string): string | null {
+  const hit = splitArgs(args).find((a) => a.startsWith('--data-dir='))
+  return hit === undefined ? null : hit.slice('--data-dir='.length)
+}
+
+/** Read-only: the arguments the helper task runs the app with (UTF-8, so any folder name survives). */
+export async function readHelperTaskArguments(): Promise<string> {
+  return (
+    await runPowerShell(
+      [
+        '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8',
+        `$t = Get-ScheduledTask -TaskName ${psQuote(HELPER_TASK_NAME)} -ErrorAction Stop`,
+        '[string]$t.Actions[0].Arguments'
+      ].join('\n')
+    )
+  ).trim()
+}
+// rename: end
+
 export interface HelperLaunchSpec {
   /** The exe the task runs: the installed app exe, or electron.exe in development. */
   exePath: string

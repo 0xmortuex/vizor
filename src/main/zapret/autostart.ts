@@ -17,7 +17,8 @@ import { idSchema } from '../../shared/schemas'
 import { BYPASS_TASK_NAME, START_BYPASS_FLAG, type AutostartStatus } from '../../shared/zapret'
 import { validateWinwsArgs } from '../bypass/winws-args'
 import { ExecError, type ExecResult } from '../exec'
-import { parseWhoamiSid, quoteArg, xmlEscape } from '../helper/setup'
+import { dataDirFromArguments, parseWhoamiSid, quoteArg, xmlEscape } from '../helper/setup' // rename: dataDirFromArguments
+import { samePath } from '../data-location' // rename
 import { t } from '../i18n'
 
 export type CommandRunner = (file: string, args: readonly string[]) => Promise<ExecResult>
@@ -193,9 +194,10 @@ export class BypassAutostart {
 /**
  * Read-only status for the UI (runs without admin rights). The profile comes
  * from the task itself when Windows lets us read it, else from what the app
- * recorded when it registered the task.
+ * recorded when it registered the task. `dataDir`: the app's data folder; a task registered with another
+ * one (before the data folder moved to %APPDATA%\vizor) says so in `detail`.
  */
-export async function readAutostartStatus(run: CommandRunner, recordedProfileId: string | null): Promise<AutostartStatus> {
+export async function readAutostartStatus(run: CommandRunner, recordedProfileId: string | null, dataDir?: string): Promise<AutostartStatus> {
   let xml: string
   try {
     xml = (await run('schtasks.exe', ['/query', '/tn', BYPASS_TASK_NAME, '/xml'])).stdout
@@ -206,7 +208,11 @@ export async function readAutostartStatus(run: CommandRunner, recordedProfileId:
     return { registered: null, profileId: recordedProfileId, profileSource: recordedProfileId ? 'app-record' : 'none', detail: t('bypass.autostartMain.unreadable', { error: (err as Error).message }) }
   }
   const parsed = parseAutostartTaskXml(xml)
-  if (parsed.profileId) return { registered: true, profileId: parsed.profileId, profileSource: 'task', detail: null }
+  // rename: begin
+  const taskDir = parsed.arguments === null ? null : dataDirFromArguments(parsed.arguments)
+  const oldDir = dataDir !== undefined && taskDir !== null && !samePath(taskDir, dataDir) ? t('datamove.autostart.oldDir', { taskDir, dir: dataDir }) : null
+  if (parsed.profileId) return { registered: true, profileId: parsed.profileId, profileSource: 'task', detail: oldDir }
+  // rename: end
   return {
     registered: true,
     profileId: recordedProfileId,

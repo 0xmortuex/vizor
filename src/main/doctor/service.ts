@@ -55,6 +55,8 @@ export interface DoctorReaders {
   // blackbox: begin (the PC Black Box row; optional so a test without it still builds)
   blackbox?(): BlackBoxFacts
   // blackbox: end
+  /** The data folder row (src/main/data-location.ts); absent when VIZOR_DATA_DIR names the folder. */
+  dataFolder?(): DoctorCheck // rename
 }
 
 export interface DoctorServiceDeps {
@@ -185,6 +187,13 @@ export class DoctorService {
       report.counts[b.status] += 1
     }
     // blackbox: end
+    // rename: begin (where the data lives and whether the copy from the old folder worked)
+    if (r.dataFolder) {
+      const d = r.dataFolder()
+      report.checks.push(d)
+      report.counts[d.status] += 1
+    }
+    // rename: end
     return { ...report, restoreStaged: stagedRestoreExists(this.deps.dataDir) }
   }
 

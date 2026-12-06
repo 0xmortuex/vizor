@@ -14,6 +14,7 @@ import type { HelperListener } from './host'
 import type { HelperCommand, HelperEvent, HelperResults } from './protocol'
 import { newSession, type HelperSession } from './session'
 import type { HelperTaskState } from './setup'
+import { samePath } from '../data-location' // rename
 
 export class HelperUnavailableError extends Error {
   override name = 'HelperUnavailableError'
@@ -35,7 +36,26 @@ export interface HelperConnectionDeps {
   /** Where the helper log is (named in the error text). */
   logPath: string
   log?: (line: string) => void
+  // rename: begin
+  /**
+   * The data folder the registered task passes to the helper (--data-dir), null when it names none. The
+   * helper reads its session from that folder, so a task registered before the data folder moved cannot
+   * start: the owner is asked to set it up again (it is never re-registered on their behalf).
+   */
+  taskDataDir?: () => Promise<string | null>
+  /** The app's data folder, compared with taskDataDir. */
+  dataDir?: string
+  // rename: end
 }
+
+// rename: begin
+/** Why the registered task cannot serve this data folder, in plain words, or null when it can. */
+export function helperDataDirProblem(taskDataDir: string | null, dataDir: string): string | null {
+  if (taskDataDir === null) return t('datamove.helper.noDir', { task: HELPER_TASK_NAME })
+  if (samePath(taskDataDir, dataDir)) return null
+  return t('datamove.helper.oldDir', { task: HELPER_TASK_NAME, taskDir: taskDataDir, dir: dataDir })
+}
+// rename: end
 
 export function helperTimeoutMessage(seconds: number, logPath: string): string {
   return t('main.helper.timeout', { seconds, task: HELPER_TASK_NAME, log: logPath })
@@ -96,8 +116,19 @@ export class HelperConnection extends EventEmitter<{ status: []; event: [HelperE
   async refresh(): Promise<void> {
     if (this.deps.safeMode || this.isConnected() || this.pending) return
     const installed = await this.deps.isInstalled()
+    const problem = installed ? await this.dataDirProblem() : null // rename
+    if (problem) return this.set({ state: 'error', message: problem }) // rename
     this.set({ state: installed ? 'installed' : 'not-installed', message: null })
   }
+
+  // rename: begin
+  private async dataDirProblem(): Promise<string | null> {
+    if (!this.deps.taskDataDir || this.deps.dataDir === undefined) return null
+    const problem = helperDataDirProblem(await this.deps.taskDataDir(), this.deps.dataDir)
+    if (problem) this.deps.log?.(`helper task does not match the data folder: ${problem}`)
+    return problem
+  }
+  // rename: end
 
   /** Connected client, starting the helper if needed. */
   ensure(): Promise<HelperClient> {
@@ -117,6 +148,13 @@ export class HelperConnection extends EventEmitter<{ status: []; event: [HelperE
       this.set({ state: 'not-installed', message: null })
       throw new HelperUnavailableError(t('main.helper.notSetUp'))
     }
+    // rename: begin
+    const problem = await this.dataDirProblem()
+    if (problem) {
+      this.set({ state: 'error', message: problem })
+      throw new HelperUnavailableError(problem)
+    }
+    // rename: end
     this.set({ state: 'starting', message: null })
     const session = newSession()
     let listener: HelperListener | null = null

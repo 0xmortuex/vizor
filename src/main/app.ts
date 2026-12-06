@@ -1,4 +1,4 @@
-import { defaultDataDir } from './data-location'
+import { copyDue, dataDirCheck, dataDirLogLine, movedZapretDir, prepareDataDir, type DataDirChoice } from './data-location' // rename
 /**
  * Normal (non-elevated) app: windows, tray, hotkeys, IPC, and the controller.
  *
@@ -43,7 +43,7 @@ import { HelperLog } from './helper/log'
 import { HelperConnection } from './helper/connection'
 import { installHelper, uninstallHelper, type InstallContext } from './helper/install'
 import { writeSession } from './helper/session'
-import { isHelperTaskInstalled, readHelperTaskState, runHelperTask } from './helper/setup'
+import { dataDirFromArguments, isHelperTaskInstalled, readHelperTaskArguments, readHelperTaskState, runHelperTask } from './helper/setup' // rename: dataDirFromArguments, readHelperTaskArguments
 import { readDiskIndex } from './tools/mft/client'
 import { registerHotkeys } from './hotkeys'
 import { appReports, coreReports, HotkeyRegistry, parseSimulatedTaken, quickReports, sboReports, screenReports, shortcuts, soundsReports, voiceFxReports, voiceReports } from './hotkey-registry' // hotkeys
@@ -394,11 +394,36 @@ function memoryGammaDevice(): GammaDevice {
 
 export async function startApp(): Promise<void> {
   const safeMode = process.env['VIZOR_SAFE_MODE'] === '1'
-  const dataDir = process.env['VIZOR_DATA_DIR'] ?? defaultDataDir(app.getPath('appData'))
+  // rename: begin (the data folder; the first start after the rename copies %APPDATA%\game-control-center to %APPDATA%\vizor, see data-location.ts)
+  const dataDirOverride = process.env['VIZOR_DATA_DIR'] ?? null
+  let dataChoice: DataDirChoice | null = null // null: VIZOR_DATA_DIR names the folder
+  let dataDir: string
+  if (dataDirOverride !== null) {
+    dataDir = dataDirOverride
+  } else {
+    const appData = app.getPath('appData')
+    if (copyDue(appData)) {
+      // Hold the old folder's instance lock while it is copied, as the old app and a Vizor that still uses that folder do,
+      // so nothing writes to it meanwhile. A second start finds it held and quits, as before the copy existed.
+      app.setPath('userData', path.join(appData, LEGACY_APP_ID, 'electron'))
+      if (!app.requestSingleInstanceLock()) {
+        app.quit()
+        return
+      }
+      dataChoice = prepareDataDir(appData)
+      // Copied: from now on the instance lock is the Vizor folder's. Failed: the old folder (and its lock) stay in use.
+      if (dataChoice.kind !== 'copy-failed') app.releaseSingleInstanceLock()
+    } else {
+      dataChoice = prepareDataDir(appData)
+    }
+    dataDir = dataChoice.dir
+  }
+  const dataMove: DataDirChoice | null = dataChoice
+  // rename: end
   fs.mkdirSync(dataDir, { recursive: true })
   app.setPath('userData', path.join(dataDir, 'electron'))
   app.setAppUserModelId(APP_MODEL_ID)
-  if (!app.requestSingleInstanceLock()) {
+  if (!app.hasSingleInstanceLock() && !app.requestSingleInstanceLock()) { // rename: hasSingleInstanceLock
     app.quit()
     return
   }
@@ -433,6 +458,17 @@ export async function startApp(): Promise<void> {
     return
   }
   setMainLanguage(store.get().settings.language ?? systemLanguage)
+  // rename: begin (a data.json copied from the old folder names the old folder's own Zapret copy; point it at this folder's)
+  let zapretMovedNote: string | null = null
+  if (dataChoice !== null && dataChoice.kind !== 'copy-failed') {
+    const oldZapret = store.get().settings.zapretDir
+    const movedZapret = movedZapretDir(oldZapret, path.join(app.getPath('appData'), LEGACY_APP_ID), dataDir)
+    if (movedZapret !== null) {
+      store.update((d) => applySettingsPatch(d, { zapretDir: movedZapret }))
+      zapretMovedNote = `data folder: the Zapret folder setting now names ${movedZapret} (was ${oldZapret}, the old folder's copy)`
+    }
+  }
+  // rename: end
 
   // restore: begin (the change journal; every feature below writes to it BEFORE it changes anything)
   // VIZOR_RESTORE_FIXTURE=1 (safe mode only) starts from a made-up history so the page can be shown without changing anything.
@@ -503,6 +539,12 @@ export async function startApp(): Promise<void> {
   restoreLog = (line) => helperLog.error(line)
   for (const line of restoreProblems.splice(0)) helperLog.error(line)
   // restore: end
+  // rename: begin (what the data folder choice did at this start)
+  const dataDirLine = dataChoice ? dataDirLogLine(dataChoice) : null
+  if (dataDirLine && dataChoice?.kind === 'copy-failed') helperLog.error(dataDirLine)
+  else if (dataDirLine) helperLog.info(dataDirLine)
+  if (zapretMovedNote) helperLog.info(zapretMovedNote)
+  // rename: end
   // The packaged app keeps one Start menu shortcut with its app identity, so a taskbar pin is this app and not "Electron".
   if (app.isPackaged && !safeMode && process.platform === 'win32') {
     try {
@@ -527,7 +569,9 @@ export async function startApp(): Promise<void> {
     runTask: runHelperTask,
     taskState: readHelperTaskState,
     logPath: helperLog.file,
-    log: (line) => helperLog.info(line)
+    log: (line) => helperLog.info(line),
+    taskDataDir: async () => dataDirFromArguments(await readHelperTaskArguments()), // rename
+    dataDir // rename
   })
   const bypass = new BypassManager({
     request: (cmd) => helper.request(cmd),
@@ -899,6 +943,13 @@ export async function startApp(): Promise<void> {
     // Logged, not reported again: a report would itself become a notice.
     if (problem) helperLog.error(`Notification centre: ${problem}`)
   }
+  // rename: begin (the data folder copy is told once in the notification centre; the Doctor row stays)
+  if (dataChoice?.kind === 'copied') {
+    recordNotice('info', t('datamove.notice.copiedTitle'), t('datamove.notice.copiedBody', { legacy: dataChoice.legacyDir, dir: dataChoice.dir }))
+  } else if (dataChoice?.kind === 'copy-failed') {
+    recordNotice('problem', t('datamove.notice.failedTitle'), t('datamove.notice.failedBody', { legacy: dataChoice.dir, dir: dataChoice.target, error: dataChoice.error }))
+  }
+  // rename: end
   const frames = new FrameCollector(os.cpus().length) // bottleneck: logical processors
   // VIZOR_FRAMES_FIXTURE=1 (safe mode only): synthetic frames so the Overlay page's graph can be shown without a game.
   const framesFixture = safeMode && process.env['VIZOR_FRAMES_FIXTURE'] === '1'
@@ -1866,6 +1917,7 @@ export async function startApp(): Promise<void> {
       // acgate: end
       blackbox: () => blackbox.facts(), // blackbox
       devwatch: () => devWatch.doctorCheck(), // devwatch
+      ...(dataMove ? { dataFolder: () => dataDirCheck(dataMove) } : {}), // rename
       freeSpace: () => {
         const drive = process.env['SystemDrive']
         if (!drive) throw new Error(t('main.err.noSystemDrive'))

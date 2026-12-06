@@ -98,7 +98,7 @@ export class ZapretService {
   }
 
   autostartStatus(): Promise<AutostartStatus> {
-    return readAutostartStatus(this.deps.run, this.deps.extra.get().autostart?.profileId ?? null)
+    return readAutostartStatus(this.deps.run, this.deps.extra.get().autostart?.profileId ?? null, this.deps.dataDir) // rename: dataDir
   }
 
   async overview(): Promise<ZapretOverview> {

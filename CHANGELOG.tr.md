@@ -28,6 +28,11 @@ Sekiz yeni özellik geldi; ayrıca Vizor artık kendini güncelleyebiliyor.
 ### Nişangah
 - Paylaşım kodları: bir arkadaşınızın gönderdiği nişangah kodunu yapıştırın, önizlemeye bakın, bir ad verin ve kitaplığınıza kaydedin. Tasarımcı artık Gelişmiş düzeyde; Temel düzeyde kayıtlı nişangahlarınızdan birini seçersiniz.
 
+### Veri klasörü
+- Vizor verilerini artık %APPDATA%\vizor klasöründe tutuyor. Game Control Center kullandıysanız verileriniz %APPDATA%\game-control-center klasöründen bir kez buraya kopyalanır ve her dosya denetlenir. Eski klasör korunur. Kopyalama başarısız olursa hiçbir şey silinmez ve Vizor eski klasörü kullanmaya devam eder; nedenini Doktor sayfası gösterir.
+- Yönetici yardımcısını kullanıyorsanız, yeni klasörü kullanması için Ayarlar › Yönetici yardımcısı bölümünden bir kez yeniden kurun. Bunun gerektiğini Vizor size söyler.
+- Sesli komutlardaki "hey gcc" uyandırma sözü artık "hey vizor".
+
 ## 2.4.36 - 2026-12-06
 
 Game Control Center artık **Vizor**: Game Control Center araçları, yeniden tasarlanmış bir Windows 11

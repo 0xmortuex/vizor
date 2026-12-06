@@ -46,6 +46,7 @@ import { hotkeys } from './hotkeys' // hotkeys
 import { optimize } from './optimize' // optimize
 import { backup } from './backup' // backup
 import { launch } from './launch' // launch
+import { datamove } from './datamove' // rename
 
 export const en = {
   common,
@@ -94,5 +95,6 @@ export const en = {
   hotkeys, // hotkeys
   optimize, // optimize
   backup, // backup
+  datamove, // rename
   launch // launch
 } as const

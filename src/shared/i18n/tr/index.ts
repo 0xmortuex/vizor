@@ -48,6 +48,7 @@ import { hotkeys } from './hotkeys' // hotkeys
 import { optimize } from './optimize' // optimize
 import { backup } from './backup' // backup
 import { launch } from './launch' // launch
+import { datamove } from './datamove' // rename
 
 export const tr = {
   common,
@@ -96,5 +97,6 @@ export const tr = {
   hotkeys, // hotkeys
   optimize, // optimize
   backup, // backup
+  datamove, // rename
   launch // launch
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

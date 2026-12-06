@@ -122,7 +122,8 @@ describe('the backup covers every file the app writes', () => {
       'restore.gcc-backup.json',
       'config.json', // saferun: the recorder's settings inside one run's throwaway folder (saferun\<id>\guest)
       'done.json', // saferun: the recorder's finish note inside one run's results folder
-      'state.json' // deps: when the VB-Cable installer last finished, kept in the downloads folder for the restart check
+      'state.json', // deps: when the VB-Cable installer last finished, kept in the downloads folder for the restart check
+      'moved-to-vizor.json' // rename: written into the OLD data folder after it was copied to %APPDATA%\vizor
     ])
     const root = path.join(__dirname, '..', 'src')
     const found = new Set<string>()
