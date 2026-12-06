@@ -84,6 +84,31 @@ export function parseW1Status(d: ArrayLike<number>): { percent: number; charging
   return { percent, charging: (raw & 0x80) !== 0 }
 }
 
+/** Compx receivers (sold as ATK, VXE, MCHOSE and others): report 08 on the vendor collection FF02, 17 bytes. */
+export const COMPX_REPORT = 0x08
+export const COMPX_BATTERY_COMMAND = 0x04
+export const COMPX_REPORT_LEN = 17
+
+/** A 17-byte Compx frame `08 <command> 00 .. 00 <check>`: the check makes all 17 bytes add up to 0x55. */
+export function compxFrame(command: number): number[] {
+  const f = new Array<number>(COMPX_REPORT_LEN).fill(0)
+  f[0] = COMPX_REPORT
+  f[1] = command
+  f[COMPX_REPORT_LEN - 1] = (0x55 - COMPX_REPORT - command) & 0xff
+  return f
+}
+
+/**
+ * Compx: the reply to the battery query, with its report id. `08 04 00 .. .. .. <percent> <charge>`: byte 6 is the
+ * level (1 to 100), byte 7 is non-zero on the charging cable. Other reports the receiver sends in between give null.
+ */
+export function parseCompxReply(d: ArrayLike<number>): { percent: number; charging: boolean } | null {
+  if (d.length < COMPX_REPORT_LEN || at(d, 0) !== COMPX_REPORT || at(d, 1) !== COMPX_BATTERY_COMMAND || at(d, 2) !== 0) return null
+  const percent = at(d, 6)
+  if (percent < 1 || percent > 100) return null
+  return { percent, charging: at(d, 7) !== 0 }
+}
+
 // ---- history ---------------------------------------------------------------------------------------------------
 
 /** One point of a device's history: when (ms since 1970), level, charging. */

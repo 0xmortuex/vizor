@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  compxDriver,
   createW1Driver,
   nova5Driver,
   presenceMark,
@@ -11,7 +12,8 @@ import {
   type BatteryDriver,
   type DriverContext
 } from '../src/main/battery/drivers'
-import type { HidBus, HidCollection, HidPort } from '../src/main/battery/hid'
+import { matchesId, type HidBus, type HidCollection, type HidPort } from '../src/main/battery/hid'
+import { compxFrame, parseCompxReply } from '../src/shared/battery'
 
 /** What a pretend device does: the input reports it sends, and its answer to "get feature". */
 interface FakeDevice {
@@ -59,7 +61,7 @@ function rig(cols: HidCollection[], devices: Record<string, FakeDevice>): Rig {
   const log: string[] = []
   const clock = { t: 1_000_000 }
   const bus: HidBus = {
-    list: (ids) => cols.filter((c) => ids.some((i) => i.vid === c.vid && i.pid === c.pid)),
+    list: (ids) => cols.filter((c) => ids.some((i) => matchesId(i, c))),
     open: (c): HidPort => {
       const dev = devices[c.path]
       if (!dev || dev.failOpen) throw new Error('Windows refused to open the device')
@@ -119,6 +121,20 @@ const NOVA_OTHER = col('nova-mi5', 0x1038, 0x2232, 5, 0xff00, 65, 65, 0)
 const W1 = col('w1-mi3', 0x093a, 0x522c, 3, 0xff05, 33, 33, 9)
 const W1_CONFIG = col('w1-mi2', 0x093a, 0x522c, 2, 0xff00, 0, 0, 64)
 const W1_CABLE = col('w1-cable-mi3', 0x093a, 0x622c, 3, 0xff05, 33, 33, 9)
+// Compx collections as Windows describes them (from Vizor's reader: vendor page FF02, 17-byte reports).
+const COMPX = col('compx-mi1', 0x373b, 0x1085, 1, 0xff02, 17, 17, 0)
+const COMPX_OTHER = col('compx-mi2', 0x373b, 0x1085, 2, 0xff02, 64, 64, 0)
+const COMPX_KEYS = col('compx-mi0', 0x373b, 0x1085, 0, 0x0001, 8, 0, 0)
+
+/** A Compx battery answer: level at byte 6, charge flag at byte 7. */
+const compxReply = (percent: number, charge: number): number[] => {
+  const r = new Array<number>(17).fill(0)
+  r[0] = 0x08
+  r[1] = 0x04
+  r[6] = percent
+  r[7] = charge
+  return r
+}
 
 /** A W1: answers the device-info question the way the real one does. */
 const w1Feature = (lastSet: number[] | null): number[] => (lastSet?.[1] === 0x8f ? [0x09, 0x8f, 0x03, 0x12, 0x02, 0xf0, 0xf1, 0x40, 0x00] : [0x09, lastSet?.[1] ?? 0, lastSet?.[2] ?? 0, 0x01, 0x00, 0xf0, 0x00, 0x26, 0x00])
@@ -149,6 +165,45 @@ describe('Arctis Nova 5 reader', () => {
   it('finds nothing when the vendor collection is not there', async () => {
     const r = rig([NOVA_MEDIA], {})
     expect(await nova5Driver.read([NOVA_MEDIA], r.ctx)).toEqual([])
+    expect(r.log).toEqual([])
+  })
+})
+
+describe('Compx reader', () => {
+  it('builds the query frame Vizor sends (all 17 bytes add up to 0x55)', () => {
+    const f = compxFrame(0x04)
+    expect(hex(f)).toBe('08 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 49')
+    expect(f.reduce((a, b) => a + b, 0) & 0xff).toBe(0x55)
+  })
+  it('accepts only a battery answer with a level from 1 to 100', () => {
+    expect(parseCompxReply(compxReply(57, 0))).toEqual({ percent: 57, charging: false })
+    expect(parseCompxReply(compxReply(57, 1))).toEqual({ percent: 57, charging: true })
+    expect(parseCompxReply(compxReply(0, 0))).toBeNull()
+    expect(parseCompxReply(compxReply(101, 0))).toBeNull()
+    expect(parseCompxReply(compxReply(57, 0).slice(0, 16))).toBeNull()
+    expect(parseCompxReply([0x08, 0x05, ...compxReply(57, 0).slice(2)])).toBeNull()
+  })
+  it('asks the FF02 collection with 17-byte reports and reads the level, past reports that are not the answer', async () => {
+    const other = new Array<number>(17).fill(0)
+    other[0] = 0x08
+    other[1] = 0x0a
+    const r = rig([COMPX_KEYS, COMPX_OTHER, COMPX], { 'compx-mi1': { inputs: [other, compxReply(64, 1)] } })
+    expect(await compxDriver.read([COMPX_KEYS, COMPX_OTHER, COMPX], r.ctx)).toEqual([
+      { id: 'compx-mouse', name: 'Wireless mouse (Compx)', kind: 'mouse', link: '2.4 GHz receiver', state: 'on', percent: 64, charging: true }
+    ])
+    expect(r.log).toEqual(['open compx-mi1', `write ${hex(compxFrame(0x04))}`, 'close compx-mi1'])
+  })
+  it('asks a sleeping mouse three times, then reports it as silent', async () => {
+    const r = rig([COMPX], { 'compx-mi1': { inputs: [] } })
+    expect(await compxDriver.read([COMPX], r.ctx)).toEqual([
+      { id: 'compx-mouse', name: 'Wireless mouse (Compx)', kind: 'mouse', link: '2.4 GHz receiver', state: 'silent', percent: null, charging: false }
+    ])
+    expect(r.log.filter((l) => l.startsWith('write'))).toHaveLength(3)
+    expect(r.log.at(-1)).toBe('close compx-mi1')
+  })
+  it('finds nothing when no collection fits', async () => {
+    const r = rig([COMPX_KEYS, COMPX_OTHER], {})
+    expect(await compxDriver.read([COMPX_KEYS, COMPX_OTHER], r.ctx)).toEqual([])
     expect(r.log).toEqual([])
   })
 })
@@ -389,7 +444,7 @@ describe('Wraith W1 reader', () => {
 })
 
 describe('One round over every reader', () => {
-  const drivers = (): BatteryDriver[] => [nova5Driver, createW1Driver(() => undefined)]
+  const drivers = (): BatteryDriver[] => [nova5Driver, createW1Driver(() => undefined), compxDriver]
 
   it('reads the devices that are plugged in', async () => {
     const r = rig([NOVA], { 'nova-mi3': { inputs: [[0x00, 0xb0, 0x03, 0x02, 0x50, 0x01]] } })
@@ -421,6 +476,21 @@ describe('One round over every reader', () => {
     })
     await readAllDevices(rig([NOVA, W1, W1_CONFIG], {}).ctx, [spy(0x093a, 0x522c), spy(0x1234, 0x5678)])
     expect(seen).toEqual([['w1-mi3', 'w1-mi2'], []])
+  })
+  it('gives a reader without a product id every product of its vendor', async () => {
+    const seen: string[][] = []
+    const vendor: BatteryDriver = {
+      id: 'vendor',
+      label: 'Vendor',
+      ids: [{ vid: 0x373b }],
+      read: (cols) => {
+        seen.push(cols.map((c) => c.path))
+        return Promise.resolve([])
+      }
+    }
+    const otherProduct = col('compx-b-mi1', 0x373b, 0x2001, 1, 0xff02, 17, 17, 0)
+    await readAllDevices(rig([NOVA, COMPX, otherProduct, W1], {}).ctx, [vendor])
+    expect(seen).toEqual([['compx-mi1', 'compx-b-mi1']])
   })
   it('has a mark of what is plugged in that changes when a cable is plugged in or pulled out', () => {
     const cols = [NOVA, W1]

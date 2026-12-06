@@ -7,11 +7,13 @@
 // battery: begin
 export interface HidId {
   vid: number
-  pid: number
+  /** Leave out to mean every product of this vendor (a receiver brand sold under many mouse names). */
+  pid?: number
 }
 
 /** One top-level collection of a plugged-in device (Windows opens each as its own file). */
 export interface HidCollection extends HidId {
+  pid: number
   path: string
   /** The USB interface number (the "mi_03" of the path); null for a device with one interface. */
   iface: number | null
@@ -47,4 +49,7 @@ export interface HidBus {
 }
 
 export const sameId = (a: HidId, b: HidId): boolean => a.vid === b.vid && a.pid === b.pid
+
+/** Whether a plugged-in device is one of `id` (any product of the vendor when `id` has no pid). */
+export const matchesId = (id: HidId, dev: { vid: number; pid: number }): boolean => id.vid === dev.vid && (id.pid === undefined || id.pid === dev.pid)
 // battery: end

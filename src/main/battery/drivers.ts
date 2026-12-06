@@ -10,11 +10,13 @@
  *    read-only button query `09 86`, the way Wraith's driver does. Protocol as documented by HaloBattery
  *    (github.com/HeyOkay/HaloBattery, MIT) from Wraith's own driver.
  *
- * Both were checked on the real devices.
+ *  - Compx receivers (vendors 373B and 3554, any product): asked with the output report `08 04` on collection FF02.
+ *
+ * Nova 5 and W1 were checked on the real devices here; the Compx reader is ported from Vizor (mouse_pil.py).
  */
 // battery: begin
-import { parseNova5Reply, parseW1Model, parseW1Status, W1_MODEL_COMMAND, W1_REPORT, W1_STATUS_COMMAND, type BatteryReading } from '../../shared/battery'
-import type { HidBus, HidCollection, HidId, HidPort } from './hid'
+import { COMPX_BATTERY_COMMAND, COMPX_REPORT_LEN, compxFrame, parseCompxReply, parseNova5Reply, parseW1Model, parseW1Status, W1_MODEL_COMMAND, W1_REPORT, W1_STATUS_COMMAND, type BatteryReading } from '../../shared/battery'
+import { matchesId, type HidBus, type HidCollection, type HidId, type HidPort } from './hid'
 import { t } from '../i18n'
 
 export interface DriverContext {
@@ -63,6 +65,49 @@ export const nova5Driver: BatteryDriver = {
     } finally {
       port.close()
     }
+  }
+}
+
+// ---- Compx receivers (ATK, VXE, MCHOSE ...) ---------------------------------------------------------------------
+
+/** Every product of these two vendors: the same receiver is sold under many mouse names and product ids. */
+const COMPX_IDS: readonly HidId[] = [{ vid: 0x373b }, { vid: 0x3554 }]
+const COMPX_PAGE = 0xff02
+/** A sleeping mouse can miss the first question: it is asked this many times. */
+const COMPX_TRIES = 3
+/** Other reports can come before the answer: this many are looked at per question. */
+const COMPX_READS = 4
+const COMPX_REPLY_MS = 900
+
+/**
+ * Compx: the battery query `08 04` goes to the vendor collection FF02; the answer is input report 08 04. Only the
+ * first mouse that answers is reported. Ported from Vizor's mouse_pil.py, where it was checked on the real mice.
+ */
+export const compxDriver: BatteryDriver = {
+  id: 'compx-mouse',
+  label: 'Compx wireless mouse',
+  ids: COMPX_IDS,
+  async read(cols, ctx) {
+    const usable = cols.filter((c) => c.usagePage === COMPX_PAGE && c.outLen === COMPX_REPORT_LEN)
+    if (usable.length === 0) return []
+    const base = { id: 'compx-mouse', name: 'Wireless mouse (Compx)', kind: 'mouse', link: '2.4 GHz receiver' } as const
+    for (const col of usable) {
+      const port = ctx.bus.open(col)
+      try {
+        for (let i = 0; i < COMPX_TRIES; i++) {
+          await port.write(compxFrame(COMPX_BATTERY_COMMAND))
+          for (let j = 0; j < COMPX_READS; j++) {
+            const r = await port.read(COMPX_REPLY_MS)
+            if (r === null) break
+            const parsed = parseCompxReply(r)
+            if (parsed) return [{ ...base, state: 'on', percent: parsed.percent, charging: parsed.charging }]
+          }
+        }
+      } finally {
+        port.close()
+      }
+    }
+    return [{ ...base, state: 'silent', percent: null, charging: false }]
   }
 }
 
@@ -257,7 +302,7 @@ export function createW1Driver(onChange: () => void): BatteryDriver {
 
 /** Every reader. `onChange` is called when a device that is listened to reports a change between two rounds. */
 export function createBatteryDrivers(onChange: () => void): BatteryDriver[] {
-  return [nova5Driver, createW1Driver(onChange)]
+  return [nova5Driver, createW1Driver(onChange), compxDriver]
 }
 
 export interface RoundResult {
@@ -273,7 +318,7 @@ export async function readAllDevices(ctx: DriverContext, drivers: readonly Batte
   const problems: string[] = []
   for (const d of drivers) {
     // A reader that keeps a device open must also hear that it is gone, so every reader is called at every round.
-    const own = cols.filter((c) => d.ids.some((i) => i.vid === c.vid && i.pid === c.pid))
+    const own = cols.filter((c) => d.ids.some((i) => matchesId(i, c)))
     try {
       readings.push(...(await d.read(own, ctx)))
     } catch (err) {

@@ -12,7 +12,7 @@
  */
 // battery: begin
 import koffi from 'koffi'
-import type { HidBus, HidCollection, HidId, HidPort } from './hid'
+import { matchesId, type HidBus, type HidCollection, type HidId, type HidPort } from './hid'
 import { t } from '../i18n'
 
 const GENERIC_READ = 0x80000000
@@ -329,7 +329,7 @@ export function createWinHidBus(): HidBus {
         if (!m) continue
         const vid = parseInt(m[1] as string, 16)
         const pid = parseInt(m[2] as string, 16)
-        if (!ids.some((i) => i.vid === vid && i.pid === pid)) continue
+        if (!ids.some((i) => matchesId(i, { vid, pid }))) continue
         present.add(path)
         let caps = known.get(path)
         if (!caps) {
