@@ -39,6 +39,7 @@ import { ui } from './ui'
 import { recap } from './recap' // recap
 import { devwatch } from './devwatch' // devwatch
 import { oldapp } from './oldapp' // oldapp
+import { driver } from './driver' // driver
 import { sboverlay } from './sboverlay' // sboverlay
 import { profiles } from './profiles' // profiles
 
@@ -80,6 +81,7 @@ export const en = {
   ui,
   recap, // recap
   devwatch, // devwatch
+  driver, // driver
   sboverlay, // sboverlay
   netfix, // netfix
   netbasic, // netbasic

@@ -750,7 +750,27 @@ export const OLDAPP_INVOKE_CHANNELS = ['oldapp:get', 'oldapp:refresh', 'oldapp:d
 export type OldappChannel = (typeof OLDAPP_INVOKE_CHANNELS)[number]
 // oldapp: end (types)
 
-export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */ { // all feature maps
+// driver: begin (types)
+import type { DriverSnapshot, DriverTrack } from './driver'
+
+export interface DriverInvokeMap {
+  /** Graphics cards, their drivers and whether NVIDIA has a newer one; runs NVIDIA's lookup first when it is due (once a day). Reads only. */
+  'driver:get': { args: []; result: DriverSnapshot }
+  /** "Check now": read the cards again and ask NVIDIA now. Reads only. */
+  'driver:check': { args: []; result: DriverSnapshot }
+  /** Compare with Game Ready or Studio drivers. */
+  'driver:setTrack': { args: [DriverTrack]; result: DriverSnapshot }
+  /** Open a vendor's driver download page in the browser (only a known vendor page). Refused in safe mode. */
+  'driver:openDownload': { args: [url: string]; result: void }
+  /** driver-check.json could not be read: move it aside (never deleted) and start fresh. */
+  'driver:resetBroken': { args: []; result: DriverSnapshot }
+}
+
+export const DRIVER_INVOKE_CHANNELS = ['driver:get', 'driver:check', 'driver:setTrack', 'driver:openDownload', 'driver:resetBroken'] as const satisfies readonly (keyof DriverInvokeMap)[]
+export type DriverChannel = (typeof DRIVER_INVOKE_CHANNELS)[number]
+// driver: end (types)
+
+export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */ { // all feature maps
   'app:info': { args: []; result: AppInfo }
   /** The language the app is shown in now (the setting, or the Windows display language when there is none). */
   'i18n:get': { args: []; result: Language }
@@ -1237,6 +1257,7 @@ export const INVOKE_CHANNELS = [
   ...DEVWATCH_INVOKE_CHANNELS, // devwatch: registered here
   ...PROFILES_INVOKE_CHANNELS, // profiles: registered here
   ...OLDAPP_INVOKE_CHANNELS, // oldapp: registered here
+  ...DRIVER_INVOKE_CHANNELS, // driver: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',

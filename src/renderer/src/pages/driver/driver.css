@@ -1,0 +1,45 @@
+/* Graphics driver check (driver): theme variables only. */
+.driver-headline {
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.driver-sentence {
+  margin: 0;
+  font-size: 1.05em;
+  color: var(--text);
+}
+.driver-loading {
+  align-items: center;
+  gap: 10px;
+}
+.driver-track {
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.driver-table-wrap {
+  overflow-x: auto;
+}
+.driver-h3 {
+  margin: 8px 0 4px;
+  font-size: 0.95em;
+  color: var(--text);
+}
+.driver-pre {
+  margin: 0;
+  padding: 8px 10px;
+  max-height: 260px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+}
+.driver-urls {
+  margin: 0;
+  padding-left: 18px;
+  word-break: break-all;
+  color: var(--text-muted);
+}

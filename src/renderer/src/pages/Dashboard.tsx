@@ -18,6 +18,7 @@ import { RecapCard } from './RecapCard' // recap
 import { OldAppCard } from './oldapp/OldAppCard' // oldapp
 import { pretty } from '../format'
 import { requestNetfixOpen } from './netfix/netfix-open' // netfix
+import { DriverTile } from './driver/DriverCard' // driver
 import { useI18n } from '../i18n'
 import type { Translate } from '../../../shared/i18n'
 
@@ -99,6 +100,7 @@ export function Dashboard(): ReactNode {
           }}
         />
         {/* netfix: end */}
+        <DriverTile /> {/* driver: only while a newer graphics driver exists */}
       </TileGrid>
       {/* recap: begin */}
       <RecapCard />
