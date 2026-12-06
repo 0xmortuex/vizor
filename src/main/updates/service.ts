@@ -26,6 +26,7 @@ import {
   type UpdatesSettingsPatch,
   type UpdatesSnapshot
 } from '../../shared/updates'
+import type { UpdateSigningInfo } from '../../shared/update-signing'
 import { VersionedStore, type VersionedFileSpec } from '../versioned-store'
 import type { UpdaterPort } from './port'
 
@@ -51,6 +52,8 @@ export interface UpdatesDeps {
   log: { info: (line: string) => void; error: (line: string) => void }
   /** Quit the app through its normal path (before-quit cleanup). */
   quit: () => void
+  /** Reads whether this build is signed and the updater verifies publishers (./signing.ts). Read-only, also in safe mode. */
+  readSigning: () => Promise<UpdateSigningInfo>
 }
 
 export class UpdatesService {
@@ -63,6 +66,8 @@ export class UpdatesService {
   private lastError: UpdateError | null
   private lastCheckAt: string | null
   private installRequested = false
+  private signing: UpdateSigningInfo | null = null
+  private signingError: string | null = null
 
   constructor(private readonly d: UpdatesDeps) {
     this.store = VersionedStore.open(d.filePath, UPDATES_SPEC)
@@ -92,7 +97,9 @@ export class UpdatesService {
       lastError: this.lastError,
       whatsNew: pendingWhatsNew(f),
       loadError: this.store.loadError,
-      feed: `github.com/${UPDATE_FEED.owner}/${UPDATE_FEED.repo}`
+      feed: `github.com/${UPDATE_FEED.owner}/${UPDATE_FEED.repo}`,
+      signing: this.signing,
+      signingError: this.signingError
     }
   }
 
@@ -117,12 +124,32 @@ export class UpdatesService {
     this.persist((f) => recordStart(f, this.d.currentVersion, this.d.existingInstall))
     const whatsNew = pendingWhatsNew(this.store.get())
     if (whatsNew) this.d.log.info(`updates: showing the notes of ${whatsNew} on the Dashboard`)
+    void this.readSigning()
     const off = this.offReason()
     if (off) {
       this.d.log.info(`updates: off (${off}); nothing is contacted`)
       return
     }
     if (this.store.get().autoCheck) void this.check()
+  }
+
+  /** Once per run, in the background (the signature check runs PowerShell). */
+  private async readSigning(): Promise<void> {
+    try {
+      const info = await this.d.readSigning()
+      this.signing = info
+      const b = info.build
+      this.d.log.info(
+        `updates: this build is ${b.state}${b.subject ? ` (${b.subject})` : ''}${b.error ? ` (signature check failed: ${b.error})` : ''}; ` +
+          `publisher verification: ${info.verification}${info.publisherNames.length > 0 ? ` (requires ${info.publisherNames.join(' | ')})` : ''}`
+      )
+      if (info.configError) this.d.log.error(`updates: app-update.yml could not be read: ${info.configError}`)
+      if (info.verification === 'mismatch') this.d.log.error('updates: app-update.yml requires a publisher this build is not signed by; updates signed like this build will be refused')
+    } catch (err) {
+      this.signingError = (err as Error).message
+      this.d.log.error(`updates: could not read the signing state: ${this.signingError}`)
+    }
+    this.changed()
   }
 
   private updater(): UpdaterPort {

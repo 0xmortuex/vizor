@@ -11,7 +11,8 @@
   "scripts": {
     "dev": "electron-vite dev",
     "start": "electron-vite preview",
-    "build": "node scripts/stage-engine.mjs && node scripts/stage-filter-engine.mjs && node scripts/stage-voice-engine.mjs && electron-vite build && electron-builder --win nsis --publish never",
+    "build": "node scripts/stage-engine.mjs && node scripts/stage-filter-engine.mjs && node scripts/stage-voice-engine.mjs && electron-vite build && electron-builder --config electron-builder.config.ts --win nsis --publish never",
+    "build:signed": "node scripts/signing.mts --require && pnpm run build",
     "build:app": "electron-vite build",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "lint": "eslint . --max-warnings 0",

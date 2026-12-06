@@ -128,6 +128,7 @@ import { DiaryService } from './diary/service'
 import { UPDATES_FILE } from '../shared/updates'
 import { createElectronUpdaterPort } from './updates/port'
 import { UpdatesService } from './updates/service'
+import { readTextFile, readUpdateSigning } from './updates/signing' // signing
 // whatsnew: end (imports)
 // coach: begin
 import { COACH_FILE } from '../shared/coach'
@@ -1038,7 +1039,16 @@ export async function startApp(): Promise<void> {
     now: () => new Date(),
     emit: (s) => send(mainWindow, 'updates:state', s),
     log: { info: (line) => helperLog.info(line), error: (line) => helperLog.error(line) },
-    quit: () => app.quit()
+    quit: () => app.quit(),
+    // signing: begin (Debug: is this build signed, does the updater verify the publisher; read-only)
+    readSigning: () =>
+      readUpdateSigning({
+        exePath: process.execPath,
+        appUpdateYml: path.join(process.resourcesPath, 'app-update.yml'),
+        readSignature: (file) => readAuthenticodeSignature(file),
+        readFile: readTextFile
+      }),
+    // signing: end
   })
   app.on('quit', () => updates.onQuit())
   // whatsnew: end
