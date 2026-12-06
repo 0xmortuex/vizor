@@ -10,6 +10,10 @@ function find(anchor: string): HTMLElement | null {
 }
 
 function show(el: HTMLElement): void {
+  // A setting can live inside a folded explanation or per-game section.
+  for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+    if (parent instanceof HTMLDetailsElement) parent.open = true
+  }
   el.scrollIntoView({ block: 'center', behavior: 'smooth' })
   el.setAttribute('data-search-hit', 'true')
   setTimeout(() => el.removeAttribute('data-search-hit'), HIGHLIGHT_MS)
@@ -26,14 +30,14 @@ function show(el: HTMLElement): void {
 export function revealAnchor(anchor: string, notFound: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const now = find(anchor)
-    if (now) {
+    if (now && !now.closest('[hidden]')) {
       show(now)
       resolve()
       return
     }
     const observer = new MutationObserver(() => {
       const el = find(anchor)
-      if (!el) return
+      if (!el || el.closest('[hidden]')) return
       observer.disconnect()
       clearTimeout(timer)
       show(el)
@@ -43,6 +47,6 @@ export function revealAnchor(anchor: string, notFound: string): Promise<void> {
       observer.disconnect()
       reject(new Error(notFound))
     }, WAIT_MS)
-    observer.observe(document.body, { childList: true, subtree: true })
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] })
   })
 }

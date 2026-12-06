@@ -50,6 +50,8 @@ export interface SettingDef extends SearchDefBase {
   anchor?: string
   /** For the Audio page: the tab to open. */
   audioTab?: AudioTab
+  /** A section of Network, Tools or Doctor to select before revealing the anchor. */
+  tab?: string
 }
 
 export interface FeatureDef extends SearchDefBase {

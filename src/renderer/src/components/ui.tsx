@@ -4,6 +4,8 @@ import { CircleCheck, CircleX, Info, TriangleAlert, X, type LucideIcon } from 'l
 import type { PingSample } from '../../../shared/types'
 import { useApp } from '../state'
 import { useT } from '../i18n'
+import { useLevel } from '../levels'
+import type { DetailLevel } from '../../../shared/levels'
 import { acceleratorFromEvent, pretty } from '../format'
 import './friendly.css'
 
@@ -23,7 +25,9 @@ export function EmptyState({ icon: Icon, title, children, action }: { icon?: Luc
 }
 
 /** `searchId`: the `data-search-id` a search result scrolls to (docs/DESIGN.md "Search"). */
-export function Card({ title, icon: Icon, actions, children, className, searchId }: { title?: string; icon?: LucideIcon; actions?: ReactNode; children: ReactNode; className?: string; searchId?: string }): ReactNode {
+export function Card({ title, icon: Icon, actions, children, className, searchId, min = 'basic' }: { title?: string; icon?: LucideIcon; actions?: ReactNode; children: ReactNode; className?: string; searchId?: string; min?: DetailLevel }): ReactNode {
+  const { allows } = useLevel()
+  if (!allows(min)) return null
   return (
     <section className={`card ${className ?? ''}`} aria-label={title} data-search-id={searchId}>
       {title && (
@@ -106,10 +110,12 @@ export function Switch({ checked, onChange, label, disabled, describedBy }: { ch
   return <button type="button" role="switch" className="switch" aria-checked={checked} aria-label={label} aria-describedby={describedBy} disabled={disabled} onClick={() => onChange(!checked)} />
 }
 
-export function SwitchRow({ title, desc, checked, onChange, disabled }: { title: string; desc?: ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }): ReactNode {
+export function SwitchRow({ title, desc, checked, onChange, disabled, searchId, min = 'basic' }: { title: string; desc?: ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; searchId?: string; min?: DetailLevel }): ReactNode {
   const id = useId()
+  const { allows } = useLevel()
+  if (!allows(min)) return null
   return (
-    <div className="switch-row">
+    <div className="switch-row" data-search-id={searchId}>
       <div className="text">
         <span>{title}</span>
         {desc && (
@@ -162,9 +168,11 @@ export function Notice({ tone = 'info', title, children }: { tone?: 'info' | 'wa
   )
 }
 
-export function Field({ label, hint, children, htmlFor }: { label: string; hint?: ReactNode; children: ReactNode; htmlFor?: string }): ReactNode {
+export function Field({ label, hint, children, htmlFor, searchId, min = 'basic' }: { label: string; hint?: ReactNode; children: ReactNode; htmlFor?: string; searchId?: string; min?: DetailLevel }): ReactNode {
+  const { allows } = useLevel()
+  if (!allows(min)) return null
   return (
-    <div className="field">
+    <div className="field" data-search-id={searchId}>
       <label htmlFor={htmlFor}>{label}</label>
       {children}
       {hint && <span className="hint">{hint}</span>}

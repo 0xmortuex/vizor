@@ -20,6 +20,7 @@ import { useI18n } from '../i18n'
 import { useLevel } from '../levels'
 import { useApp } from '../state'
 import { registeredSearch, revealAnchor, type SearchContext } from '../search'
+import { requestSearchTab } from '../search/tabs'
 import { NlPanel, type NlView } from './NlPanel' // nlcontrol
 import { ForecastFor } from './ForecastPanel' // forecast
 import { showWizard } from './wizard-events'
@@ -139,6 +140,7 @@ export function SearchBar(): ReactNode {
           ...base,
           act: () => {
             if (d.audioTab) setAudioTab(d.audioTab)
+            if (d.tab) requestSearchTab(d.page, d.tab)
             go(d.page)
             if (d.anchor) {
               const anchor = d.anchor
