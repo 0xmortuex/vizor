@@ -141,10 +141,16 @@ export function decodeShareCode(text: string, t: Translate): CrosshairSpec {
   }
   const r = crosshairSpecSchema.safeParse(candidate)
   if (!r.success) {
-    const issue = r.error.issues[0]
-    throw new CrosshairCodeError(t('crosshair.code.outOfRange', { detail: issue ? `${issue.path.join('.')}: ${issue.message}` : t('crosshair.code.invalid') }))
+    // xhaircode: every problem, not only the first, so the owner sees exactly what is wrong
+    const detail = issueList(r.error.issues, ': ')
+    throw new CrosshairCodeError(t('crosshair.code.outOfRange', { detail: detail === '' ? t('crosshair.code.invalid') : detail }))
   }
   return r.data
+}
+
+/** "path: message; path: message" for every zod issue. */
+function issueList(issues: readonly { path: readonly PropertyKey[]; message: string }[], sep: string): string {
+  return issues.map((i) => `${i.path.map(String).join('.')}${sep}${i.message}`).join('; ')
 }
 
 // ---- files ----------------------------------------------------------------------------------
@@ -166,8 +172,8 @@ export function parseCrosshairFileText(text: string, t: Translate): CrosshairFil
   }
   const r = crosshairFileSchema.safeParse(raw)
   if (!r.success) {
-    const issue = r.error.issues[0]
-    throw new CrosshairCodeError(t('crosshair.file.invalid', { detail: issue ? `${issue.path.join('.')} ${issue.message}` : t('crosshair.file.rejected') }))
+    const detail = issueList(r.error.issues, ' ')
+    throw new CrosshairCodeError(t('crosshair.file.invalid', { detail: detail === '' ? t('crosshair.file.rejected') : detail }))
   }
   return r.data
 }

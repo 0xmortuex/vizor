@@ -11,6 +11,7 @@ import type { MicAppOptionsPatch, MicConflict, MicImportResult, MicMeters, MicPr
 // mic: end
 import type { MicTestResult } from './audio-test' // audio: import
 import type { MixerRestoreOutcome, MixerRuleEntry, MixerSnapshot } from './mixer' // mixer: import
+import type { CrosshairLibraryEntry } from './crosshair-library' // xhaircode: import
 import type { AppData, BypassProfile, CrosshairSpec, DisplayInfo, GameProfile, GammaPresetId, GammaSettings, SettingsPatch, UserCrosshair } from './schemas'
 // zapret: begin
 import type {
@@ -682,6 +683,10 @@ export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMa
   'crosshair:exportFile': { args: [string, CrosshairSpec]; result: string | null }
   /** Ask for a crosshair file and read it; resolves to null when cancelled. */
   'crosshair:importFile': { args: []; result: { name: string; spec: CrosshairSpec } | null }
+  // xhaircode: begin
+  /** Every crosshair that can be picked by id: saved ones, then the built-in presets. Contract: docs/CROSSHAIR-LIBRARY.md. */
+  'crosshair:list': { args: []; result: CrosshairLibraryEntry[] }
+  // xhaircode: end
   /** The shipped game presets, validated at startup, plus the files that were skipped and why. */
   'library:get': { args: []; result: LibrarySnapshot }
   /** Read-only scan of launcher manifests and standard install folders. No network. */
@@ -1016,6 +1021,7 @@ export const INVOKE_CHANNELS = [
   'crosshair:copy',
   'crosshair:exportFile',
   'crosshair:importFile',
+  'crosshair:list', // xhaircode
   'library:get',
   'library:detect',
   'library:candidates',

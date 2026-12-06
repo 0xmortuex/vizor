@@ -1,12 +1,14 @@
 import { useState, type ReactNode } from 'react'
-import { Check, ClipboardCopy, Copy, Eye, FileDown, FileUp, LibraryBig, Pencil, Trash2, Upload, Wand2 } from 'lucide-react'
+import { Check, ClipboardCopy, Copy, Eye, LibraryBig, Pencil, Trash2, Wand2 } from 'lucide-react'
 import { crosshairName, crosshairStyleLabel, STOCK_CROSSHAIRS } from '../../../../shared/crosshair-presets'
 import type { CrosshairSpec, UserCrosshair } from '../../../../shared/schemas'
-import { errorMessage, invoke } from '../../api'
+import { invoke } from '../../api'
 import { useT } from '../../i18n'
 import { useApp } from '../../state'
-import { AsyncButton, Badge, Button, Card, Field, Modal, Notice } from '../../components/ui'
+import { AsyncButton, Badge, Button, Card, Field, Modal } from '../../components/ui'
 import { CrosshairThumb } from '../../components/CrosshairGame'
+import { Level, useLevel } from '../../levels'
+import { ShareCodePanel } from './ShareCode'
 
 interface Entry {
   id: string
@@ -33,12 +35,10 @@ export function PresetLibrary({
   current: { name: string; spec: CrosshairSpec }
 }): ReactNode {
   const t = useT()
-  const { data, status, run } = useApp()
+  const { data, run } = useApp()
   const [undo, setUndo] = useState<UserCrosshair | null>(null)
   const [renaming, setRenaming] = useState<UserCrosshair | null>(null)
   const [renameText, setRenameText] = useState('')
-  const [importText, setImportText] = useState('')
-  const [importError, setImportError] = useState<string | null>(null)
   const defaultId = data.settings.crosshair.defaultPresetId
 
   const entries: Entry[] = [
@@ -143,60 +143,7 @@ export function PresetLibrary({
 
         <div className="divider" />
         <h3 className="xh-h">{t('crosshair.lib.share')}</h3>
-        <div className="grid cols-2">
-          <div className="stack">
-            <Field searchId="p.display.crosshair.presetlibrary.crosshair.lib.importField" label={t('crosshair.lib.importField')} htmlFor="xh-import" hint={t('crosshair.lib.importHint')}>
-              <textarea
-                id="xh-import"
-                className="input mono"
-                rows={3}
-                value={importText}
-                spellCheck={false}
-                aria-invalid={importError ? true : undefined}
-                aria-describedby={importError ? 'xh-import-err' : undefined}
-                onChange={(e) => {
-                  setImportText(e.target.value)
-                  setImportError(null)
-                }}
-              />
-            </Field>
-            {importError && (
-              <Notice tone="danger" title={t('crosshair.notAccepted')}>
-                <span id="xh-import-err">{importError}</span>
-              </Notice>
-            )}
-            <div className="row">
-              <AsyncButton
-                icon={Upload}
-                variant="primary"
-                disabled={importText.trim() === ''}
-                onRun={async () => {
-                  try {
-                    const r = await invoke('crosshair:decode', importText)
-                    setImportError(null)
-                    setImportText('')
-                    onImported(r.name, r.spec)
-                  } catch (err) {
-                    setImportError(errorMessage(err))
-                  }
-                }}
-              >
-                {t('crosshair.importIntoDesigner')}
-              </AsyncButton>
-            </div>
-          </div>
-          <div className="stack">
-            <p className="small muted" style={{ margin: 0 }}>
-              {t('crosshair.lib.files')}
-            </p>
-            <div className="row">
-              <FileButtons onImported={onImported} current={current} />
-            </div>
-            <p className="small muted" style={{ margin: 0 }}>
-              {status.safeMode ? t('crosshair.lib.safeMode') : t('crosshair.lib.private')}
-            </p>
-          </div>
-        </div>
+        <ShareCodePanel current={current} newId={newId} onOpenInDesigner={onImported} />
       </div>
 
       {renaming && (
@@ -231,51 +178,6 @@ export function PresetLibrary({
   )
 }
 
-function FileButtons({ onImported, current }: { onImported: (name: string, spec: CrosshairSpec) => void; current: { name: string; spec: CrosshairSpec } }): ReactNode {
-  const t = useT()
-  const { run, status } = useApp()
-  return (
-    <>
-      <AsyncButton
-        icon={FileUp}
-        disabled={status.safeMode}
-        onRun={async () => {
-          const r = await run(t('crosshair.lib.openFile'), () => invoke('crosshair:importFile'))
-          if (r) onImported(r.name, r.spec)
-        }}
-      >
-        {t('crosshair.lib.openFile')}
-      </AsyncButton>
-      <ExportButton current={current} />
-    </>
-  )
-}
-
-function ExportButton({ current }: { current: { name: string; spec: CrosshairSpec } }): ReactNode {
-  const t = useT()
-  const { run, status } = useApp()
-  const [savedTo, setSavedTo] = useState<string | null>(null)
-  return (
-    <>
-      <AsyncButton
-        icon={FileDown}
-        disabled={status.safeMode}
-        onRun={async () => {
-          const path = await run(t('crosshair.lib.saveFileAction'), () => invoke('crosshair:exportFile', current.name.trim() === '' ? t('crosshair.lib.defaultFileName') : current.name.trim(), current.spec))
-          if (path) setSavedTo(path)
-        }}
-      >
-        {t('crosshair.lib.saveFile')}
-      </AsyncButton>
-      {savedTo && (
-        <span className="small muted" role="status">
-          {t('crosshair.lib.savedTo', { path: savedTo })}
-        </span>
-      )}
-    </>
-  )
-}
-
 function PresetItem({
   e,
   isDefault,
@@ -294,6 +196,7 @@ function PresetItem({
   children?: ReactNode
 }): ReactNode {
   const t = useT()
+  const { allows } = useLevel()
   return (
     <li className="xh-item">
       <CrosshairThumb spec={e.spec} />
@@ -303,8 +206,11 @@ function PresetItem({
           {isDefault && <Badge tone="accent">{t('crosshair.lib.defaultBadge')}</Badge>}
           <span className="faint small">{crosshairStyleLabel(e.spec.style, t)}</span>
         </div>
+        <Level min="debug">
+          <span className="faint small xc-id">{t('crosshair.xc.id', { id: e.id })}</span>
+        </Level>
         <div className="row xh-item-actions" role="group" aria-label={t('crosshair.lib.actions', { name: e.name })}>
-          <IconButton label={e.stock ? t('crosshair.lib.useStock', { name: e.name }) : t('crosshair.lib.edit', { name: e.name })} icon={Wand2} onClick={() => onEdit(e)} />
+          {allows('advanced') && <IconButton label={e.stock ? t('crosshair.lib.useStock', { name: e.name }) : t('crosshair.lib.edit', { name: e.name })} icon={Wand2} onClick={() => onEdit(e)} />}
           <IconButton label={t('crosshair.lib.showItem', { name: e.name })} icon={Eye} onClick={() => void run(t('crosshair.showAction'), () => invoke('crosshair:show', e.id))} />
           <IconButton label={t('crosshair.lib.makeDefault', { name: e.name })} icon={Check} disabled={isDefault} onClick={() => onDefault(e.id)} />
           <IconButton label={t('crosshair.lib.copyItemCode', { name: e.name })} icon={ClipboardCopy} onClick={() => void onCopy(e.spec)} />

@@ -19,6 +19,7 @@ import { themeWindowBackground } from '../shared/themes'
 import { identityRamp } from '../shared/gamma-curve'
 import { crosshairToFileText, encodeShareCode, parseCrosshairFileText, parseCrosshairText } from '../shared/crosshair-codes'
 import type { Rect } from '../shared/crosshair-geometry'
+import { listCrosshairs } from '../shared/crosshair-library' // xhaircode: import
 import type { CrosshairSpec, DisplayInfo } from '../shared/schemas'
 import { BypassManager } from './bypass/manager'
 import { parseBatPreset, validateWinwsArgs } from './bypass/winws-args'
@@ -2482,6 +2483,7 @@ export async function startApp(): Promise<void> {
     'crosshair:encode': (spec) => encodeShareCode(spec),
     'crosshair:decode': (text) => parseCrosshairText(text, t),
     'crosshair:copy': (text) => clipboard.writeText(text),
+    'crosshair:list': () => listCrosshairs(store.get().crosshairs, t), // xhaircode
     'crosshair:exportFile': async (name, spec) => {
       if (safeMode) throw new Error(t('main.safe.fileDialogs'))
       const options = {
