@@ -1,0 +1,275 @@
+/**
+ * Colour themes, font, size and style of the main window (ported from Vizor's look options).
+ *
+ * 'dark' and 'light' are the app's own two themes: their colours live in styles.css (:root and
+ * [data-theme='light']) and nothing here overrides them. The other twelve are Vizor's themes. Each
+ * is Vizor's base palette (dark or light) plus an accent, a lighter hover accent, the text colour that
+ * sits on the accent, and a tint: how much of the accent is mixed into the neutral greys, so every
+ * theme gets a grey in its own tone (Vizor's _theme()). themeVars() maps that onto the CSS variables
+ * of styles.css; the renderer sets them on <html> (src/renderer/src/appearance.ts).
+ *
+ * Text colours that fall below WCAG AA on a Vizor surface are lightened or darkened until they pass
+ * (readable()); tests/themes.test.ts checks every Vizor theme again.
+ */
+
+export const THEME_IDS = ['dark', 'light', 'nvidia', 'ocean', 'purple', 'red', 'amber', 'oled', 'teal', 'pink', 'gold', 'light-green', 'light-blue', 'light-purple'] as const
+export type ThemeId = (typeof THEME_IDS)[number]
+
+/** Vizor's colour roles that GCC uses. BG: page, PANEL: card, PANEL2: wells and inputs, RAISE: raised surface. */
+interface BasePalette {
+  BG: string
+  PANEL: string
+  PANEL2: string
+  RAISE: string
+  BORDER: string
+  TRACK: string
+  FG: string
+  MUTED: string
+  DIM: string
+}
+
+const DARK: BasePalette = { BG: '#202021', PANEL: '#29292b', PANEL2: '#222224', RAISE: '#38383b', BORDER: '#333337', TRACK: '#6b6b71', FG: '#e4e4e7', MUTED: '#a6a6ac', DIM: '#77777d' }
+const LIGHT: BasePalette = { BG: '#f4f4f5', PANEL: '#ffffff', PANEL2: '#f3f3f5', RAISE: '#ffffff', BORDER: '#e0e0e3', TRACK: '#8c8c92', FG: '#1b1b1e', MUTED: '#5b5b61', DIM: '#8b8b91' }
+
+interface VizorTheme {
+  dark: boolean
+  /** Accent, its hover shade, and the text colour on an accent background. */
+  acc: string
+  accHi: string
+  accTxt: string
+  /** How much of the accent is mixed into the neutral colours (0..1). */
+  tint: number
+  /** Colours set directly instead of derived (OLED black). */
+  over?: Partial<BasePalette>
+}
+
+const VIZOR: Record<Exclude<ThemeId, 'dark' | 'light'>, VizorTheme> = {
+  nvidia: { dark: true, acc: '#76b900', accHi: '#87cc10', accTxt: '#0b1100', tint: 0.03 },
+  ocean: { dark: true, acc: '#4d9cff', accHi: '#6aafff', accTxt: '#03101f', tint: 0.06 },
+  purple: { dark: true, acc: '#a97bff', accHi: '#bb95ff', accTxt: '#12061f', tint: 0.06 },
+  red: { dark: true, acc: '#ff5465', accHi: '#ff7180', accTxt: '#1f0407', tint: 0.05 },
+  amber: { dark: true, acc: '#ff9e2f', accHi: '#ffb45c', accTxt: '#1f1000', tint: 0.05 },
+  oled: {
+    dark: true,
+    acc: '#ededed',
+    accHi: '#ffffff',
+    accTxt: '#000000',
+    tint: 0,
+    over: { BG: '#000000', PANEL: '#0f0f10', PANEL2: '#070708', RAISE: '#232325', BORDER: '#212123' }
+  },
+  teal: { dark: true, acc: '#2ec4b6', accHi: '#4fd6c9', accTxt: '#03201d', tint: 0.06 },
+  pink: { dark: true, acc: '#ff6fae', accHi: '#ff8cbf', accTxt: '#22040f', tint: 0.05 },
+  gold: { dark: true, acc: '#e8b923', accHi: '#f2ca4a', accTxt: '#1f1700', tint: 0.04 },
+  'light-green': { dark: false, acc: '#3f7d00', accHi: '#4a8f05', accTxt: '#ffffff', tint: 0.02 },
+  'light-blue': { dark: false, acc: '#1f6fd1', accHi: '#2e7fe0', accTxt: '#ffffff', tint: 0.035 },
+  'light-purple': { dark: false, acc: '#7447d6', accHi: '#8257e3', accTxt: '#ffffff', tint: 0.035 }
+}
+
+export function isDarkTheme(id: ThemeId): boolean {
+  if (id === 'dark') return true
+  if (id === 'light') return false
+  return VIZOR[id].dark
+}
+
+export function rgbOf(hex: string): [number, number, number] {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new Error(`not a #rrggbb colour: ${hex}`)
+  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]
+}
+
+/** a + (b - a) * t per channel, as Vizor's mix(). */
+export function mix(a: string, b: string, t: number): string {
+  const x = rgbOf(a)
+  const y = rgbOf(b)
+  return '#' + x.map((v, i) => Math.round(v + ((y[i] as number) - v) * t).toString(16).padStart(2, '0')).join('')
+}
+
+function rgba(hex: string, alpha: number): string {
+  return `rgba(${rgbOf(hex).join(', ')}, ${alpha})`
+}
+
+/** `fg` at `alpha` over `bg`, as the browser paints a translucent colour. */
+function over(fg: string, alpha: number, bg: string): string {
+  return mix(bg, fg, alpha)
+}
+
+function luminance(hex: string): number {
+  const [r, g, b] = rgbOf(hex).map((v) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }) as [number, number, number]
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** WCAG contrast ratio of two #rrggbb colours. */
+export function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+/**
+ * `fg`, or the first 5% step from it towards white (dark themes) or black (light themes) that has 4.5:1
+ * (WCAG AA body text) on every background `backs` gives for it. Vizor's surfaces are lighter than the
+ * app's own dark theme, so some text colours (Vizor's DIM, the app's status colours, a few accents on the
+ * raised surface and on their own tinted badges) need this. Throws if even white/black does not reach it.
+ */
+export function readable(fg: string, backs: (c: string) => string[], dark: boolean): string {
+  for (let step = 0; step <= 20; step++) {
+    const c = mix(fg, dark ? '#ffffff' : '#000000', step / 20)
+    if (backs(c).every((b) => contrast(c, b) >= 4.5)) return c
+  }
+  throw new Error(`no readable shade of ${fg}`)
+}
+
+/** The app's status colours (styles.css) and the alpha of their tinted backgrounds, per base. */
+const STATUS = {
+  dark: { ok: ['#4ade80', 0.14], warn: ['#fbbf24', 0.14], danger: ['#fb7185', 0.14] },
+  light: { ok: ['#166534', 0.1], warn: ['#92400e', 0.12], danger: ['#be123c', 0.1] }
+} as const
+
+type VizorId = Exclude<ThemeId, 'dark' | 'light'>
+
+/** The theme's palette after tinting, with every text colour made readable. What themeVars() maps and the swatch draws. */
+export function vizorPalette(id: VizorId): BasePalette & {
+  ACC: string
+  ACC_HI: string
+  ACC_TXT: string
+  /** Accent as text (the accent itself where it is readable). */
+  ACC_TEXT: string
+  FAINT: string
+  ACC_SOFT_ALPHA: number
+  STATUS: Record<'ok' | 'warn' | 'danger', { color: string; alpha: number }>
+} {
+  const th = VIZOR[id]
+  const base = th.dark ? DARK : LIGHT
+  const tinted = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, mix(v, th.acc, th.tint)])) as unknown as BasePalette
+  const p = { ...tinted, ...th.over }
+  const surfaces = [p.PANEL, p.RAISE, p.PANEL2, p.BG]
+  const plain = (): string[] => surfaces
+  /** On the surfaces and on its own tint over a panel or a raised surface (badges, notices). */
+  const tintedBy = (alpha: number) => (c: string): string[] => [...surfaces, over(c, alpha, p.PANEL), over(c, alpha, p.RAISE)]
+  const accSoft = th.dark ? 0.16 : 0.1
+  const st = th.dark ? STATUS.dark : STATUS.light
+  const status = Object.fromEntries(
+    (['ok', 'warn', 'danger'] as const).map((k) => {
+      const [color, alpha] = st[k]
+      return [k, { color: readable(color, tintedBy(alpha), th.dark), alpha }]
+    })
+  ) as Record<'ok' | 'warn' | 'danger', { color: string; alpha: number }>
+  return {
+    ...p,
+    MUTED: readable(p.MUTED, plain, th.dark),
+    FAINT: readable(p.DIM, plain, th.dark),
+    ACC: th.acc,
+    // the hover shade carries the same text as the accent (Vizor's light hovers are lighter, so white on them drops below 4.5:1)
+    ACC_HI: readable(th.accHi, () => [th.accTxt], th.dark),
+    ACC_TXT: th.accTxt,
+    ACC_TEXT: readable(th.acc, tintedBy(accSoft), th.dark),
+    ACC_SOFT_ALPHA: accSoft,
+    STATUS: status
+  }
+}
+
+/** Every variable a Vizor theme sets, so switching back to 'dark' or 'light' can remove them all. */
+export const THEME_VAR_NAMES = [
+  '--bg',
+  '--bg-glow-1',
+  '--bg-glow-2',
+  '--panel',
+  '--panel-solid',
+  '--panel-raised',
+  '--panel-border',
+  '--panel-border-strong',
+  '--input',
+  '--text',
+  '--text-muted',
+  '--text-faint',
+  '--accent',
+  '--accent-strong',
+  '--accent-hover',
+  '--accent-contrast',
+  '--accent-soft',
+  '--gradient',
+  '--focus',
+  '--ok',
+  '--ok-soft',
+  '--warn',
+  '--warn-soft',
+  '--danger',
+  '--danger-soft'
+] as const
+
+/** CSS variables a theme sets on <html>. Empty for 'dark' and 'light' (styles.css has their values). */
+export function themeVars(id: ThemeId): Partial<Record<(typeof THEME_VAR_NAMES)[number], string>> {
+  if (id === 'dark' || id === 'light') return {}
+  const dark = VIZOR[id].dark
+  const p = vizorPalette(id)
+  return {
+    '--bg': p.BG,
+    '--bg-glow-1': rgba(p.ACC, dark ? 0.1 : 0.08),
+    '--bg-glow-2': 'transparent',
+    '--panel': p.PANEL,
+    '--panel-solid': p.PANEL,
+    '--panel-raised': p.RAISE,
+    '--panel-border': p.BORDER,
+    '--panel-border-strong': mix(p.BORDER, p.TRACK, 0.35),
+    '--input': p.PANEL2,
+    '--text': p.FG,
+    '--text-muted': p.MUTED,
+    '--text-faint': p.FAINT,
+    '--accent': p.ACC_TEXT,
+    '--accent-strong': p.ACC,
+    '--accent-hover': p.ACC_HI,
+    '--accent-contrast': p.ACC_TXT,
+    '--accent-soft': rgba(p.ACC, p.ACC_SOFT_ALPHA),
+    '--gradient': `linear-gradient(135deg, ${p.ACC} 0%, ${p.ACC_HI} 100%)`,
+    '--focus': dark ? p.ACC_HI : p.ACC,
+    '--ok': p.STATUS.ok.color,
+    '--ok-soft': rgba(p.STATUS.ok.color, p.STATUS.ok.alpha),
+    '--warn': p.STATUS.warn.color,
+    '--warn-soft': rgba(p.STATUS.warn.color, p.STATUS.warn.alpha),
+    '--danger': p.STATUS.danger.color,
+    '--danger-soft': rgba(p.STATUS.danger.color, p.STATUS.danger.alpha)
+  }
+}
+
+/** The window background shown before the page paints (BrowserWindow backgroundColor). */
+export function themeWindowBackground(id: ThemeId): string {
+  if (id === 'dark') return '#0a0c12'
+  if (id === 'light') return '#eef1f7'
+  return vizorPalette(id).BG
+}
+
+/** Colours of the small preview on a theme card in Settings. 'dark' and 'light' use styles.css's values. */
+export function themeSwatch(id: ThemeId): { bg: string; side: string; panel: string; border: string; title: string; dim: string; accent: string } {
+  if (id === 'dark') return { bg: '#0a0c12', side: '#161a25', panel: '#131721', border: '#282c36', title: '#eef0f6', dim: '#8b93a8', accent: '#7c6cff' }
+  if (id === 'light') return { bg: '#eef1f7', side: '#e3e7f0', panel: '#fbfcfd', border: '#dcdee5', title: '#141826', dim: '#5a627a', accent: '#4c3bd6' }
+  const p = vizorPalette(id)
+  return { bg: p.BG, side: p.PANEL2, panel: p.PANEL, border: p.BORDER, title: p.FG, dim: p.FAINT, accent: p.ACC }
+}
+
+// ------------------------------------------------------------------ fonts, size, style
+
+/** Font families that ship with Windows 11 (Vizor's list; every one is in C:\Windows\Fonts on a clean install). */
+export const UI_FONTS = {
+  'segoe-var': null, // styles.css's own stack (Segoe UI Variable)
+  segoe: 'Segoe UI',
+  bahnschrift: 'Bahnschrift',
+  calibri: 'Calibri',
+  trebuchet: 'Trebuchet MS',
+  verdana: 'Verdana',
+  tahoma: 'Tahoma',
+  candara: 'Candara',
+  corbel: 'Corbel',
+  cascadia: 'Cascadia Code'
+} as const satisfies Record<string, string | null>
+export const UI_FONT_IDS = Object.keys(UI_FONTS) as [keyof typeof UI_FONTS, ...(keyof typeof UI_FONTS)[]]
+export type UiFontId = keyof typeof UI_FONTS
+
+/** Interface size: the whole window is zoomed (Vizor's -2 / 0 / +2 / +4 px on its 15 px text). */
+export const UI_SIZES = { small: 0.9, normal: 1, large: 1.1, xlarge: 1.2 } as const
+export const UI_SIZE_IDS = Object.keys(UI_SIZES) as [keyof typeof UI_SIZES, ...(keyof typeof UI_SIZES)[]]
+export type UiSizeId = keyof typeof UI_SIZES
+
+/** 'soft': rounded corners (the app's look so far). 'hud': Vizor's own look, cut corners and narrow capital headings. */
+export const UI_STYLES = ['soft', 'hud'] as const
+export type UiStyleId = (typeof UI_STYLES)[number]

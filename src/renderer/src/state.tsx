@@ -8,7 +8,8 @@ import type { AppData } from '../../shared/schemas'
 import { plainErrorOrNull, type PlainError } from '../../shared/friendly'
 import type { AppInfo, AppStatus } from '../../shared/types'
 import { errorMessage, invoke, on } from './api'
-import { useT } from './i18n'
+import { useI18n, useT } from './i18n'
+import { applyAppearance } from './appearance'
 
 // audio: 'audio' is the page. 'microphone' and 'sounds' are the ids that existed before it: go()/navigate send them to the
 // Audio page on the matching tab, so old deep links, tray entries and quick actions keep working. `page` is never one of them.
@@ -58,6 +59,7 @@ export function AppProvider({ children }: { children: (ready: boolean) => ReactN
   const [toasts, setToasts] = useState<Toast[]>([])
   const [fatal, setFatal] = useState<string | null>(null)
   const t = useT()
+  const { lang } = useI18n()
 
   const pushToast = useCallback((kind: Toast['kind'], text: string, plain?: PlainError) => {
     const id = ++toastId
@@ -95,8 +97,8 @@ export function AppProvider({ children }: { children: (ready: boolean) => ReactN
   }, [open])
 
   useEffect(() => {
-    if (data) document.documentElement.dataset['theme'] = data.settings.theme
-  }, [data])
+    if (data) applyAppearance(document.documentElement, data.settings, lang)
+  }, [data, lang])
 
   const go = useCallback((p: PageId, gameId?: string) => open(p, gameId), [open])
 

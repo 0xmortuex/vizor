@@ -17,6 +17,7 @@ import { requestDoctorHistory } from '../restore-nav' // restore: link to the Hi
 // netq: begin
 import { NetqSettingsCard } from './netq/SettingsCard'
 // netq: end
+import { LookCard } from './LookCard'
 import { hotkeyConflict, normalizeZapretDir, zapretDirProblem, type HotkeyOwner } from './settings-logic'
 
 export function SettingsPage(): ReactNode {
@@ -77,6 +78,8 @@ export function SettingsPage(): ReactNode {
           </div>
         </Card>
 
+        <LookCard />
+
         <Card title={t('settings.appearance.title')} icon={Palette}>
           <div className="stack">
             <div className="switch-row">
@@ -89,20 +92,6 @@ export function SettingsPage(): ReactNode {
                 value={lang}
                 onChange={(language) => void run(t('settings.appearance.language'), () => invoke('settings:update', { language }))}
                 options={LANGUAGES.map((value) => ({ value, label: LANGUAGE_NAMES[value] }))}
-              />
-            </div>
-            <div className="switch-row">
-              <div className="text">
-                <span>{t('settings.appearance.theme')}</span>
-              </div>
-              <Segmented
-                label={t('settings.appearance.theme')}
-                value={s.theme}
-                onChange={(theme) => void run(t('settings.appearance.theme'), () => invoke('settings:update', { theme }))}
-                options={[
-                  { value: 'dark', label: t('settings.appearance.dark') },
-                  { value: 'light', label: t('settings.appearance.light') }
-                ]}
               />
             </div>
             <div className="switch-row">
