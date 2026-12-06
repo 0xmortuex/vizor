@@ -723,8 +723,27 @@ export const PROFILES_INVOKE_CHANNELS = ['profiles:get', 'profiles:set', 'profil
 export type ProfilesChannel = (typeof PROFILES_INVOKE_CHANNELS)[number]
 
 // profiles: end (types)
+// optimize: begin (types; merged into InvokeMap by the declaration below)
+import type { ApplyRequest, OptimizePlan, OptimizeState } from './optimize'
 
-export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, NetfixInvokeMap /* netfix */, ProfilesInvokeMap { // all feature maps
+export interface OptimizeInvokeMap {
+  /** The last "Optimize my PC" run and whether one is running (reads only). */
+  'optimize:get': { args: []; result: OptimizeState }
+  /** What would change and why, read just now. Changes nothing. */
+  'optimize:plan': { args: []; result: OptimizePlan }
+  /** Apply the ticked items of the latest plan, one by one; a failed item is recorded and the rest continue. */
+  'optimize:apply': { args: [ApplyRequest]; result: OptimizeState }
+  /** Undo what the last run changed, newest first, through the restore layer. */
+  'optimize:undo': { args: []; result: OptimizeState }
+  /** optimize.json could not be read: move it aside (never deleted) and start empty. */
+  'optimize:resetBroken': { args: []; result: OptimizeState }
+}
+
+export const OPTIMIZE_INVOKE_CHANNELS = ['optimize:get', 'optimize:plan', 'optimize:apply', 'optimize:undo', 'optimize:resetBroken'] as const satisfies readonly (keyof OptimizeInvokeMap)[]
+export type OptimizeChannel = (typeof OPTIMIZE_INVOKE_CHANNELS)[number]
+// optimize: end (types)
+
+export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OptimizeInvokeMap /* optimize */ { // all feature maps
   'app:info': { args: []; result: AppInfo }
   /** The language the app is shown in now (the setting, or the Windows display language when there is none). */
   'i18n:get': { args: []; result: Language }
@@ -1210,6 +1229,7 @@ export const INVOKE_CHANNELS = [
   ...NL_INVOKE_CHANNELS, // nlcontrol: registered here
   ...DEVWATCH_INVOKE_CHANNELS, // devwatch: registered here
   ...PROFILES_INVOKE_CHANNELS, // profiles: registered here
+  ...OPTIMIZE_INVOKE_CHANNELS, // optimize: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',

@@ -15,6 +15,7 @@ import { ScenesPanel } from '../components/ScenesPanel' // scenes
 import { BottleneckLine } from '../components/BottleneckCard' // bottleneck
 import { WhatsNewCard } from './updates/WhatsNewCard' // whatsnew
 import { RecapCard } from './RecapCard' // recap
+import { OptimizeCard } from './OptimizeCard' // optimize
 import { pretty } from '../format'
 import { requestNetfixOpen } from './netfix/netfix-open' // netfix
 import { useI18n } from '../i18n'
@@ -77,6 +78,7 @@ export function Dashboard(): ReactNode {
         </div>
       )}
 
+      <OptimizeCard /> {/* optimize: "Optimize my PC" */}
       {/* quick: the strip */}
       <Level min="advanced"><QuickStrip /></Level>
       <Level min="advanced"><ScenesPanel /></Level> {/* scenes */}

@@ -365,6 +365,13 @@ function checkSpace(s: DoctorSnapshot): DoctorCheck {
   return row('disk-space', 'system', title, 'pass', t('doctor.checks.spaceOk', { drive, free, total }))
 }
 
+// optimize: begin (the three Windows rows on their own, for "Optimize my PC"; the full run is much slower)
+export function systemRows(s: Pick<DoctorSnapshot, 'powerPlan' | 'gameMode' | 'freeSpace'>): DoctorCheck[] {
+  const snap = s as DoctorSnapshot // these three checks read only these three fields
+  return [checkPower(snap), checkGameMode(snap), checkSpace(snap)]
+}
+// optimize: end
+
 /** All checks, in the order the page shows them. */
 export function runChecks(s: DoctorSnapshot): DoctorCheck[] {
   return [

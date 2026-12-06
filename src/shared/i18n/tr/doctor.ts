@@ -37,6 +37,7 @@ export const doctor = {
   'source.mixer': 'Uygulama ses düzeyleri',
   'source.usbpower': 'USB güç tasarrufu', // devwatch
   'source.profile': 'Oyun profili', // profiles
+  'source.optimize': 'Bilgisayarımı iyileştir', // optimize
 
   'page.sub': 'Bu bilgisayarın ve uygulamanın her özelliğin beklediği gibi ayarlandığını denetler. Yalnızca okur: sizin yerinize hiçbir şey düzeltilmez ya da değiştirilmez.',
   'page.checkAgain': 'Yeniden denetle',
