@@ -81,13 +81,9 @@
   letter-spacing: -0.3px;
 }
 
+/* the heading takes focus on each step so a screen reader reads it; it is not a control, so no ring */
 .wizard-head h1:focus {
   outline: none;
-}
-
-.wizard-head h1:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 4px;
 }
 
 .wizard-head p {
@@ -206,6 +202,19 @@
   display: flex;
   align-items: flex-start;
   gap: 14px;
+}
+
+.wizard-req-top > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.wizard-req-top > .ds-chip {
+  flex: none;
+}
+
+.wizard-req > .segmented {
+  justify-self: start;
 }
 
 .wizard-req h2 {
