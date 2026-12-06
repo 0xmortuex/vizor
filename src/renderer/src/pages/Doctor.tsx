@@ -17,6 +17,7 @@ import { RestoreHistory } from '../components/RestoreHistory' // restore
 import { HealthPanel } from '../components/HealthPanel' // health
 import { takeDoctorTabRequest } from '../restore-nav' // restore
 import { DependencyCard } from '../components/DependencyCard' // deps
+import { DevWatchCard } from './DevWatch/DevWatchPanel' // devwatch
 import './doctor.css'
 
 const STATUS_TONE: Record<CheckStatus, 'ok' | 'warn' | 'danger'> = { pass: 'ok', warn: 'warn', fail: 'danger' }
@@ -200,6 +201,8 @@ export function DoctorPage(): ReactNode {
             </ul>
           </Card>
         ))}
+
+        <DevWatchCard run={run} /> {/* devwatch: audio device disconnects and the USB power-saving fix */}
 
         <Level min="advanced"><HealthPanel /></Level> {/* health */}
 

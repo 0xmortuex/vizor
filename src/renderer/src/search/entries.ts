@@ -8,6 +8,7 @@ import './entries-f-whatsnew' // whatsnew
 import './entries-f-recap' // recap
 import './entries-f-xhaircode' // xhaircode
 import './entries-f-vfxpresets' // vfxpresets
+import './entries-f-devwatch' // devwatch
 
 // ---- Settings page
 registerSearch([

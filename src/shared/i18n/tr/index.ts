@@ -37,6 +37,7 @@ import { deps } from './deps'
 import { updates } from './updates' // whatsnew
 import { ui } from './ui'
 import { recap } from './recap' // recap
+import { devwatch } from './devwatch' // devwatch
 
 export const tr = {
   common,
@@ -74,5 +75,6 @@ export const tr = {
   deps,
   updates, // whatsnew
   ui,
-  recap // recap
+  recap, // recap
+  devwatch // devwatch
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }
