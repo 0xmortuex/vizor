@@ -48,7 +48,7 @@ async function run(caseName, games) {
       const row = win.locator('[data-testid="doctor-acgate-blocklist"]')
       if (open) await row.locator('summary').click()
       await row.scrollIntoViewIfNeeded()
-      await win.evaluate(() => document.querySelector('[data-testid="doctor-acgate-blocklist"]')?.scrollIntoView({ block: 'center' }))
+      await win.evaluate(() => globalThis.document.querySelector('[data-testid="doctor-acgate-blocklist"]')?.scrollIntoView({ block: 'center' }))
       await sleep(500)
       await win.screenshot({ path: path.join(outDir, `uxfix-${name}.png`) })
       console.log('saved', name)
