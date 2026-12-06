@@ -6,7 +6,7 @@ import { invoke } from '../../api'
 import { Button, Notice, PageHead, Segmented, Spinner } from '../../components/ui'
 import { useApp } from '../../state'
 import { useT } from '../../i18n'
-import { MicPanel, MicSystemNotice, useMicSnapshot } from '../Microphone'
+import { MicMissingDeviceNotice, MicPanel, MicSystemNotice, useMicSnapshot } from '../Microphone' // micstart
 import '../Microphone.css'
 import { Soundboard } from '../Sounds/Soundboard'
 import { SoundpadPanel } from '../Sounds/SoundpadPanel'
@@ -90,6 +90,7 @@ export function AudioPage(): ReactNode {
 
       <AudioStrip mic={snap} sounds={ss} run={run} />
       <MicSystemNotice snap={snap} run={run} />
+      <MicMissingDeviceNotice snap={snap} run={run} /> {/* micstart: a chosen device missing at Start */}
       <DevWatchNotice run={run} /> {/* devwatch: a USB audio device that keeps disconnecting */}
 
       {!hideGuide && (

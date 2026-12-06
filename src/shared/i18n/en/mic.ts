@@ -219,6 +219,15 @@ export const mic = {
   'error.restarting': 'The microphone engine stopped ({why}). Restarting ({attempt} of {limit}).',
   'error.whySignal': 'signal {signal}',
   'error.whyExitCode': 'exit code {code}',
+  // micstart: begin
+  'error.inputMissing': 'The microphone "{device}" is not connected right now, so the microphone did not start. Plug it in and press Start again, or pick another microphone on the Audio page.',
+  'error.outputMissing': '"Send to" device "{device}" is not there right now, so the microphone did not start. Plug it in and press Start again, or pick another device on the Audio page.',
+  'missing.inputTitle': 'Your microphone is not connected',
+  'missing.outputTitle': 'Your "Send to" device is not there',
+  'missing.input': '"{device}" was not found when the microphone tried to start. Plug it in and press Start again, or pick another microphone here. Nothing is switched for you.',
+  'missing.output': '"{device}" was not found when the microphone tried to start. Plug it in and press Start again, or pick another device here. Nothing is switched for you.',
+  'missing.picked': 'Device changed. Press Start to use it.',
+  // micstart: end
 
   // Import errors and notes (main/mic/mic-store.ts)
   'importError.tooLarge': '{file} is larger than {bytes} bytes; it does not look like a micboost settings file',

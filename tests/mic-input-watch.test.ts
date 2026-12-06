@@ -131,12 +131,16 @@ describe('a microphone that stops delivering sound while running', () => {
     expect(s.snapshot().status.notice).toBeNull()
   })
 
-  it('a plain Stop and Start after the device was re-created fails in the fake as the real engine did on 2026-11-28: the refresh is what fixes it', async () => {
+  it('Stop and Start by hand after the device was re-created works: Start re-scans first (the fake fails without it, as the real engine did on 2026-11-28)', async () => {
     const { s, meters } = service(['--input-dies-after', '300'], { noInputMs: 0 })
     await s.start()
     await waitForFrozen(meters)
     await s.stop()
-    await expect(s.start()).rejects.toThrow('Illegal combination of I/O devices')
+    await s.start()
+    expect(s.snapshot().status.running).toBe(true)
+    const before = meters.length
+    await waitFor(() => meters.length > before + 8, 5000, 'meters after the start')
+    expect(new Set(meters.slice(before).map((m) => m.mic_db)).size).toBeGreaterThan(3) // live, not frozen
   })
 
   it('a muted or switched-off headset (digital silence): one restart, then a note and no restart loop', async () => {

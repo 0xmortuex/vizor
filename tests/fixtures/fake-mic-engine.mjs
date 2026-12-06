@@ -27,6 +27,10 @@
 //                          stale: a start without a "devices" refresh in between fails as the real one did on
 //                          2026-11-28 ("Illegal combination of I/O devices"); after a refresh the input is live.
 //   --input-silent         the microphone sends digital silence (-120 dB): switched off or muted in hardware
+//   --recreated-on-start N the first N "start" commands find the headset re-created again between the re-scan and
+//                          the start (the dongle still settling): each fails with PaErrorCode -9993 and leaves the
+//                          list stale until the next refresh.
+//   --trace-commands       write every command received to stderr as "cmd: <name>[ refresh]" (the order, for tests)
 import fs from 'node:fs'
 
 const argv = process.argv.slice(2)
@@ -90,6 +94,8 @@ let timer = null
 let inputState = 'live'
 let frozenLevel = null
 let diesTimer = null
+// --recreated-on-start: how many more starts find the headset re-created since the last re-scan
+let recreatedStarts = Number(value('recreated-on-start') ?? 0)
 
 function emit(obj, id) {
   if (silent) return
@@ -138,6 +144,7 @@ function stopMeters() {
 
 function handle(msg) {
   const id = msg.id
+  if (flag('trace-commands') && !msg.delayed) process.stderr.write(`cmd: ${msg.cmd}${msg.refresh === true ? ' refresh' : ''}\n`)
   switch (msg.cmd) {
     case 'hello':
       if (flag('no-hello')) return
@@ -226,6 +233,10 @@ function handle(msg) {
         process.exit(2)
       }
       if (running) return err('already running', id)
+      if (recreatedStarts > 0 && inputState === 'live') {
+        recreatedStarts -= 1
+        inputState = 'stale' // re-created after the re-scan: this start, and any start until the next refresh, fails
+      }
       if (inputState === 'stale') {
         const which = 'could not start audio: Error opening Stream: Illegal combination of I/O devices [PaErrorCode -9993]'
         emit({ event: 'state', running: false, error: which, preset: s.preset, monitor: false }, id)
