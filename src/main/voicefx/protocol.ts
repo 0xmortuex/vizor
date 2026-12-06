@@ -5,33 +5,47 @@
  * never an exception.
  */
 import type { VoiceFxDevices, VoiceFxVoice } from '../../shared/voicefx'
+import type { VoiceFxEffects, VoiceFxPreviewTiming, VoiceFxStats } from '../../shared/voicefx-effects' // vfxpresets
 
 export type VoiceFxCommand =
   | { cmd: 'hello' }
   | { cmd: 'devices' }
   | { cmd: 'start'; input: string; output: string }
   | { cmd: 'stop' }
-  | { cmd: 'set'; crackle?: number; bass?: number; monitor?: boolean; monitorVolume?: number }
+  | ({ cmd: 'set'; monitor?: boolean; monitorVolume?: number } & Partial<VoiceFxEffects>)
   | { cmd: 'voices' }
   | { cmd: 'speak'; text: string; voice: string | null; rate: number; output: string | null; hear: boolean }
   | { cmd: 'stopSpeaking' }
+  // vfxpresets: begin (engine 1.1.0: hello.features lists "preview" and "stats")
+  | { cmd: 'preview'; text: string; voice: string | null; effects: Partial<VoiceFxEffects> }
+  | { cmd: 'stopPreview' }
+  | { cmd: 'prepareSample'; text: string; voice: string | null }
+  | { cmd: 'stats' }
+  // vfxpresets: end
   | { cmd: 'quit' }
 
 export interface VoiceFxEngineState {
   running: boolean
   monitor: boolean
   speaking: boolean
+  /** vfxpresets: false from an engine older than 1.1.0 (it never previews). */
+  previewing: boolean
   error: string | null
 }
 
 export type VoiceFxEvent =
-  | { event: 'hello'; id?: number | string; version: string; protocol: number; error: string | null }
+  | { event: 'hello'; id?: number | string; version: string; protocol: number; error: string | null; features: string[] }
   | ({ event: 'devices'; id?: number | string } & VoiceFxDevices)
   | ({ event: 'state'; id?: number | string } & VoiceFxEngineState)
   | { event: 'voices'; id?: number | string; voices: VoiceFxVoice[] }
   | { event: 'level'; level: number }
   | { event: 'spoken'; id?: number | string; error: string | null }
   | { event: 'error'; id?: number | string; message: string; fatal: boolean }
+  // vfxpresets: begin
+  | { event: 'previewed'; id?: number | string; error: string | null }
+  | { event: 'sampleReady'; id?: number | string; error: string | null }
+  | ({ event: 'stats'; id?: number | string } & VoiceFxStats)
+  // vfxpresets: end
 
 export type ParsedVoiceFxLine = { ok: true; event: VoiceFxEvent } | { ok: false; message: string; sample: string }
 
@@ -74,7 +88,10 @@ export function parseVoiceFxLine(rawLine: string): ParsedVoiceFxLine {
       const protocol = value['protocol']
       if (typeof value['version'] !== 'string') return bad('hello without a version string', line)
       if (typeof protocol !== 'number' || !Number.isInteger(protocol)) return bad('hello without an integer protocol', line)
-      return { ok: true, event: { event: 'hello', ...id, version: value['version'], protocol, error: strOrNull(value['error']) } }
+      // vfxpresets: an engine older than 1.1.0 sends no features
+      const features = value['features'] ?? []
+      if (!isStringArray(features)) return bad('hello "features" must be an array of strings', line)
+      return { ok: true, event: { event: 'hello', ...id, version: value['version'], protocol, error: strOrNull(value['error']), features } }
     }
     case 'devices': {
       const inputs = value['inputs']
@@ -88,7 +105,7 @@ export function parseVoiceFxLine(rawLine: string): ParsedVoiceFxLine {
       if (error !== null && error !== undefined && typeof error !== 'string') return bad('state "error" must be null or a string', line)
       return {
         ok: true,
-        event: { event: 'state', ...id, running: value['running'], monitor: value['monitor'] === true, speaking: value['speaking'] === true, error: strOrNull(error) }
+        event: { event: 'state', ...id, running: value['running'], monitor: value['monitor'] === true, speaking: value['speaking'] === true, previewing: value['previewing'] === true, error: strOrNull(error) }
       }
     }
     case 'voices': {
@@ -118,7 +135,59 @@ export function parseVoiceFxLine(rawLine: string): ParsedVoiceFxLine {
       if (typeof value['message'] !== 'string') return bad('error without a message string', line)
       return { ok: true, event: { event: 'error', ...id, message: value['message'], fatal: value['fatal'] === true } }
     }
+    // vfxpresets: begin
+    case 'previewed':
+    case 'sampleReady':
+      return { ok: true, event: { event: name, ...id, error: strOrNull(value['error']) } }
+    case 'stats':
+      return parseStats(value, id, line)
+    // vfxpresets: end
     default:
       return bad(`unknown event "${name.slice(0, 40)}"`, line)
   }
 }
+
+// vfxpresets: begin
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+
+function parseStats(value: Record<string, unknown>, id: { id?: number | string }, line: string): ParsedVoiceFxLine {
+  const nums = ['rate', 'blockMs', 'procMsAvg', 'procMsMax', 'pitchDelayMs'] as const
+  for (const k of nums) if (!isNum(value[k])) return bad(`stats without a number "${k}"`, line)
+  const lat = value['streamLatencyMs']
+  let streamLatencyMs: VoiceFxStats['streamLatencyMs'] = null
+  if (lat !== null && lat !== undefined) {
+    if (!isRecord(lat) || !isNum(lat['input']) || !isNum(lat['output'])) return bad('stats "streamLatencyMs" must be null or {input, output}', line)
+    streamLatencyMs = { input: lat['input'], output: lat['output'] }
+  }
+  const lp = value['lastPreview']
+  let lastPreview: VoiceFxPreviewTiming | null = null
+  if (lp !== null && lp !== undefined) {
+    if (!isRecord(lp) || !isNum(lp['sampleMs']) || !isNum(lp['renderMs']) || !isNum(lp['seconds']) || typeof lp['output'] !== 'string') {
+      return bad('stats "lastPreview" has the wrong shape', line)
+    }
+    lastPreview = {
+      sampleMs: lp['sampleMs'],
+      cached: lp['cached'] === true,
+      renderMs: lp['renderMs'],
+      seconds: lp['seconds'],
+      output: lp['output'],
+      outputLatencyMs: isNum(lp['outputLatencyMs']) ? lp['outputLatencyMs'] : null
+    }
+  }
+  return {
+    ok: true,
+    event: {
+      event: 'stats',
+      ...id,
+      running: value['running'] === true,
+      rate: value['rate'] as number,
+      blockMs: value['blockMs'] as number,
+      procMsAvg: value['procMsAvg'] as number,
+      procMsMax: value['procMsMax'] as number,
+      pitchDelayMs: value['pitchDelayMs'] as number,
+      streamLatencyMs,
+      lastPreview
+    }
+  }
+}
+// vfxpresets: end

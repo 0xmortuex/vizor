@@ -24,7 +24,18 @@ export interface FakeVoiceFxOptions {
   speakMs?: number
   /** Ignore "quit" and the end of stdin (forces a terminate). */
   ignoreQuit?: boolean
+  // vfxpresets: begin
+  /** hello.features (default: every feature of engine 1.1.0). [] acts like the 1.0 engine. */
+  features?: string[]
+  /** How long a fake preview lasts. */
+  previewMs?: number
+  /** The Windows default output is the cable: a preview is refused, like the real engine does. */
+  defaultOutputIsCable?: boolean
+  // vfxpresets: end
 }
+
+/** vfxpresets: the features the fake engine reports by default (engine 1.1.0). */
+export const FAKE_FEATURES = ['effects', 'preview', 'stats']
 
 export const FAKE_INPUTS = ['Microsoft Sound Mapper - Input', 'Microphone (Fake USB Mic)']
 export const FAKE_OUTPUTS = ['Microsoft Sound Mapper - Output', 'Speakers (Fake)', 'CABLE Input (VB-Audio Virtual C']
@@ -45,6 +56,8 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
   private running = false
   private monitor = false
   private speaking = false
+  private previewing = false // vfxpresets
+  private preview: NodeJS.Timeout | null = null // vfxpresets
   private exited = false
   private meter: NodeJS.Timeout | null = null
   private speech: NodeJS.Timeout | null = null
@@ -81,7 +94,7 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
   }
 
   private state(id: unknown): object {
-    return { event: 'state', id, running: this.running, monitor: this.monitor, speaking: this.speaking, error: null }
+    return { event: 'state', id, running: this.running, monitor: this.monitor, speaking: this.speaking, previewing: this.previewing, error: null }
   }
 
   private onLine(line: string): void {
@@ -104,7 +117,7 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
     switch (cmd) {
       case 'hello':
         if (this.opts.silent) return
-        this.send({ event: 'hello', id, version: '1.0.0-fake', protocol: this.opts.protocol ?? VOICEFX_PROTOCOL, audio: 'fake', error: null })
+        this.send({ event: 'hello', id, version: '1.0.0-fake', protocol: this.opts.protocol ?? VOICEFX_PROTOCOL, features: this.opts.features ?? FAKE_FEATURES, audio: 'fake', error: null })
         if (this.opts.garbage) this.stdout.write('this is not json\n{"event":"level"}\n')
         return
       case 'devices':
@@ -157,6 +170,59 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
         }
         this.send(this.state(id))
         return
+      // vfxpresets: begin (unknown to an engine without the feature, like the 1.0 exe)
+      case 'preview': {
+        if (!this.has('preview')) return fail(`unknown command 'preview'`)
+        if (typeof m['text'] !== 'string' || m['text'].trim() === '') return fail('a preview needs a sample text')
+        if (typeof m['effects'] !== 'object' || m['effects'] === null) return fail('a preview needs its effects')
+        if (this.speaking) return fail('text-to-speech is playing; stop it first')
+        if (this.opts.defaultOutputIsCable) return fail('the Windows default output is the cable (CABLE Input (VB-Audio Virtual Cable)); a preview would go into the call, so it was not played')
+        if (this.preview) {
+          clearTimeout(this.preview)
+          this.send({ event: 'previewed', id: this.previewId, error: null })
+        }
+        this.previewing = true
+        this.previewId = id
+        this.send(this.state(id))
+        this.preview = setTimeout(() => {
+          this.preview = null
+          this.previewing = false
+          this.send({ event: 'previewed', id, error: null })
+        }, this.opts.previewMs ?? 300)
+        return
+      }
+      case 'stopPreview':
+        if (!this.has('preview')) return fail(`unknown command 'stopPreview'`)
+        if (this.preview) {
+          clearTimeout(this.preview)
+          this.preview = null
+          this.send({ event: 'previewed', id: this.previewId, error: null })
+        }
+        this.previewing = false
+        this.send(this.state(id))
+        return
+      case 'prepareSample':
+        if (!this.has('preview')) return fail(`unknown command 'prepareSample'`)
+        if (typeof m['text'] !== 'string' || m['text'].trim() === '') return fail('prepareSample needs a sample text')
+        this.send(this.state(id))
+        setTimeout(() => this.send({ event: 'sampleReady', id, error: null, ms: 5 }), 5)
+        return
+      case 'stats':
+        if (!this.has('stats')) return fail(`unknown command 'stats'`)
+        this.send({
+          event: 'stats',
+          id,
+          running: this.running,
+          rate: 44100,
+          blockMs: 23.22,
+          procMsAvg: 1.5,
+          procMsMax: 3.2,
+          pitchDelayMs: 18.1,
+          streamLatencyMs: this.running ? { input: 46.4, output: 46.4 } : null,
+          lastPreview: null
+        })
+        return
+      // vfxpresets: end
       case 'quit':
         if (!this.opts.ignoreQuit) setImmediate(() => this.exit(0))
         return
@@ -165,9 +231,18 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
     }
   }
 
+  // vfxpresets: begin
+  private previewId: unknown = null
+
+  private has(feature: string): boolean {
+    return (this.opts.features ?? FAKE_FEATURES).includes(feature)
+  }
+  // vfxpresets: end
+
   private exit(code: number | null, signal: NodeJS.Signals | null = null): void {
     if (this.exited) return
     this.exited = true
+    if (this.preview) clearTimeout(this.preview) // vfxpresets
     if (this.meter) clearInterval(this.meter)
     if (this.speech) clearTimeout(this.speech)
     this.stdout.end()

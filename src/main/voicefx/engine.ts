@@ -14,6 +14,7 @@ import { VOICEFX_PROTOCOL, type VoiceFxDevices, type VoiceFxPhase, type VoiceFxV
 import { defaultSpawn, taskkillTree, type EngineChild, type LaunchSpec } from '../mic/engine-manager'
 import { maskSecrets } from '../mic/protocol'
 import { parseVoiceFxLine, type VoiceFxCommand, type VoiceFxEvent } from './protocol'
+import { effectsForEngine, type VoiceFxEffects, type VoiceFxLogLine, type VoiceFxStats } from '../../shared/voicefx-effects' // vfxpresets
 import { t } from '../i18n'
 
 export interface VoiceFxEngineOptions {
@@ -45,6 +46,9 @@ export interface VoiceFxEngineStatus {
   restarts: number
   devices: VoiceFxDevices | null
   voices: VoiceFxVoice[] | null
+  /** vfxpresets: hello.features of the running engine ([] when older than 1.1.0 or not started). */
+  features: string[]
+  previewing: boolean
 }
 
 export interface VoiceFxEngineEvents {
@@ -52,7 +56,16 @@ export interface VoiceFxEngineEvents {
   level: [number]
   /** A speak request finished: null, or the reason it failed. */
   spoken: [string | null]
+  // vfxpresets: begin
+  /** A preview finished: null, or the reason it failed. */
+  previewed: [string | null]
+  /** A prepareSample request finished: null, or the reason it failed. */
+  sampleReady: [string | null]
+  // vfxpresets: end
 }
+
+/** vfxpresets: how many protocol lines the debug log keeps. */
+export const VOICEFX_LOG_LINES = 120
 
 interface Pending {
   resolve: (e: VoiceFxEvent) => void
@@ -73,6 +86,13 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
   private version: string | null = null
   private devices: VoiceFxDevices | null = null
   private voices: VoiceFxVoice[] | null = null
+  // vfxpresets: begin
+  private features: string[] = []
+  private previewing = false
+  /** The request id of the preview playing now; a "previewed" for an older one is not the end of this one. */
+  private previewReq: number | null = null
+  private readonly log: VoiceFxLogLine[] = []
+  // vfxpresets: end
   private restarts = 0
   private seq = 0
   private pending = new Map<number, Pending>()
@@ -112,7 +132,9 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
       version: this.version,
       restarts: this.restarts,
       devices: this.devices,
-      voices: this.voices
+      voices: this.voices,
+      features: [...this.features],
+      previewing: this.previewing
     }
   }
 
@@ -148,9 +170,10 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
     return e.voices
   }
 
-  async start(input: string, output: string, params: { crackle: number; bass: number; monitorVolume: number }): Promise<void> {
+  async start(input: string, output: string, params: { crackle: number; bass: number; monitorVolume: number } & Partial<VoiceFxEffects>): Promise<void> {
     await this.ensure()
-    await this.request('state', { cmd: 'set', ...params })
+    const { monitorVolume, ...effects } = params
+    await this.request('state', { cmd: 'set', ...effectsForEngine(effects, this.features), monitorVolume })
     const st = await this.request('state', { cmd: 'start', input, output })
     if (!st.running) throw new Error(st.error ?? t('audio.vfx.error.didNotStart'))
     this.wanted = { input, output }
@@ -170,13 +193,67 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
   }
 
   /** Effect and monitor settings. Sent only while the engine is up; a later start sends them again. */
-  async set(params: { crackle?: number; bass?: number; monitor?: boolean; monitorVolume?: number }): Promise<void> {
+  async set(params: Partial<VoiceFxEffects> & { monitor?: boolean; monitorVolume?: number }): Promise<void> {
     if (this.phase !== 'ready') {
       if (params.monitor === true) throw new Error(t('audio.vfx.error.startFirst'))
       return
     }
-    await this.request('state', { cmd: 'set', ...params })
+    const { monitor, monitorVolume, ...effects } = params
+    await this.request('state', {
+      cmd: 'set',
+      ...effectsForEngine(effects, this.features),
+      ...(monitor !== undefined ? { monitor } : {}),
+      ...(monitorVolume !== undefined ? { monitorVolume } : {})
+    })
   }
+
+  // vfxpresets: begin
+  /** Play the sample with these effects on the Windows default output (never the cable). Answers at once; "previewed" ends it. */
+  async preview(req: { text: string; voice: string | null; effects: VoiceFxEffects }): Promise<void> {
+    await this.ensure()
+    if (!this.features.includes('preview')) throw new Error(t('audio.vfx.error.oldEngine', { version: this.version ?? '?' }))
+    this.previewReq = this.seq + 1 // request() takes the next id synchronously
+    await this.request('state', { cmd: 'preview', text: req.text, voice: req.voice, effects: req.effects })
+  }
+
+  async stopPreview(): Promise<void> {
+    if (this.phase !== 'ready' || !this.features.includes('preview')) return
+    await this.request('state', { cmd: 'stopPreview' })
+  }
+
+  /** Have the engine speak and keep the sample now, so the first preview starts at once. "sampleReady" ends it. */
+  async prepareSample(req: { text: string; voice: string | null }): Promise<void> {
+    await this.ensure()
+    if (!this.features.includes('preview')) throw new Error(t('audio.vfx.error.oldEngine', { version: this.version ?? '?' }))
+    await this.request('state', { cmd: 'prepareSample', text: req.text, voice: req.voice })
+  }
+
+  /** The engine's timing numbers; null when the engine is not up or too old to tell. */
+  async stats(): Promise<VoiceFxStats | null> {
+    if (this.phase !== 'ready' || !this.features.includes('stats')) return null
+    const e = await this.request('stats', { cmd: 'stats' })
+    return {
+      running: e.running,
+      rate: e.rate,
+      blockMs: e.blockMs,
+      procMsAvg: e.procMsAvg,
+      procMsMax: e.procMsMax,
+      pitchDelayMs: e.pitchDelayMs,
+      streamLatencyMs: e.streamLatencyMs,
+      lastPreview: e.lastPreview
+    }
+  }
+
+  /** The last protocol lines both ways, oldest first (level events and the stats polling are left out). */
+  protocolLog(): VoiceFxLogLine[] {
+    return this.log.map((l) => ({ ...l }))
+  }
+
+  private record(dir: 'in' | 'out', line: string): void {
+    this.log.push({ at: Date.now(), dir, line: maskSecrets(line).slice(0, 500) })
+    if (this.log.length > VOICEFX_LOG_LINES) this.log.splice(0, this.log.length - VOICEFX_LOG_LINES)
+  }
+  // vfxpresets: end
 
   async speak(req: { text: string; voice: string | null; rate: number; output: string | null; hear: boolean }): Promise<void> {
     await this.ensure()
@@ -248,6 +325,7 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
     try {
       const hello = await this.request('hello', { cmd: 'hello' }, this.o.startupTimeoutMs, true)
       this.version = hello.version
+      this.features = hello.features // vfxpresets
       if (hello.protocol !== VOICEFX_PROTOCOL) throw new Error(t('audio.vfx.error.protocol', { engine: String(hello.protocol), app: String(VOICEFX_PROTOCOL) }))
       if (hello.error !== null) throw new Error(t('audio.vfx.error.noAudio', { message: hello.error }))
     } catch (err) {
@@ -333,6 +411,7 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
 
   private onLine(line: string): void {
     const parsed = parseVoiceFxLine(line)
+    if (!parsed.ok || (parsed.event.event !== 'level' && parsed.event.event !== 'stats')) this.record('in', line) // vfxpresets
     if (!parsed.ok) {
       this.problem(parsed.message, parsed.sample)
       return
@@ -346,6 +425,7 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
         this.running = e.running
         this.monitoring = e.monitor
         this.speaking = e.speaking
+        this.previewing = e.previewing // vfxpresets
         if (e.error !== null) this.error = e.error
         if (!e.running) this.wanted = null
         this.emitStatus()
@@ -355,6 +435,18 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
         this.emit('spoken', e.error)
         this.emitStatus()
         return
+      // vfxpresets: begin
+      case 'previewed':
+        if (e.id !== this.previewReq) return // an earlier preview, replaced by the one playing now
+        this.previewReq = null
+        this.previewing = false
+        this.emit('previewed', e.error)
+        this.emitStatus()
+        return
+      case 'sampleReady':
+        this.emit('sampleReady', e.error)
+        return
+      // vfxpresets: end
       case 'error':
         if (e.id === undefined) {
           // Nobody asked: the engine has something to say by itself.
@@ -405,7 +497,9 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
   private write(obj: object): boolean {
     const stdin = this.child?.stdin
     if (!stdin || stdin.destroyed || !stdin.writable) return false
-    stdin.write(`${JSON.stringify(obj)}\n`, 'utf8')
+    const line = JSON.stringify(obj)
+    if ((obj as { cmd?: unknown }).cmd !== 'stats') this.record('out', line) // vfxpresets: the Debug view asks every second
+    stdin.write(`${line}\n`, 'utf8')
     return true
   }
 
@@ -428,6 +522,12 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
       this.speaking = false
       this.emit('spoken', t('audio.vfx.error.stopped', { why }))
     }
+    // vfxpresets: begin
+    if (this.previewing) {
+      this.previewing = false
+      this.emit('previewed', t('audio.vfx.error.stopped', { why }))
+    }
+    // vfxpresets: end
     for (const w of this.exitWaiters.splice(0)) w()
     if (this.expectedExit) {
       this.o.log(`voicefx engine: exited (${why})`)
