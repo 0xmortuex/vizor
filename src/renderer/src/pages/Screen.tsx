@@ -12,6 +12,7 @@ import { useApp } from '../state'
 import { AsyncButton, Badge, Button, Card, EmptyState, Field, Notice, PageHead, Segmented, Spinner } from '../components/ui'
 import { EyeCard, FilterCard, LooksCard, ProfilesCard, SlidersCard } from './ScreenColor'
 import { CustomProblemNotice } from './ScreenCustomProblem' // refresh
+import { VisionCard } from './ScreenVision' // cbfilter
 
 const sizeText = (s: Size): string => `${s.width} x ${s.height}`
 
@@ -217,6 +218,7 @@ export function ScreenPage(): ReactNode {
             </Notice>
           )}
           <EyeCard state={color} setState={setColor} />
+          <VisionCard state={color} setState={setColor} /> {/* cbfilter */}
           <FilterCard state={color} setState={setColor} />
           <LooksCard state={color} setState={setColor} />
           <SlidersCard state={color} setState={setColor} />

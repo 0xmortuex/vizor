@@ -32,6 +32,7 @@ import {
   type ScreenColorFile,
   type ScreenColorState
 } from '../../shared/screen-color'
+import { visionMatrix, type VisionPreset } from '../../shared/screen-vision' // cbfilter
 import { normalizeAccelerator, prettyAccelerator, reservedReason, type AppHotkey } from '../../shared/sound-hotkeys'
 import { VersionedStore, type VersionedFileSpec } from '../versioned-store'
 import type { ColorMatrixOwner } from './color-matrix'
@@ -84,6 +85,8 @@ export class ScreenColorService {
   private chain: Promise<void> = Promise.resolve()
   private registeredKey: string | null = null
   private keyProblem: string | null = null
+  private registeredVisionKey: string | null = null // cbfilter
+  private visionKeyProblem: string | null = null // cbfilter
 
   constructor(private readonly d: ScreenColorDeps) {
     this.store = VersionedStore.open(d.filePath, SCREEN_COLOR_SPEC)
@@ -107,6 +110,7 @@ export class ScreenColorService {
       engine: { ...loc, version: this.engine.version, error: this.engine.error, running: this.engine.running },
       hotkeyProblem: this.keyProblem,
       matrixProblem: this.d.matrix.unavailable,
+      visionHotkeyProblem: this.visionKeyProblem, // cbfilter
       safeMode: this.d.safeMode,
       loadError: this.store.loadError
     }
@@ -130,20 +134,24 @@ export class ScreenColorService {
 
   /** The keys this feature holds, for the other pages' conflict checks. */
   ownHotkeysNamed(): AppHotkey[] {
-    const k = this.store.get().hotkey
-    return k === null ? [] : [{ name: t('screen.filter.hotkeyName'), accelerator: k }]
+    const f = this.store.get()
+    const out: AppHotkey[] = f.hotkey === null ? [] : [{ name: t('screen.filter.hotkeyName'), accelerator: f.hotkey }]
+    if (f.vision.hotkey !== null) out.push({ name: t('screen.vision.hotkeyName'), accelerator: f.vision.hotkey }) // cbfilter
+    return out
   }
 
   // ---- start / stop -------------------------------------------------------------------------------------------
 
-  /** At app start: eye protection that was left on is switched on again (as Vizor does). */
+  /** At app start: eye protection (and the colour-vision preset, cbfilter) left on is switched on again (as Vizor does). */
   async start(): Promise<void> {
     this.applyKey()
-    if (!this.store.get().eye.on) return
+    const f = this.store.get()
+    if (!f.eye.on && !f.vision.on) return // cbfilter: or the colour-vision preset
     try {
       await this.queueApply()
     } catch (err) {
-      this.d.report(t('screen.eye.startFailed', { error: (err as Error).message }))
+      if (f.eye.on) this.d.report(t('screen.eye.startFailed', { error: (err as Error).message }))
+      if (f.vision.on) this.d.report(t('screen.vision.startFailed', { error: (err as Error).message })) // cbfilter
     }
     this.emit()
   }
@@ -207,6 +215,7 @@ export class ScreenColorService {
         this.overlayError = info.error
       }
     }
+    this.d.matrix.setVision(f.vision.on ? visionMatrix(f.vision.preset) : null) // cbfilter: stays in the matrix in every mode
     this.routeEye()
   }
 
@@ -307,6 +316,44 @@ export class ScreenColorService {
     }
     return this.emit()
   }
+
+  // ---- the colour-vision preset (cbfilter) ----------------------------------------------------------------------
+  // cbfilter: begin
+
+  /** Choose a preset and/or switch it on or off. A preset that could not be switched on is saved as off again. */
+  async setVision(patch: { on?: boolean; preset?: VisionPreset }): Promise<ScreenColorState> {
+    const before = this.store.get().vision
+    this.store.update((f) => ({ ...f, vision: { ...f.vision, ...patch } }))
+    try {
+      await this.queueApply()
+    } catch (err) {
+      if (!before.on && this.store.get().vision.on) {
+        this.store.update((f) => ({ ...f, vision: { ...f.vision, on: false } }))
+        await this.queueApply().catch((e: unknown) => this.d.log(`screen vision: switching off after a failed start failed: ${(e as Error).message}`))
+        this.emit()
+        throw new Error(t('screen.vision.couldNotStart', { error: (err as Error).message }), { cause: err })
+      }
+      this.emit()
+      throw err
+    }
+    return this.emit()
+  }
+
+  /** The colour-vision hotkey: the last chosen preset on or off. A failure is reported (nobody is waiting). */
+  toggleVision(): void {
+    this.setVision({ on: !this.store.get().vision.on }).catch((err: unknown) => this.d.report(t('screen.vision.toggleFailed', { error: (err as Error).message })))
+  }
+
+  setVisionHotkey(accelerator: string | null): ScreenColorState {
+    if (accelerator !== null) {
+      const reason = this.checkKey(accelerator, 'vision')
+      if (reason) throw new Error(reason)
+    }
+    this.store.update((f) => ({ ...f, vision: { ...f.vision, hotkey: accelerator } }))
+    this.applyKey()
+    return this.emit()
+  }
+  // cbfilter: end
 
   // ---- the filter ---------------------------------------------------------------------------------------------
 
@@ -415,11 +462,14 @@ export class ScreenColorService {
 
   // ---- the hotkey and the engine path -------------------------------------------------------------------------
 
-  private checkKey(accel: string): string | null {
+  private checkKey(accel: string, own: 'filter' | 'vision' = 'filter'): string | null {
     const reserved = reservedReason(accel, t)
     if (reserved) return reserved
     const n = normalizeAccelerator(accel)
-    const hit = this.d.others().find((o) => normalizeAccelerator(o.accelerator) === n)
+    // cbfilter: the filter key and the colour-vision key must not be the same key either
+    const f = this.store.get()
+    const sibling = own === 'filter' ? (f.vision.hotkey === null ? [] : [{ name: t('screen.vision.hotkeyName'), accelerator: f.vision.hotkey }]) : f.hotkey === null ? [] : [{ name: t('screen.filter.hotkeyName'), accelerator: f.hotkey }]
+    const hit = [...this.d.others(), ...sibling].find((o) => normalizeAccelerator(o.accelerator) === n)
     return hit ? t('screen.filter.hotkeyUsedBy', { key: prettyAccelerator(accel), name: hit.name }) : null
   }
 
@@ -436,6 +486,11 @@ export class ScreenColorService {
   /** Re-register the key. Call after anything that clears every global shortcut. */
   applyKey(): void {
     this.unregisterKey()
+    this.applyFilterKey()
+    this.applyVisionKey() // cbfilter
+  }
+
+  private applyFilterKey(): void {
     this.keyProblem = null
     const key = this.store.get().hotkey
     if (key === null) return
@@ -452,9 +507,30 @@ export class ScreenColorService {
     else this.keyProblem = t('screen.filter.hotkeyTaken', { key: prettyAccelerator(key) })
   }
 
+  // cbfilter: begin (the colour-vision key, the same way as the filter key)
+  private applyVisionKey(): void {
+    this.visionKeyProblem = null
+    const key = this.store.get().vision.hotkey
+    if (key === null) return
+    if (this.d.hotkeysOff !== null) {
+      this.visionKeyProblem = this.d.hotkeysOff
+      return
+    }
+    const clash = this.checkKey(key, 'vision')
+    if (clash) {
+      this.visionKeyProblem = clash
+      return
+    }
+    if (this.d.registrar.register(key, () => this.toggleVision())) this.registeredVisionKey = key
+    else this.visionKeyProblem = t('screen.filter.hotkeyTaken', { key: prettyAccelerator(key) })
+  }
+  // cbfilter: end
+
   private unregisterKey(): void {
     if (this.registeredKey !== null) this.d.registrar.unregister(this.registeredKey)
     this.registeredKey = null
+    if (this.registeredVisionKey !== null) this.d.registrar.unregister(this.registeredVisionKey) // cbfilter
+    this.registeredVisionKey = null // cbfilter
   }
 
   setEnginePath(p: string | null): ScreenColorState {

@@ -37,6 +37,8 @@ export function createScreenHandlers(d: ScreenHandlerDeps): ScreenHandlers {
     'screen:lookThumbs': (width, height) => d.color.lookThumbs(width, height),
     'screen:filterHotkey': (accel) => d.color.setHotkey(accel),
     'screen:enginePath': (p) => d.color.setEnginePath(p),
-    'screen:colorResetBroken': () => d.color.resetBroken()
+    'screen:colorResetBroken': () => d.color.resetBroken(),
+    'screen:visionSet': (patch) => d.color.setVision(patch), // cbfilter
+    'screen:visionHotkey': (accel) => d.color.setVisionHotkey(accel), // cbfilter
   }
 }

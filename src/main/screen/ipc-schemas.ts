@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { CUSTOM_TIMINGS, resolutionSizeSchema } from '../../shared/screen'
 import { filterModeSchema, filterParamsPatchSchema, profileNameSchema } from '../../shared/screen-color'
 import type { InvokeMap, ScreenChannel } from '../../shared/ipc'
+import { VISION_PRESETS } from '../../shared/screen-vision' // cbfilter
 
 const none = z.tuple([])
 const size = z.tuple([resolutionSizeSchema])
@@ -31,5 +32,7 @@ export const screenIpcArgSchemas: { [C in ScreenChannel]: z.ZodType<InvokeMap[C]
   'screen:lookThumbs': z.tuple([z.number().int().min(8).max(1024), z.number().int().min(8).max(1024)]),
   'screen:filterHotkey': z.tuple([z.string().min(1).max(60).nullable()]),
   'screen:enginePath': z.tuple([z.string().min(1).max(1000).nullable()]),
-  'screen:colorResetBroken': none
+  'screen:colorResetBroken': none,
+  'screen:visionSet': z.tuple([z.object({ on: z.boolean().optional(), preset: z.enum(VISION_PRESETS).optional() }).strict()]), // cbfilter
+  'screen:visionHotkey': z.tuple([z.string().min(1).max(60).nullable()]), // cbfilter
 }

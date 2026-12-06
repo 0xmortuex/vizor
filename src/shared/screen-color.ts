@@ -7,6 +7,7 @@
  * by path and talks to over JSON lines.
  */
 import { z } from 'zod'
+import { VISION_PRESETS, type Mat3 } from './screen-vision' // cbfilter
 
 export const SCREEN_COLOR_FILE = 'screen-color.json'
 export const SCREEN_COLOR_FILE_VERSION = 1
@@ -154,10 +155,11 @@ export type Affine = readonly (readonly number[])[]
 export const IDENTITY_MATRIX: readonly number[] = Array.from({ length: 25 }, (_, i) => (i % 6 === 0 ? 1 : 0))
 
 /**
- * The 5x5 row-vector matrix [R G B A 1] x M, flattened row by row: the filter first, then eye protection.
- * While the full-mode overlay runs, eye protection is done in its shader, so it is left out here.
+ * The 5x5 row-vector matrix [R G B A 1] x M, flattened row by row: the filter first, then the colour-vision preset
+ * (cbfilter), then eye protection. While the full-mode overlay runs, eye protection is done in its shader, so it is
+ * left out here; the colour-vision preset stays in the matrix and so comes after the overlay's picture.
  */
-export function colorMatrix(filter: Affine | null, eye: Rgb, overlayMode: boolean): number[] {
+export function colorMatrix(filter: Affine | null, eye: Rgb, overlayMode: boolean, vision: Mat3 | null = null): number[] {
   const M = Array.from({ length: 5 }, (_, i) => Array.from({ length: 5 }, (_, j) => (i === j ? 1 : 0)))
   if (filter !== null) {
     if (filter.length !== 4 || filter.some((r) => r.length !== 3 || r.some((v) => !Number.isFinite(v)))) throw new Error('the filter matrix must be 4 x 3 finite numbers')
@@ -166,6 +168,16 @@ export function colorMatrix(filter: Affine | null, eye: Rgb, overlayMode: boolea
       for (let j = 0; j < 3; j++) row[j] = (filter[i] as readonly number[])[j] as number
     }
   }
+  // cbfilter: begin (M x V, V being the column-form 3x3 transposed into the row-vector convention)
+  if (vision !== null) {
+    if (vision.length !== 3 || vision.some((r) => r.length !== 3 || r.some((v) => !Number.isFinite(v)))) throw new Error('the colour-vision matrix must be 3 x 3 finite numbers')
+    for (let i = 0; i < 5; i++) {
+      const row = M[i] as number[]
+      const [a, b, c] = [row[0] as number, row[1] as number, row[2] as number]
+      for (let j = 0; j < 3; j++) row[j] = a * (vision[j] as Rgb)[0] + b * (vision[j] as Rgb)[1] + c * (vision[j] as Rgb)[2]
+    }
+  }
+  // cbfilter: end
   if (!overlayMode) {
     for (let i = 0; i < 5; i++) {
       const row = M[i] as number[]
@@ -195,7 +207,12 @@ export const screenColorFileSchema = z
     /** The filter on/off hotkey; null = none. */
     hotkey: z.string().min(1).max(60).nullable(),
     /** vizor-filter-engine.exe chosen by hand; null = look in the usual places. */
-    enginePath: z.string().min(1).max(1000).nullable()
+    enginePath: z.string().min(1).max(1000).nullable(),
+    // cbfilter: the colour-vision preset (off by default; older files get the default)
+    vision: z
+      .object({ on: z.boolean(), preset: z.enum(VISION_PRESETS), hotkey: z.string().min(1).max(60).nullable() })
+      .strict()
+      .default({ on: false, preset: 'deuteranopia', hotkey: null }),
   })
   .strict()
 export type ScreenColorFile = z.infer<typeof screenColorFileSchema>
@@ -207,7 +224,8 @@ export function createDefaultScreenColorFile(): ScreenColorFile {
     filter: { mode: 'performance', params: defaultFilterParams() },
     profiles: [],
     hotkey: DEFAULT_FILTER_HOTKEY,
-    enginePath: null
+    enginePath: null,
+    vision: { on: false, preset: 'deuteranopia', hotkey: null } // cbfilter
   }
 }
 
@@ -240,6 +258,8 @@ export interface ScreenColorState {
   hotkeyProblem: string | null
   /** Why the Windows screen colour matrix cannot be used, or null (also null before it was first needed). */
   matrixProblem: string | null
+  /** cbfilter: why the colour-vision hotkey is not active, or null. */
+  visionHotkeyProblem: string | null
   safeMode: boolean
   loadError: string | null
 }
