@@ -481,6 +481,11 @@ export const audio = {
   'vfx.debug.noStats': 'Bu motor değerlerini bildirmiyor ya da çalışmıyor.',
   'vfx.debug.delay': 'Mikrofondan kabloya, tahmini',
   'vfx.debug.delayStopped': 'Ölçmek için ses değiştiriciyi başlatın.',
+  // vfxlat: begin
+  'vfx.debug.live': 'Mikrofondan kabloya, canlı ölçülen',
+  'vfx.debug.liveValue': '{total} (akış {stream} + perde kaydırıcı {pitch})',
+  'vfx.debug.hostApi': 'Ses sistemi',
+  // vfxlat: end
   'vfx.debug.rate': 'Örnekleme hızı',
   'vfx.debug.block': 'Blok',
   'vfx.debug.proc': 'Blok başına efektler (ortalama / en fazla)',

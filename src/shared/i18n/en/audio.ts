@@ -489,6 +489,11 @@ export const audio = {
   'vfx.debug.noStats': 'This engine does not report its numbers, or it is not running.',
   'vfx.debug.delay': 'Microphone to cable, estimated',
   'vfx.debug.delayStopped': 'Start the voice changer to measure it.',
+  // vfxlat: begin
+  'vfx.debug.live': 'Microphone to cable, measured live',
+  'vfx.debug.liveValue': '{total} (stream {stream} + pitch shifter {pitch})',
+  'vfx.debug.hostApi': 'Audio system',
+  // vfxlat: end
   'vfx.debug.rate': 'Sample rate',
   'vfx.debug.block': 'Block',
   'vfx.debug.proc': 'Effects per block (average / max)',

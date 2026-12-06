@@ -8,7 +8,7 @@
 import { z } from 'zod'
 
 /** Engine features (hello.features) this app uses. */
-export type VoiceFxFeature = 'effects' | 'preview' | 'stats'
+export type VoiceFxFeature = 'effects' | 'preview' | 'stats' | 'latency' // vfxlat: latency (engine 1.2.0)
 
 export const VOICEFX_EFFECT_KEYS = ['crackle', 'bass', 'pitch', 'robot', 'robotFreq', 'radio', 'echo', 'echoDelay'] as const
 export type VoiceFxEffectKey = (typeof VOICEFX_EFFECT_KEYS)[number]
@@ -121,12 +121,24 @@ export interface VoiceFxStats {
   /** The live stream's reported device latency, null while it is stopped. */
   streamLatencyMs: { input: number; output: number } | null
   lastPreview: VoiceFxPreviewTiming | null
+  // vfxlat: begin (engine 1.2.0, feature "latency"; null from older engines)
+  /** The audio system the live stream uses ("WASAPI"); null when the engine does not say (1.1.0: MME). */
+  hostApi: string | null
+  /** The live stream's microphone-to-output delay by its own clock (pitch shifter not included); null while stopped. */
+  measuredMs: number | null
+  // vfxlat: end
 }
 
 /** Microphone to cable, estimated: device input and output latency plus the pitch shifter's delay. Null while stopped. */
 export function estimatedDelayMs(s: VoiceFxStats): number | null {
   if (s.streamLatencyMs === null) return null
   return Math.round((s.streamLatencyMs.input + s.streamLatencyMs.output + s.pitchDelayMs) * 10) / 10
+}
+
+/** vfxlat: microphone to cable, measured live: the stream's own delay plus the pitch shifter's. Null while stopped or from an older engine. */
+export function liveDelayMs(s: VoiceFxStats): number | null {
+  if (s.measuredMs === null) return null
+  return Math.round((s.measuredMs + s.pitchDelayMs) * 10) / 10
 }
 
 export interface VoiceFxLogLine {
