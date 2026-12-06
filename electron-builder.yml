@@ -14,6 +14,8 @@ extraResources:
     to: presentmon
   - from: engine-bundle/micboost-engine.exe
     to: engine/micboost-engine.exe
+  - from: engine-bundle/vizor-filter-engine.exe
+    to: engine/vizor-filter-engine.exe
 asarUnpack:
   - node_modules/koffi/**
 win:
