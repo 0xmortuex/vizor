@@ -1,3 +1,4 @@
+import { Level } from '../levels'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Eye, EyeOff, Gauge, Info } from 'lucide-react'
 import type { OverlayPosition } from '../../../shared/schemas'
@@ -67,7 +68,7 @@ export function OverlayPage(): ReactNode {
             <Field label={t('overlay.page.opacity', { value: fmt.percent(Math.round(o.opacity * 100)) })} htmlFor="ov-opacity">
               <input id="ov-opacity" type="range" min={30} max={100} step={5} value={Math.round(o.opacity * 100)} onChange={(e) => save({ opacity: Number(e.target.value) / 100 })} />
             </Field>
-            <Field label={t('overlay.page.hotkey')} hint={t('overlay.page.hotkeyHint')}>
+            <Field searchId="p.display.overlay.overlay.page.hotkey" label={t('overlay.page.hotkey')} hint={t('overlay.page.hotkeyHint')}>
               <HotkeyInput label={t('overlay.page.hotkeyLabel')} value={o.hotkey} onChange={(hotkey) => save({ hotkey })} />
             </Field>
             {status.hotkeys.overlay && <Notice tone="warn">{status.hotkeys.overlay}</Notice>}
@@ -75,7 +76,7 @@ export function OverlayPage(): ReactNode {
         </Card>
         <Card title={t('overlay.page.whatShows')} icon={Info} searchId="overlay.shows">
           <div className="stack tight">
-            <SwitchRow
+            <SwitchRow searchId="p.display.overlay.overlay.page.fpsTitle"
               title={t('overlay.page.fpsTitle')}
               desc={
                 <>
@@ -93,20 +94,20 @@ export function OverlayPage(): ReactNode {
                 </>
               }
               checked={o.showFps} onChange={(v) => save({ showFps: v })} />
-            <SwitchRow title={t('overlay.page.ping')} desc={t('overlay.page.pingDesc', { target: data.settings.pingTargets[0]?.label ?? t('overlay.page.pingFirstTarget') })} checked={o.showPing} onChange={(v) => save({ showPing: v })} />
-            <SwitchRow
+            <SwitchRow searchId="p.display.overlay.overlay.page.ping" title={t('overlay.page.ping')} desc={t('overlay.page.pingDesc', { target: data.settings.pingTargets[0]?.label ?? t('overlay.page.pingFirstTarget') })} checked={o.showPing} onChange={(v) => save({ showPing: v })} />
+            <SwitchRow searchId="p.display.overlay.overlay.page.cpuTitle"
               title={t('overlay.page.cpuTitle')}
               desc={t('overlay.page.cpuDesc')}
               checked={o.showCpu}
               onChange={(v) => save({ showCpu: v })}
             />
-            <SwitchRow
+            <SwitchRow searchId="p.display.overlay.overlay.page.gpuTitle"
               title={t('overlay.page.gpuTitle')}
               desc={t('overlay.page.gpuDesc')}
               checked={o.showGpu}
               onChange={(v) => save({ showGpu: v })}
             />
-            <SwitchRow title={t('overlay.page.clock')} checked={o.showClock} onChange={(v) => save({ showClock: v })} />
+            <SwitchRow searchId="p.display.overlay.overlay.page.clock" title={t('overlay.page.clock')} checked={o.showClock} onChange={(v) => save({ showClock: v })} />
           </div>
           <div className="divider" />
           <Notice tone="info" title={t('overlay.page.aboutFpsTitle')}>
@@ -132,17 +133,17 @@ export function OverlayPage(): ReactNode {
         </Card>
       </div>
       {/* extras: begin */}
-      <FrametimeCard metrics={metrics} />
+      <Level min="advanced"><FrametimeCard metrics={metrics} /></Level>
       {/* extras: end */}
       {/* lag: begin */}
-      <Card title={t('overlay.page.lagDetective')} icon={Gauge}>
+      <Card searchId="p.display.overlay.overlay.page.lagDetective" min="advanced" title={t('overlay.page.lagDetective')} icon={Gauge}>
         <LagLiveBadge live={lagLive} />
       </Card>
       {/* lag: end */}
       {/* throttle: begin */}
-      <ThrottleLive metrics={metrics} />
+      <Level min="advanced"><ThrottleLive metrics={metrics} /></Level>
       {/* throttle: end */}
-      <FpsDiagPanel />
+      <Level min="debug"><FpsDiagPanel /></Level>
     </div>
   )
 }

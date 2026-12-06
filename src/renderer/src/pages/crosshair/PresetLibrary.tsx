@@ -64,7 +64,7 @@ export function PresetLibrary({
   }
 
   return (
-    <Card title={t('crosshair.lib.title')} icon={LibraryBig} className="span-all">
+    <Card searchId="p.display.crosshair.presetlibrary.crosshair.lib.title" title={t('crosshair.lib.title')} icon={LibraryBig} className="span-all">
       <div className="stack">
         {undo && (
           <div className="notice" role="status">
@@ -145,7 +145,7 @@ export function PresetLibrary({
         <h3 className="xh-h">{t('crosshair.lib.share')}</h3>
         <div className="grid cols-2">
           <div className="stack">
-            <Field label={t('crosshair.lib.importField')} htmlFor="xh-import" hint={t('crosshair.lib.importHint')}>
+            <Field searchId="p.display.crosshair.presetlibrary.crosshair.lib.importField" label={t('crosshair.lib.importField')} htmlFor="xh-import" hint={t('crosshair.lib.importHint')}>
               <textarea
                 id="xh-import"
                 className="input mono"

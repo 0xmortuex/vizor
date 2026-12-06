@@ -1,3 +1,4 @@
+import { Level } from '../levels'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Eye, EyeOff, Gamepad2, Info, TriangleAlert } from 'lucide-react'
 import { crosshairName, DEFAULT_CROSSHAIR_SPEC, findCrosshair } from '../../../shared/crosshair-presets'
@@ -87,7 +88,7 @@ export function CrosshairPage(): ReactNode {
       />
 
       <div className="grid cols-2">
-        <Card title={t('crosshair.stateTitle')} icon={Info} className="span-all">
+        <Card searchId="p.display.crosshair.crosshair.stateTitle" title={t('crosshair.stateTitle')} icon={Info} className="span-all">
           <div className="stack">
             <div className="row">
               <Badge tone={xh.visible ? 'ok' : 'default'} live={xh.visible}>
@@ -151,15 +152,15 @@ export function CrosshairPage(): ReactNode {
           }}
         />
 
-        <NativeHelpers
+        <Level min="advanced"><NativeHelpers
           spec={state.spec}
           onImported={(name, spec) => {
             setState({ spec, name: name.slice(0, 40), editingId: null })
             setLoadedNote(t('crosshair.loaded.native', { name }))
           }}
-        />
+        /></Level>
 
-        <Card title={t('crosshair.perGame.title')} icon={Gamepad2} className="span-all" searchId="crosshair.perGame">
+        <Card min="advanced" title={t('crosshair.perGame.title')} icon={Gamepad2} className="span-all" searchId="crosshair.perGame">
           {data.games.length === 0 ? (
             <p className="muted" style={{ margin: 0 }}>
               {t('crosshair.perGame.none')}
@@ -189,7 +190,7 @@ export function CrosshairPage(): ReactNode {
           )}
         </Card>
 
-        <CrosshairSettings />
+        <Level min="advanced"><CrosshairSettings /></Level>
       </div>
     </div>
   )

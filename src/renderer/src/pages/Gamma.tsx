@@ -106,7 +106,7 @@ export function GammaPage(): ReactNode {
         </Card>
         <Card title={t('gamma.hotkeyCard')} icon={SunMedium} searchId="gamma.hotkey">
           <div className="stack">
-            <Field label={t('gamma.toggleHotkey')}>
+            <Field searchId="p.display.gamma.gamma.toggleHotkey" label={t('gamma.toggleHotkey')}>
               <HotkeyInput label={t('gamma.hotkeyLabel')} value={g.hotkey} onChange={(hotkey) => void run(t('gamma.saveHotkey'), () => invoke('settings:update', { gamma: { ...g, hotkey } }))} />
             </Field>
             {status.hotkeys.gamma && <Notice tone="warn">{status.hotkeys.gamma}</Notice>}
