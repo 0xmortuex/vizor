@@ -1,6 +1,7 @@
 /**
  * Settings: theme, navigation layout, font, size and style of the main window (ported from Vizor's look
  * options). The theme and layout pickers are also used by the setup wizard.
+ * Basic: theme, layout and size. Advanced adds the font and the style (Soft / HUD).
  */
 import type { ReactNode } from 'react'
 import { Brush, Check } from 'lucide-react'
@@ -11,6 +12,8 @@ import { invoke } from '../api'
 import { useT } from '../i18n'
 import { useApp } from '../state'
 import { Card, Segmented } from '../components/ui'
+import { SettingRow } from '../components/ds'
+import { Level } from '../levels'
 
 /** A small picture of the theme (Vizor's ThemeCard): sidebar with a selected item, a panel, a slider and a button. */
 function ThemePreview({ id, mode }: { id: ThemeId; mode: ThemeContrast | undefined }): ReactNode {
@@ -130,71 +133,65 @@ export function LookCard(): ReactNode {
   const font = s.uiFont ?? 'segoe-var'
 
   return (
-    <Card title={t('settings.look.title')} icon={Brush} className="span-all">
+    <Card searchId="p.settings.lookcard.settings.look.title" title={t('settings.look.title')} icon={Brush} className="span-all">
       <div className="stack">
-        <div className="look-section" data-search-id="settings.theme">
+        <details className="look-section" data-search-id="settings.theme"><summary>{t('settings.look.theme')}</summary>
           <div className="text">
             <span>{t('settings.look.theme')}</span>
             <span className="desc">{t('settings.look.themeDesc')}</span>
           </div>
           <ThemePicker />
-        </div>
+        </details>
 
-        <div className="look-section" data-search-id="settings.layout">
+        <details className="look-section" data-search-id="settings.layout"><summary>{t('ui.nav.layout')}</summary>
           <div className="text">
             <span>{t('ui.nav.layout')}</span>
             <span className="desc">{t('ui.nav.layoutDesc')}</span>
           </div>
           <LayoutPicker />
-        </div>
+        </details>
 
-        <div className="look-section" data-search-id="settings.font">
-          <div className="text">
-            <span>{t('settings.look.font')}</span>
-            <span className="desc">{t('settings.look.fontDesc')}</span>
+        <Level min="advanced">
+          <div className="look-section" data-search-id="settings.font">
+            <div className="text">
+              <span>{t('settings.look.font')}</span>
+              <span className="desc">{t('settings.look.fontDesc')}</span>
+            </div>
+            <div className="font-grid" role="group" aria-label={t('settings.look.font')}>
+              {UI_FONT_IDS.map((id) => {
+                const family = UI_FONTS[id]
+                const name = family ?? 'Segoe UI Variable'
+                return (
+                  <button key={id} type="button" className="font-tile" aria-pressed={font === id} onClick={() => save(t('settings.look.font'), { uiFont: id })}>
+                    <span className="font-sample" style={{ fontFamily: family === null ? undefined : `'${family}', 'Segoe UI', sans-serif` }} aria-hidden="true">
+                      Aa
+                    </span>
+                    <span className="font-name">{name}</span>
+                    <span className="font-note">{t(`settings.look.fontNote.${id}`)}</span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
-          <div className="font-grid" role="group" aria-label={t('settings.look.font')}>
-            {UI_FONT_IDS.map((id) => {
-              const family = UI_FONTS[id]
-              const name = family ?? 'Segoe UI Variable'
-              return (
-                <button key={id} type="button" className="font-tile" aria-pressed={font === id} onClick={() => save(t('settings.look.font'), { uiFont: id })}>
-                  <span className="font-sample" style={{ fontFamily: family === null ? undefined : `'${family}', 'Segoe UI', sans-serif` }} aria-hidden="true">
-                    Aa
-                  </span>
-                  <span className="font-name">{name}</span>
-                  <span className="font-note">{t(`settings.look.fontNote.${id}`)}</span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
+        </Level>
 
-        <div className="switch-row" data-search-id="settings.size">
-          <div className="text">
-            <span>{t('settings.look.size')}</span>
-            <span className="desc">{t('settings.look.sizeDesc')}</span>
-          </div>
+        <SettingRow title={t('settings.look.size')} desc={t('settings.look.sizeDesc')} searchId="settings.size">
           <Segmented
             label={t('settings.look.size')}
             value={s.uiSize ?? 'normal'}
             onChange={(uiSize) => save(t('settings.look.size'), { uiSize })}
             options={UI_SIZE_IDS.map((value) => ({ value, label: t(`settings.look.size.${value}`) }))}
           />
-        </div>
+        </SettingRow>
 
-        <div className="switch-row" data-search-id="settings.style">
-          <div className="text">
-            <span>{t('settings.look.style')}</span>
-            <span className="desc">{t('settings.look.styleDesc')}</span>
-          </div>
+        <SettingRow title={t('settings.look.style')} desc={t('settings.look.styleDesc')} searchId="settings.style" min="advanced">
           <Segmented
             label={t('settings.look.style')}
             value={s.uiStyle ?? 'soft'}
             onChange={(uiStyle) => save(t('settings.look.style'), { uiStyle })}
             options={UI_STYLES.map((value) => ({ value, label: t(`settings.look.style.${value}`) }))}
           />
-        </div>
+        </SettingRow>
       </div>
     </Card>
   )
