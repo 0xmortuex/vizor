@@ -42,6 +42,7 @@ import { oldapp } from './oldapp' // oldapp
 import { driver } from './driver' // driver
 import { sboverlay } from './sboverlay' // sboverlay
 import { profiles } from './profiles' // profiles
+import { hotkeys } from './hotkeys' // hotkeys
 
 export const en = {
   common,
@@ -86,5 +87,6 @@ export const en = {
   netfix, // netfix
   netbasic, // netbasic
   profiles, // profiles
-  oldapp // oldapp
+  oldapp, // oldapp
+  hotkeys // hotkeys
 } as const

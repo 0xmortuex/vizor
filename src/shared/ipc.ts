@@ -730,6 +730,9 @@ export const PROFILES_INVOKE_CHANNELS = ['profiles:get', 'profiles:set', 'profil
 export type ProfilesChannel = (typeof PROFILES_INVOKE_CHANNELS)[number]
 
 // profiles: end (types)
+// hotkeys: begin (types)
+import type { HotkeyOverview } from './hotkey-registry'
+// hotkeys: end (types)
 
 // oldapp: begin (types; the old "Game Control Center" install left next to Vizor)
 import type { OldAppStatus } from './oldapp'
@@ -771,6 +774,7 @@ export type DriverChannel = (typeof DRIVER_INVOKE_CHANNELS)[number]
 // driver: end (types)
 
 export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */ { // all feature maps
+  'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'app:info': { args: []; result: AppInfo }
   /** The language the app is shown in now (the setting, or the Windows display language when there is none). */
   'i18n:get': { args: []; result: Language }
@@ -1258,6 +1262,7 @@ export const INVOKE_CHANNELS = [
   ...PROFILES_INVOKE_CHANNELS, // profiles: registered here
   ...OLDAPP_INVOKE_CHANNELS, // oldapp: registered here
   ...DRIVER_INVOKE_CHANNELS, // driver: registered here
+  'hotkeys:overview', // hotkeys
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',

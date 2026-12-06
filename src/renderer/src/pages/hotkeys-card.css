@@ -1,0 +1,109 @@
+/* hotkeys: Settings › All keyboard shortcuts (HotkeysCard.tsx). Theme variables only. */
+.hk-scroll {
+  overflow-x: auto;
+}
+
+.hk-table th[scope='col'] {
+  white-space: nowrap;
+}
+
+.hk-table .hk-group th {
+  padding: 14px 10px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-top: 1px solid var(--edge-card);
+}
+
+.hk-table tbody:first-of-type .hk-group th {
+  border-top: none;
+}
+
+.hk-row td {
+  vertical-align: top;
+}
+
+.hk-row[data-conflict='danger'] td:first-child {
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+
+.hk-row[data-conflict='warn'] td:first-child {
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+
+.hk-action {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.hk-conflict {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin-top: 4px;
+  color: var(--text);
+  max-width: 62ch;
+}
+
+.hk-conflict svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.hk-conflict[data-tone='danger'] svg {
+  color: var(--danger);
+}
+
+.hk-conflict[data-tone='warn'] svg {
+  color: var(--warn);
+}
+
+.hk-caps {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.hk-caps kbd {
+  min-width: 26px;
+  padding: 2px 7px;
+  border: 1px solid var(--edge-control);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--surface-card);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.hk-change {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.hk-debug summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.hk-debug-table code,
+.hk-records code {
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.hk-debug-head {
+  margin: 12px 0 6px;
+  font-size: 13px;
+}
+
+.hk-records {
+  margin: 0;
+  padding-left: 18px;
+}

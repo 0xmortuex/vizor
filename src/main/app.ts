@@ -11,7 +11,7 @@ import { defaultDataDir } from './data-location'
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { app, BrowserWindow, clipboard, dialog, globalShortcut, net, Notification, powerMonitor, screen, session, shell, type Tray } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, net, Notification, powerMonitor, screen, session, shell, type Tray } from 'electron'
 import { APP_MODEL_ID, APP_NAME, DATA_FILE, GAMMA_RESTORE_FILE, HELPER_LOG_FILE, HELPER_SESSION_FILE } from '../shared/app'
 import type { EventChannel, EventMap } from '../shared/ipc'
 import { APP_DATA_VERSION, type AppData } from '../shared/schemas'
@@ -44,6 +44,7 @@ import { writeSession } from './helper/session'
 import { isHelperTaskInstalled, readHelperTaskState, runHelperTask } from './helper/setup'
 import { readDiskIndex } from './tools/mft/client'
 import { registerHotkeys } from './hotkeys'
+import { appReports, coreReports, HotkeyRegistry, parseSimulatedTaken, quickReports, sboReports, screenReports, shortcuts, soundsReports, voiceFxReports, voiceReports } from './hotkey-registry' // hotkeys
 import { registerIpc, type IpcHandlers } from './ipc'
 import { installUnhandledRejectionReporter } from './unhandled'
 import { InvalidDataFileError, readJsonFile, removeFile, writeJsonFile } from './json-file'
@@ -1309,7 +1310,8 @@ export async function startApp(): Promise<void> {
     controller.hotkeyProblems = registerHotkeys(
       { overlay: s.overlay.hotkey, gamma: s.gamma.hotkey, crosshair: s.crosshair.hotkey },
       { overlay: () => controller.toggleOverlay(), gamma: trayActions.toggleGamma, crosshair: toggleCrosshair },
-      safeMode ? t('main.safe.hotkeys') : null
+      safeMode ? t('main.safe.hotkeys') : null,
+      shortcuts // hotkeys: recorded
     )
     // sounds: begin
     sounds?.service.applyHotkeys() // registerHotkeys clears every global shortcut; put the sound hotkeys back
@@ -2182,8 +2184,8 @@ export async function startApp(): Promise<void> {
     filePath: path.join(dataDir, QUICK_FILE),
     hotkeysOff: safeMode ? t('main.safe.hotkeys') : null,
     registrar: {
-      register: (accelerator, callback) => globalShortcut.register(accelerator, callback),
-      unregister: (accelerator) => globalShortcut.unregister(accelerator)
+      register: (accelerator, callback) => shortcuts.register(accelerator, callback), // hotkeys: recorded
+      unregister: (accelerator) => shortcuts.unregister(accelerator)
     },
     data: () => store.get(),
     status: () => controller.getStatus(),
@@ -2225,8 +2227,8 @@ export async function startApp(): Promise<void> {
     simulated: voiceFake !== null,
     simulate: voiceFake ? (text, confidence) => voiceFake.say(text, confidence) : undefined,
     registrar: {
-      register: (accelerator, callback) => globalShortcut.register(accelerator, callback),
-      unregister: (accelerator) => globalShortcut.unregister(accelerator)
+      register: (accelerator, callback) => shortcuts.register(accelerator, callback), // hotkeys: recorded
+      unregister: (accelerator) => shortcuts.unregister(accelerator)
     },
     sounds: () => soundsRuntime.service.snapshot().file.sounds.map((s) => ({ id: s.id, name: s.name })),
     others: () => [
@@ -2294,8 +2296,8 @@ export async function startApp(): Promise<void> {
     log: (line) => helperLog.info(line),
     hotkeysOff: safeMode ? t('main.safe.hotkeys') : null,
     registrar: {
-      register: (accelerator, callback) => globalShortcut.register(accelerator, callback),
-      unregister: (accelerator) => globalShortcut.unregister(accelerator)
+      register: (accelerator, callback) => shortcuts.register(accelerator, callback), // hotkeys: recorded
+      unregister: (accelerator) => shortcuts.unregister(accelerator)
     },
     others: () => [
       ...otherHotkeys(store.get(), collectBindings(soundsRuntime.service.snapshot().file).map((b) => ({ name: ownerLabel(soundsRuntime.service.snapshot().file, b.owner, t), accelerator: b.accelerator })), tMain),
@@ -2476,8 +2478,8 @@ export async function startApp(): Promise<void> {
       }),
     hotkeysOff: safeMode ? t('main.safe.hotkeys') : null,
     registrar: {
-      register: (accelerator, callback) => globalShortcut.register(accelerator, callback),
-      unregister: (accelerator) => globalShortcut.unregister(accelerator)
+      register: (accelerator, callback) => shortcuts.register(accelerator, callback), // hotkeys: recorded
+      unregister: (accelerator) => shortcuts.unregister(accelerator)
     },
     others: () => [
       ...otherHotkeys(store.get(), collectBindings(soundsRuntime.service.snapshot().file).map((b) => ({ name: ownerLabel(soundsRuntime.service.snapshot().file, b.owner, t), accelerator: b.accelerator })), tMain),
@@ -2504,8 +2506,8 @@ export async function startApp(): Promise<void> {
     safeMode,
     hotkeysOff: safeMode ? t('main.safe.hotkeys') : null,
     registrar: {
-      register: (accelerator, callback) => globalShortcut.register(accelerator, callback),
-      unregister: (accelerator) => globalShortcut.unregister(accelerator)
+      register: (accelerator, callback) => shortcuts.register(accelerator, callback), // hotkeys: recorded
+      unregister: (accelerator) => shortcuts.unregister(accelerator)
     },
     others: () => [
       ...otherHotkeys(store.get(), collectBindings(soundsRuntime.service.snapshot().file).map((b) => ({ name: ownerLabel(soundsRuntime.service.snapshot().file, b.owner, t), accelerator: b.accelerator })), tMain),
@@ -2535,6 +2537,21 @@ export async function startApp(): Promise<void> {
   // sboverlay: end
   colorService.start().catch((err: unknown) => controller.reportError((err as Error).message))
   // screen: end
+  // hotkeys: begin (every feature reports its hotkeys from its own settings; Settings › Keyboard shortcuts lists them)
+  const hotkeyRegistry = new HotkeyRegistry({
+    records: () => shortcuts.list(),
+    safeMode,
+    simulatedTaken: safeMode ? parseSimulatedTaken(process.env['GCC_HOTKEYS_TAKEN']) : []
+  })
+  hotkeyRegistry.report('core', () => coreReports(store.get().settings, controller.hotkeyProblems))
+  hotkeyRegistry.report('quick', () => quickReports(quickService.state()))
+  hotkeyRegistry.report('sounds', () => soundsReports(soundsRuntime.service.snapshot()))
+  hotkeyRegistry.report('voice', () => voiceReports(voiceService.state()))
+  hotkeyRegistry.report('screen', () => screenReports(colorService.state()))
+  hotkeyRegistry.report('voicefx', () => voiceFxReports(voiceFxService.snapshot()))
+  hotkeyRegistry.report('sboverlay', () => sboReports(sbOverlayService.snapshot()))
+  hotkeyRegistry.report('app', () => appReports())
+  // hotkeys: end
   // profiles: begin (game profiles: every step goes through the services above; safe mode uses their memory backends)
   const profiles = new ProfileEngine({
     filePath: path.join(dataDir, PROFILES_FILE),
@@ -2634,6 +2651,7 @@ export async function startApp(): Promise<void> {
     ...createVoiceFxHandlers(voiceFxService), // voicefx: handlers
     ...createRecapHandlers(recapService), // recap: handlers
     ...createSboHandlers(sbOverlayService), // sboverlay: handlers
+    'hotkeys:overview': () => hotkeyRegistry.overview(), // hotkeys
     'i18n:get': () => mainLanguage(),
     'app:info': () => ({ appName: APP_NAME, version: app.getVersion(), safeMode, dataDir, isDev: !app.isPackaged }),
     'window:minimize': () => mainWindow?.minimize(),

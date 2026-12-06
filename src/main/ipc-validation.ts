@@ -199,6 +199,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...netfixIpcArgSchemas, // netfix: registered here
   ...profilesIpcArgSchemas, // profiles: registered here
   ...driverIpcArgSchemas, // driver: registered here
+  'hotkeys:overview': none, // hotkeys
   // netq: begin
   'netq:get': none,
   'netq:subscribe': z.tuple([z.boolean()]),

@@ -4,7 +4,8 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { dialog, globalShortcut, type BrowserWindow, type Session } from 'electron'
+import { dialog, type BrowserWindow, type Session } from 'electron'
+import { shortcuts } from '../hotkey-registry' // hotkeys: Windows' answers are recorded for Settings › Keyboard shortcuts
 import type { InvokeChannel } from '../../shared/ipc'
 import { SOUND_EXTENSIONS, type SoundsSnapshot } from '../../shared/sounds'
 import type { AppHotkey } from '../../shared/sound-hotkeys'
@@ -63,8 +64,8 @@ export function startSounds(o: StartSoundsOptions): SoundsRuntime {
     safeMode: o.safeMode,
     engine,
     registrar: {
-      register: (accelerator, callback) => globalShortcut.register(accelerator, callback),
-      unregister: (accelerator) => globalShortcut.unregister(accelerator)
+      register: (accelerator, callback) => shortcuts.register(accelerator, callback), // hotkeys: recorded
+      unregister: (accelerator) => shortcuts.unregister(accelerator)
     },
     appHotkeys: o.appHotkeys,
     isGameActive: o.isGameActive,
