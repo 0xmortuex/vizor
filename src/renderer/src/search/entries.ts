@@ -20,6 +20,7 @@ import './entries-hotkeys' // hotkeys
 import './entries-optimize' // optimize: "Optimize my PC" on the Dashboard
 import './entries-g-backup' // backup: back up and restore
 import './entries-launch' // launch: Play on the Games page
+import './entries-startopts' // startopts: Settings › Startup
 
 // ---- Settings page
 registerSearch([
@@ -32,7 +33,7 @@ registerSearch([
   { kind: 'setting', id: 'settings.language', page: 'settings', anchor: 'settings.language', title: 'settings.appearance.language', crumbs: ['settings.appearance.title'], keywords: 'ui.kw.language', min: 'basic' },
   { kind: 'setting', id: 'settings.level', page: 'settings', anchor: 'settings.level', title: 'ui.level.label', crumbs: ['settings.appearance.title'], keywords: 'ui.kw.level', min: 'basic' },
   { kind: 'setting', id: 'settings.debug', page: 'settings', anchor: 'settings.debug', title: 'ui.level.debugToggle', crumbs: ['settings.appearance.title'], keywords: 'ui.kw.debug', min: 'advanced' },
-  { kind: 'setting', id: 'settings.startMinimized', page: 'settings', anchor: 'settings.startMinimized', title: 'settings.appearance.startMinimized', crumbs: ['settings.appearance.title'], keywords: 'ui.kw.startMinimized', min: 'basic' },
+  { kind: 'setting', id: 'settings.startMinimized', page: 'settings', anchor: 'settings.startMinimized', title: 'startopts.manualMinimised', crumbs: ['startopts.title'], keywords: 'ui.kw.startMinimized', min: 'basic' }, // startopts: moved to Settings › Startup
   { kind: 'setting', id: 'settings.wizard', page: 'settings', anchor: 'settings.wizard', title: 'ui.wizard.settings.title', crumbs: [], keywords: 'ui.kw.wizard', min: 'basic' },
   { kind: 'setting', id: 'settings.hotkeys', page: 'settings', anchor: 'settings.hotkeys', title: 'settings.hotkeys.title', crumbs: [], keywords: 'ui.kw.hotkeys', min: 'basic' },
   { kind: 'setting', id: 'settings.zapret', page: 'settings', anchor: 'settings.zapret', title: 'settings.zapret.title', crumbs: [], keywords: 'ui.kw.zapret', min: 'advanced' }

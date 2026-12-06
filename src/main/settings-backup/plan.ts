@@ -47,6 +47,7 @@ import { NL_FILE } from '../../shared/nlcontrol'
 import { RECAP_FILE } from '../../shared/recap'
 import { DEVWATCH_FILE } from '../../shared/devwatch'
 import { DRIVER_FILE } from '../../shared/driver'
+import { STARTOPTS_FILE } from '../../shared/startopts' // startopts
 import { LAUNCH_FILE } from '../../shared/launch'
 import { OLDAPP_FILE } from '../../shared/oldapp'
 import { OPTIMIZE_FILE } from '../../shared/optimize'
@@ -82,6 +83,7 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   [NETQ_FILE]: area('settings'),
   [BLACKBOX_FILE]: area('settings'),
   [SCENES_FILE]: area('settings', [{ path: ['active'], empty: null, why: 'the scene that is on now, with the undo record of what it changed on this PC' }]),
+  [STARTOPTS_FILE]: area('settings'), // startopts: how Vizor opens at sign-in and the wait before starting (the login item itself is not a file)
   [UPDATES_FILE]: area('settings', [
     { path: ['lastCheckAt'], empty: null, why: 'when THIS PC last looked for an update' },
     { path: ['lastError'], empty: null, why: 'the last update error on this PC' },

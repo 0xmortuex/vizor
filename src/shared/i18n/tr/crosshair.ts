@@ -170,7 +170,7 @@ export const crosshair = {
   'settings.noneChosen': 'Seçilmedi',
   'settings.defaultDeleted': 'Varsayılan nişangah silindi. Siz başka birini seçene kadar kısayol tuşu bunu bildirir.',
   'settings.startMinimized': 'Uygulamayı tepsiye küçültülmüş olarak başlat',
-  'settings.startMinimizedDesc': 'Ayarlar > Görünüm ve başlangıç altındaki ayarın aynısı: pencere başlangıçta gizli kalır ve kısayol tuşu yine çalışır.',
+  'settings.startMinimizedDesc': 'Ayarlar › Başlangıç › Vizor’u kendim açtığımda küçültülmüş aç ayarının aynısı: uygulamayı açtığınızda pencere gizli kalır ve kısayol tuşu yine çalışır.',
   'settings.display': 'Ekran',
   'settings.displayHint': 'Otomatik, nişangah gösterildiğinde öndeki oyun penceresinin ekranını kullanır (yalnızca okunur), yoksa ana ekranı.',
   'settings.automatic': 'Otomatik',

@@ -9,7 +9,7 @@ import { useGuide } from '../hooks' // guide: the help file (setup wizard)
 import { showWizard } from '../components/wizard-events'
 import { SettingRow } from '../components/ds'
 import { useApp } from '../state'
-import { AsyncButton, Button, Card, Field, HotkeyInput, Notice, PageHead, Segmented, Switch, SwitchRow } from '../components/ui'
+import { AsyncButton, Button, Card, Field, HotkeyInput, Notice, PageHead, Segmented, Switch } from '../components/ui'
 import { QuickHotkeys } from '../components/QuickHotkeys' // quick: hotkeys
 import { HotkeysCard } from './HotkeysCard' // hotkeys
 import { VoicePanel } from '../components/VoicePanel' // voice
@@ -23,6 +23,7 @@ import { LookCard } from './LookCard'
 import { UpdatesCard } from './updates/UpdatesCard' // whatsnew
 import { OldAppCard } from './oldapp/OldAppCard' // oldapp
 import { BackupCard } from './backup/BackupCard' // backup
+import { StartupCard } from './startopts/StartupCard' // startopts
 import { helperBasicActions, helperSummaryKey, hotkeyConflict, normalizeZapretDir, zapretDirProblem, type HotkeyOwner } from './settings-logic'
 
 export function SettingsPage(): ReactNode {
@@ -76,19 +77,13 @@ export function SettingsPage(): ReactNode {
             <SettingRow title={t('ui.level.debugToggle')} desc={t('ui.level.debugDesc')} searchId="settings.debug" min="advanced">
               <Switch checked={lv.debugOn} label={t('ui.level.debugToggle')} onChange={(v) => void lv.setDebug(v)} />
             </SettingRow>
-            <div data-search-id="settings.startMinimized">
-              <SwitchRow searchId="p.settings.settings.settings.appearance.startMinimized"
-                title={t('settings.appearance.startMinimized')}
-                desc={t('settings.appearance.startMinimizedDesc')}
-                checked={s.startMinimized}
-                onChange={(v) => void run(t('common.save'), () => invoke('settings:update', { startMinimized: v }))}
-              />
-            </div>
+            {/* startopts: "Start minimized to the tray" moved to the Startup card below */}
             <p className="faint small" style={{ margin: 0 }}>
               {t('settings.appearance.closeNote')}
             </p>
           </div>
         </Card>
+        <StartupCard /> {/* startopts */}
 <Card title={t('ui.wizard.settings.title')} icon={Sparkles} searchId="settings.wizard">
           <div className="stack">
             <p className="muted small" style={{ margin: 0 }}>

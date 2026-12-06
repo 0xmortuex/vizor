@@ -359,9 +359,14 @@ import { createSaferunHandlers } from './saferun/handlers'
 import { fakeLauncher, realFeatureReader, realLauncher, type FakeMode } from './saferun/platform'
 import { SafeRunService } from './saferun/service'
 // saferun: end
-
-/** The argument a start with Windows passes: the window stays hidden in the tray. */
-const START_MINIMISED_ARG = '--minimised'
+// startopts: begin (start with Windows: open mode, the wait after sign-in, manual starts minimised)
+import { launchedAtLogin, showWindowAtStart, startDelayMs, STARTOPTS_FILE, waitLanguage } from '../shared/startopts'
+import { waitBeforeStart } from './startopts/gate'
+import { createStartOptsHandlers } from './startopts/handlers'
+import { loginItemOn, setLoginItem } from './startopts/login-item'
+import { StartOptsService } from './startopts/service'
+import { createWaitTray } from './startopts/wait-tray'
+// startopts: end
 
 function openStore(dataDir: string, language: Language, onMigrated: (from: number, backup: string) => void): DataStore | null {
   const file = path.join(dataDir, DATA_FILE)
@@ -405,6 +410,33 @@ export async function startApp(): Promise<void> {
   await app.whenReady()
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false))
   session.defaultSession.setPermissionCheckHandler(() => false)
+
+  // startopts: begin (the wait after sign-in: nothing below runs until it ends; only a tray icon shows the time left)
+  const atLogin = launchedAtLogin(process.argv)
+  const startWait = await waitBeforeStart(atLogin ? startDelayMs(process.argv, StartOptsService.peek(path.join(dataDir, STARTOPTS_FILE))) : 0, {
+    makeView: (actions) => {
+      let dataJson: unknown = null
+      try {
+        dataJson = JSON.parse(fs.readFileSync(path.join(dataDir, DATA_FILE), 'utf8'))
+      } catch (err) {
+        // Only the language of the waiting icon depends on this; data.json itself is opened (and any problem shown) after the wait.
+        console.error(`data.json could not be read for the waiting tray icon's language: ${(err as Error).message}`)
+      }
+      setMainLanguage(waitLanguage(dataJson, languageFromLocales([...app.getPreferredSystemLanguages(), app.getLocale()])))
+      return createWaitTray(path.join(app.getAppPath(), 'resources', 'tray.png'), actions)
+    },
+    listenSecondInstance: (onAgain) => {
+      app.on('second-instance', onAgain)
+      return () => app.off('second-instance', onAgain)
+    },
+    setTimer: (fn, ms) => setTimeout(fn, ms),
+    clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>)
+  })
+  if (startWait === 'quit') {
+    app.quit()
+    return
+  }
+  // startopts: end
 
   // doctor: begin (a staged restore is applied here, before any data file is opened)
   let restoreNote: string | null = null
@@ -563,7 +595,12 @@ export async function startApp(): Promise<void> {
     console.error(`mic.json could not be read at startup: ${(err as Error).message}`)
   }
   // mic: end
-  let mainWindow: BrowserWindow | null = createMainWindow({ preload, loc, icon: iconPath, show: !settings.startMinimized && !micStartMinimised && !process.argv.includes(START_MINIMISED_ARG), background: themeWindowBackground(settings.theme, settings.themeContrast) })
+  // startopts: begin (opened after the staged restore above, which may have replaced the file)
+  const startOpts = new StartOptsService(path.join(dataDir, STARTOPTS_FILE))
+  if (startOpts.state().loadError) helperLog.error(`start options: ${startOpts.state().loadError ?? ''}`)
+  const showAtStart = showWindowAtStart({ atLogin, loginWindow: startOpts.state().file.loginWindow, openMinimised: settings.startMinimized || micStartMinimised, openedDuringWait: startWait === 'open' })
+  // startopts: end
+  let mainWindow: BrowserWindow | null = createMainWindow({ preload, loc, icon: iconPath, show: showAtStart /* startopts */, background: themeWindowBackground(settings.theme, settings.themeContrast) })
   let overlayWindow: BrowserWindow | null = null
   let overlayKeeper: OverlayKeeper | null = null // keeps the overlay window on top and on the game's display
   let quitting = false
@@ -2780,13 +2817,13 @@ export async function startApp(): Promise<void> {
       else mainWindow.maximize()
     },
     'window:hide': () => mainWindow?.hide(),
-    // Start with Windows: Electron's login item, started with --minimised (the window stays in the tray).
-    'app:startWithWindows': () => app.getLoginItemSettings({ args: [START_MINIMISED_ARG] }).openAtLogin,
+    // Start with Windows: Electron's login item, started with --minimised (startopts: how it opens is in start-options.json).
+    'app:startWithWindows': () => loginItemOn(app), // startopts
     'app:setStartWithWindows': (on) => {
       if (safeMode) throw new Error(t('main.loginItem.safeMode'))
-      app.setLoginItemSettings({ openAtLogin: on, args: [START_MINIMISED_ARG] })
-      return app.getLoginItemSettings({ args: [START_MINIMISED_ARG] }).openAtLogin
+      return setLoginItem(app, on) // startopts: read back; a change Windows refused is raised in words
     },
+    ...createStartOptsHandlers(startOpts), // startopts: handlers
     'data:get': () => store.get(),
     'status:get': () => controller.getStatus(),
     'settings:update': (patch) => {
