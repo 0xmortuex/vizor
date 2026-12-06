@@ -2103,7 +2103,8 @@ export async function startApp(): Promise<void> {
     others: () => [
       ...otherHotkeys(store.get(), collectBindings(soundsRuntime.service.snapshot().file).map((b) => ({ name: ownerLabel(soundsRuntime.service.snapshot().file, b.owner, t), accelerator: b.accelerator })), tMain),
       ...quickService.ownHotkeysNamed(),
-      ...voiceService.ownHotkeysNamed()
+      ...voiceService.ownHotkeysNamed(),
+      ...(screenColor?.ownHotkeysNamed() ?? []) // screen
     ],
     micRunning: () => mic.status().running,
     push: (s) => send(mainWindow, 'voicefx:state', s),
@@ -2283,7 +2284,8 @@ export async function startApp(): Promise<void> {
     others: () => [
       ...otherHotkeys(store.get(), collectBindings(soundsRuntime.service.snapshot().file).map((b) => ({ name: ownerLabel(soundsRuntime.service.snapshot().file, b.owner, t), accelerator: b.accelerator })), tMain),
       ...quickService.ownHotkeysNamed(),
-      ...voiceService.ownHotkeysNamed()
+      ...voiceService.ownHotkeysNamed(),
+      ...(voiceFx?.ownHotkeysNamed() ?? []) // voicefx
     ],
     changed: (s) => send(mainWindow, 'screen:color', s),
     report: (message) => controller.reportError(message),
