@@ -46,6 +46,9 @@ import type { BypassAutostart } from '../main/zapret/autostart'
 import { isUsbInstanceId } from '../shared/devwatch'
 import { buildUsbPowerSetScript, parseUsbPowerSetOutput } from '../main/devwatch/usb-power'
 // devwatch: end
+// oldapp: begin
+import { deleteOldHelperTask, type CommandRunner as OldTaskRunner } from '../main/oldapp/detect'
+// oldapp: end
 
 /** A live capture that is still silent after this long gets the trace-session check. */
 const NO_OUTPUT_CHECK_MS = 8000
@@ -148,6 +151,10 @@ export interface HandlerContext {
   /** Registers/removes the logon task. Absent in tests that do not exercise it. */
   autostart?: Pick<BypassAutostart, 'enable' | 'disable'>
   // zapret: end
+  // oldapp: begin
+  /** Runs schtasks for legacy.helperTask.delete (tests replace it; the real one is runFile). */
+  oldTaskRun?: OldTaskRunner
+  // oldapp: end
 }
 
 export class HelperHandlers {
@@ -229,6 +236,10 @@ export class HelperHandlers {
       case 'usbpower.set':
         return this.usbPowerSet(cmd.instanceId, cmd.allowPowerOff)
       // devwatch: end
+      // oldapp: begin (the task name is a constant; nothing from the app is part of the command)
+      case 'legacy.helperTask.delete':
+        return deleteOldHelperTask(this.ctx.oldTaskRun ?? ((file, args) => runFile(file, args)), (line) => this.ctx.log?.(line))
+      // oldapp: end
     }
   }
 

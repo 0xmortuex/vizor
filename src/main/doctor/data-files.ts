@@ -63,6 +63,7 @@ import { DISPLAY_FILE, DISPLAY_FILE_VERSION, displayFileSchema, NOTIFICATIONS_FI
 import { NL_FILE, NL_FILE_VERSION, nlFileSchema } from '../../shared/nlcontrol' // nlcontrol
 import { RECAP_FILE, RECAP_FILE_VERSION, recapFileSchema } from '../../shared/recap' // recap
 import { DEVWATCH_FILE, DEVWATCH_FILE_VERSION, devWatchFileSchema, isFixInEffect } from '../../shared/devwatch' // devwatch
+import { OLDAPP_FILE, OLDAPP_FILE_VERSION, oldAppFileSchema } from '../../shared/oldapp' // oldapp
 import { t } from '../i18n'
 
 export type DataFileInspection =
@@ -571,6 +572,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // devwatch: end
+  // oldapp: begin
+  {
+    name: OLDAPP_FILE,
+    get label(): string {
+      return t('oldapp.files.label')
+    },
+    required: false,
+    currentVersion: OLDAPP_FILE_VERSION,
+    describe(_v, raw) {
+      const d = oldAppFileSchema.parse(raw)
+      return [d.neverAsk ? t('oldapp.files.never') : d.hiddenForVersion !== null ? t('oldapp.files.hiddenVersion') : t('oldapp.files.shown')]
+    }
+  },
+  // oldapp: end
   // health: begin
   {
     name: HEALTH_FILE,

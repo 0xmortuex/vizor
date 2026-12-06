@@ -40,6 +40,7 @@ import { netbasic } from './netbasic' // netbasic
 import { ui } from './ui'
 import { recap } from './recap' // recap
 import { devwatch } from './devwatch' // devwatch
+import { oldapp } from './oldapp' // oldapp
 import { sboverlay } from './sboverlay' // sboverlay
 import { profiles } from './profiles' // profiles
 
@@ -84,5 +85,6 @@ export const tr = {
   sboverlay, // sboverlay
   netfix, // netfix
   netbasic, // netbasic
-  profiles // profiles
+  profiles, // profiles
+  oldapp // oldapp
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

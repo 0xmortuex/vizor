@@ -58,8 +58,11 @@ export const helperCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('space.cancel'), job: jobSchema }).strict(),
   // diskindex: end
   // devwatch: begin (one setting of one USB device: "allow the computer to turn off this device to save power". The id must be a USB device instance id; the helper checks it again and only runs buildUsbPowerSetScript)
-  z.object({ type: z.literal('usbpower.set'), instanceId: usbInstanceIdSchema, allowPowerOff: z.boolean() }).strict()
+  z.object({ type: z.literal('usbpower.set'), instanceId: usbInstanceIdSchema, allowPowerOff: z.boolean() }).strict(),
   // devwatch: end
+  // oldapp: begin (no fields: deletes ONLY the scheduled task named exactly "Game Control Center Helper", the pre-rename helper task)
+  z.object({ type: z.literal('legacy.helperTask.delete') }).strict()
+  // oldapp: end
 ])
 export type HelperCommand = z.infer<typeof helperCommandSchema>
 export type HelperCommandType = HelperCommand['type']
@@ -109,6 +112,9 @@ export interface HelperResults {
   /** The setting before and as read back after. */
   'usbpower.set': { before: boolean; after: boolean }
   // devwatch: end
+  // oldapp: begin
+  'legacy.helperTask.delete': { removed: boolean }
+  // oldapp: end
 }
 
 /** Frames of one swap chain of one process, newest last. */

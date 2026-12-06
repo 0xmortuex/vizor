@@ -731,7 +731,26 @@ export type ProfilesChannel = (typeof PROFILES_INVOKE_CHANNELS)[number]
 
 // profiles: end (types)
 
-export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, NetfixInvokeMap /* netfix */, ProfilesInvokeMap { // all feature maps
+// oldapp: begin (types; the old "Game Control Center" install left next to Vizor)
+import type { OldAppStatus } from './oldapp'
+
+export interface OldappInvokeMap {
+  /** What was found at start (read only): the old app's uninstall entries, its helper task, whether it runs. */
+  'oldapp:get': { args: []; result: OldAppStatus }
+  'oldapp:refresh': { args: []; result: OldAppStatus }
+  /** Hide the card: 'version' = not now (until the next version), 'never' = don't ask again. */
+  'oldapp:dismiss': { args: ['version' | 'never']; result: OldAppStatus }
+  /** The one button: uninstall the old app silently and delete its helper task; the result lists every step. */
+  'oldapp:remove': { args: []; result: OldAppStatus }
+  /** oldapp.json could not be read: move it aside (never deleted) and start fresh. */
+  'oldapp:resetBroken': { args: []; result: OldAppStatus }
+}
+
+export const OLDAPP_INVOKE_CHANNELS = ['oldapp:get', 'oldapp:refresh', 'oldapp:dismiss', 'oldapp:remove', 'oldapp:resetBroken'] as const satisfies readonly (keyof OldappInvokeMap)[]
+export type OldappChannel = (typeof OLDAPP_INVOKE_CHANNELS)[number]
+// oldapp: end (types)
+
+export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */ { // all feature maps
   'app:info': { args: []; result: AppInfo }
   /** The language the app is shown in now (the setting, or the Windows display language when there is none). */
   'i18n:get': { args: []; result: Language }
@@ -1217,6 +1236,7 @@ export const INVOKE_CHANNELS = [
   ...NL_INVOKE_CHANNELS, // nlcontrol: registered here
   ...DEVWATCH_INVOKE_CHANNELS, // devwatch: registered here
   ...PROFILES_INVOKE_CHANNELS, // profiles: registered here
+  ...OLDAPP_INVOKE_CHANNELS, // oldapp: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',
