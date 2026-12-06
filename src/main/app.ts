@@ -2394,7 +2394,7 @@ export async function startApp(): Promise<void> {
   const resolution = new ResolutionService({
     filePath: path.join(dataDir, SCREEN_FILE),
     safeMode,
-    backend: safeMode ? new MemoryResolutionBackend() : createRealResolutionBackend(),
+    backend: safeMode ? MemoryResolutionBackend.forSafeMode(process.env['GCC_SAFE_NV_REFUSE']) : createRealResolutionBackend(), // refresh
     log: (line) => helperLog.info(line)
   })
   // Eye protection and the picture filter. The filter's maths is in vizor-filter-engine.exe (found by path, like the

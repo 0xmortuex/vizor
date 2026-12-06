@@ -15,8 +15,10 @@ export interface ScreenHandlerDeps {
 export function createScreenHandlers(d: ScreenHandlerDeps): ScreenHandlers {
   return {
     'screen:get': () => d.resolution.state(),
-    'screen:resApply': (size) => d.resolution.apply(size),
+    'screen:resApply': (size) => d.resolution.applyFromPage(size),
     'screen:resBack': () => d.resolution.goBack(),
+    'screen:resCustom': (size, hz, timing) => d.resolution.applyCustom(size, hz, timing),
+    'screen:resCustomDismiss': () => d.resolution.dismissCustomProblem(),
     'screen:resAdd': (size) => d.resolution.add(size),
     'screen:resRemove': (size) => d.resolution.remove(size),
     'screen:resFavourite': (size, favourite) => d.resolution.setFavourite(size, favourite),

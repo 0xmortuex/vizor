@@ -37,13 +37,46 @@ export interface ResolutionRow extends ResolutionEntry {
   current: boolean
 }
 
+/** A display mode exactly as it was: size, refresh rate and whether the picture was stretched to fill the screen. */
+export interface ExactMode extends ScreenMode {
+  stretch: boolean
+}
+
+/**
+ * How NVIDIA works out the signal timing of a custom resolution. `auto` = the driver's own choice (what Vizor and
+ * NVIDIA Control Panel's "Automatic" use): it only finds a timing at a rate the monitor itself lists. `cvtRb` = VESA
+ * CVT with reduced blanking at the display's native size (NVIDIA Control Panel's "CVT reduced blank"), worked out
+ * for any rate.
+ */
+export const CUSTOM_TIMINGS = ['auto', 'cvtRb'] as const
+export type CustomTiming = (typeof CUSTOM_TIMINGS)[number]
+
+/** A custom resolution NVIDIA refused when the Screen page asked for it: shown with choices until dismissed. */
+export interface CustomResolutionProblem {
+  size: Size
+  refreshHz: number
+  timing: CustomTiming
+  /** The error in plain words. */
+  message: string
+  /** Which NVAPI call failed, its return code, and the timing used (for Debug). */
+  stage: 'timing' | 'try' | 'save' | null
+  code: number | null
+  detail: string | null
+  /** The refresh rates Windows lists at the native size, highest first. */
+  nativeRates: number[]
+  /** The CVT reduced-blanking timing NVIDIA works out for the failed rate (read only), or why it could not. */
+  cvtRb: { ok: true; detail: string } | { ok: false; error: string } | null
+}
+
 export interface ScreenState {
   current: ScreenMode | null
   /** The display's largest mode, taken as its native size. */
   native: Size | null
   rows: ResolutionRow[]
-  /** What "Go back" returns to. */
-  previous: Size | null
+  /** What "Go back" returns to: the exact mode when it was recorded (older files hold only the size). */
+  previous: (Size & { refreshHz?: number; stretch?: boolean }) | null
+  /** The last custom resolution NVIDIA refused from this page, or null. */
+  customProblem: CustomResolutionProblem | null
   /** An NVIDIA driver is there, so a size Windows does not list can be added as a custom resolution. */
   nvidia: boolean
   /** Why the modes could not be read, or screen.json could not be loaded; null when all is well. */
@@ -58,7 +91,8 @@ export const screenFileSchema = z
     version: z.literal(SCREEN_FILE_VERSION),
     /** null = not chosen yet: the defaults for the display are shown. */
     resolutions: z.array(sizeSchema.extend({ favourite: z.boolean(), custom: z.boolean() }).strict()).max(MAX_RESOLUTIONS).nullable(),
-    previous: sizeSchema.nullable()
+    // refresh: the rate and stretch were added later; a file without them still loads (Go back then picks the highest rate).
+    previous: sizeSchema.extend({ refreshHz: z.number().int().min(1).max(1000).optional(), stretch: z.boolean().optional() }).strict().nullable()
   })
   .strict()
 export type ScreenFile = z.infer<typeof screenFileSchema>
@@ -98,6 +132,13 @@ export function defaultResolutions(native: Size): ResolutionEntry[] {
   const out: ResolutionEntry[] = []
   for (const s of sizes) if (s.width <= native.width && !out.some((o) => o.width === s.width && o.height === s.height)) out.push({ ...s, favourite: false, custom: false })
   return out
+}
+
+/** Every refresh rate Windows lists at this size, highest first. */
+export function ratesAt(modes: readonly ScreenMode[], s: Size): number[] {
+  const out: number[] = []
+  for (const m of modes) if (m.width === s.width && m.height === s.height && !out.includes(m.refreshHz)) out.push(m.refreshHz)
+  return out.sort((a, b) => b - a)
 }
 
 export function maxHzAt(modes: readonly ScreenMode[], s: Size): number | null {

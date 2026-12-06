@@ -1,6 +1,6 @@
 /** Argument validation for the screen:* IPC channels (merged into ipcArgSchemas by ipc-validation.ts). */
 import { z } from 'zod'
-import { resolutionSizeSchema } from '../../shared/screen'
+import { CUSTOM_TIMINGS, resolutionSizeSchema } from '../../shared/screen'
 import { filterModeSchema, filterParamsPatchSchema, profileNameSchema } from '../../shared/screen-color'
 import type { InvokeMap, ScreenChannel } from '../../shared/ipc'
 
@@ -11,6 +11,8 @@ export const screenIpcArgSchemas: { [C in ScreenChannel]: z.ZodType<InvokeMap[C]
   'screen:get': none,
   'screen:resApply': size,
   'screen:resBack': none,
+  'screen:resCustom': z.tuple([resolutionSizeSchema, z.number().int().min(24).max(1000), z.enum(CUSTOM_TIMINGS)]),
+  'screen:resCustomDismiss': none,
   'screen:resAdd': z.tuple([z.object({ width: z.number().int().min(1).max(100000), height: z.number().int().min(1).max(100000) }).strict()]),
   'screen:resRemove': size,
   'screen:resFavourite': z.tuple([resolutionSizeSchema, z.boolean()]),

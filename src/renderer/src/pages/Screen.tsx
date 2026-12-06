@@ -11,6 +11,7 @@ import { useT } from '../i18n'
 import { useApp } from '../state'
 import { AsyncButton, Badge, Button, Card, EmptyState, Field, Notice, PageHead, Segmented, Spinner } from '../components/ui'
 import { EyeCard, FilterCard, LooksCard, ProfilesCard, SlidersCard } from './ScreenColor'
+import { CustomProblemNotice } from './ScreenCustomProblem' // refresh
 
 const sizeText = (s: Size): string => `${s.width} x ${s.height}`
 
@@ -52,6 +53,7 @@ function ResolutionCard({ state, setState }: { state: ScreenState; setState: (s:
         <p className="small muted">{t('screen.res.sub')}</p>
         {state.safeMode && <Notice>{t('screen.res.safeMode')}</Notice>}
         {!state.nvidia && <Notice>{t('screen.res.noNvidia')}</Notice>}
+        {state.customProblem && <CustomProblemNotice problem={state.customProblem} native={state.native} setState={setState} />}
         <div className="stack tight" role="list">
           {state.rows.map((r) => {
             const key = sizeText(r)
@@ -99,10 +101,16 @@ function ResolutionCard({ state, setState }: { state: ScreenState; setState: (s:
             )
           })}
         </div>
-        {state.previous && state.current && (state.previous.width !== state.current.width || state.previous.height !== state.current.height) && (
+        {state.previous &&
+          state.current &&
+          (state.previous.width !== state.current.width ||
+            state.previous.height !== state.current.height ||
+            (state.previous.refreshHz !== undefined && state.previous.refreshHz !== state.current.refreshHz)) && (
           <div>
             <AsyncButton size="small" variant="ghost" icon={Undo2} onRun={() => act(t('screen.res.applying'), () => invoke('screen:resBack'))}>
-              {t('screen.res.goBackTo', { size: sizeText(state.previous) })}
+              {state.previous.refreshHz !== undefined
+                ? t('screen.res.goBackToMode', { size: sizeText(state.previous), hz: state.previous.refreshHz })
+                : t('screen.res.goBackTo', { size: sizeText(state.previous) })}
             </AsyncButton>
           </div>
         )}

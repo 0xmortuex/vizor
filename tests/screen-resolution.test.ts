@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { MemoryResolutionBackend, ResolutionService, roundWidth } from '../src/main/screen/resolution'
+import { CustomResolutionFailed, MemoryResolutionBackend, ResolutionService, roundWidth } from '../src/main/screen/resolution'
 import { aspectName, buildRows, defaultResolutions, nativeSize } from '../src/shared/screen'
 
 const dirs: string[] = []
@@ -90,7 +90,7 @@ describe('applying a resolution', () => {
     const s = svc.apply({ width: 1440, height: 1080 })
     expect(backend.calls).toEqual(['set 1440x1080@144 stretch'])
     expect(s.current).toEqual({ width: 1440, height: 1080, refreshHz: 144 })
-    expect(s.previous).toEqual({ width: 1920, height: 1080 })
+    expect(s.previous).toEqual({ width: 1920, height: 1080, refreshHz: 144, stretch: false })
     svc.goBack()
     expect(backend.calls.at(-1)).toBe('set 1920x1080@144')
   })
@@ -117,5 +117,113 @@ describe('applying a resolution', () => {
     const { svc } = make(backend)
     expect(() => svc.apply({ width: 1440, height: 1080 })).toThrow('Windows did not switch')
     expect(svc.state().previous).toBeNull()
+  })
+})
+
+// refresh: exact restore and the choice after NVIDIA refuses a custom resolution
+describe('putting a mode back exactly', () => {
+  it('Go back returns to the exact earlier rate, not the highest one', () => {
+    const { svc, backend } = make()
+    backend.mode = { width: 1920, height: 1080, refreshHz: 60 }
+    svc.apply({ width: 1440, height: 1080 })
+    expect(backend.calls).toEqual(['set 1440x1080@144 stretch'])
+    expect(svc.state().previous).toEqual({ width: 1920, height: 1080, refreshHz: 60, stretch: false })
+    const back = svc.goBack()
+    expect(backend.calls.at(-1)).toBe('set 1920x1080@60')
+    expect(back.current).toEqual({ width: 1920, height: 1080, refreshHz: 60 })
+    // Go back again toggles to the mode it came from, exactly.
+    expect(back.previous).toEqual({ width: 1440, height: 1080, refreshHz: 144, stretch: true })
+    svc.goBack()
+    expect(backend.calls.at(-1)).toBe('set 1440x1080@144 stretch')
+  })
+  it('keeps the earlier stretch state', () => {
+    const { svc, backend } = make()
+    backend.mode = { width: 1440, height: 1080, refreshHz: 60 }
+    backend.stretch = false
+    svc.apply({ width: 1920, height: 1080 })
+    svc.goBack()
+    expect(backend.calls.at(-1)).toBe('set 1440x1080@60')
+  })
+  it('restore refuses a mode Windows no longer lists instead of picking another rate', () => {
+    const { svc, backend } = make()
+    expect(() => svc.restore({ width: 1920, height: 1080, refreshHz: 75, stretch: false })).toThrow(/no longer lists 1920 x 1080 at 75 Hz/)
+    expect(backend.calls).toEqual([])
+  })
+  it('restore leaves the Go back target alone', () => {
+    const { svc, backend } = make()
+    svc.apply({ width: 1440, height: 1080 })
+    svc.restore({ width: 1280, height: 720, refreshHz: 60, stretch: false })
+    expect(backend.calls.at(-1)).toBe('set 1280x720@60')
+    expect(svc.state().previous).toEqual({ width: 1920, height: 1080, refreshHz: 144, stretch: false })
+  })
+  it('apply with remember: false leaves the Go back target alone', () => {
+    const { svc } = make()
+    svc.apply({ width: 1440, height: 1080 })
+    svc.apply({ width: 1280, height: 720 }, { remember: false })
+    expect(svc.state().previous).toEqual({ width: 1920, height: 1080, refreshHz: 144, stretch: false })
+  })
+  it('an older screen.json with only a size still goes back (at the highest rate, as before)', () => {
+    const { backend, dir } = make()
+    backend.mode = { width: 1440, height: 1080, refreshHz: 60 }
+    fs.writeFileSync(path.join(dir, 'screen.json'), JSON.stringify({ version: 1, resolutions: null, previous: { width: 1920, height: 1080 } }))
+    const again = make(backend, dir).svc
+    expect(again.state().previous).toEqual({ width: 1920, height: 1080 })
+    again.goBack()
+    expect(backend.calls.at(-1)).toBe('set 1920x1080@144')
+  })
+})
+
+describe('when NVIDIA refuses a custom resolution', () => {
+  function refused() {
+    const backend = new MemoryResolutionBackend()
+    backend.refuseCustom.add('auto@144')
+    return make(backend)
+  }
+  it('the page keeps the exact error with the rates the monitor lists, and nothing changes', () => {
+    const { svc, backend } = refused()
+    const s = svc.applyFromPage({ width: 1720, height: 1080 })
+    expect(backend.calls).toEqual([])
+    expect(s.current).toEqual({ width: 1920, height: 1080, refreshHz: 144 })
+    expect(s.previous).toBeNull()
+    expect(s.customProblem).toMatchObject({
+      size: { width: 1720, height: 1080 },
+      refreshHz: 144,
+      timing: 'auto',
+      stage: 'timing',
+      code: -1,
+      nativeRates: [144, 60],
+      cvtRb: { ok: true }
+    })
+    expect(s.customProblem?.message).toMatch(/NVIDIA refused 1720 x 1080 at 144 Hz: .*code -1/)
+  })
+  it('a profile (apply) gets the refusal raised, not kept on the page', () => {
+    const { svc } = refused()
+    expect(() => svc.apply({ width: 1720, height: 1080 }, { remember: false })).toThrow(CustomResolutionFailed)
+    expect(svc.state().customProblem).toBeNull()
+  })
+  it('"Try at 60 Hz" adds it at 60 Hz and switches at exactly 60 Hz', () => {
+    const { svc, backend } = refused()
+    svc.applyFromPage({ width: 1720, height: 1080 })
+    const s = svc.applyCustom({ width: 1720, height: 1080 }, 60, 'auto')
+    expect(backend.calls).toEqual(['custom 1720x1080@60', 'set 1720x1080@60 stretch'])
+    expect(s.customProblem).toBeNull()
+    expect(s.previous).toEqual({ width: 1920, height: 1080, refreshHz: 144, stretch: false })
+  })
+  it('reduced blanking is offered and used when chosen', () => {
+    const { svc, backend } = refused()
+    svc.applyFromPage({ width: 1720, height: 1080 })
+    svc.applyCustom({ width: 1720, height: 1080 }, 144, 'cvtRb')
+    expect(backend.calls).toEqual(['custom 1720x1080@144 cvtRb', 'set 1720x1080@144 stretch'])
+  })
+  it('a second refusal replaces the first; reduced blanking that cannot be worked out is said so', () => {
+    const { svc, backend } = refused()
+    backend.refuseCustom.add('cvtRb@144')
+    const first = svc.applyFromPage({ width: 1720, height: 1080 })
+    expect(first.customProblem?.cvtRb).toMatchObject({ ok: false })
+    backend.refuseCustom.add('auto@60')
+    const s = svc.applyCustom({ width: 1720, height: 1080 }, 60, 'auto')
+    expect(s.customProblem).toMatchObject({ refreshHz: 60, timing: 'auto' })
+    expect(backend.calls).toEqual([])
+    expect(svc.dismissCustomProblem().customProblem).toBeNull()
   })
 })
