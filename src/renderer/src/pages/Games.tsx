@@ -13,6 +13,7 @@ import { GameDisplayChoice } from '../components/GameDisplay' // extras
 import { GameSceneChoice } from '../components/ScenesPanel' // scenes
 import { GameAntiCheat } from '../components/AntiCheatPanel' // acgate
 import { GameRunSheet } from '../components/RunSheetPanel' // conductor
+import { GameProfilePanel } from './GameProfilePanel' // profiles
 import { ForecastSummary, ForecastView, useForecast } from '../components/ForecastPanel' // forecast
 import { gateModeLabel, resolveGateMode } from '../../../shared/acgate' // acgate
 import { slug } from '../format'
@@ -178,7 +179,7 @@ function GameTechnicalOptions({ game, save }: { game: GameProfile; save: (patch:
   </div>
 }
 
-function GameOptions({ game, config, locked, change }: { game: GameProfile; config: GameAdvancedConfig; locked: boolean; change: (patch: ConfigPatch) => Promise<void> }): ReactNode {
+function GameOptions({ game, config, locked, change, running }: { game: GameProfile; config: GameAdvancedConfig; locked: boolean; change: (patch: ConfigPatch) => Promise<void>; running: boolean /* profiles */ }): ReactNode {
   const { data, run, go } = useApp()
   const t = useT()
   const selected = matchingPreset(config.tweaks)
@@ -223,6 +224,7 @@ function GameOptions({ game, config, locked, change }: { game: GameProfile; conf
         <div className="switch-row"><div className="text"><span>{t('games.rows.overlay')}</span></div><Switch label={t('games.overlayFor', { name: game.name })} checked={game.overlay} onChange={(v) => save({ overlay: v })} /></div>
       </div>
       <p className="small muted game-start-note">{t('games.rows.startChoices')}</p>
+      <GameProfilePanel game={game} running={running} /> {/* profiles: "When I play this game" */}
       <details className="game-disclosure">
         <summary>{t('games.rows.more')}</summary>
         <div className="stack game-more">
@@ -299,7 +301,7 @@ export function GamesPage(): ReactNode {
                   {status.boost.active && !active && <span className="game-row-reason">{t('games.rows.legacyActive')}</span>}
                 </div>
               </div>
-              {expanded && (config ? <GameOptions game={game} config={config} locked={locked || active || otherActive} change={(patch) => perform(t('games.save'), () => invoke('boost2:setConfig', game.id, patch))} /> : <Spinner />)}
+              {expanded && (config ? <GameOptions game={game} config={config} locked={locked || active || otherActive} change={(patch) => perform(t('games.save'), () => invoke('boost2:setConfig', game.id, patch))} running={!!running} /> : <Spinner />)}
               {expanded && running?.children?.filter((c) => !c.inLibrary).slice(0, 1).map((c) => <p className="small muted" key={c.pid}>{libraryHint(game.exe, c.name)}</p>)}
             </section>
           })}

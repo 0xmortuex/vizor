@@ -38,6 +38,7 @@ import { ui } from './ui'
 import { recap } from './recap' // recap
 import { devwatch } from './devwatch' // devwatch
 import { sboverlay } from './sboverlay' // sboverlay
+import { profiles } from './profiles' // profiles
 
 export const en = {
   common,
@@ -78,5 +79,6 @@ export const en = {
   recap, // recap
   devwatch, // devwatch
   sboverlay, // sboverlay
-  netfix // netfix
+  netfix, // netfix
+  profiles // profiles
 } as const

@@ -36,6 +36,7 @@ export const doctor = {
   'source.scene': 'Sahne',
   'source.mixer': 'Uygulama ses düzeyleri',
   'source.usbpower': 'USB güç tasarrufu', // devwatch
+  'source.profile': 'Oyun profili', // profiles
 
   'page.sub': 'Bu bilgisayarın ve uygulamanın her özelliğin beklediği gibi ayarlandığını denetler. Yalnızca okur: sizin yerinize hiçbir şey düzeltilmez ya da değiştirilmez.',
   'page.checkAgain': 'Yeniden denetle',

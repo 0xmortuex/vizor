@@ -111,7 +111,7 @@ describe('backup export', () => {
     h.saveTo.value = path.join(out, 'b.vizor-backup.json')
     const r = await h.svc.exportBackup()
     expect(r?.files.sort()).toEqual(['data.json', 'mic.json'])
-    expect(r?.absent.sort()).toEqual(['autotune.json', 'battery.json', 'blackbox.json', 'boost-compare.json', 'boost2.json', 'bypass-extra.json', 'coach.json', 'conductor.json', 'devwatch.json', 'diary.json', 'display.json', 'guide.json', 'health.json', 'isp-evidence.json', 'journal.json', 'mixer.json', 'netq.json', 'nlcontrol.json', 'notifications.json', 'quick.json', 'recap.json', 'runcards.json', 'saferun.json', 'sboverlay.json', 'scenes.json', 'screen-color.json', 'screen.json', 'sessions.json', 'sounds.json', 'startup.json', 'storage-history.json', 'tools.json', 'updates.json', 'voice.json', 'voicefx.json'])
+    expect(r?.absent.sort()).toEqual(['autotune.json', 'battery.json', 'blackbox.json', 'boost-compare.json', 'boost2.json', 'bypass-extra.json', 'coach.json', 'conductor.json', 'devwatch.json', 'diary.json', 'display.json', 'game-profiles.json', 'guide.json', 'health.json', 'isp-evidence.json', 'journal.json', 'mixer.json', 'netq.json', 'nlcontrol.json', 'notifications.json', 'quick.json', 'recap.json', 'runcards.json', 'saferun.json', 'sboverlay.json', 'scenes.json', 'screen-color.json', 'screen.json', 'sessions.json', 'sounds.json', 'startup.json', 'storage-history.json', 'tools.json', 'updates.json', 'voice.json', 'voicefx.json'])
     const env = JSON.parse(fs.readFileSync(h.saveTo.value, 'utf8')) as { format: string; hash: string; files: { name: string }[] }
     expect(env.format).toBe('gcc-backup')
     expect(env.hash).toMatch(/^[0-9a-f]{64}$/)
