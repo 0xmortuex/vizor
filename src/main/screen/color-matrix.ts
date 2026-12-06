@@ -1,10 +1,11 @@
 /**
  * The one owner of the Windows screen colour matrix (Magnification API, the same path as Windows' accessibility
- * colour filters). It combines the picture filter's 4x3 matrix (performance mode) and eye protection into one 5x5
- * matrix exactly as Vizor's ScreenColor does, and puts the identity back on quit and on a crash. The effect also
+ * colour filters). It combines the picture filter's 4x3 matrix (performance mode), the colour-vision preset
+ * (cbfilter) and eye protection into one 5x5 matrix as Vizor's ScreenColor does, and puts the identity back on quit and on a crash. The effect also
  * ends with the process, but it is reset explicitly anyway.
  */
 import { colorMatrix, IDENTITY_MATRIX, NO_TINT, type Affine, type Rgb } from '../../shared/screen-color'
+import type { Mat3 } from '../../shared/screen-vision' // cbfilter
 import { t } from '../i18n'
 
 export interface MagnificationBackend {
@@ -19,6 +20,7 @@ export interface MagnificationBackend {
 export class ColorMatrixOwner {
   private filter: Affine | null = null
   private eye: Rgb = NO_TINT
+  private vision: Mat3 | null = null // cbfilter
   private overlayMode = false
   private last: string | null = null
   private ready = false
@@ -36,7 +38,7 @@ export class ColorMatrixOwner {
 
   /** The matrix that is (or would be) on the screen now. */
   current(): number[] {
-    return colorMatrix(this.filter, this.eye, this.overlayMode)
+    return colorMatrix(this.filter, this.eye, this.overlayMode, this.vision)
   }
 
   setFilter(filter: Affine | null): void {
@@ -48,6 +50,14 @@ export class ColorMatrixOwner {
     this.eye = rgb
     this.push()
   }
+
+  // cbfilter: begin
+  /** The colour-vision preset's 3x3 matrix; null = off. */
+  setVision(vision: Mat3 | null): void {
+    this.vision = vision
+    this.push()
+  }
+  // cbfilter: end
 
   /** True while the full-mode overlay runs: eye protection is then done in its shader, not here. */
   setOverlayMode(on: boolean): void {
@@ -68,7 +78,7 @@ export class ColorMatrixOwner {
   }
 
   private push(): void {
-    const m = colorMatrix(this.filter, this.eye, this.overlayMode)
+    const m = colorMatrix(this.filter, this.eye, this.overlayMode, this.vision)
     const flat = m.map((v) => Math.round(v * 1e6) / 1e6)
     const key = flat.join(',')
     if (key === this.last) return
@@ -85,6 +95,7 @@ export class ColorMatrixOwner {
   close(): void {
     this.filter = null
     this.eye = NO_TINT
+    this.vision = null // cbfilter
     this.overlayMode = false
     if (!this.ready) return
     try {

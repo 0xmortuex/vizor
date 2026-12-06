@@ -483,6 +483,7 @@ export type BatteryChannel = (typeof BATTERY_INVOKE_CHANNELS)[number]
 // screen: begin (types)
 import type { CustomTiming, ScreenState, Size } from './screen' // refresh: CustomTiming
 import type { FilterMode, FilterParams, FilterPreview, LookKey, ScreenColorState } from './screen-color'
+import type { VisionPreset } from './screen-vision' // cbfilter
 
 export interface ScreenInvokeMap {
   /** The display, the resolution list and what can be done (reads only). */
@@ -524,6 +525,12 @@ export interface ScreenInvokeMap {
   'screen:enginePath': { args: [string | null]; result: ScreenColorState }
   /** screen-color.json could not be read: move it aside (never deleted) and start empty. */
   'screen:colorResetBroken': { args: []; result: ScreenColorState }
+  // cbfilter: begin
+  /** The colour-vision preset: choose one and/or switch it on or off. */
+  'screen:visionSet': { args: [{ on?: boolean; preset?: VisionPreset }]; result: ScreenColorState }
+  /** The colour-vision on/off hotkey; null = none. */
+  'screen:visionHotkey': { args: [string | null]; result: ScreenColorState }
+  // cbfilter: end
 }
 
 export const SCREEN_INVOKE_CHANNELS = [
@@ -550,7 +557,9 @@ export const SCREEN_INVOKE_CHANNELS = [
   'screen:lookThumbs',
   'screen:filterHotkey',
   'screen:enginePath',
-  'screen:colorResetBroken'
+  'screen:colorResetBroken',
+  'screen:visionSet', // cbfilter
+  'screen:visionHotkey', // cbfilter
 ] as const satisfies readonly (keyof ScreenInvokeMap)[]
 export type ScreenChannel = (typeof SCREEN_INVOKE_CHANNELS)[number]
 // screen: end (types)
