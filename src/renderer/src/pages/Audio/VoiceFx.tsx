@@ -178,7 +178,7 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
       </div>
 
       <div className="grid cols-2">
-        <Card
+        <Card searchId="p.sound.audio.voicefx.audio.vfx.changer.title"
           title={t('audio.vfx.changer.title')}
           icon={Power}
           actions={<Badge tone={snap.running ? 'ok' : 'default'} live>{snap.running ? t('audio.vfx.changer.on') : t('audio.vfx.changer.off')}</Badge>}
@@ -201,7 +201,7 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
             <div className="mic-bar" role="meter" aria-label={t('audio.vfx.changer.level')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((snap.running ? level : 0) * 100)}>
               <div className={`mic-bar-fill${level > 0.9 && snap.running ? ' warn' : ''}`} style={{ width: `${(snap.running ? level : 0) * 100}%` }} />
             </div>
-            <SwitchRow
+            <SwitchRow searchId="p.sound.audio.voicefx.audio.vfx.monitor.title"
               title={t('audio.vfx.monitor.title')}
               desc={t('audio.vfx.monitor.desc')}
               checked={snap.monitoring}
@@ -212,7 +212,7 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
           </div>
         </Card>
 
-        <Card title={t('audio.vfx.fx.title')} icon={SlidersHorizontal}>
+        <Card searchId="p.sound.audio.voicefx.audio.vfx.fx.title" title={t('audio.vfx.fx.title')} icon={SlidersHorizontal}>
           <div className="stack">
             <p className="small muted" style={{ margin: 0 }}>
               {t('audio.vfx.fx.desc')}
@@ -222,7 +222,7 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
           </div>
         </Card>
 
-        <Card
+        <Card searchId="p.sound.audio.voicefx.audio.vfx.dev.title"
           title={t('audio.vfx.dev.title')}
           icon={Mic}
           actions={
@@ -250,10 +250,10 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
           </div>
         </Card>
 
-        <Card title={t('audio.vfx.key.title')} icon={Keyboard}>
+        <Card searchId="p.sound.audio.voicefx.audio.vfx.key.title" title={t('audio.vfx.key.title')} icon={Keyboard}>
           <div className="stack">
             {snap.hotkeyProblem && <Notice tone="warn">{snap.hotkeyProblem}</Notice>}
-            <Field label={t('audio.vfx.key.field')} hint={t('audio.vfx.key.hint')}>
+            <Field searchId="p.sound.audio.voicefx.audio.vfx.key.field" label={t('audio.vfx.key.field')} hint={t('audio.vfx.key.hint')}>
               <div className="row" style={{ gap: 8 }}>
                 <div style={{ flex: 1 }}>
                   <HotkeyInput
@@ -268,7 +268,7 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
                 </Button>
               </div>
             </Field>
-            <Field label={t('audio.vfx.engine.field')} htmlFor={engineId} hint={snap.engine.path ? t('audio.vfx.engine.using', { path: snap.engine.path }) : t('audio.vfx.engine.empty')}>
+            <Field searchId="p.sound.audio.voicefx.audio.vfx.engine.field" label={t('audio.vfx.engine.field')} htmlFor={engineId} hint={snap.engine.path ? t('audio.vfx.engine.using', { path: snap.engine.path }) : t('audio.vfx.engine.empty')}>
               <div className="row">
                 <input id={engineId} className="input" style={{ flex: 1 }} value={enginePath} placeholder="vizor-voice-engine.exe" onChange={(e) => setEnginePath(e.target.value)} />
                 <Button size="small" onClick={() => void save({ enginePath: enginePath.trim() === '' ? null : enginePath.trim() })}>
@@ -285,7 +285,7 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
         </Card>
       </div>
 
-      <Card
+      <Card searchId="p.sound.audio.voicefx.audio.vfx.tts.title"
         title={t('audio.vfx.tts.title')}
         icon={MessageSquareText}
         actions={snap.speaking ? <Badge tone="accent" live>{t('audio.vfx.tts.speaking')}</Badge> : undefined}
@@ -295,11 +295,11 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
             {t('audio.vfx.tts.desc')}
           </p>
           {snap.running && <Notice tone="info">{t('audio.vfx.tts.notWithChanger')}</Notice>}
-          <Field label={t('audio.vfx.tts.text')} htmlFor={textId} hint={t('audio.vfx.tts.chars', { count: text.length })}>
+          <Field searchId="p.sound.audio.voicefx.audio.vfx.tts.text" label={t('audio.vfx.tts.text')} htmlFor={textId} hint={t('audio.vfx.tts.chars', { count: text.length })}>
             <textarea id={textId} className="input" rows={4} maxLength={VOICEFX_MAX_TEXT_CHARS} value={text} onChange={(e) => setText(e.target.value)} />
           </Field>
           <div className="grid cols-2">
-            <Field label={t('audio.vfx.tts.voice')} htmlFor={voiceId}>
+            <Field searchId="p.sound.audio.voicefx.audio.vfx.tts.voice" label={t('audio.vfx.tts.voice')} htmlFor={voiceId}>
               <div className="row" style={{ gap: 8 }}>
                 <select id={voiceId} className="input" style={{ flex: 1 }} value={f.ttsVoice ?? ''} disabled={voices === null} onChange={(e) => void save({ ttsVoice: e.target.value })}>
                   {voices === null ? (
@@ -323,7 +323,7 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
               <input id={rateId} type="range" min={-10} max={10} step={1} value={f.ttsRate} aria-valuetext={fmt.number(f.ttsRate)} onChange={(e) => void save({ ttsRate: Number(e.target.value) })} />
             </Field>
           </div>
-          <SwitchRow title={t('audio.vfx.tts.hear')} checked={f.ttsHear} onChange={(v) => void save({ ttsHear: v })} />
+          <SwitchRow searchId="p.sound.audio.voicefx.audio.vfx.tts.hear" title={t('audio.vfx.tts.hear')} checked={f.ttsHear} onChange={(v) => void save({ ttsHear: v })} />
           <div className="btn-row">
             <AsyncButton variant="primary" icon={Volume2} disabled={text.trim() === '' || snap.running || noEngine || busy} onRun={() => speak(text.trim())}>
               {t('audio.vfx.tts.speak')}
@@ -338,7 +338,7 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
         </div>
       </Card>
 
-      <Card title={t('audio.vfx.phrases.title')} icon={MessageSquareText}>
+      <Card searchId="p.sound.audio.voicefx.audio.vfx.phrases.title" title={t('audio.vfx.phrases.title')} icon={MessageSquareText}>
         <div className="stack">
           <p className="small muted" style={{ margin: 0 }}>
             {t('audio.vfx.phrases.desc')}

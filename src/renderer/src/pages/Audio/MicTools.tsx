@@ -49,7 +49,7 @@ export function TestMicCard({ snap, run }: { snap: MicSnapshot; run: Run }): Rea
   const s = result?.stats
   const db = (v: number): string => t('audio.test.db', { db: fmt.number(v) })
   return (
-    <Card title={t('audio.test.title')} icon={Mic}>
+    <Card searchId="p.sound.audio.mictools.audio.test.title" title={t('audio.test.title')} icon={Mic}>
       <p className="small muted" style={{ marginTop: 0 }}>
         {t('audio.test.intro', { seconds: String(TEST_SECONDS) })}
       </p>
@@ -122,7 +122,7 @@ export function GamePresetsCard({ snap, run }: { snap: MicSnapshot; run: Run }):
   const names = new Set(data.games.map((g) => g.id))
   const orphans = Object.keys(chosen).filter((id) => !names.has(id))
   return (
-    <Card title={t('audio.gamePresets.title')} icon={Gamepad2}>
+    <Card searchId="p.sound.audio.mictools.audio.gamePresets.title" title={t('audio.gamePresets.title')} icon={Gamepad2}>
       <p className="small muted" style={{ marginTop: 0 }}>
         {t('audio.gamePresets.intro')}
       </p>
