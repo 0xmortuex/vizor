@@ -109,7 +109,7 @@ describe('retention and bounds', () => {
 describe('IspStore and migration', () => {
   let dir: string
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-isp-store-'))
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-isp-store-'))
   })
   afterEach(() => {
     fs.rmSync(dir, { recursive: true, force: true })
@@ -150,7 +150,7 @@ describe('IspStore and migration', () => {
 describe('IspService', () => {
   let dir: string
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-isp-svc-'))
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-isp-svc-'))
   })
   afterEach(() => {
     fs.rmSync(dir, { recursive: true, force: true })

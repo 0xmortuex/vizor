@@ -11,11 +11,6 @@ import { runHelper } from '../helper/main'
 import { startApp } from './app'
 import { HelperLog } from './helper/log'
 
-// Vizor variables take precedence; GCC variables remain accepted by older local probes.
-for (const [name, value] of Object.entries(process.env)) {
-  if (name.startsWith('VIZOR_') && value !== undefined) process.env['GCC_' + name.slice(6)] = value
-}
-
 function helperLog(): HelperLog {
   const arg = process.argv.find((a) => a.startsWith('--data-dir='))
   const dir = arg ? arg.slice('--data-dir='.length) : os.tmpdir()

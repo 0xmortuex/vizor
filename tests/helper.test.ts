@@ -98,7 +98,7 @@ class FakeHelper {
   }
 }
 
-const pipeName = (): string => `\\\\.\\pipe\\gcc-test-${crypto.randomBytes(6).toString('hex')}`
+const pipeName = (): string => `\\\\.\\pipe\\vizor-test-${crypto.randomBytes(6).toString('hex')}`
 
 describe('app side of the helper pipe (the app listens, the helper connects)', () => {
   const listeners: HelperListener[] = []
@@ -348,7 +348,7 @@ describe('runHelper with a fake app and fake handlers', () => {
     })
   }
   const setup = (): { dir: string; argv: string[]; log: HelperLog } => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-runhelper-'))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-runhelper-'))
     dirs.push(dir)
     const argv = ['x.exe', '--admin-helper', `--data-dir=${dir}`, `--zapret-dir=${dir}`, `--winws-sha256=${'c'.repeat(64)}`]
     return { dir, argv, log: new HelperLog(path.join(dir, 'helper.log'), 'helper') }
@@ -412,7 +412,7 @@ describe('runHelper with a fake app and fake handlers', () => {
 
 describe('helper log', () => {
   it('rotates at its size limit and never writes a 64-digit hex token', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-log-'))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-log-'))
     try {
       const file = path.join(dir, 'helper.log')
       const log = new HelperLog(file, 'app', 400)
@@ -433,7 +433,7 @@ describe('first-run setup command builder', () => {
   const spec: HelperLaunchSpec = {
     exePath: 'C:\\Program Files\\Vizor\\Vizor.exe',
     appPath: null,
-    dataDir: 'C:\\Users\\Owner\\AppData\\Roaming\\game-control-center',
+    dataDir: 'C:\\Users\\Owner\\AppData\\Roaming\\vizor',
     zapretDir: 'C:\\zapret-v72.10',
     winwsSha256: 'a'.repeat(64)
   }
@@ -449,11 +449,11 @@ describe('first-run setup command builder', () => {
   })
 
   it('builds the helper command line', () => {
-    expect(buildHelperArguments({ ...spec, dataDir: 'C:\\Users\\Owner Name\\AppData\\Roaming\\game-control-center' })).toBe(
-      '--admin-helper "--data-dir=C:\\Users\\Owner Name\\AppData\\Roaming\\game-control-center" --zapret-dir=C:\\zapret-v72.10 --winws-sha256=' +
+    expect(buildHelperArguments({ ...spec, dataDir: 'C:\\Users\\Owner Name\\AppData\\Roaming\\vizor' })).toBe(
+      '--admin-helper "--data-dir=C:\\Users\\Owner Name\\AppData\\Roaming\\vizor" --zapret-dir=C:\\zapret-v72.10 --winws-sha256=' +
         'a'.repeat(64)
     )
-    expect(buildHelperArguments({ ...spec, appPath: 'C:\\dev\\gcc' }).startsWith('C:\\dev\\gcc --admin-helper')).toBe(true)
+    expect(buildHelperArguments({ ...spec, appPath: 'C:\\dev\\vizor' }).startsWith('C:\\dev\\vizor --admin-helper')).toBe(true)
   })
 
   it('builds a task XML with highest privileges, no trigger and no time limit', () => {
@@ -521,7 +521,7 @@ describe('helper session handoff and arguments', () => {
   })
 
   it('writes a fresh pipe + token, and the helper takes it exactly once', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-session-'))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-session-'))
     dirs.push(dir)
     const s = newSession()
     expect(s.token).toMatch(/^[0-9a-f]{64}$/)
@@ -532,7 +532,7 @@ describe('helper session handoff and arguments', () => {
   })
 
   it('rejects stale session files', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-session-'))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-session-'))
     dirs.push(dir)
     writeSession(dir, newSession(new Date('2020-01-01T00:00:00Z')))
     expect(() => takeSession(dir)).toThrow(/stale/)
@@ -563,7 +563,7 @@ describe('winws.exe check when a bypass starts (against the pin in the helper ta
     for (const d of made.splice(0)) fs.rmSync(d, { recursive: true, force: true })
   })
   const zapretWith = (content: string | null): string => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-pin-'))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-pin-'))
     made.push(dir)
     if (content !== null) {
       const exe = winwsExePath(dir)

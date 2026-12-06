@@ -884,7 +884,7 @@ export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMa
   'crosshair:save': { args: [UserCrosshair]; result: AppData }
   'crosshair:delete': { args: [string]; result: AppData }
   'crosshair:displays': { args: []; result: DisplayInfo[] }
-  /** Share code (GCC-XH1-...) for a design. */
+  /** Share code (VIZOR-XH1-...) for a design. */
   'crosshair:encode': { args: [CrosshairSpec]; result: string }
   /** Read pasted text: a share code or an exported file's JSON. Raises a sentence on bad input. */
   'crosshair:decode': { args: [string]; result: { name: string; spec: CrosshairSpec } }
@@ -1182,7 +1182,7 @@ export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMa
   /** Open the microphone for one short listening window (the same as pressing the push key). */
   'voice:listen': { args: []; result: VoiceState }
   'voice:resetBroken': { args: []; result: VoiceState }
-  /** Test only: raises unless GCC_VOICE_FAKE=1. Acts as if the recogniser heard this text. */
+  /** Test only: raises unless VIZOR_VOICE_FAKE=1. Acts as if the recogniser heard this text. */
   'voice:simulate': { args: [string, number]; result: VoiceState }
   // voice: end
   // guide: begin
@@ -1553,7 +1553,7 @@ export const EVENT_CHANNELS = [
   'sboverlay:state' // sboverlay: event
 ] as const satisfies readonly EventChannel[]
 
-/** What the preload puts on window.gcc. */
+/** What the preload puts on window.vizor. */
 export interface VizorApi {
   invoke<C extends InvokeChannel>(channel: C, ...args: InvokeMap[C]['args']): Promise<InvokeMap[C]['result']>
   on<E extends EventChannel>(channel: E, listener: (payload: EventMap[E]) => void): () => void

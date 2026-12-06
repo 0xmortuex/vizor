@@ -125,7 +125,7 @@ describe('restore summary', () => {
 const noopScheduler: Scheduler = { setInterval: () => 1, clearInterval: () => undefined }
 
 function setup(game: Partial<GameProfile>, o: { micExit?: string[]; order?: string[] } = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-conductor-'))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-conductor-'))
   dirs.push(dir)
   const store = DataStore.open(path.join(dir, 'data.json'), () => legacyDefaultData())
   const base = store.get().games[0]

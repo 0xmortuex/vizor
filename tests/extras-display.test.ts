@@ -14,7 +14,7 @@ afterEach(() => {
 })
 
 function make(backend = new MemoryDisplayBackend(), dir?: string) {
-  const d = dir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-display-'))
+  const d = dir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-display-'))
   if (!dir) dirs.push(d)
   const svc = new DisplayService({ filePath: path.join(d, 'display.json'), safeMode: true, backend, log: () => undefined })
   return { svc, backend, dir: d }

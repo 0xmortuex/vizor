@@ -76,7 +76,7 @@
   },
   "overlay": {
     "ok": true,
-    "notes": "GCC overlay is a separate click-through window with no injection or hooks. No known issue with this anti-cheat, not documented either way. FPS only via PresentMon when installed."
+    "notes": "Vizor overlay is a separate click-through window with no injection or hooks. No known issue with this anti-cheat, not documented either way. FPS only via PresentMon when installed."
   },
   "windowsSettings": [
     {
@@ -124,7 +124,7 @@
   "knownIssues": [
     {
       "issue": "EAC \"StartService failed with 1275\" after Windows update",
-      "workaround": "Players reported rolling back the Windows update or disabling Memory Integrity helped. GCC will not suggest weakening Windows security; wait for an EAC / game update or ask support.",
+      "workaround": "Players reported rolling back the Windows update or disabling Memory Integrity helped. Vizor will not suggest weakening Windows security; wait for an EAC / game update or ask support.",
       "source": 5
     }
   ],

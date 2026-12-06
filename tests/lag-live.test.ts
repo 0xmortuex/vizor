@@ -1,10 +1,10 @@
 /**
- * Live check on THIS PC (skipped unless GCC_LAG_LIVE=1): starts the real typeperf streams the lag
+ * Live check on THIS PC (skipped unless VIZOR_LAG_LIVE=1): starts the real typeperf streams the lag
  * detective uses for ~45 s with the real readers and prints what it read and what the readers
  * cost, per stream, in steady state (no restarts). Starts only its own typeperf.exe children
  * (stopped by handle) and changes nothing.
  *
- *   $env:GCC_LAG_LIVE=1; $env:GCC_LAG_LIVE_OUT='C:\temp\live.json'; npx vitest run tests/lag-live.test.ts
+ *   $env:VIZOR_LAG_LIVE=1; $env:VIZOR_LAG_LIVE_OUT='C:\temp\live.json'; npx vitest run tests/lag-live.test.ts
  */
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
@@ -14,7 +14,7 @@ import { LagCounterSource } from '../src/main/lag/counters'
 import { localCounterPath } from '../src/main/native/pdh'
 import { OverheadMeter } from '../src/main/lag/recorder'
 
-const live = process.env['GCC_LAG_LIVE'] === '1'
+const live = process.env['VIZOR_LAG_LIVE'] === '1'
 
 interface Proc {
   Id: number
@@ -74,7 +74,7 @@ describe.skipIf(!live)('live counters', () => {
     })
     source.stop()
     const out = JSON.stringify({ wallSec, logicalCores: os.cpus().length, perStream, totalCpuSecondsPerSecond: perStream.reduce((a, s) => a + s.cpuSecondsPerSecond, 0), rowHandlingMs: meter.stats(), rows: meter.count, problems, samples }, null, 1)
-    const outFile = process.env['GCC_LAG_LIVE_OUT']
+    const outFile = process.env['VIZOR_LAG_LIVE_OUT']
     if (outFile) writeFileSync(outFile, out)
     expect(problems).toEqual([])
     expect(perStream.length).toBe(3)

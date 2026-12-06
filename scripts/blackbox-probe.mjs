@@ -1,7 +1,7 @@
 /* global document, window */
 // Drives the PC Black Box in a real window and takes docs/screenshots/blackbox-*.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, a throwaway
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1, a throwaway
 //    data folder AND PCBB_DIR pointing at a throwaway folder: the owner's real
 //    %LOCALAPPDATA%\PCBlackBox is never written (the script stats it before and after and says so).
 //  - The "games" are stand-ins: copies of node.exe named gccblackboxprobe1.exe (a name no real
@@ -27,7 +27,7 @@ const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9361)
 fs.mkdirSync(outDir, { recursive: true })
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-blackbox-probe-'))
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-blackbox-probe-'))
 const dataDir = path.join(work, 'data')
 const standInDir = path.join(work, 'standins')
 const pcbbDir = path.join(work, 'pcbb')
@@ -85,7 +85,7 @@ function stopStandIn(pid) {
 
 const appPids = new Set()
 async function launch() {
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, PCBB_DIR: pcbbDir }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, PCBB_DIR: pcbbDir }
   delete env.ELECTRON_RENDERER_URL
   const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
   const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
@@ -220,7 +220,7 @@ try {
   check(JSON.parse(fs.readFileSync(path.join(dataDir, 'blackbox.json'), 'utf8')).retentionDays === 30, 'the retention choice is saved')
 
   // Doctor row
-  const report = await page.evaluate(() => window.gcc.invoke('doctor:run'))
+  const report = await page.evaluate(() => window.vizor.invoke('doctor:run'))
   const row = report.checks.find((c) => c.id === 'blackbox')
   console.log('doctor row:', row)
   check(row && row.status === 'pass' && /day file/.test(row.detail), 'the Doctor has a PC Black Box row')

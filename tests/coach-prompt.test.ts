@@ -29,7 +29,7 @@ describe('what the coach is given is masked', () => {
   it('hides the user name, the profile folder, the PC name, e-mail, IP and MAC addresses and paths', () => {
     const p = buildCoachPrompt(
       subject({
-        title: 'Log at C:\\Users\\FadiRaad\\AppData\\gcc.log',
+        title: 'Log at C:\\Users\\FadiRaad\\AppData\\vizor.log',
         facts: [
           'FadiRaad on FADI-DESKTOP wrote D:\\Games\\Thing\\save.dat',
           'Router 192.168.1.1 and gateway fe80::1ff:fe23:4567:890a, mac 00:1A:2B:3C:4D:5E, mail me@example.com',

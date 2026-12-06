@@ -113,7 +113,7 @@
   },
   "overlay": {
     "ok": true,
-    "notes": "GCC overlay is a separate click-through window with no injection. No known issue, not documented by the anti-cheat vendor."
+    "notes": "Vizor overlay is a separate click-through window with no injection. No known issue, not documented by the anti-cheat vendor."
   },
   "windowsSettings": [
     {

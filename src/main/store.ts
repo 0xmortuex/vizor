@@ -1,5 +1,5 @@
 /**
- * App data (%APPDATA%\game-control-center\data.json): settings, bypass
+ * App data (%APPDATA%\vizor\data.json): settings, bypass
  * profiles and per-game profiles. Every change is validated against the
  * schema before it is written. The operations are pure functions so they are
  * unit tested without touching disk.
@@ -15,7 +15,7 @@ import { t } from './i18n'
 /**
  * What a NEW data.json starts with (an existing file is never replaced by these): no games, the
  * Discord bypass profile, neutral ping targets, and the Zapret folder set to the app's own copy
- * (`zapretDir`, %APPDATA%\game-control-center\zapret), which a Zapret import fills.
+ * (`zapretDir`, %APPDATA%\vizor\zapret), which a Zapret import fills.
  * `language`: the one a first run picks from the Windows display language (languageFromLocales in src/shared/i18n).
  */
 export function createDefaultData(zapretDir: string, language: Language = 'en'): AppData {

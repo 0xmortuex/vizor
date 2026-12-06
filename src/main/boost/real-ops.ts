@@ -97,7 +97,7 @@ export function createRealBoostOps(privileged: PrivilegedOps): BoostOps {
 
 /**
  * Safe mode (screenshots, demos): reads are real, every change is only
- * logged. Used when GCC_SAFE_MODE=1.
+ * logged. Used when VIZOR_SAFE_MODE=1.
  */
 export function createSafeModeBoostOps(log: (line: string) => void): BoostOps {
   return {

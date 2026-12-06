@@ -164,7 +164,7 @@ describe('real junctions and links are never followed out of a root', () => {
   let root: string
   let outside: string
   beforeAll(() => {
-    base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-allow-')))
+    base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-allow-')))
     root = path.join(base, 'Temp')
     outside = path.join(base, 'Documents')
     fs.mkdirSync(root)

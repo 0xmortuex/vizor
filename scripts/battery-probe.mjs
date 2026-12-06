@@ -1,8 +1,8 @@
 /* global document */
 // Drives the Battery page in a real window and takes docs/screenshots/battery-*.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a throwaway data folder.
-//  - The devices are made up: GCC_BATTERY_FIXTURE names a json file with their readings (honoured in safe mode
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1 and a throwaway data folder.
+//  - The devices are made up: VIZOR_BATTERY_FIXTURE names a json file with their readings (honoured in safe mode
 //    only), and battery.json is seeded with a day of history. NO real device is asked: in safe mode the app never
 //    opens a HID device.
 //  - Changes the fixture while the app runs (the mouse drops below the line) and checks the page follows and the
@@ -27,7 +27,7 @@ const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9591)
 fs.mkdirSync(outDir, { recursive: true })
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-battery-probe-uniq5127-'))
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-battery-probe-uniq5127-'))
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 function check(cond, what) {
   if (!cond) throw new Error(`CHECK FAILED: ${what}`)
@@ -103,7 +103,7 @@ try {
     { ...mouse, state: 'on', percent: 41, charging: false }
   ])
 
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, PCBB_DIR: path.join(work, 'pcbb'), GCC_BATTERY_FIXTURE: fixtureFile, GCC_BATTERY_POLL_MS: '1000' }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, PCBB_DIR: path.join(work, 'pcbb'), VIZOR_BATTERY_FIXTURE: fixtureFile, VIZOR_BATTERY_POLL_MS: '1000' }
   child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   console.log('started dev app, PID', child.pid)
   child.stdout.on('data', (d) => (log += d))

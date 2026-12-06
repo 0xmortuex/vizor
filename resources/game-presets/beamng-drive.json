@@ -56,7 +56,7 @@
     "closeSuggestions": [
       {
         "exe": "chrome.exe",
-        "why": "Browser background tabs use RAM/CPU; close only after saving work (GCC previews first)."
+        "why": "Browser background tabs use RAM/CPU; close only after saving work (Vizor previews first)."
       },
       {
         "exe": "msedge.exe",
@@ -113,7 +113,7 @@
       "detail": "Physics is CPU-bound; reduce vehicle count/mods and use a Vulkan renderer option only if DX11 is unstable. General guidance.",
       "impact": "medium",
       "risk": "none",
-      "gcc": "guidance",
+      "vizor": "guidance",
       "source": null
     },
     {
@@ -121,7 +121,7 @@
       "detail": "Lowers GPU heat and input-latency spikes; set in the in-game option or NVIDIA/AMD control panel. Guidance only.",
       "impact": "low",
       "risk": "none",
-      "gcc": "guidance",
+      "vizor": "guidance",
       "source": null
     }
   ],

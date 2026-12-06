@@ -47,7 +47,7 @@ function load(): Bindings {
   if (b) return b
   const k32 = koffi.load('kernel32.dll')
   const shell32 = koffi.load('shell32.dll')
-  const entryType = koffi.struct('GCC_PROCESSENTRY32W', {
+  const entryType = koffi.struct('VIZOR_PROCESSENTRY32W', {
     dwSize: 'uint32',
     cntUsage: 'uint32',
     th32ProcessID: 'uint32',
@@ -59,7 +59,7 @@ function load(): Bindings {
     dwFlags: 'uint32',
     szExeFile: koffi.array('char16', 260, 'String')
   })
-  const memType = koffi.struct('GCC_PROCESS_MEMORY_COUNTERS_EX', {
+  const memType = koffi.struct('VIZOR_PROCESS_MEMORY_COUNTERS_EX', {
     cb: 'uint32',
     PageFaultCount: 'uint32',
     PeakWorkingSetSize: 'uintptr',
@@ -72,7 +72,7 @@ function load(): Bindings {
     PeakPagefileUsage: 'uintptr',
     PrivateUsage: 'uintptr'
   })
-  const perfType = koffi.struct('GCC_PERFORMANCE_INFORMATION', {
+  const perfType = koffi.struct('VIZOR_PERFORMANCE_INFORMATION', {
     cb: 'uint32',
     CommitTotal: 'uintptr',
     CommitLimit: 'uintptr',
@@ -88,19 +88,19 @@ function load(): Bindings {
     ProcessCount: 'uint32',
     ThreadCount: 'uint32'
   })
-  const binType = koffi.struct('GCC_SHQUERYRBINFO', { cbSize: 'uint32', i64Size: 'int64', i64NumItems: 'int64' })
+  const binType = koffi.struct('VIZOR_SHQUERYRBINFO', { cbSize: 'uint32', i64Size: 'int64', i64NumItems: 'int64' })
   b = {
     snapshot: k32.func('void * __stdcall CreateToolhelp32Snapshot(uint32_t flags, uint32_t pid)'),
-    first: k32.func('int __stdcall Process32FirstW(void *h, _Inout_ GCC_PROCESSENTRY32W *e)'),
-    next: k32.func('int __stdcall Process32NextW(void *h, _Inout_ GCC_PROCESSENTRY32W *e)'),
+    first: k32.func('int __stdcall Process32FirstW(void *h, _Inout_ VIZOR_PROCESSENTRY32W *e)'),
+    next: k32.func('int __stdcall Process32NextW(void *h, _Inout_ VIZOR_PROCESSENTRY32W *e)'),
     closeHandle: k32.func('int __stdcall CloseHandle(void *h)'),
     openProcess: k32.func('void * __stdcall OpenProcess(uint32_t access, int inherit, uint32_t pid)'),
-    getMemInfo: k32.func('int __stdcall K32GetProcessMemoryInfo(void *h, _Out_ GCC_PROCESS_MEMORY_COUNTERS_EX *p, uint32_t cb)'),
+    getMemInfo: k32.func('int __stdcall K32GetProcessMemoryInfo(void *h, _Out_ VIZOR_PROCESS_MEMORY_COUNTERS_EX *p, uint32_t cb)'),
     imageName: k32.func('int __stdcall QueryFullProcessImageNameW(void *h, uint32_t flags, _Out_ uint16_t *buf, _Inout_ uint32_t *size)'),
-    perfInfo: k32.func('int __stdcall K32GetPerformanceInfo(_Out_ GCC_PERFORMANCE_INFORMATION *p, uint32_t cb)'),
+    perfInfo: k32.func('int __stdcall K32GetPerformanceInfo(_Out_ VIZOR_PERFORMANCE_INFORMATION *p, uint32_t cb)'),
     emptyWs: k32.func('int __stdcall K32EmptyWorkingSet(void *h)'),
     lastError: k32.func('uint32_t __stdcall GetLastError()'),
-    queryBin: shell32.func('int32_t __stdcall SHQueryRecycleBinW(void *root, _Inout_ GCC_SHQUERYRBINFO *info)'),
+    queryBin: shell32.func('int32_t __stdcall SHQueryRecycleBinW(void *root, _Inout_ VIZOR_SHQUERYRBINFO *info)'),
     emptyBin: shell32.func('int32_t __stdcall SHEmptyRecycleBinW(void *hwnd, void *root, uint32_t flags)'),
     entryType,
     memType,

@@ -1,7 +1,7 @@
 /* global window, document */
 // Drives the Voice commands card in a real window and takes docs/screenshots/voice-*.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, GCC_VOICE_FAKE=1
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1, VIZOR_VOICE_FAKE=1
 //    (a pretend recogniser: the microphone is NEVER opened) and a throwaway data folder, attaches over
 //    the DevTools protocol and clicks inside the page only. No OS-level input.
 //  - Checks: off by default, turn on, push window shows the "Listening" mark, a confident phrase runs and
@@ -27,7 +27,7 @@ const argValue = (name) => {
 const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9571)
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-voice-probe-throwaway-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-voice-probe-throwaway-'))
 
 // One tiny file of digital silence: a sound named "Sad Trombone" for "play sound sad trombone".
 const media = path.join(dataDir, 'fixture-sounds')
@@ -75,7 +75,7 @@ fs.writeFileSync(
   })
 )
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_VOICE_FAKE: '1', GCC_DATA_DIR: dataDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_VOICE_FAKE: '1', VIZOR_DATA_DIR: dataDir }
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
 const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
 const pid = child.pid
@@ -129,7 +129,7 @@ try {
     await card.screenshot({ path: file })
     console.log('saved', path.relative(root, file))
   }
-  const invoke = (channel, ...args) => page.evaluate(([c, a]) => window.gcc.invoke(c, ...a), [channel, args])
+  const invoke = (channel, ...args) => page.evaluate(([c, a]) => window.vizor.invoke(c, ...a), [channel, args])
   const logText = async () => (await card.getByRole('list', { name: 'Heard' }).innerText().catch(() => '')).replace(/\s+/g, ' ')
 
   // the Voice commands card is an Advanced part of Settings: switch the level in the sidebar footer first

@@ -137,7 +137,7 @@ describe('bad codes are refused with a sentence, never half-read', () => {
   })
 
   it('a pasted file with several mistakes lists them all', () => {
-    const file = JSON.stringify({ format: 'gcc-crosshair', version: 1, name: '', spec: { ...DEFAULT_CROSSHAIR_SPEC, gap: 99, color: 'red' } })
+    const file = JSON.stringify({ format: 'vizor-crosshair', version: 1, name: '', spec: { ...DEFAULT_CROSSHAIR_SPEC, gap: 99, color: 'red' } })
     let message = ''
     try {
       parseCrosshairText(file, en.t)

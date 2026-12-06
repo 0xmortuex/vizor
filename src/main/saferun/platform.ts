@@ -89,7 +89,7 @@ export function realLauncher(exePath: () => string | null): (wsbPath: string) =>
 export type FakeMode = 'normal' | 'hang' | 'fail'
 
 /**
- * Safe-mode stand-in (GCC_SAFERUN_FAKE=<fixture folder>): reads the .wsb it is given, and after a
+ * Safe-mode stand-in (VIZOR_SAFERUN_FAKE=<fixture folder>): reads the .wsb it is given, and after a
  * moment copies the fixture's recorder output into that file's results folder, as the sandbox would.
  * "hang" never finishes (to test the host-side limit); "fail" reports a start failure.
  */

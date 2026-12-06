@@ -20,7 +20,7 @@
     "pingTargets": [],
     "ports": null,
     "tips": [
-      "Steam threads report launcher authorisation/login errors; check connectivity in the GCC Network panel and EXBO support."
+      "Steam threads report launcher authorisation/login errors; check connectivity in the Vizor Network panel and EXBO support."
     ],
     "turkey": {
       "status": "unknown",
@@ -65,12 +65,12 @@
   },
   "overlay": {
     "ok": true,
-    "notes": "EXENS looks for code injection in the game process. GCC overlay is a separate window with no injection, so it should not match, but this is not documented by EXBO; avoid third-party injecting overlays."
+    "notes": "EXENS looks for code injection in the game process. Vizor overlay is a separate window with no injection, so it should not match, but this is not documented by EXBO; avoid third-party injecting overlays."
   },
   "windowsSettings": [
     {
       "title": "Game Mode",
-      "advice": "Keep Game Mode on. Open the page to check it. GCC does not change it.",
+      "advice": "Keep Game Mode on. Open the page to check it. Vizor does not change it.",
       "settingsUri": "ms-settings:gaming-gamemode",
       "impact": "low",
       "risk": "none",
@@ -78,7 +78,7 @@
     },
     {
       "title": "Per-app GPU preference",
-      "advice": "Set the STALCRAFT game exe (name not verified) to High performance in Graphics settings so a laptop uses the discrete GPU. GCC only opens the page.",
+      "advice": "Set the STALCRAFT game exe (name not verified) to High performance in Graphics settings so a laptop uses the discrete GPU. Vizor only opens the page.",
       "settingsUri": "ms-settings:display-advanced-graphics",
       "impact": "medium",
       "risk": "none",
@@ -86,7 +86,7 @@
     },
     {
       "title": "Power mode",
-      "advice": "Use the Best performance power mode while plugged in (GCC can also switch the power plan during a game boost).",
+      "advice": "Use the Best performance power mode while plugged in (Vizor can also switch the power plan during a game boost).",
       "settingsUri": "ms-settings:powersleep",
       "impact": "low",
       "risk": "none",

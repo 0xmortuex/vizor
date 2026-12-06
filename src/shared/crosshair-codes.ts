@@ -6,10 +6,10 @@
  * CrosshairSpec (see `encodeSpec`). Every failure raises CrosshairCodeError with a sentence
  * that says what is wrong.
  *
- * File: JSON { format: "gcc-crosshair", version: 1, name, spec }.
+ * File: JSON { format: "vizor-crosshair", version: 1, name, spec }. Files from before the rename ("gcc-crosshair") are read too.
  * Uses zod, so only the main process and tests import this (the renderer calls it over IPC).
  */
-import { CROSSHAIR_STYLES, crosshairFileSchema, crosshairSpecSchema, type CrosshairFile, type CrosshairSpec } from './crosshair-schema'
+import { CROSSHAIR_FILE_FORMAT, CROSSHAIR_FILE_FORMATS, CROSSHAIR_STYLES, crosshairFileSchema, crosshairSpecSchema, type CrosshairFile, type CrosshairSpec } from './crosshair-schema'
 import type { Translate } from './i18n'
 
 export class CrosshairCodeError extends Error {
@@ -99,7 +99,7 @@ export function decodeShareCode(text: string, t: Translate): CrosshairSpec {
   if (code === '') throw new CrosshairCodeError(t('crosshair.code.empty'))
   const m = /^(?:VIZOR|GCC)-([A-Za-z]{2})(\d+)-(.*)$/.exec(code)
   if (!m) {
-    throw new CrosshairCodeError(t('crosshair.code.notGcc'))
+    throw new CrosshairCodeError(t('crosshair.code.notVizor'))
   }
   const [, kind, version, rest] = m
   if (kind !== 'XH') throw new CrosshairCodeError(t('crosshair.code.otherKind', { kind: `${kind ?? ''}${version ?? ''}` }))
@@ -156,7 +156,7 @@ function issueList(issues: readonly { path: readonly PropertyKey[]; message: str
 // ---- files ----------------------------------------------------------------------------------
 
 export function crosshairToFileText(name: string, spec: CrosshairSpec): string {
-  const file: CrosshairFile = crosshairFileSchema.parse({ format: 'gcc-crosshair', version: 1, name, spec })
+  const file: CrosshairFile = crosshairFileSchema.parse({ format: CROSSHAIR_FILE_FORMAT, version: 1, name, spec })
   return `${JSON.stringify(file, null, 2)}\n`
 }
 
@@ -167,8 +167,8 @@ export function parseCrosshairFileText(text: string, t: Translate): CrosshairFil
   } catch (err) {
     throw new CrosshairCodeError(t('crosshair.file.notJson', { detail: (err as Error).message }))
   }
-  if (typeof raw !== 'object' || raw === null || (raw as { format?: unknown }).format !== 'gcc-crosshair') {
-    throw new CrosshairCodeError(t('crosshair.file.notGcc'))
+  if (typeof raw !== 'object' || raw === null || !CROSSHAIR_FILE_FORMATS.includes((raw as { format?: unknown }).format as string)) {
+    throw new CrosshairCodeError(t('crosshair.file.notVizor'))
   }
   const r = crosshairFileSchema.safeParse(raw)
   if (!r.success) {

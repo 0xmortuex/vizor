@@ -2,7 +2,7 @@
 // the Anti-cheat section of a game (Games), the Library detail card and the Doctor's
 // "Game readiness" rows (the risky-driver scan; read-only on this PC).
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a throwaway data folder.
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1 and a throwaway data folder.
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
 //  - Does NOT build the app and does not touch dist\ (the installed copy).
 //  - Stops only what it started: the processes below its own dev-server PID, each one's live
@@ -26,7 +26,7 @@ const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9478)
 fs.mkdirSync(outDir, { recursive: true })
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-acgate-probe-'))
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-acgate-probe-'))
 const dataDir = path.join(work, 'data')
 fs.mkdirSync(dataDir)
 
@@ -84,10 +84,10 @@ foreach ($id in $mine) {
 
 let log = ''
 async function launch() {
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
   delete env.ELECTRON_RENDERER_URL
   const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
-  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`, `--gcc-probe-marker=${work}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`, `--vizor-probe-marker=${work}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   cliPid = child.pid ?? null
   console.log('started dev app, PID', cliPid, 'throwaway folder', work)
   child.stdout.on('data', (d) => (log += d))

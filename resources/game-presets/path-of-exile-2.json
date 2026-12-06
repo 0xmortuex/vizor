@@ -49,7 +49,7 @@
     ],
     "ports": null,
     "tips": [
-      "The in-game performance graph in Options shows network latency and packet loss in real time; use it to compare with GCC ping.",
+      "The in-game performance graph in Options shows network latency and packet loss in real time; use it to compare with Vizor ping.",
       "EU gateway packet loss near the datacenter was reported by players in March 2026 (Frankfurt, Amsterdam, Milan, London); those reports blamed the backend, not the local line."
     ],
     "turkey": {
@@ -94,7 +94,7 @@
     ],
     "raisePriority": true,
     "powerPlan": "high",
-    "notes": "Always previewed and reversible. Raising priority on a game protected by a kernel anti-cheat may be refused by Windows or the anti-cheat; GCC should report that and not retry."
+    "notes": "Always previewed and reversible. Raising priority on a game protected by a kernel anti-cheat may be refused by Windows or the anti-cheat; Vizor should report that and not retry."
   },
   "gamma": {
     "recommended": "light",
@@ -103,7 +103,7 @@
   },
   "overlay": {
     "ok": true,
-    "notes": "GCC overlay is a separate always-on-top click-through window, no injection and no hooks into the game. No known issue documented for external overlay windows with this game; FPS needs PresentMon installed."
+    "notes": "Vizor overlay is a separate always-on-top click-through window, no injection and no hooks into the game. No known issue documented for external overlay windows with this game; FPS needs PresentMon installed."
   },
   "windowsSettings": [
     {

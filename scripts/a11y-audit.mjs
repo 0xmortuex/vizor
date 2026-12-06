@@ -1,7 +1,7 @@
 /* global document, window, getComputedStyle, innerWidth, innerHeight, NodeFilter -- used inside page.evaluate callbacks, which run in the app page */
 // Scripted keyboard / screen-reader / layout audit of every page, in both themes and at several window sizes.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1, a throwaway data
+//  - Starts the app the way `pnpm dev` does (electron-vite dev) with VIZOR_SAFE_MODE=1, a throwaway data
 //    folder, the fake mic engine and the tools/library fixtures. No system change, no real Steam/Temp scan.
 //  - Drives the page over the DevTools protocol only (page clicks and CDP key events: no OS-level input).
 //  - Does NOT build the app. Closes what it started by its exact PID (and that process's own children).
@@ -39,7 +39,7 @@ const argValue = (name) => {
 const quick = process.argv.includes('--quick')
 const only = argValue('--only')?.split(',')
 const port = Number(argValue('--attach') ?? argValue('--port') ?? 9350)
-const outFile = argValue('--out') ?? path.join(os.tmpdir(), 'gcc-a11y-audit.json')
+const outFile = argValue('--out') ?? path.join(os.tmpdir(), 'vizor-a11y-audit.json')
 
 // CSS viewport sizes. Electron window sizes are DIPs, so 150% DPI on a 1920x1080 screen is 1280x720 and
 // 200% on 2560x1440 is 1280x720 as well; the window cannot go below its 980x640 minimum.
@@ -47,13 +47,13 @@ const SIZES = quick ? [{ w: 1280, h: 820 }] : [{ w: 980, h: 640 }, { w: 1280, h:
 const THEMES = ['dark', 'light']
 
 // ---- throwaway environment -------------------------------------------------------------------
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-a11y-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-a11y-'))
 fs.copyFileSync(path.join(root, 'scripts', 'demo-data.json'), path.join(dataDir, 'data.json'))
 const fx = path.join(dataDir, 'fixture')
 fs.mkdirSync(fx, { recursive: true })
 const MB = 1024 * 1024
 // The tools fixture lives OUTSIDE the data folder: the app never lists its own data folder.
-const toolsFx = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-a11y-tools-'))
+const toolsFx = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-a11y-tools-'))
 const put = (rel, bytes, ageDays = 0) => {
   const f = path.join(toolsFx, ...rel.split('/'))
   fs.mkdirSync(path.dirname(f), { recursive: true })
@@ -88,7 +88,7 @@ fs.writeFileSync(
 
 // no other winws on this "PC": the Bypass page then shows its normal start state
 fs.writeFileSync(path.join(fx, 'zapret-fixture.json'), JSON.stringify({ tasksXml: '<Tasks></Tasks>', startupItems: [], runKeys: [], winwsProcesses: [], files: {}, autostartXml: null, goodbyeDpiPids: [] }))
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_TOOLS_FIXTURE: toolsFx, GCC_ZAPRET_FIXTURE: path.join(fx, 'zapret-fixture.json'), GCC_LIBRARY_FIXTURE: path.join(fx, 'lib') }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_TOOLS_FIXTURE: toolsFx, VIZOR_ZAPRET_FIXTURE: path.join(fx, 'zapret-fixture.json'), VIZOR_LIBRARY_FIXTURE: path.join(fx, 'lib') }
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
 // --attach <port>: audit an app that is already running (started by you, in safe mode) instead of starting one.
 const attach = argValue('--attach')
@@ -536,7 +536,7 @@ try {
   }
   await page.locator('#ng-exe').focus()
   await page.keyboard.type('typed.exe')
-  await page.evaluate(() => window.gcc.invoke('settings:update', { startMinimized: false }))
+  await page.evaluate(() => window.vizor.invoke('settings:update', { startMinimized: false }))
   await sleep(500)
   const afterEvent = await active()
   if (afterEvent?.id !== 'ng-exe') flag('dialog-focus', `a data event behind the dialog moved focus to ${afterEvent?.tag}#${afterEvent?.id}`)

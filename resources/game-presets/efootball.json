@@ -96,7 +96,7 @@
     ],
     "raisePriority": true,
     "powerPlan": "high",
-    "notes": "Preview the list before applying; GCC relaunches closed apps afterwards. Process priority raise gives a small gain at best on a machine that is not CPU saturated."
+    "notes": "Preview the list before applying; Vizor relaunches closed apps afterwards. Process priority raise gives a small gain at best on a machine that is not CPU saturated."
   },
   "gamma": {
     "recommended": "off",
@@ -105,7 +105,7 @@
   },
   "overlay": {
     "ok": true,
-    "notes": "GCC overlay is a separate click-through window with no injection. No known issue, not documented by the anti-cheat vendor."
+    "notes": "Vizor overlay is a separate click-through window with no injection. No known issue, not documented by the anti-cheat vendor."
   },
   "windowsSettings": [
     {

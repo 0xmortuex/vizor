@@ -1,7 +1,7 @@
 // Drives the Doctor page in a real window and takes docs/screenshots/doctor-*.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, a throwaway
-//    data folder and GCC_DOCTOR_DIR (safe mode only): the Save dialog is replaced by a file in a
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1, a throwaway
+//    data folder and VIZOR_DOCTOR_DIR (safe mode only): the Save dialog is replaced by a file in a
 //    throwaway folder, so the diagnostics report is written there and no native dialog opens.
 //  - The old Doctor backup / restore flow (.gcc-backup.json) is not driven here any more: the
 //    "Back up my settings" card replaced it and scripts/g-backup-screenshots.mjs covers it.
@@ -28,8 +28,8 @@ const argValue = (name) => {
 const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9371)
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-doctor-probe-'))
-const docDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-doctor-files-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-doctor-probe-'))
+const docDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-doctor-files-'))
 fs.copyFileSync(path.join(root, 'scripts', 'demo-data.json'), path.join(dataDir, 'data.json'))
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -38,7 +38,7 @@ function check(cond, what) {
   console.log('ok:', what)
 }
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_DOCTOR_DIR: docDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_DOCTOR_DIR: docDir }
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
 
 let child = null

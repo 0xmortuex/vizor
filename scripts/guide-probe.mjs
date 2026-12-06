@@ -3,9 +3,9 @@
 // Game boost checklist in a real window, and takes docs/screenshots/guide-*.png. Rules: docs/DESIGN.md
 // "Setup wizard", src/shared/wizard.ts.
 //
-//  - Starts the BUILT app (`pnpm build:app` first; electron-vite preview --skipBuild) with GCC_SAFE_MODE=1
+//  - Starts the BUILT app (`pnpm build:app` first; electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1
 //    and a throwaway data folder. In safe mode every system change is only logged, so nothing on this PC is
-//    changed. GCC_SHOW_WIZARD=1 lets the wizard open by itself in safe mode (it is shut otherwise).
+//    changed. VIZOR_SHOW_WIZARD=1 lets the wizard open by itself in safe mode (it is shut otherwise).
 //  - Start 1 (a new install, data.json already on the levels): the wizard opens by itself. It is walked
 //    through all seven steps: language, look (layout switched live), level (Advanced chosen through the
 //    UI), requirements, games, startup and the summary with its "finish later" links. Finishing is
@@ -42,7 +42,7 @@ fs.mkdirSync(outDir, { recursive: true })
 if (!fs.existsSync(path.join(root, 'out', 'main', 'index.js'))) throw new Error('out/ is missing: run `pnpm build:app` first')
 const tempDirs = []
 const tempDir = (name) => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), `gcc-guide-${name}-`))
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), `vizor-guide-${name}-`))
   tempDirs.push(d)
   return d
 }
@@ -95,7 +95,7 @@ function must(cond, what) {
 
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
 function launch(port, dataDir) {
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_SHOW_WIZARD: '1' }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_SHOW_WIZARD: '1' }
   delete env.ELECTRON_RENDERER_URL
   const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   const app = { pid: child.pid, port, dataDir, log: '', browser: null, stopped: false }
@@ -465,9 +465,9 @@ try {
   await sleep(3000)
   check((await page4.locator('.wizard').count()) === 0, 'an existing install (offered the banner before) is not put through the wizard')
   const offerBanner = page4.getByRole('region', { name: 'New: a quick setup' })
-  // docs/DESIGN.md: safe mode shows nothing "unless GCC_SHOW_WIZARD=1", and wizardOffer() answers 'banner' here
+  // docs/DESIGN.md: safe mode shows nothing "unless VIZOR_SHOW_WIZARD=1", and wizardOffer() answers 'banner' here
   if ((await offerBanner.count()) === 0) {
-    check(false, 'the existing-install banner shows with GCC_SHOW_WIZARD=1 in safe mode (it does not: WizardBanner is hidden whenever safe mode is on, see bannerShown in components/Wizard.tsx)')
+    check(false, 'the existing-install banner shows with VIZOR_SHOW_WIZARD=1 in safe mode (it does not: WizardBanner is hidden whenever safe mode is on, see bannerShown in components/Wizard.tsx)')
   } else {
     check(true, 'the existing-install banner shows')
     await shot('wizard-banner', offerBanner)

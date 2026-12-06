@@ -1,10 +1,10 @@
 /* global document */
 // Drives the Play Diary on the Sessions page in a real window and takes docs/screenshots/diary-*.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1 and a
 //    throwaway data folder. sessions.json and diary.json are written by this script (no game is
 //    started); the diary's start facts are seeded the way a session start would have written them.
-//  - The Markdown save dialog is replaced in safe mode by GCC_DIARY_EXPORT_FILE.
+//  - The Markdown save dialog is replaced in safe mode by VIZOR_DIARY_EXPORT_FILE.
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
 //  - Does NOT build the app and does not touch dist\ (the installed copy).
 //  - Ends only the processes it started, through scripts/lib/probe-stop.mjs.
@@ -27,7 +27,7 @@ const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9585)
 fs.mkdirSync(outDir, { recursive: true })
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-diary-probe-'))
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-diary-probe-'))
 const dataDir = path.join(work, 'data')
 const exportFile = path.join(work, 'diary-export.md')
 fs.mkdirSync(dataDir)
@@ -124,7 +124,7 @@ let devPid = null
 let browser = null
 
 try {
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_DIARY_EXPORT_FILE: exportFile }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_DIARY_EXPORT_FILE: exportFile }
   delete env.ELECTRON_RENDERER_URL
   const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   devPid = child.pid

@@ -6,10 +6,10 @@ import { card, HARDWARE, histogram, session } from './runcard-fixtures'
 const NOW = new Date('2026-10-13T10:00:00Z')
 
 function resealWith(mutate: (c: Record<string, unknown>) => void): string {
-  const sealed = JSON.parse(JSON.stringify(sealCard(card(), '1.0.0', NOW))) as { card: Record<string, unknown>; appVersion: string; createdAt: string; hash: string }
+  const sealed = JSON.parse(JSON.stringify(sealCard(card(), '1.0.0', NOW))) as { format: string; card: Record<string, unknown>; appVersion: string; createdAt: string; hash: string }
   mutate(sealed.card)
   // The hash is recomputed over the injected card, so only the field allow-list can stop it.
-  sealed.hash = cardHash({ appVersion: sealed.appVersion, createdAt: sealed.createdAt, card: sealed.card as never })
+  sealed.hash = cardHash({ format: sealed.format, appVersion: sealed.appVersion, createdAt: sealed.createdAt, card: sealed.card as never })
   return JSON.stringify(sealed)
 }
 

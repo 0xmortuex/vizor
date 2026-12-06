@@ -149,7 +149,7 @@ describe('metrics mapping and the stored file', () => {
   })
 
   it('the service records a run from metrics and stores it with a schema and version', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-boost2-cmp-'))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-boost2-cmp-'))
     try {
       const sys = new FakeSystem()
       sys.addProc({ pid: 200, name: 'Shooter.exe' })
@@ -185,7 +185,7 @@ describe('metrics mapping and the stored file', () => {
   })
 
   it('a start without the game running is refused', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-boost2-cmp-'))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-boost2-cmp-'))
     try {
       const sys = new FakeSystem()
       const svc = new AdvancedBoostService({ dataDir: dir, ops: sys.ops(), reader: sys.reader(), games: () => [{ id: 'shooter', name: 'Shooter', exe: 'Shooter.exe' }], ownPids: new Set(), runningPids: () => [], helperConnected: () => true, changed: () => undefined })

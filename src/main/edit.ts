@@ -84,7 +84,7 @@ export function installContextMenu(wc: WebContents, window: BrowserWindow): void
         console.error('Paste from the context menu failed:', err)
       })
     })
-    const safeMode = process.env['GCC_SAFE_MODE'] === '1'
+    const safeMode = process.env['VIZOR_SAFE_MODE'] === '1'
     const hook = globalThis as { __gccLastContextMenu?: string[] | null; __gccMenu?: Menu | null }
     if (safeMode) {
       // Test hook: a native menu cannot be read from the page, so safe mode records what it showed.

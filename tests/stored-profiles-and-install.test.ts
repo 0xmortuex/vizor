@@ -18,7 +18,7 @@ import { legacyDefaultData } from './legacy-data'
 
 const dirs: string[] = []
 const tmp = (): string => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-stored-'))
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-stored-'))
   dirs.push(d)
   return d
 }
@@ -70,9 +70,9 @@ describe('the profiles the helper reads at logon', () => {
 describe('the helper launch spec the install button uses', () => {
   const ctx = (zapretDir: string, over: Partial<InstallContext> = {}): InstallContext => ({
     isPackaged: true,
-    execPath: 'C:\\Apps\\GCC\\Vizor.exe',
-    appPath: 'C:\\Dev\\gcc',
-    dataDir: 'C:\\Users\\x\\AppData\\Roaming\\game-control-center',
+    execPath: 'C:\\Apps\\Vizor\\Vizor.exe',
+    appPath: 'C:\\Dev\\vizor',
+    dataDir: 'C:\\Users\\x\\AppData\\Roaming\\vizor',
     zapretDir,
     importedWinwsSha256: null,
     ...over
@@ -82,7 +82,7 @@ describe('the helper launch spec the install button uses', () => {
   it('sets up without Zapret: no winws.exe in the folder means no pin, and the task carries no Zapret arguments', () => {
     const zapret = tmp() // empty, like a fresh install's own (not yet imported) copy
     const spec = helperLaunchSpec(ctx(zapret))
-    expect(spec).toMatchObject({ zapretDir: null, winwsSha256: null, exePath: 'C:\\Apps\\GCC\\Vizor.exe' })
+    expect(spec).toMatchObject({ zapretDir: null, winwsSha256: null, exePath: 'C:\\Apps\\Vizor\\Vizor.exe' })
     const args = buildHelperArguments(spec)
     expect(args).toContain('--admin-helper')
     expect(args).not.toContain('--zapret-dir')
@@ -123,7 +123,7 @@ describe('the helper launch spec the install button uses', () => {
     const spec = helperLaunchSpec(ctx(zapret))
     expect(spec.winwsSha256).toBe(crypto.createHash('sha256').update('pretend winws').digest('hex'))
     expect(spec.zapretDir).toBe(zapret)
-    expect(spec.exePath).toBe('C:\\Apps\\GCC\\Vizor.exe')
+    expect(spec.exePath).toBe('C:\\Apps\\Vizor\\Vizor.exe')
   })
 
   it('a packaged app passes no appPath; a dev run passes its folder', () => {
@@ -132,6 +132,6 @@ describe('the helper launch spec the install button uses', () => {
     fs.mkdirSync(path.dirname(exe), { recursive: true })
     fs.writeFileSync(exe, 'x')
     expect(helperLaunchSpec(ctx(zapret, { isPackaged: true })).appPath).toBeNull()
-    expect(helperLaunchSpec(ctx(zapret, { isPackaged: false })).appPath).toBe('C:\\Dev\\gcc')
+    expect(helperLaunchSpec(ctx(zapret, { isPackaged: false })).appPath).toBe('C:\\Dev\\vizor')
   })
 })

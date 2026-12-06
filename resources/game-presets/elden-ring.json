@@ -26,7 +26,7 @@
   "antiCheat": {
     "name": "Easy Anti-Cheat",
     "kernel": true,
-    "notes": "AreWeAntiCheatYet: Easy Anti-Cheat (Supported). Steam launch entry is Game/start_protected_game.exe. GCC concern is precautionary: no documented ban for gamma ramp, a click-through overlay window or process priority; it is also not documented as safe. GCC does no injection.",
+    "notes": "AreWeAntiCheatYet: Easy Anti-Cheat (Supported). Steam launch entry is Game/start_protected_game.exe. Vizor concern is precautionary: no documented ban for gamma ramp, a click-through overlay window or process priority; it is also not documented as safe. Vizor does no injection.",
     "gccConcerns": [
       "gamma",
       "overlay",
@@ -64,7 +64,7 @@
     "closeSuggestions": [
       {
         "exe": "chrome.exe",
-        "why": "Browser background tabs use RAM/CPU; close only after saving work (GCC previews first)."
+        "why": "Browser background tabs use RAM/CPU; close only after saving work (Vizor previews first)."
       },
       {
         "exe": "msedge.exe",
@@ -118,10 +118,10 @@
   "inGameTips": [
     {
       "title": "Frame rate is capped by the game at 60 fps",
-      "detail": "General knowledge, no source fetched: Elden Ring locks at 60 fps; a GCC FPS limiter will not exceed it. Use gamma only lightly (anti-cheat).",
+      "detail": "General knowledge, no source fetched: Elden Ring locks at 60 fps; a Vizor FPS limiter will not exceed it. Use gamma only lightly (anti-cheat).",
       "impact": "low",
       "risk": "none",
-      "gcc": "guidance",
+      "vizor": "guidance",
       "source": null
     },
     {
@@ -129,7 +129,7 @@
       "detail": "Lowers GPU heat and input-latency spikes; set in the in-game option or NVIDIA/AMD control panel. Guidance only.",
       "impact": "low",
       "risk": "none",
-      "gcc": "guidance",
+      "vizor": "guidance",
       "source": null
     }
   ],

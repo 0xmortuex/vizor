@@ -32,7 +32,7 @@ interface Rig {
 }
 
 function rig(mode: BatteryMode = 'live', seed?: string, presence?: () => string): Rig {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-battery-'))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-battery-'))
   dirs.push(dir)
   const file = path.join(dir, BATTERY_FILE)
   if (seed !== undefined) fs.writeFileSync(file, seed, 'utf8')
@@ -336,7 +336,7 @@ describe('BatteryService', () => {
 
 describe('Battery fixture (safe mode)', () => {
   it('reads the made-up devices from the file at every round', async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-battery-fx-'))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-battery-fx-'))
     dirs.push(dir)
     const file = path.join(dir, 'fixture.json')
     fs.writeFileSync(file, JSON.stringify({ readings: [mouse(42, true)] }), 'utf8')
@@ -346,7 +346,7 @@ describe('Battery fixture (safe mode)', () => {
     expect((await read()).readings[0]?.percent).toBe(43)
   })
   it('raises for a fixture that is not valid', async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-battery-fx-'))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-battery-fx-'))
     dirs.push(dir)
     const file = path.join(dir, 'fixture.json')
     fs.writeFileSync(file, JSON.stringify({ readings: [{ ...mouse(42), percent: 250 }] }), 'utf8')

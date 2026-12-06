@@ -13,7 +13,7 @@ let fx: string
 let dataDir: string
 
 beforeAll(() => {
-  base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-svc-')))
+  base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-svc-')))
   fx = path.join(base, 'fixture')
   dataDir = path.join(base, 'data')
   fs.mkdirSync(dataDir)

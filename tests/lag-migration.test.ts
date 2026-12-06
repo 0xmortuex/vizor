@@ -47,7 +47,7 @@ function incident(id: string): LagIncident {
 
 let dir: string
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-lag-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-lag-'))
 })
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
 

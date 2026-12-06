@@ -15,7 +15,7 @@ afterEach(() => {
 })
 
 function make(backend = new MemoryResolutionBackend(), dir?: string) {
-  const d = dir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-screen-'))
+  const d = dir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-screen-'))
   if (!dir) dirs.push(d)
   const svc = new ResolutionService({ filePath: path.join(d, 'screen.json'), safeMode: true, backend, log: () => undefined })
   return { svc, backend, dir: d }

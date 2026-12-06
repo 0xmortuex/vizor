@@ -1,11 +1,11 @@
 // Drives the Network page's quality tooling in a safe-mode run of the BUILT app (out/) and takes
 // docs/screenshots/netq-*.png.
 //
-//  - GCC_SAFE_MODE=1 and a throwaway data folder: no DNS, gamma, boost or helper change reaches the
+//  - VIZOR_SAFE_MODE=1 and a throwaway data folder: no DNS, gamma, boost or helper change reaches the
 //    system and the real %APPDATA% data is untouched.
 //  - Every probe goes to LOOPBACK fakes started here: a TCP "game server", three fake DNS servers
 //    with set delays (so the ranking is known), a fake gateway/internet/HTTP endpoint. The fixture
-//    (GCC_NETQ_FIXTURE, honoured only in safe mode) points the DNS benchmark and the doctor at them.
+//    (VIZOR_NETQ_FIXTURE, honoured only in safe mode) points the DNS benchmark and the doctor at them.
 //    The throwaway data.json also points the old live-ping targets at 127.0.0.1, so nothing leaves
 //    this PC.
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
@@ -32,7 +32,7 @@ const argValue = (name) => {
 const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9355)
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-netq-probe-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-netq-probe-'))
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 let failures = 0
 const check = (cond, text) => {
@@ -110,7 +110,7 @@ fs.writeFileSync(
 )
 
 // ---- start the app ----------------------------------------------------------------------
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_NETQ_FIXTURE: fixture }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_NETQ_FIXTURE: fixture }
 delete env.ELECTRON_RENDERER_URL
 const electronExe = path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe')
 const child = spawn(electronExe, [root, `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
@@ -214,7 +214,7 @@ try {
   await shot('netq-settings')
   // "Monitor while a game runs": it measures only while one of the configured games is running. This
   // PC may or may not be running one right now, so both outcomes are checked against the real status.
-  const runningNow = await win.evaluate(async () => (await window.gcc.invoke('status:get')).runningGames.map((g) => g.name))
+  const runningNow = await win.evaluate(async () => (await window.vizor.invoke('status:get')).runningGames.map((g) => g.name))
   console.log('games running on this PC right now:', runningNow.join(', ') || 'none')
   await win.getByRole('switch', { name: 'Monitor while a game runs' }).click()
   await sleep(800)

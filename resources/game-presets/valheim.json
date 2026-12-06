@@ -60,7 +60,7 @@
     "closeSuggestions": [
       {
         "exe": "chrome.exe",
-        "why": "Browser background tabs use RAM/CPU; close only after saving work (GCC previews first)."
+        "why": "Browser background tabs use RAM/CPU; close only after saving work (Vizor previews first)."
       },
       {
         "exe": "msedge.exe",
@@ -114,10 +114,10 @@
   "inGameTips": [
     {
       "title": "Try the Vulkan launch entry if DX11 stutters",
-      "detail": "The Steam launch config for Valheim contains an entry \"valheim.exe -force-vulkan\". Set it in Steam launch options; GCC does not change it.",
+      "detail": "The Steam launch config for Valheim contains an entry \"valheim.exe -force-vulkan\". Set it in Steam launch options; Vizor does not change it.",
       "impact": "medium",
       "risk": "none",
-      "gcc": "guidance",
+      "vizor": "guidance",
       "source": 0
     },
     {
@@ -125,7 +125,7 @@
       "detail": "Lowers GPU heat and input-latency spikes; set in the in-game option or NVIDIA/AMD control panel. Guidance only.",
       "impact": "low",
       "risk": "none",
-      "gcc": "guidance",
+      "vizor": "guidance",
       "source": null
     }
   ],

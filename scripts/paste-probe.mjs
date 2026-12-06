@@ -1,6 +1,6 @@
 /* global window, document */
 // Live probe: do the editing shortcuts and the right-click menu work in the real app window?
-//  - Runs the BUILT app (out/) in safe mode (GCC_SAFE_MODE=1) with a throwaway data folder.
+//  - Runs the BUILT app (out/) in safe mode (VIZOR_SAFE_MODE=1) with a throwaway data folder.
 //  - Saves the owner's clipboard (text, html, rtf, image) first and RESTORES it at the end.
 //  - Focus is set with a real click through the DevTools protocol; keys are sent with
 //    webContents.sendInputEvent. No OS-level input of any kind.
@@ -17,10 +17,10 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const shotsIdx = process.argv.indexOf('--shots')
 const shotsDir = shotsIdx >= 0 ? process.argv[shotsIdx + 1] : null
 if (shotsDir) fs.mkdirSync(shotsDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-paste-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-paste-'))
 const defaults = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'demo-data.json'), 'utf8'))
 fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(defaults, null, 2))
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
 delete env.ELECTRON_RENDERER_URL
 
 // --exe <path> probes a packaged build instead of the dev build in out/.
@@ -176,9 +176,9 @@ try {
   await sleep(200)
 
   // Menu Paste uses the same path as Ctrl+V; check it by running the same IPC the menu item calls.
-  await win.evaluate(() => window.gcc.invoke('edit:run', 'selectAll'))
+  await win.evaluate(() => window.vizor.invoke('edit:run', 'selectAll'))
   await setClipboard('from-menu')
-  await win.evaluate(() => window.gcc.invoke('edit:run', 'paste'))
+  await win.evaluate(() => window.vizor.invoke('edit:run', 'paste'))
   await sleep(200)
   check('edit:run paste replaces the selection', (await value()) === 'from-menu', JSON.stringify(await value()))
 

@@ -1,6 +1,6 @@
 # PC Black Box library
 
-One append-only, local event timeline that **Vizor (GCC)** and **Vex** both write to,
+One append-only, local event timeline that **Vizor** (event source `gcc`, from its earlier name Game Control Center) and **Vex** both write to,
 so higher-level features (coach, regression finder, diary, patch radar, tab-cost attribution)
 become queries over one store.
 
@@ -37,25 +37,25 @@ the few numbers a query needs, never a copy of the owner's payload:
 
 | kind | owner of the facts | what the line holds |
 | --- | --- | --- |
-| `game.start`, `game.stop` | GCC `sessions.json` | session id, duration, end reason, restore state |
-| `boost.apply`, `boost.restore` | GCC `journal.json` (change journal) | entry id, source, one-line label |
-| `note` | GCC `notifications.json` | notice id, title |
+| `game.start`, `game.stop` | Vizor `sessions.json` | session id, duration, end reason, restore state |
+| `boost.apply`, `boost.restore` | Vizor `journal.json` (change journal) | entry id, source, one-line label |
+| `note` | Vizor `notifications.json` | notice id, title |
 | `net.verdict` | nobody (`netq.json` holds settings only) | the verdict itself |
-| `health.change` | GCC `health.json` keeps the daily trend | the item, its group, the verdict before and after and one reading |
+| `health.change` | Vizor `health.json` keeps the daily trend | the item, its group, the verdict before and after and one reading |
 | `system.update`, `perf.*`, `download.finish`, `tab.sleep` | nobody | the event itself |
 
 ### Vocabulary (version 1)
 
 `game.start`, `game.stop`, `boost.apply`, `boost.restore`, `net.verdict`, `perf.hitch`,
 `perf.throttle`, `perf.tabcost` (Vex), `system.update`, `download.finish` (Vex), `tab.sleep` (Vex),
-`health.change` (GCC), `note`.
+`health.change` (Vizor), `note`.
 
 `perf.tabcost` (Vex, opt-in): which site's tab was using the processor, averaged over the last few
 minutes. Host names only; a private or Tor row has no name. Written at most once a minute, and only
-while a game runs or a site stands out. GCC uses it as a possible cause of a lag incident whose time
+while a game runs or a site stands out. Vizor uses it as a possible cause of a lag incident whose time
 overlaps it ("a browser tab on example.com was using about 30% of a core"), never as proof. Vex never
-creates the folder: it writes only when GCC (or something else) already made it. Vex cannot read GCC's
-Black Box on/off switch (it lives in GCC's own data folder), so deleting the folder is how to stop it.
+creates the folder: it writes only when Vizor (or something else) already made it. Vex cannot read Vizor's
+Black Box on/off switch (it lives in Vizor's own data folder), so deleting the folder is how to stop it.
 
 Each kind has a zod schema in `registry.ts`. On write, fields the schema does not list are
 **stripped**, text is shortened to its limit, **URLs become `<url>` and paths are reduced to a file
@@ -84,7 +84,7 @@ each new UTC day, and at app start; there is no timer.
 
 ## Use from Vex (Node / Electron main process, CommonJS)
 
-1. In the GCC repo run `node scripts/export-pcbb.mjs <somewhere>`; it emits `pcbb.cjs`,
+1. In the Vizor repo run `node scripts/export-pcbb.mjs <somewhere>`; it emits `pcbb.cjs`,
    `pcbb.d.ts` and this README. Copy those three files into Vex, for example `src/main/pcbb/`.
    No npm dependency is needed (zod is bundled into `pcbb.cjs`).
 2. Write events:
@@ -119,11 +119,11 @@ pcbb.checkSystemUpdate({ dir, src: 'vex', writer, current: { osBuild: os.release
 ```
 
 Keep the library file **unchanged** in Vex so both apps agree on the format; send format changes
-back to GCC's `src/shared/pcbb`, bump `PCBB_VERSION` only for incompatible changes.
+back to Vizor's `src/shared/pcbb`, bump `PCBB_VERSION` only for incompatible changes.
 
 ## Privacy
 
 Local only: no network, no screen or keystroke capture, no page content, no URLs, no paths beyond
-file names. The owner can delete the folder at any time (or use "Clear the Black Box" in GCC).
-In GCC's own backup only `blackbox.json` (the on/off switch and retention) is included; the events
+file names. The owner can delete the folder at any time (or use "Clear the Black Box" in Vizor).
+In Vizor's own backup only `blackbox.json` (the on/off switch and retention) is included; the events
 are never part of a backup or a diagnostics file (diagnostics carry counts and the latest kinds).

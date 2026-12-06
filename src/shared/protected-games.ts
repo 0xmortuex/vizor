@@ -1,11 +1,11 @@
 /**
- * Protected games: programs guarded by a kernel anti-cheat or an integrity check, where GCC must
+ * Protected games: programs guarded by a kernel anti-cheat or an integrity check, where Vizor must
  * not change network behaviour, process state or timing on its own.
  *
- * Why: Marvel Rivals (NetEase ACE) failed to log in with error 220 while GCC was open and worked
- * once GCC was closed. Error 220 is a connection failure between the client and the servers, and
+ * Why: Marvel Rivals (NetEase ACE) failed to log in with error 220 while Vizor was open and worked
+ * once Vizor was closed. Error 220 is a connection failure between the client and the servers, and
  * the public guides name packet-level network tools (WinDivert), firewalls and resource starvation
- * as causes. GCC has several features that touch exactly those things, so for these games they
+ * as causes. Vizor has several features that touch exactly those things, so for these games they
  * never run by themselves:
  *   - the bypass (winws / WinDivert) is not started or stopped while the game runs;
  *   - no priority, CPU-set, efficiency-mode or suspend step is applied to the game or its children;

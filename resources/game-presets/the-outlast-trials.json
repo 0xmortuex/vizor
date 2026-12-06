@@ -26,7 +26,7 @@
   "antiCheat": {
     "name": "Easy Anti-Cheat (inferred)",
     "kernel": true,
-    "notes": "Steam launch config launches start_protected_game.exe, which is the Easy Anti-Cheat bootstrap; not confirmed by an AC list. Treat as inferred. GCC concern is precautionary: no documented ban for gamma ramp, a click-through overlay window or process priority; it is also not documented as safe. GCC does no injection.",
+    "notes": "Steam launch config launches start_protected_game.exe, which is the Easy Anti-Cheat bootstrap; not confirmed by an AC list. Treat as inferred. Vizor concern is precautionary: no documented ban for gamma ramp, a click-through overlay window or process priority; it is also not documented as safe. Vizor does no injection.",
     "gccConcerns": [
       "gamma",
       "overlay",
@@ -70,7 +70,7 @@
     "closeSuggestions": [
       {
         "exe": "chrome.exe",
-        "why": "Browser background tabs use RAM/CPU; close only after saving work (GCC previews first)."
+        "why": "Browser background tabs use RAM/CPU; close only after saving work (Vizor previews first)."
       },
       {
         "exe": "msedge.exe",
@@ -127,7 +127,7 @@
       "detail": "Lowers GPU heat and input-latency spikes; set in the in-game option or NVIDIA/AMD control panel. Guidance only.",
       "impact": "low",
       "risk": "none",
-      "gcc": "guidance",
+      "vizor": "guidance",
       "source": null
     }
   ],

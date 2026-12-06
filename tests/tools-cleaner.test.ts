@@ -21,7 +21,7 @@ function put(file: string, content: string, ageDays = 0): void {
 }
 
 beforeAll(() => {
-  base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-clean-')))
+  base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-clean-')))
   env = {
     tempDir: path.join(base, 'Local', 'Temp'),
     localAppData: path.join(base, 'Local'),
@@ -30,7 +30,7 @@ beforeAll(() => {
     systemRoot: path.join(base, 'Windows')
   }
   outside = path.join(base, 'Documents')
-  ownData = path.join(env.tempDir, 'gcc-own-data')
+  ownData = path.join(env.tempDir, 'vizor-own-data')
   // user temp
   put(path.join(env.tempDir, 'old1.tmp'), 'a'.repeat(1000), 30)
   put(path.join(env.tempDir, 'sub', 'old2.tmp'), 'b'.repeat(2000), 10)
@@ -88,7 +88,7 @@ describe('scan', () => {
     const s = await scan()
     const all = [...s.files.values()].flat().map((f) => f.path)
     expect(all.some((p) => p.includes('thesis.docx'))).toBe(false)
-    expect(all.some((p) => p.includes('gcc-own-data'))).toBe(false)
+    expect(all.some((p) => p.includes('vizor-own-data'))).toBe(false)
   })
 
   it('lists only thumbnail cache files from the Explorer folder', async () => {

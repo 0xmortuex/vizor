@@ -51,8 +51,8 @@ try {
     exit 2
   }
   $engine = New-Object System.Speech.Recognition.SpeechRecognitionEngine($info)
-  if ($env:GCC_VOICE_MODE -eq 'check') { Send @{ type = 'ready'; culture = $info.Culture.Name }; exit 0 }
-  $phrases = ConvertFrom-Json $env:GCC_VOICE_PHRASES
+  if ($env:VIZOR_VOICE_MODE -eq 'check') { Send @{ type = 'ready'; culture = $info.Culture.Name }; exit 0 }
+  $phrases = ConvertFrom-Json $env:VIZOR_VOICE_PHRASES
   $choices = New-Object System.Speech.Recognition.Choices
   foreach ($p in $phrases) { [void]$choices.Add([string]$p) }
   $gb = New-Object System.Speech.Recognition.GrammarBuilder
@@ -61,8 +61,8 @@ try {
   $engine.LoadGrammar((New-Object System.Speech.Recognition.Grammar($gb)))
   $engine.SetInputToDefaultAudioDevice()
   Send @{ type = 'listening' }
-  $once = $env:GCC_VOICE_ONCE -eq '1'
-  $deadline = [DateTime]::UtcNow.AddSeconds([double]$env:GCC_VOICE_SECONDS)
+  $once = $env:VIZOR_VOICE_ONCE -eq '1'
+  $deadline = [DateTime]::UtcNow.AddSeconds([double]$env:VIZOR_VOICE_SECONDS)
   while ($true) {
     $slice = 2.0
     if ($once) {
@@ -156,7 +156,7 @@ export class WindowsRecogniser implements VoiceRecogniser {
         child?.kill()
       }, 30000)
       child = run(
-        { GCC_VOICE_MODE: 'check' },
+        { VIZOR_VOICE_MODE: 'check' },
         (l) => {
           if (l.type === 'ready') done(null)
           if (l.type === 'error') done(scriptError(l, t('assist.voice.rec.notCreated')))
@@ -180,7 +180,7 @@ export class WindowsRecogniser implements VoiceRecogniser {
       h.onEnd(error)
     }
     const child = run(
-      { GCC_VOICE_MODE: 'listen', GCC_VOICE_PHRASES: JSON.stringify(req.phrases), GCC_VOICE_ONCE: req.once ? '1' : '0', GCC_VOICE_SECONDS: String(req.seconds) },
+      { VIZOR_VOICE_MODE: 'listen', VIZOR_VOICE_PHRASES: JSON.stringify(req.phrases), VIZOR_VOICE_ONCE: req.once ? '1' : '0', VIZOR_VOICE_SECONDS: String(req.seconds) },
       (l) => {
         if (stopped) return
         if (l.type === 'heard' && typeof l.text === 'string' && typeof l.confidence === 'number') h.onHeard({ text: l.text, confidence: l.confidence })

@@ -31,7 +31,7 @@ afterEach(() => {
 const noopScheduler: Scheduler = { setInterval: () => 1, clearInterval: () => undefined }
 
 function setup(opts: { autoBoost?: boolean; preSession?: BoostSession; preGamma?: boolean; weakGuard?: WeakGuard; crosshair?: { show: boolean; failWith?: string }; sessions?: SessionHooks } = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-ctl-'))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-ctl-'))
   dirs.push(dir)
   const store = DataStore.open(path.join(dir, 'data.json'), () => legacyDefaultData())
   const base = store.get().games[0]

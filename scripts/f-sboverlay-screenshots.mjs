@@ -1,6 +1,6 @@
 // Screenshots of the soundboard overlay: its card on the Audio page (Basic, Advanced + Debug) and the
 // overlay window itself (shown with the page's preview, as the hotkey is not registered in safe mode).
-//  - Runs the BUILT app (out/, `pnpm build:app` first) with GCC_SAFE_MODE=1 and a throwaway data folder
+//  - Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1 and a throwaway data folder
 //    seeded with demo data and six sounds (small silent WAV files), like scripts/foundation-screenshots.mjs.
 //  - Closes the app it started, by its PID.
 // Run: node scripts/f-sboverlay-screenshots.mjs   (--out <dir> saves elsewhere; default docs/screenshots)
@@ -14,7 +14,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const i = process.argv.indexOf('--out')
 const outDir = i >= 0 ? process.argv[i + 1] : path.join(root, 'docs', 'screenshots')
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-sboverlay-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-sboverlay-'))
 const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'demo-data.json'), 'utf8'))
 fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(demo, null, 2))
 
@@ -74,7 +74,7 @@ fs.writeFileSync(
   })
 )
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
 delete env.ELECTRON_RENDERER_URL
 const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: [root], env, cwd: root })
 const pid = app.process().pid
@@ -97,7 +97,7 @@ try {
   // The wizard or its banner may be up in a fresh data folder.
   await win.keyboard.press('Escape')
   const set = async (patch) => {
-    await win.evaluate((p) => globalThis.gcc.invoke('settings:update', p), patch)
+    await win.evaluate((p) => globalThis.vizor.invoke('settings:update', p), patch)
     await sleep(700)
   }
   const shot = async (name) => {
@@ -118,7 +118,7 @@ try {
 
   await set({ uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', theme: 'warm-stone' })
   await openBoard()
-  await win.evaluate(() => globalThis.gcc.invoke('sboverlay:set', { enabled: true }))
+  await win.evaluate(() => globalThis.vizor.invoke('sboverlay:set', { enabled: true }))
   await sleep(600)
   await scrollTo('sboverlay.key')
   await shot('basic')
@@ -132,7 +132,7 @@ try {
   // Captured in the main process (capturePage): the window is never focused, so it is grabbed as it is drawn.
   const showOverlay = async (name) => {
     console.log('preview', name)
-    await win.evaluate(() => globalThis.gcc.invoke('sboverlay:preview'))
+    await win.evaluate(() => globalThis.vizor.invoke('sboverlay:preview'))
     await sleep(1500)
     const b64 = await app.evaluate(async ({ BrowserWindow }) => {
       const w = BrowserWindow.getAllWindows().find((x) => x.getTitle().includes('soundboard overlay') || x.webContents.getURL().includes('sboverlay.html'))
@@ -149,7 +149,7 @@ try {
   await scrollTo('sboverlay.debug')
   await shot('debug')
 
-  await win.evaluate(() => globalThis.gcc.invoke('sboverlay:set', { size: 'large', padMode: 'favourites' }))
+  await win.evaluate(() => globalThis.vizor.invoke('sboverlay:set', { size: 'large', padMode: 'favourites' }))
   await set({ theme: 'light', language: 'tr' })
   await showOverlay('window-large-tr-light')
 } finally {

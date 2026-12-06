@@ -31,7 +31,7 @@
     "pingTargets": [],
     "ports": null,
     "tips": [
-      "Multiplayer and ModHub need the Giants servers; an HTTP code 0 \"Failed to request rc\" error means a request to Giants servers failed (player interpretation). Test with a different DNS preset in GCC if it repeats.",
+      "Multiplayer and ModHub need the Giants servers; an HTTP code 0 \"Failed to request rc\" error means a request to Giants servers failed (player interpretation). Test with a different DNS preset in Vizor if it repeats.",
       "Use a wired connection for dedicated or hosted multiplayer sessions. Generic advice."
     ],
     "turkey": {

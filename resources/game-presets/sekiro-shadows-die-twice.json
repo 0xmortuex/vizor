@@ -17,7 +17,7 @@
   "antiCheat": {
     "name": null,
     "kernel": false,
-    "notes": "Steam page mentions no DRM or anti-cheat; no online PvP (asynchronous remnants only). Community says no detection software (unofficial). FPS unlock mods that edit sekiro.exe are the risk area; GCC does not do that.",
+    "notes": "Steam page mentions no DRM or anti-cheat; no online PvP (asynchronous remnants only). Community says no detection software (unofficial). FPS unlock mods that edit sekiro.exe are the risk area; Vizor does not do that.",
     "gccConcerns": []
   },
   "network": {
@@ -64,7 +64,7 @@
   },
   "overlay": {
     "ok": true,
-    "notes": "GCC overlay is a separate click-through window with no injection."
+    "notes": "Vizor overlay is a separate click-through window with no injection."
   },
   "windowsSettings": [
     {
@@ -87,7 +87,7 @@
   "inGameTips": [
     {
       "title": "Expect a 60 FPS lock",
-      "detail": "Game is capped at 60 FPS; unlocks need exe patching (not offered by GCC, not recommended).",
+      "detail": "Game is capped at 60 FPS; unlocks need exe patching (not offered by Vizor, not recommended).",
       "impact": "low",
       "risk": "low",
       "source": 1

@@ -89,7 +89,7 @@
   },
   "overlay": {
     "ok": true,
-    "notes": "GCC overlay is a separate click-through window with no injection or hooks. No known issue with this anti-cheat, not documented either way. FPS only via PresentMon when installed."
+    "notes": "Vizor overlay is a separate click-through window with no injection or hooks. No known issue with this anti-cheat, not documented either way. FPS only via PresentMon when installed."
   },
   "windowsSettings": [
     {
@@ -137,7 +137,7 @@
   "knownIssues": [
     {
       "issue": "Backend error / launcher cannot connect",
-      "workaround": "Allow launcher and EscapeFromTarkov.exe through the firewall, ipconfig /flushdns, try a different DNS (Cloudflare, Google, Quad9 via GCC with restore). Secondary sources.",
+      "workaround": "Allow launcher and EscapeFromTarkov.exe through the firewall, ipconfig /flushdns, try a different DNS (Cloudflare, Google, Quad9 via Vizor with restore). Secondary sources.",
       "source": 4
     },
     {

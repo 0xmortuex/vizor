@@ -66,7 +66,7 @@ const subject: CoachSubject = { kind: 'doctor-finding', title: 'Admin helper', f
 let dir: string
 let stub: Stub
 beforeEach(async () => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-coach-test-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-coach-test-'))
   stub = await startStub()
 })
 afterEach(async () => {

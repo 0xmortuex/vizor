@@ -2,7 +2,7 @@
 // Drives the "What changed?" card on the Sessions page in a real window and takes
 // docs/screenshots/regress-*.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a throwaway data folder. The
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1 and a throwaway data folder. The
 //    sessions (a driver change that coincides with a drop, a Windows build change from a Black Box
 //    line that coincides with nothing, and a second game with too few sessions) are written into
 //    that folder by this script; no game is started.
@@ -28,7 +28,7 @@ const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9577)
 fs.mkdirSync(outDir, { recursive: true })
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-regress-probe-what-changed-'))
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-regress-probe-what-changed-'))
 const dataDir = path.join(work, 'data')
 fs.mkdirSync(path.join(dataDir, 'pcbb-safe'), { recursive: true })
 
@@ -93,7 +93,7 @@ let devPid = null
 let browser = null
 
 try {
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
   delete env.ELECTRON_RENDERER_URL
   const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   devPid = child.pid

@@ -1,6 +1,6 @@
 /**
  * A vizor-voice-engine that lives inside this process and opens no audio device: safe mode
- * (GCC_SAFE_MODE=1) and the tests use it instead of the exe. It speaks the same line protocol over
+ * (VIZOR_SAFE_MODE=1) and the tests use it instead of the exe. It speaks the same line protocol over
  * in-memory streams, so the engine client, its parser and its watchdog run exactly as with the
  * real program. Nothing is played, recorded or synthesised.
  */

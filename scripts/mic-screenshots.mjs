@@ -1,7 +1,7 @@
 /* global document -- used inside page.waitForFunction, which runs in the page */
 // Drives the Microphone page in safe mode and takes docs/screenshots/microphone-*.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1 and a
+//  - Starts the app the way `pnpm dev` does (electron-vite dev) with VIZOR_SAFE_MODE=1 and a
 //    throwaway data folder. No gamma, boost, helper, DNS or hotkey change reaches the system.
 //  - The engine is the FAKE engine (tests/fixtures/fake-mic-engine.mjs): no audio device is opened,
 //    and micboost.exe / its settings.json are never touched. The import reads a COPY of the
@@ -26,7 +26,7 @@ const argValue = (name) => {
 const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9344)
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-mic-shots-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-mic-shots-'))
 fs.copyFileSync(path.join(root, 'scripts', 'demo-data.json'), path.join(dataDir, 'data.json'))
 const importCopy = path.join(dataDir, 'micboost-settings-copy.json')
 const fixture = JSON.parse(fs.readFileSync(path.join(root, 'tests', 'fixtures', 'micboost-settings.json'), 'utf8'))
@@ -43,7 +43,7 @@ fs.writeFileSync(
   JSON.stringify({ version: 1, app: { startProcessing: false, startMinimised: false, enginePath: fakeEngine, importPath: null }, settings, extra: {} }, null, 2)
 )
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
 const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
 const pid = child.pid

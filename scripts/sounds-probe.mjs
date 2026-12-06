@@ -1,13 +1,13 @@
 // Drives the Sounds page in a safe-mode dev run and takes docs/screenshots/sounds-*.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1 and a
 //    throwaway data folder, so no hotkey, gamma, boost or helper change reaches the system and the
 //    real %APPDATA% data is untouched.
 //  - The sound files are a FIXTURE folder written into the throwaway folder. The only sound that is
 //    played is digital silence, and the cable output is switched off in the fixture, so nothing
 //    audible reaches the virtual cable or Discord. The audible-looking file is only decoded (for
 //    the waveform), never played.
-//  - Soundpad is a FAKE named-pipe server started by this script (GCC_SOUNDPAD_PIPE is honoured
+//  - Soundpad is a FAKE named-pipe server started by this script (VIZOR_SOUNDPAD_PIPE is honoured
 //    only in safe mode). The real Soundpad is never contacted or started.
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
 //  - Does NOT build the app and does not touch dist\.
@@ -38,7 +38,7 @@ const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9344)
 const play = process.argv.includes('--play')
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-sounds-probe-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-sounds-probe-'))
 const media = path.join(dataDir, 'fixture-sounds')
 fs.mkdirSync(media)
 
@@ -108,7 +108,7 @@ fs.writeFileSync(path.join(dataDir, 'sounds.json'), JSON.stringify(soundsJson, n
 fs.copyFileSync(path.join(root, 'scripts', 'demo-data.json'), path.join(dataDir, 'data.json'))
 
 // ---- a fake Soundpad on a named pipe ------------------------------------------------------
-const pipe = `\\\\.\\pipe\\gcc-sounds-probe-${process.pid}-${crypto.randomBytes(4).toString('hex')}`
+const pipe = `\\\\.\\pipe\\vizor-sounds-probe-${process.pid}-${crypto.randomBytes(4).toString('hex')}`
 const spCommands = []
 const soundlist =
   '<?xml version="1.0" encoding="UTF-8"?><Soundlist>' +
@@ -152,7 +152,7 @@ await new Promise((res, rej) => {
 })
 
 // ---- start the app ------------------------------------------------------------------------
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_SOUNDPAD_PIPE: pipe }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_SOUNDPAD_PIPE: pipe }
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
 const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
 const pid = child.pid

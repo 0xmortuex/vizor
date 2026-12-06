@@ -128,7 +128,7 @@ wizard. The step installers reuse the existing ones: `DependencyCard`, `helper:i
 | --- | --- |
 | New install | The wizard, once |
 | Existing install (used the old tour or Set up card, or data.json from before the levels) | A banner on the page, which the person can dismiss. Never the wizard itself. |
-| Safe mode | Nothing, unless `GCC_SHOW_WIZARD=1` |
+| Safe mode | Nothing, unless `VIZOR_SHOW_WIZARD=1` |
 
 The wizard can be opened again from Settings › Setup wizard, or by searching "setup".
 

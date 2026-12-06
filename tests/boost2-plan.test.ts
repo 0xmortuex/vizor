@@ -35,7 +35,7 @@ const PC: ProcRow[] = [
   { pid: 400, ppid: 1, name: 'MsMpEng.exe', path: null },
   { pid: 410, ppid: 1, name: 'EasyAntiCheat.exe', path: null },
   { pid: 420, ppid: 1, name: 'explorer.exe', path: 'C:\\Windows\\explorer.exe' },
-  { pid: 500, ppid: 1, name: 'Vizor.exe', path: 'C:\\GCC\\Vizor.exe' },
+  { pid: 500, ppid: 1, name: 'Vizor.exe', path: 'C:\\Vizor\\Vizor.exe' },
   { pid: 600, ppid: 1, name: 'spotify.exe', path: 'C:\\Spotify\\spotify.exe' }
 ]
 

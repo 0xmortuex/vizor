@@ -71,7 +71,7 @@
     ],
     "raisePriority": true,
     "powerPlan": "high",
-    "notes": "No kernel anti-cheat notice. Wargaming bans prohibited software; GCC does not inject or modify the client, but check ModStation rules if unsure."
+    "notes": "No kernel anti-cheat notice. Wargaming bans prohibited software; Vizor does not inject or modify the client, but check ModStation rules if unsure."
   },
   "gamma": {
     "recommended": "off",

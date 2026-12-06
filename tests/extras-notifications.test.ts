@@ -12,7 +12,7 @@ afterEach(() => {
 })
 
 function make(dir?: string, startAt = 1_000_000) {
-  const d = dir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-notice-'))
+  const d = dir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-notice-'))
   if (!dir) dirs.push(d)
   let now = startAt
   let n = 0
@@ -82,7 +82,7 @@ describe('persistence', () => {
   })
 
   it('a broken file is not overwritten; adding says why; reset moves it aside', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-notice-'))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-notice-'))
     dirs.push(dir)
     fs.writeFileSync(path.join(dir, 'notifications.json'), '{ not json', 'utf8')
     const t = make(dir)
@@ -95,7 +95,7 @@ describe('persistence', () => {
   })
 
   it('a file from a newer app is refused, not rewritten', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-notice-'))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-notice-'))
     dirs.push(dir)
     fs.writeFileSync(path.join(dir, 'notifications.json'), JSON.stringify({ version: 9, items: [] }), 'utf8')
     expect(make(dir).svc.snapshot().loadError).toMatch(/newer version/)

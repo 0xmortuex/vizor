@@ -1,6 +1,6 @@
 /**
- * Safe mode (GCC_SAFE_MODE=1): "Fix my connection" never sends anything. These made-up probes stand in
- * for the network; GCC_NETFIX_SCENARIO picks what they show (default "dpi"). Refused outside safe mode.
+ * Safe mode (VIZOR_SAFE_MODE=1): "Fix my connection" never sends anything. These made-up probes stand in
+ * for the network; VIZOR_NETFIX_SCENARIO picks what they show (default "dpi"). Refused outside safe mode.
  */
 import { DNS_PRESETS } from '../network/dns'
 import type { NetfixProbeDeps } from './probe'
@@ -9,14 +9,14 @@ export const NETFIX_SCENARIOS = ['ok', 'offline', 'dns', 'dpi', 'servers'] as co
 export type NetfixScenario = (typeof NETFIX_SCENARIOS)[number]
 
 export function netfixScenario(env: NodeJS.ProcessEnv, safeMode: boolean): NetfixScenario | null {
-  const raw = env['GCC_NETFIX_SCENARIO']
+  const raw = env['VIZOR_NETFIX_SCENARIO']
   if (!safeMode) {
-    if (raw !== undefined && raw !== '') throw new Error('GCC_NETFIX_SCENARIO only works together with GCC_SAFE_MODE=1.')
+    if (raw !== undefined && raw !== '') throw new Error('VIZOR_NETFIX_SCENARIO only works together with VIZOR_SAFE_MODE=1.')
     return null
   }
   if (raw === undefined || raw === '') return 'dpi'
   const found = NETFIX_SCENARIOS.find((s) => s === raw)
-  if (!found) throw new Error(`GCC_NETFIX_SCENARIO must be one of ${NETFIX_SCENARIOS.join(', ')}, got "${raw}".`)
+  if (!found) throw new Error(`VIZOR_NETFIX_SCENARIO must be one of ${NETFIX_SCENARIOS.join(', ')}, got "${raw}".`)
   return found
 }
 

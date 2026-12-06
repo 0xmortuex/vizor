@@ -1,5 +1,5 @@
 /**
- * GCC_LAG_FIXTURE=1 (safe mode only): scripted readings instead of Windows counters, so the whole
+ * VIZOR_LAG_FIXTURE=1 (safe mode only): scripted readings instead of Windows counters, so the whole
  * lag detective (recorder, detector, analysis, the session record, the pages) can be driven and
  * shown without a heavy game or a real stall. The script repeats every 130 seconds:
  *

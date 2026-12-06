@@ -118,7 +118,7 @@ describe('HostlistService (files, history, undo)', () => {
     for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true })
   })
   function setup(content = '# lists\nroblox.com\nrbxcdn.com\n'): { dir: string; svc: HostlistService; extra: ExtraStore; file: string; extraFile: string } {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-hostlist-'))
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-hostlist-'))
     dirs.push(root)
     const dir = path.join(root, 'lists')
     fs.mkdirSync(dir)

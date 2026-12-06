@@ -1,5 +1,5 @@
 /**
- * PC Black Box in GCC: the adapter emits for the EXISTING hooks (sessions, change journal, network
+ * PC Black Box in Vizor: the adapter emits for the EXISTING hooks (sessions, change journal, network
  * checks, notification centre), the service/settings, the Doctor row, backup list, IPC validation
  * and the Timeline wording. Everything on fakes in throwaway folders; the real folder is never used.
  */
@@ -30,7 +30,7 @@ const I18N_EN = i18nFor('en')
 
 let dir: string
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-bb-adapter-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-bb-adapter-'))
 })
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
 
@@ -380,7 +380,7 @@ describe('Doctor, diagnostics, backup list and IPC', () => {
     expect(lines).not.toContain('fadi')
     const text = buildDiagnostics({
       report: { at: '2026-10-14T10:00:00.000Z', appVersion: '1', safeMode: true, checks: [], counts: { pass: 0, warn: 0, fail: 0 }, restoreStaged: false },
-      env: { appName: 'GCC', electron: '1', node: '1', os: 'w', arch: 'x64' },
+      env: { appName: 'Vizor', electron: '1', node: '1', os: 'w', arch: 'x64' },
       log: { lines: [], lineLimit: 200, source: 'helper.log' },
       blackboxLog: blackBoxDiagnosticsLines(facts, latest),
       now: new Date('2026-10-14T10:00:00Z'),

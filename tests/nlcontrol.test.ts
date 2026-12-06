@@ -129,7 +129,7 @@ function stepsOf(steps: { action: string; args: Record<string, unknown> }[]): st
 // ---- service over the fake PC + the real journal and restore service ----------------------------------
 
 function setup(gateMode: 'off' | 'warn' | 'block') {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-nl-test-'))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-nl-test-'))
   let n = 0
   const journal = new ChangeJournal({ filePath: path.join(dir, 'journal.json'), now: () => new Date(), newId: () => `j-${n++}`, context: () => null, onProblem: (l) => { throw new Error(l) } })
   const restore = new RestoreService({ journal, now: () => new Date(), safeMode: true, log: () => undefined })

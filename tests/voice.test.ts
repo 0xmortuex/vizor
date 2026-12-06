@@ -28,7 +28,7 @@ const sounds = [
   { id: 's4', name: 'airhorn' } // same spoken form as s1: ambiguous, left out
 ]
 const push: VoiceFile = { ...createDefaultVoiceFile(), enabled: true }
-const wake: VoiceFile = { ...push, mode: 'wake', wakePhrase: 'hey gcc' }
+const wake: VoiceFile = { ...push, mode: 'wake', wakePhrase: 'hey vizor' }
 
 describe('grammar builder', () => {
   it('is closed: fixed phrases plus unambiguous speakable sound names', () => {
@@ -37,8 +37,8 @@ describe('grammar builder', () => {
   })
   it('puts the wake phrase in front of every command in wake mode', () => {
     const g = buildGrammar(wake, [])
-    expect(g.every((p) => p.startsWith('hey gcc '))).toBe(true)
-    expect(g).toContain('hey gcc what is my ping')
+    expect(g.every((p) => p.startsWith('hey vizor '))).toBe(true)
+    expect(g).toContain('hey vizor what is my ping')
   })
   it('normalises spoken names', () => {
     expect(spokenName("  Air-Horn!! 2 ")).toBe('air horn 2')
@@ -67,7 +67,7 @@ describe('phrase to action', () => {
     expect(act('delete everything')).toBeNull()
     expect(act('play sound airhorn')).toBeNull()
     expect(act('mute mic', wake)).toBeNull() // wake mode needs the wake phrase
-    expect(act('hey gcc mute mic', wake)).toEqual({ kind: 'mic-off' })
+    expect(act('hey vizor mute mic', wake)).toEqual({ kind: 'mic-off' })
   })
 })
 
@@ -120,7 +120,7 @@ describe('VoiceService with a fake recogniser', () => {
   let registered: Map<string, () => void>
   let failNext: string | null
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-voice-test-'))
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-voice-test-'))
     rec = new FakeRecogniser()
     executed = []
     registered = new Map()
@@ -152,6 +152,16 @@ describe('VoiceService with a fake recogniser', () => {
       ...over
     })
   }
+
+  it('upgrades a version 1 file: the wake phrase "hey gcc" becomes "hey vizor", the old file is kept', async () => {
+    const file = path.join(dir, 'voice.json')
+    fs.writeFileSync(file, JSON.stringify({ version: 1, enabled: true, mode: 'wake', pushKey: null, wakePhrase: 'hey gcc', threshold: 0.8 }))
+    const v = make()
+    await v.start()
+    expect(v.state().file).toMatchObject({ version: 2, wakePhrase: 'hey vizor', enabled: true, mode: 'wake' })
+    expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toMatchObject({ version: 2, wakePhrase: 'hey vizor' })
+    expect(fs.existsSync(`${file}.v1.bak`)).toBe(true)
+  })
 
   it('is off, silent and not listening by default', async () => {
     const v = make()
@@ -235,14 +245,14 @@ describe('VoiceService with a fake recogniser', () => {
 
   it('wake mode listens continuously and requires the wake phrase', async () => {
     const v = make()
-    await v.patch({ enabled: true, mode: 'wake', wakePhrase: 'hey gcc' })
+    await v.patch({ enabled: true, mode: 'wake', wakePhrase: 'hey vizor' })
     expect(v.state().listening).toBe(true)
     expect(rec.requests[0]?.once).toBe(false)
-    expect(rec.requests[0]?.phrases.every((p) => p.startsWith('hey gcc '))).toBe(true)
+    expect(rec.requests[0]?.phrases.every((p) => p.startsWith('hey vizor '))).toBe(true)
     rec.say('mute mic', 0.99) // no wake phrase: not in the grammar, refused as unknown
     await new Promise((r) => setTimeout(r, 0))
     expect(executed).toHaveLength(0)
-    rec.say('hey gcc mute mic', 0.99)
+    rec.say('hey vizor mute mic', 0.99)
     await new Promise((r) => setTimeout(r, 0))
     expect(executed).toEqual([{ kind: 'mic-off' }])
     expect(v.state().listening).toBe(true)
@@ -260,7 +270,7 @@ describe('VoiceService with a fake recogniser', () => {
 
   it('simulate raises unless the test recogniser is on', async () => {
     const v = make()
-    expect(() => v.simulate('boost on', 1)).toThrow(/GCC_VOICE_FAKE/)
+    expect(() => v.simulate('boost on', 1)).toThrow(/VIZOR_VOICE_FAKE/)
   })
 
   it('refuses a late phrase while not listening (simulated)', async () => {

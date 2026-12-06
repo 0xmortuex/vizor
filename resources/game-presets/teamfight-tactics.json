@@ -122,7 +122,7 @@
   },
   "overlay": {
     "ok": true,
-    "notes": "GCC overlay is a separate click-through window with no injection. No known issue, not documented by the anti-cheat vendor."
+    "notes": "Vizor overlay is a separate click-through window with no injection. No known issue, not documented by the anti-cheat vendor."
   },
   "windowsSettings": [
     {
@@ -176,7 +176,7 @@
     },
     {
       "title": "Same prerequisites as League",
-      "detail": "Vanguard needs TPM 2.0 and Secure Boot (community wiki); firmware settings, not changed by GCC.",
+      "detail": "Vanguard needs TPM 2.0 and Secure Boot (community wiki); firmware settings, not changed by Vizor.",
       "impact": "high",
       "risk": "low",
       "source": 1

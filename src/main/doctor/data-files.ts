@@ -19,7 +19,7 @@ import { NETQ_FILE_VERSION, netqFileSchema } from '../../shared/netq'
 import { AUTOTUNE_FILE, AUTOTUNE_VERSION, autotuneFileSchema } from '../../shared/autotune' // tune: Auto-tune
 import { GUIDE_FILE, GUIDE_FILE_VERSION, guideFileSchema } from '../../shared/guide'
 import { QUICK_FILE, QUICK_FILE_VERSION, quickFileSchema } from '../../shared/quick-actions'
-import { VOICE_FILE, VOICE_FILE_VERSION, voiceFileSchema } from '../../shared/voice' // voice
+import { VOICE_FILE, VOICE_FILE_VERSION, VOICE_MIGRATIONS, voiceFileSchema } from '../../shared/voice' // voice
 import { SESSIONS_FILE, SESSIONS_FILE_VERSION, sessionsFileSchema } from '../../shared/sessions'
 import { NETQ_FILE } from '../netq/store'
 // isp: begin
@@ -252,8 +252,15 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     },
     required: false,
     currentVersion: VOICE_FILE_VERSION,
-    describe(_v, raw) {
-      const d = voiceFileSchema.parse(raw)
+    describe(v, raw) {
+      // An older file is upgraded by the app at its next start (with its own copy), so it is valid here too.
+      let upgraded: unknown = raw
+      for (let at = v; at < VOICE_FILE_VERSION; at++) {
+        const step = VOICE_MIGRATIONS[at]
+        if (!step) throw new Error(t('doctor.files.noUpgrade', { version: at }))
+        upgraded = step(upgraded)
+      }
+      const d = voiceFileSchema.parse(upgraded)
       return [d.enabled ? t('doctor.files.voiceOn') : t('doctor.files.voiceOff')]
     }
   },

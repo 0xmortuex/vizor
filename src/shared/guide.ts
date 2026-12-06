@@ -53,7 +53,7 @@ export type GuidePatch = z.infer<typeof guidePatchSchema>
 
 export interface GuideState {
   file: GuideFile
-  /** Open the setup wizard even in safe mode (GCC_SHOW_WIZARD=1, for the screenshot and check scripts). */
+  /** Open the setup wizard even in safe mode (VIZOR_SHOW_WIZARD=1, for the screenshot and check scripts). */
   forceWizard: boolean
   /** Why changes are refused (guide.json could not be read), or null. */
   loadError: string | null

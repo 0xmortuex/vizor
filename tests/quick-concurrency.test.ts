@@ -31,7 +31,7 @@ const baseStatus = (bypass: Partial<AppStatus['bypass']> = {}, boostActive = fal
 
 let dir: string
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-quickc-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-quickc-'))
 })
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
 

@@ -95,7 +95,7 @@
   },
   "overlay": {
     "ok": true,
-    "notes": "GCC overlay is a separate click-through window with no injection or hooks. No known issue with this anti-cheat, not documented either way. FPS only via PresentMon when installed."
+    "notes": "Vizor overlay is a separate click-through window with no injection or hooks. No known issue with this anti-cheat, not documented either way. FPS only via PresentMon when installed."
   },
   "windowsSettings": [
     {
@@ -150,7 +150,7 @@
   "knownIssues": [
     {
       "issue": "\"Secure Boot enabled but not active\"",
-      "workaround": "Often a BIOS reporting problem; reset BIOS to defaults and re-enable, enroll factory keys if required. Guidance only; GCC does not change firmware.",
+      "workaround": "Often a BIOS reporting problem; reset BIOS to defaults and re-enable, enroll factory keys if required. Guidance only; Vizor does not change firmware.",
       "source": 4
     }
   ],

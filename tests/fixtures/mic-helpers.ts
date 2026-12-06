@@ -6,7 +6,7 @@ import type { EngineChild, EngineManagerOptions, LaunchSpec } from '../../src/ma
 
 export const FAKE_ENGINE = path.join(__dirname, 'fake-mic-engine.mjs')
 
-export function tempDir(prefix = 'gcc-mic-'): string {
+export function tempDir(prefix = 'vizor-mic-'): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix))
 }
 

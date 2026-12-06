@@ -1,6 +1,6 @@
 // Screenshots of the old Game Control Center card (oldapp): Dashboard and Settings in Basic, the result after
 // "Remove", the Debug details, the "running" refusal, and Turkish.
-//  - Runs the BUILT app (out/, `pnpm build:app` first) with GCC_SAFE_MODE=1, GCC_OLDAPP_FIXTURE and a
+//  - Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1, VIZOR_OLDAPP_FIXTURE and a
 //    throwaway data folder. Safe mode uses a made-up old install in memory: nothing on this PC is read or changed.
 // Run: node scripts/g-oldapp-screenshots.mjs   (--out <dir> saves elsewhere; default docs/screenshots)
 import fs from 'node:fs'
@@ -17,9 +17,9 @@ const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'demo-data.js
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 async function session(fixture, body) {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-oldapp-'))
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-oldapp-'))
   fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(demo, null, 2))
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_OLDAPP_FIXTURE: fixture }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_OLDAPP_FIXTURE: fixture }
   delete env.ELECTRON_RENDERER_URL
   const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: [root], env, cwd: root })
   try {
@@ -28,7 +28,7 @@ async function session(fixture, body) {
     await win.waitForSelector('.nav-item', { timeout: 20000 })
     await sleep(3000)
     const set = async (patch) => {
-      await win.evaluate((p) => globalThis.gcc.invoke('settings:update', p), patch)
+      await win.evaluate((p) => globalThis.vizor.invoke('settings:update', p), patch)
       await sleep(700)
     }
     const nav = async (label) => {

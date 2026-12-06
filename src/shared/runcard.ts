@@ -24,7 +24,9 @@ import type { SessionRecord } from './sessions'
 
 // runcard: begin
 
-export const RUNCARD_FORMAT = 'gcc-runcard'
+export const RUNCARD_FORMAT = 'vizor-runcard'
+/** The format name of cards made before the rename to Vizor; such cards are still read. */
+export const LEGACY_RUNCARD_FORMAT = 'gcc-runcard'
 export const RUNCARD_VERSION = 1
 export const RUNCARD_FILE_SUFFIX = '.vizor-runcard.json'
 export const RUNCARD_CODE_PREFIX = 'VIZOR-RC1-'
@@ -141,7 +143,7 @@ export function fieldPaths(value: unknown, prefix = ''): string[] {
 
 export const runCardEnvelopeSchema = z
   .object({
-    format: z.literal(RUNCARD_FORMAT),
+    format: z.enum([RUNCARD_FORMAT, LEGACY_RUNCARD_FORMAT]),
     version: z.literal(RUNCARD_VERSION),
     appVersion: z.string().max(32),
     createdAt: z.iso.datetime(),

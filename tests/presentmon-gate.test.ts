@@ -191,7 +191,7 @@ describe('signature helpers', () => {
 
 describe('where the shipped file is', () => {
   it('is next to the installed app, or in the repo resources folder in development', () => {
-    expect(shippedPresentMonPath({ defaultApp: false, resourcesPath: 'C:\\Program Files\\GCC\\resources', argv: [] })).toBe('C:\\Program Files\\GCC\\resources\\presentmon\\PresentMon.exe'.replace(/\\/g, '\\'))
+    expect(shippedPresentMonPath({ defaultApp: false, resourcesPath: 'C:\\Program Files\\Vizor\\resources', argv: [] })).toBe('C:\\Program Files\\Vizor\\resources\\presentmon\\PresentMon.exe'.replace(/\\/g, '\\'))
     const dev = shippedPresentMonPath({ defaultApp: true, resourcesPath: 'C:\\electron\\resources', argv: ['C:\\electron\\electron.exe', 'C:\\repo', '--admin-helper'] })
     expect(dev).toBe('C:\\repo\\resources\\presentmon\\PresentMon.exe')
     expect(() => shippedPresentMonPath({ defaultApp: true, resourcesPath: 'x', argv: ['electron.exe', '--admin-helper'] })).toThrow(/app folder/)

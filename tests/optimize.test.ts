@@ -242,7 +242,7 @@ describe('OptimizeService', () => {
   }
 
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-optimize-'))
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-optimize-'))
     games = [
       { id: 'g1', name: 'Arc', boost: boost() },
       { id: 'g2', name: 'Bolt', boost: boost({ enabled: true }) }

@@ -72,7 +72,7 @@ function freshSystem(): FakeSystem {
 }
 
 beforeEach(() => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-tune-test-'))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-tune-test-'))
   dirs.push(dir)
   rig = build(dir, freshSystem())
 })
@@ -324,7 +324,7 @@ describe('protection and failures', () => {
     const sys = freshSystem()
     const ops = sys.ops()
     ops.setThrottle = () => Promise.reject(new Error('SetProcessInformation(200) failed (Win32 error 5)'))
-    const g = build(fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-tune-prot-')), sys, ops)
+    const g = build(fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-tune-prot-')), sys, ops)
     dirs.push(g.dir)
     g.tune.setGame('shooter', { enabled: true })
     // test the tweak that needs the game process first
@@ -345,7 +345,7 @@ describe('protection and failures', () => {
   it('a tweak that fails for another reason gets a second chance and is then dropped', async () => {
     const sys = freshSystem()
     sys.failOn = (op) => op.startsWith('setPower minProcessorState')
-    const g = build(fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-tune-fail-')), sys)
+    const g = build(fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-tune-fail-')), sys)
     dirs.push(g.dir)
     g.tune.setGame('shooter', { enabled: true })
     // sessions are scheduled on/off; keep playing until two "on" sessions have failed

@@ -1,5 +1,5 @@
 /**
- * perf.tabcost: the cross-product culprit line (Vex writes it, GCC explains lag with it).
+ * perf.tabcost: the cross-product culprit line (Vex writes it, Vizor explains lag with it).
  * Real writer and reader in a throwaway folder (never the real PCBlackBox).
  */
 import fs from 'node:fs'
@@ -20,7 +20,7 @@ const I18N_EN = i18nFor('en')
 
 let dir: string
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-tabcost-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-tabcost-'))
 })
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
 

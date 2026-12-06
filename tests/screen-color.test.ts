@@ -101,7 +101,7 @@ class FakeEngine implements FilterEngineApi {
 }
 
 function make(opts: { safeMode?: boolean; dir?: string; others?: { name: string; accelerator: string }[]; hotkeysOff?: string | null } = {}) {
-  const d = opts.dir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-screen-color-'))
+  const d = opts.dir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-screen-color-'))
   if (!opts.dir) dirs.push(d)
   const backend = new MemoryMagnificationBackend()
   const matrix = new ColorMatrixOwner(backend, () => undefined)

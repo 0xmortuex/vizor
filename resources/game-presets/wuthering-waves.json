@@ -113,7 +113,7 @@
   "inGameTips": [
     {
       "title": "Fix ACE Center error",
-      "detail": "Guides suggest setting the AntiCheatExpert service to manual start in services.msc (this is a service start-type change guidance only, GCC does not do it), restart the game, then use the launcher repair (wrench icon).",
+      "detail": "Guides suggest setting the AntiCheatExpert service to manual start in services.msc (this is a service start-type change guidance only, Vizor does not do it), restart the game, then use the launcher repair (wrench icon).",
       "impact": "medium",
       "risk": "low",
       "source": 1

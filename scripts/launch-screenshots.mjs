@@ -1,8 +1,8 @@
 // Screenshots of Play from Vizor (the Play button on the Games and Library pages).
-//  - Runs the BUILT app (out/, `pnpm build:app` first) with GCC_SAFE_MODE=1, a throwaway data folder and a
+//  - Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1, a throwaway data folder and a
 //    fixture Steam library (Counter-Strike 2, app 730), like scripts/redesign-screenshots.mjs. Safe mode uses
 //    the stand-in launcher: nothing on this PC is changed and no game is started.
-//  - GCC_LAUNCH_TIMEOUT_MS=3000 so "has not started yet" (with "Undo the preparation") shows after 3 s.
+//  - VIZOR_LAUNCH_TIMEOUT_MS=3000 so "has not started yet" (with "Undo the preparation") shows after 3 s.
 //  - Closes the app it started, by its PID.
 // Run: node scripts/launch-screenshots.mjs   (--out <dir> saves elsewhere; default docs/screenshots)
 import fs from 'node:fs'
@@ -15,7 +15,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const i = process.argv.indexOf('--out')
 const outDir = i >= 0 ? process.argv[i + 1] : path.join(root, 'docs', 'screenshots')
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-launch-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-launch-'))
 const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'demo-data.json'), 'utf8'))
 Object.assign(demo.settings, { language: 'en', uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', startMinimized: false })
 const base = demo.games[0]
@@ -33,7 +33,7 @@ const exe = path.join(steamapps, 'common', 'Counter-Strike Global Offensive', 'g
 fs.mkdirSync(path.dirname(exe), { recursive: true })
 fs.writeFileSync(exe, '')
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_LIBRARY_FIXTURE: fixture, GCC_LAUNCH_TIMEOUT_MS: '3000' }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_LIBRARY_FIXTURE: fixture, VIZOR_LAUNCH_TIMEOUT_MS: '3000' }
 delete env.ELECTRON_RENDERER_URL
 const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: [root, '--disable-gpu'], env, cwd: root })
 const pid = app.process().pid
@@ -46,7 +46,7 @@ try {
   await win.waitForSelector('.nav-item', { timeout: 20000 })
   await sleep(3000)
   const set = async (patch) => {
-    await win.evaluate((p) => globalThis.gcc.invoke('settings:update', p), patch)
+    await win.evaluate((p) => globalThis.vizor.invoke('settings:update', p), patch)
     await sleep(900)
   }
   const page = async (label) => {

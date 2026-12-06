@@ -4,7 +4,7 @@
 // switch in the sidebar footer).
 //
 //  - Starts ONE safe-mode app at a time from the build (`pnpm build:app` first; electron-vite preview
-//    --skipBuild, GCC_SAFE_MODE=1) against a throwaway
+//    --skipBuild, VIZOR_SAFE_MODE=1) against a throwaway
 //    data folder, the fake mic engine and the existing fixtures (tools, zapret, library, netq, doctor,
 //    frames). Nothing real is changed: no registry, display, audio, helper or hotkey.
 //  - Drives the page over the DevTools protocol only (page clicks and CDP key events: no OS-level input).
@@ -75,7 +75,7 @@ function mkdtemp(prefix) {
 }
 
 function makeEnvironment(kind) {
-  const dataDir = mkdtemp(`gcc-e2e-${kind}-`)
+  const dataDir = mkdtemp(`vizor-e2e-${kind}-`)
   const fx = path.join(dataDir, 'fixture')
   fs.mkdirSync(fx, { recursive: true })
   // Basic: no data.json, so the app writes a new one (Basic is the default for new installs).
@@ -88,7 +88,7 @@ function makeEnvironment(kind) {
     JSON.stringify({ version: 1, app: { startProcessing: false, startMinimised: false, enginePath: fakeEngine, importPath: null }, settings: { auto_level: true, target: -14, drive: 3, clarity: 7, denoise: 0.7, gain: 10, threshold: -24, ratio: 3, makeup: 6, gate: true, gate_threshold: -52, gate_range: 60, highpass: 80, release: 80, ceiling: -1, max_boost: 45, level_speed: 1200, call_safe: false, preset: 'Clear', input_name: null, output_name: null, monitor_name: null }, extra: {} })
   )
   // The tools fixture lives OUTSIDE the data folder: the app never lists its own data folder.
-  const toolsFx = mkdtemp(`gcc-e2e-tools-${kind}-`)
+  const toolsFx = mkdtemp(`vizor-e2e-tools-${kind}-`)
   for (let i = 0; i < 4; i++) {
     const f = path.join(toolsFx, 'Local', 'Temp', `installer-${i}.tmp`)
     fs.mkdirSync(path.dirname(f), { recursive: true })
@@ -115,14 +115,14 @@ function makeEnvironment(kind) {
   fs.mkdirSync(docDir)
   const env = {
     ...process.env,
-    GCC_SAFE_MODE: '1',
-    GCC_DATA_DIR: dataDir,
-    GCC_TOOLS_FIXTURE: toolsFx,
-    GCC_ZAPRET_FIXTURE: path.join(fx, 'zapret-fixture.json'),
-    GCC_LIBRARY_FIXTURE: path.join(fx, 'lib'),
-    GCC_NETQ_FIXTURE: path.join(fx, 'netq-fixture.json'),
-    GCC_DOCTOR_DIR: docDir,
-    GCC_FRAMES_FIXTURE: '1'
+    VIZOR_SAFE_MODE: '1',
+    VIZOR_DATA_DIR: dataDir,
+    VIZOR_TOOLS_FIXTURE: toolsFx,
+    VIZOR_ZAPRET_FIXTURE: path.join(fx, 'zapret-fixture.json'),
+    VIZOR_LIBRARY_FIXTURE: path.join(fx, 'lib'),
+    VIZOR_NETQ_FIXTURE: path.join(fx, 'netq-fixture.json'),
+    VIZOR_DOCTOR_DIR: docDir,
+    VIZOR_FRAMES_FIXTURE: '1'
   }
   return { dataDir, env }
 }

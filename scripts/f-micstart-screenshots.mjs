@@ -1,6 +1,6 @@
 /* global document -- used inside win.waitForFunction, which runs in the page */
 // Screenshots of the "chosen device missing at Start" notice (micstart) on the Audio page.
-//  - Runs the BUILT app (out/, `pnpm build:app` first) with GCC_SAFE_MODE=1 and a throwaway data folder, like
+//  - Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1 and a throwaway data folder, like
 //    scripts/f-devwatch-screenshots.mjs. The engine is the FAKE engine (tests/fixtures/fake-mic-engine.mjs):
 //    no audio device is opened and nothing on this PC is read or changed.
 //  - The saved microphone is one the fake engine does not list, so Start is refused and the notice offers the picker.
@@ -16,7 +16,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const i = process.argv.indexOf('--out')
 const outDir = i >= 0 ? process.argv[i + 1] : path.join(root, 'docs', 'screenshots')
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-micstart-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-micstart-'))
 fs.copyFileSync(path.join(root, 'scripts', 'demo-data.json'), path.join(dataDir, 'data.json'))
 
 const fakeEngine = path.join(root, 'tests', 'fixtures', 'fake-mic-engine.mjs')
@@ -31,7 +31,7 @@ fs.writeFileSync(
   JSON.stringify({ version: 1, app: { startProcessing: false, startMinimised: false, enginePath: fakeEngine, importPath: null }, settings, extra: {} }, null, 2)
 )
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
 delete env.ELECTRON_RENDERER_URL
 const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: [root], env, cwd: root })
 console.log('started app, PID', app.process().pid)

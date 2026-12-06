@@ -26,7 +26,7 @@
   "antiCheat": {
     "name": "nProtect GameGuard",
     "kernel": true,
-    "notes": "AreWeAntiCheatYet lists nProtect GameGuard (Running); Steam launch config includes start_protected_game.exe with -anticheat_settings=SettingsProfileProtected.json. GameGuard loads a kernel-mode driver. GCC concern is precautionary: no documented ban for gamma ramp, a click-through overlay window or process priority; it is also not documented as safe. GCC does no injection.",
+    "notes": "AreWeAntiCheatYet lists nProtect GameGuard (Running); Steam launch config includes start_protected_game.exe with -anticheat_settings=SettingsProfileProtected.json. GameGuard loads a kernel-mode driver. Vizor concern is precautionary: no documented ban for gamma ramp, a click-through overlay window or process priority; it is also not documented as safe. Vizor does no injection.",
     "gccConcerns": [
       "gamma",
       "overlay",
@@ -70,7 +70,7 @@
     "closeSuggestions": [
       {
         "exe": "chrome.exe",
-        "why": "Browser background tabs use RAM/CPU; close only after saving work (GCC previews first)."
+        "why": "Browser background tabs use RAM/CPU; close only after saving work (Vizor previews first)."
       },
       {
         "exe": "msedge.exe",
@@ -127,7 +127,7 @@
       "detail": "Heavy at high player counts; use DLSS/FSR and an FPS cap just under refresh rate.",
       "impact": "medium",
       "risk": "none",
-      "gcc": "guidance",
+      "vizor": "guidance",
       "source": null
     },
     {
@@ -135,14 +135,14 @@
       "detail": "Lowers GPU heat and input-latency spikes; set in the in-game option or NVIDIA/AMD control panel. Guidance only.",
       "impact": "low",
       "risk": "none",
-      "gcc": "guidance",
+      "vizor": "guidance",
       "source": null
     }
   ],
   "knownIssues": [
     {
       "issue": "GameGuard load/initialisation errors are a common report class",
-      "workaround": "No workaround verified from fetched sources; verify game files in Steam and keep GCC features minimal (no priority/gamma changes) when GameGuard errors appear.",
+      "workaround": "No workaround verified from fetched sources; verify game files in Steam and keep Vizor features minimal (no priority/gamma changes) when GameGuard errors appear.",
       "source": 0
     }
   ],

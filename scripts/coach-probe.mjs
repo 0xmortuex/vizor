@@ -4,8 +4,8 @@
 //  - The stub is a small HTTP server this script starts on a random localhost port. It answers
 //    GET /api/tags and POST /api/chat the way Ollama does and records every question it receives,
 //    so the probe can prove what was (and was not) sent. No real model and no network are used.
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, a throwaway data folder and
-//    GCC_COACH_OLLAMA_URL pointing at the stub (honoured in safe mode only).
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1, a throwaway data folder and
+//    VIZOR_COACH_OLLAMA_URL pointing at the stub (honoured in safe mode only).
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
 //  - Does NOT build the app and does not touch dist\ (the installed copy).
 //  - Ends only the processes it started, through scripts/lib/probe-stop.mjs.
@@ -29,7 +29,7 @@ const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9571)
 fs.mkdirSync(outDir, { recursive: true })
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-coach-probe-'))
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-coach-probe-'))
 const dataDir = path.join(work, 'data')
 fs.mkdirSync(dataDir)
 
@@ -153,7 +153,7 @@ let devPid = null
 let browser = null
 
 try {
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_COACH_OLLAMA_URL: `http://127.0.0.1:${stubPort}` }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_COACH_OLLAMA_URL: `http://127.0.0.1:${stubPort}` }
   delete env.ELECTRON_RENDERER_URL
   const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   devPid = child.pid

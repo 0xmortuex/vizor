@@ -31,7 +31,7 @@
     "ports": null,
     "tips": [
       "Regions (NA, EU, APAC, SA, OCE) are assigned automatically per a third-party guide; no manual pick. A guide says only switch if lobby ping differs by 50 ms or more.",
-      "Packet loss and jitter are the common complaints; test with GCC network panel and try DNS presets. Booster vendors publish most guidance, which is marketing; no official fix found."
+      "Packet loss and jitter are the common complaints; test with Vizor network panel and try DNS presets. Booster vendors publish most guidance, which is marketing; no official fix found."
     ],
     "turkey": {
       "status": "unknown",

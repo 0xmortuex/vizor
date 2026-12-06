@@ -12,7 +12,7 @@ let dataDir: string
 let out: string
 
 beforeEach(() => {
-  base = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-doctor-'))
+  base = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-doctor-'))
   dataDir = path.join(base, 'data')
   out = path.join(base, 'out')
   fs.mkdirSync(dataDir)

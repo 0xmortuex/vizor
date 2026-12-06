@@ -1,5 +1,5 @@
 // Screenshots of updates and "What's new" (docs/screenshots/f-whatsnew-*.png).
-//  - Runs the BUILT app (out/, `pnpm build:app` first) with GCC_SAFE_MODE=1 and a throwaway data folder:
+//  - Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1 and a throwaway data folder:
 //    nothing is contacted or installed (the updater is never created in safe mode).
 //  - data.json exists before the start (an existing install) and updates.json does not, so the Dashboard
 //    shows the "What's new" card through the real start path. A second folder seeds a recorded error for Debug.
@@ -27,10 +27,10 @@ const isAlive = (p) => {
 }
 
 async function session(seed, run) {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-whatsnew-'))
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-whatsnew-'))
   fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(demo, null, 2))
   for (const [name, value] of Object.entries(seed)) fs.writeFileSync(path.join(dataDir, name), JSON.stringify(value, null, 2))
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
   delete env.ELECTRON_RENDERER_URL
   const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: [root], env, cwd: root })
   const pid = app.process().pid
@@ -41,7 +41,7 @@ async function session(seed, run) {
     await win.waitForSelector('.nav-item', { timeout: 20000 })
     await sleep(2500)
     const set = async (patch) => {
-      await win.evaluate((p) => globalThis.gcc.invoke('settings:update', p), patch)
+      await win.evaluate((p) => globalThis.vizor.invoke('settings:update', p), patch)
       await sleep(700)
     }
     const nav = async (label) => {

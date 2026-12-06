@@ -165,7 +165,7 @@ export class BypassAutostart {
     validateWinwsArgs(profile.args, launch.zapretDir) // refuse now, not at the next sign-in
     const sid = parseWhoamiSid((await d.run('whoami.exe', ['/user', '/fo', 'csv', '/nh'])).stdout)
     const xml = buildBypassTaskXml(launch, profileId, sid)
-    const file = `${d.tempDir.replace(/[\\/]+$/, '')}\\gcc-bypass-task-${d.nonce()}.xml`
+    const file = `${d.tempDir.replace(/[\\/]+$/, '')}\\vizor-bypass-task-${d.nonce()}.xml`
     d.writeFile(file, Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(xml, 'utf16le')]))
     try {
       await d.run('schtasks.exe', ['/create', '/tn', BYPASS_TASK_NAME, '/xml', file, '/f'])

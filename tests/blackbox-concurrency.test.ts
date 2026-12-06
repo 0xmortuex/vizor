@@ -13,7 +13,7 @@ let bundle: string
 const root = path.resolve(__dirname, '..')
 
 beforeAll(() => {
-  work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-pcbb-conc-'))
+  work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-pcbb-conc-'))
   const out = path.join(work, 'export')
   execFileSync(process.execPath, [path.join(root, 'scripts', 'export-pcbb.mjs'), out], { stdio: 'pipe' })
   bundle = path.join(out, 'pcbb.cjs')

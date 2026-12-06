@@ -43,7 +43,7 @@ interface Harness {
 }
 
 function harness(opts: { autostartXml?: string | null } = {}): Harness {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-zsvc-'))
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-zsvc-'))
   dirs.push(root)
   const src = fakeZapretFolder(root)
   const dataDir = path.join(root, 'data')

@@ -93,7 +93,7 @@ version (`VIZOR-XH2-…`) is refused with "made by a newer version of the app". 
 shown until the person presses Save or Show.
 
 `crosshair:decode` also accepts the text of an exported crosshair file
-(`{ format: "gcc-crosshair", version: 1, name, spec }`).
+(`{ format: "vizor-crosshair", version: 1, name, spec }`). Files exported before the rename (`"gcc-crosshair"`) are read too.
 
 ## On the Crosshair page
 

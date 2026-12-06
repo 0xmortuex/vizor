@@ -2,7 +2,7 @@
  * Self-tuning boost ("Auto-tune"): the schema of the app's own file `autotune.json`, the constants
  * of the trial rules, and the shapes the Boost page and the main process exchange.
  *
- * What it is: for a game the owner opted in, GCC runs measured A/B trials across normal play
+ * What it is: for a game the owner opted in, Vizor runs measured A/B trials across normal play
  * sessions (one tweak at a time, "on" and "off" sessions alternated in a seeded, balanced order)
  * and keeps only what measurably improves THAT game. Everything it applies goes through the
  * existing advanced boost (snapshot first, put back at exit, crash recovery).

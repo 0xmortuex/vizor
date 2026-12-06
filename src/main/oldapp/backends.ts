@@ -1,6 +1,6 @@
 /**
  * The real readers and actions for the old-app cleanup, and the in-memory fake used in safe mode
- * (GCC_OLDAPP_FIXTURE=1 shows a made-up old install; =running also pretends it is running).
+ * (VIZOR_OLDAPP_FIXTURE=1 shows a made-up old install; =running also pretends it is running).
  */
 import fs from 'node:fs'
 import { ExecError, runFile, runPowerShell } from '../exec'

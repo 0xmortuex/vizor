@@ -22,7 +22,7 @@ import { legacyDefaultData } from './legacy-data'
 
 let dir: string
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-backup-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-backup-'))
 })
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
 

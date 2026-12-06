@@ -210,7 +210,7 @@ export function parseValorantCode(text: string, lang: Lang): ValorantImport {
   const trimmed = text.trim()
   if (trimmed === '') throw new ValorantCodeError(t('crosshair.val.err.empty'))
   if (/^(?:VIZOR|GCC)-/i.test(trimmed)) {
-    throw new ValorantCodeError(t('crosshair.val.err.gcc'))
+    throw new ValorantCodeError(t('crosshair.val.err.vizor'))
   }
   const tokens = trimmed.split(';').map((part) => part.trim())
   while (tokens.length > 0 && tokens[tokens.length - 1] === '') tokens.pop()

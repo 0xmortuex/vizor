@@ -1,7 +1,7 @@
 // Screenshots of the Doctor's anti-cheat rows (uxfix): the vulnerable-driver block list off, with and without
 // a game whose anti-cheat needs it (Valorant / Riot Vanguard), in Basic and Debug, in Turkish.
-//  - Runs the BUILT app (out/, `pnpm build:app` first) with GCC_SAFE_MODE=1, a throwaway data folder and
-//    GCC_ACGATE_FIXTURE=blocklist-off (a clean PC whose block list is off; nothing on this PC is read for it).
+//  - Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1, a throwaway data folder and
+//    VIZOR_ACGATE_FIXTURE=blocklist-off (a clean PC whose block list is off; nothing on this PC is read for it).
 //  - Closes the app it started, by its PID.
 // Run: node scripts/uxfix-screenshots.mjs   (--out <dir> saves elsewhere; default docs/screenshots)
 import fs from 'node:fs'
@@ -26,9 +26,9 @@ const isAlive = (p) => {
 }
 
 async function run(caseName, games) {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-uxfix-'))
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-uxfix-'))
   fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify({ ...demo, games }, null, 2))
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_ACGATE_FIXTURE: 'blocklist-off' }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_ACGATE_FIXTURE: 'blocklist-off' }
   delete env.ELECTRON_RENDERER_URL
   const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: [root], env, cwd: root })
   const pid = app.process().pid
@@ -38,7 +38,7 @@ async function run(caseName, games) {
     await win.waitForSelector('.nav-item', { timeout: 20000 })
     await sleep(2500)
     const set = async (patch) => {
-      await win.evaluate((p) => globalThis.gcc.invoke('settings:update', p), patch)
+      await win.evaluate((p) => globalThis.vizor.invoke('settings:update', p), patch)
       await sleep(700)
     }
     const shot = async (name, open) => {

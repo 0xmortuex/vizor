@@ -52,7 +52,7 @@
     "closeSuggestions": [
       {
         "exe": "chrome.exe",
-        "why": "Browser background tabs use RAM/CPU; close only after saving work (GCC previews first)."
+        "why": "Browser background tabs use RAM/CPU; close only after saving work (Vizor previews first)."
       },
       {
         "exe": "msedge.exe",
@@ -106,10 +106,10 @@
   "inGameTips": [
     {
       "title": "Mods dominate stability",
-      "detail": "With mods, use the mod manager load-order tools; GCC does not touch game files.",
+      "detail": "With mods, use the mod manager load-order tools; Vizor does not touch game files.",
       "impact": "medium",
       "risk": "none",
-      "gcc": "guidance",
+      "vizor": "guidance",
       "source": null
     },
     {
@@ -117,7 +117,7 @@
       "detail": "Lowers GPU heat and input-latency spikes; set in the in-game option or NVIDIA/AMD control panel. Guidance only.",
       "impact": "low",
       "risk": "none",
-      "gcc": "guidance",
+      "vizor": "guidance",
       "source": null
     }
   ],

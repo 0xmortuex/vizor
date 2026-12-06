@@ -21,7 +21,7 @@ let runnerFile = ''
 const started: ChildProcess[] = []
 
 beforeAll(async () => {
-  workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-helper-int-'))
+  workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-helper-int-'))
   await build({
     root,
     configFile: false,

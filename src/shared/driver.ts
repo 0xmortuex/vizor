@@ -346,7 +346,7 @@ export interface DriverSnapshot {
   lastCheckAt: string | null
   /** When the automatic check runs next (ISO), or null when nothing needs a lookup. */
   nextCheckAt: string | null
-  /** Made-up data (safe mode without GCC_DRIVER_LIVE=1). */
+  /** Made-up data (safe mode without VIZOR_DRIVER_LIVE=1). */
   fake: boolean
   /** driver-check.json could not be read; checks cannot be saved until it is reset. */
   loadError: string | null

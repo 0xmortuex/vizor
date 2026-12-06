@@ -2,11 +2,11 @@
 // Drives Run Card (Share this run) and Friend exchange in a real window and takes
 // docs/screenshots/runcard-*.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1 and a
 //    throwaway data folder. The sessions are written into that folder by this script (no game is
 //    started), and the "friend's" card is made by this script with its own hash code, so the
 //    probe also checks the card format from outside the app's code.
-//  - File dialogs are replaced in safe mode by GCC_RUNCARD_SAVE_FILE / GCC_RUNCARD_OPEN_FILE.
+//  - File dialogs are replaced in safe mode by VIZOR_RUNCARD_SAVE_FILE / VIZOR_RUNCARD_OPEN_FILE.
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
 //  - Does NOT build the app and does not touch dist\ (the installed copy).
 //  - Ends only the processes it started, through scripts/lib/probe-stop.mjs.
@@ -30,10 +30,10 @@ const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9548)
 fs.mkdirSync(outDir, { recursive: true })
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-runcard-probe-'))
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-runcard-probe-'))
 const dataDir = path.join(work, 'data')
-const saveFile = path.join(work, 'my-run.gcc-runcard.json')
-const friendFile = path.join(work, 'friend.gcc-runcard.json')
+const saveFile = path.join(work, 'my-run.vizor-runcard.json')
+const friendFile = path.join(work, 'friend.vizor-runcard.json')
 const clipboardFile = path.join(work, 'clipboard.txt')
 fs.mkdirSync(dataDir)
 
@@ -103,8 +103,8 @@ function canonical(v) {
   return JSON.stringify(v)
 }
 function seal(card, appVersion = '0.9.0', createdAt = '2026-10-10T20:00:00.000Z') {
-  const hash = createHash('sha256').update(canonical(['gcc-runcard', 1, appVersion, createdAt, card]), 'utf8').digest('hex')
-  return { format: 'gcc-runcard', version: 1, appVersion, createdAt, card, hash }
+  const hash = createHash('sha256').update(canonical(['vizor-runcard', 1, appVersion, createdAt, card]), 'utf8').digest('hex')
+  return { format: 'vizor-runcard', version: 1, appVersion, createdAt, card, hash }
 }
 const friendCard = {
   game: 'Probe Shooter',
@@ -130,7 +130,7 @@ let devPid = null
 let browser = null
 
 try {
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_RUNCARD_SAVE_FILE: saveFile, GCC_RUNCARD_OPEN_FILE: friendFile, GCC_RUNCARD_CLIPBOARD_FILE: clipboardFile }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_RUNCARD_SAVE_FILE: saveFile, VIZOR_RUNCARD_OPEN_FILE: friendFile, VIZOR_RUNCARD_CLIPBOARD_FILE: clipboardFile }
   delete env.ELECTRON_RENDERER_URL
   const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   devPid = child.pid
@@ -195,7 +195,7 @@ try {
   await dlg.getByRole('button', { name: 'Save as file' }).click()
   await dlg.getByText('Saved', { exact: true }).waitFor({ timeout: 15000 })
   const saved = JSON.parse(fs.readFileSync(saveFile, 'utf8'))
-  check(saved.format === 'gcc-runcard' && saved.version === 1 && /^[0-9a-f]{64}$/.test(saved.hash), 'the saved file is a gcc-runcard v1 with a hash')
+  check(saved.format === 'vizor-runcard' && saved.version === 1 && /^[0-9a-f]{64}$/.test(saved.hash), 'the saved file is a vizor-runcard v1 with a hash')
   check(saved.card.hardware.gpu === null && typeof saved.card.hardware.cpu === 'string', 'the graphics card was left out, the processor kept')
   check(saved.card.settings.resolution === '1920x1080' && saved.card.game === 'Probe Shooter', 'typed settings and game name are in the file')
   const fileText = fs.readFileSync(saveFile, 'utf8')

@@ -61,7 +61,7 @@ describe('FpsTargetChooser', () => {
     let fg = 7420
     const probe: TargetProbe = { foregroundPid: () => fg }
     c.choose(listed, probe, 0)
-    fg = 1234 // GCC itself or a browser
+    fg = 1234 // Vizor itself or a browser
     const r = c.choose(listed, probe, 1000)
     expect(r?.game.exe).toBe(marvel.exe)
     expect(r?.why).toBe('recent-foreground')
@@ -131,7 +131,7 @@ class FakeHelper extends EventEmitter {
 }
 
 function twoGames() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-fpst-'))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-fpst-'))
   dirs.push(dir)
   const store = DataStore.open(path.join(dir, 'data.json'), () => legacyDefaultData())
   const base = store.get().games[0]

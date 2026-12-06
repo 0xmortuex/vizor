@@ -27,7 +27,7 @@
   "antiCheat": {
     "name": "Easy Anti-Cheat",
     "kernel": true,
-    "notes": "Embark uses Easy Anti-Cheat per AreWeAntiCheatYet (status: Running). GCC concern is precautionary: no documented ban for gamma ramp, a click-through overlay window or process priority; it is also not documented as safe. GCC does no injection.",
+    "notes": "Embark uses Easy Anti-Cheat per AreWeAntiCheatYet (status: Running). Vizor concern is precautionary: no documented ban for gamma ramp, a click-through overlay window or process priority; it is also not documented as safe. Vizor does no injection.",
     "gccConcerns": [
       "gamma",
       "overlay",
@@ -71,7 +71,7 @@
     "closeSuggestions": [
       {
         "exe": "chrome.exe",
-        "why": "Browser background tabs use RAM/CPU; close only after saving work (GCC previews first)."
+        "why": "Browser background tabs use RAM/CPU; close only after saving work (Vizor previews first)."
       },
       {
         "exe": "msedge.exe",
@@ -128,7 +128,7 @@
       "detail": "Unreal Engine 5 extraction shooter: try DLSS/FSR/XeSS quality mode before lowering shadows and global illumination.",
       "impact": "medium",
       "risk": "none",
-      "gcc": "guidance",
+      "vizor": "guidance",
       "source": null
     },
     {
@@ -136,14 +136,14 @@
       "detail": "Lowers GPU heat and input-latency spikes; set in the in-game option or NVIDIA/AMD control panel. Guidance only.",
       "impact": "low",
       "risk": "none",
-      "gcc": "guidance",
+      "vizor": "guidance",
       "source": null
     }
   ],
   "knownIssues": [
     {
       "issue": "Players on Turkish ISPs report routing/peak-hour ping spikes to EU/US game servers",
-      "workaround": "Compare ISP default DNS with 1.1.1.1/8.8.8.8 in the GCC Network panel; DNS change alone often does not fix routing (see sources).",
+      "workaround": "Compare ISP default DNS with 1.1.1.1/8.8.8.8 in the Vizor Network panel; DNS change alone often does not fix routing (see sources).",
       "source": 3
     }
   ],

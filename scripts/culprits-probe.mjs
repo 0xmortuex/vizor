@@ -2,11 +2,11 @@
 // Drives the Culprits card on the Sessions page in a real window and takes
 // docs/screenshots/culprits-{dark,light}.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1 and a
 //    throwaway data folder. sessions.json is written by this script (no game is started): eight
 //    sessions with twelve lag events (Windows Update, a browser, a disk stall, one unexplained,
 //    one from a helper this app starts, one with an odd program name).
-//  - The Markdown save dialog is replaced in safe mode by GCC_DOCTOR_DIR (a throwaway folder).
+//  - The Markdown save dialog is replaced in safe mode by VIZOR_DOCTOR_DIR (a throwaway folder).
 //  - A second run with only three sessions with events checks the "not enough data yet" state.
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
 //  - Does NOT build the app and does not touch dist\ (the installed copy).
@@ -103,7 +103,7 @@ function fullSessions() {
 }
 
 async function run(label, sessions, port, body) {
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-culprits-probe-'))
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-culprits-probe-'))
   const dataDir = path.join(work, 'data')
   const exportDir = path.join(work, 'export')
   fs.mkdirSync(dataDir)
@@ -126,7 +126,7 @@ async function run(label, sessions, port, body) {
   let devPid = null
   let browser = null
   try {
-    const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_DOCTOR_DIR: exportDir }
+    const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_DOCTOR_DIR: exportDir }
     delete env.ELECTRON_RENDERER_URL
     const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
     devPid = child.pid

@@ -34,7 +34,7 @@
     "pingTargets": [],
     "ports": null,
     "tips": [
-      "Choose the nearest region/server in game and compare with the GCC Network panel.",
+      "Choose the nearest region/server in game and compare with the Vizor Network panel.",
       "Server and matchmaking hostnames for this game were not found in a fetched source, so none are listed."
     ],
     "turkey": {
@@ -75,7 +75,7 @@
   },
   "overlay": {
     "ok": true,
-    "notes": "GCC overlay is a separate click-through window with no injection. This game uses a kernel-level anti-cheat; no vendor statement about third-party overlay windows was fetched, so treat it as no known issue, not documented."
+    "notes": "Vizor overlay is a separate click-through window with no injection. This game uses a kernel-level anti-cheat; no vendor statement about third-party overlay windows was fetched, so treat it as no known issue, not documented."
   },
   "windowsSettings": [
     {
@@ -98,14 +98,14 @@
   "inGameTips": [
     {
       "title": "Server ping and tick",
-      "detail": "Choose low-ping servers; GCC Network panel can measure. Generic.",
+      "detail": "Choose low-ping servers; Vizor Network panel can measure. Generic.",
       "impact": "medium",
       "risk": "none",
       "source": null
     },
     {
       "title": "Measure your ping, prefer wired Ethernet",
-      "detail": "Use the GCC Network panel to watch ping/jitter/loss; wired connections are steadier than Wi-Fi. DNS presets can be tried and restored, but no source claims DNS changes lower in-game latency for this title.",
+      "detail": "Use the Vizor Network panel to watch ping/jitter/loss; wired connections are steadier than Wi-Fi. DNS presets can be tried and restored, but no source claims DNS changes lower in-game latency for this title.",
       "impact": "medium",
       "risk": "none",
       "source": null

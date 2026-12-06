@@ -1,8 +1,8 @@
 // Screenshots of Settings › All keyboard shortcuts (hotkeys), with seeded conflicts:
 //  - gamma on Shift+Control+F6 = the voice changer's Ctrl+Shift+F6 (two Vizor actions, spelled differently);
 //  - the soundboard overlay on Ctrl+Shift+S (Save As in most programs);
-//  - the crosshair's Ctrl+Shift+X, shown as refused by Windows (GCC_HOTKEYS_TAKEN, safe mode only).
-// Runs the BUILT app (out/, `pnpm build:app` first) with GCC_SAFE_MODE=1 and a throwaway data folder, like
+//  - the crosshair's Ctrl+Shift+X, shown as refused by Windows (VIZOR_HOTKEYS_TAKEN, safe mode only).
+// Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1 and a throwaway data folder, like
 // scripts/foundation-screenshots.mjs. Closes the app it started, by its PID.
 // Run: node scripts/hotkeys-screenshots.mjs   (--out <dir> saves elsewhere; default docs/screenshots)
 import { execFileSync } from 'node:child_process'
@@ -16,7 +16,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const i = process.argv.indexOf('--out')
 const outDir = i >= 0 ? process.argv[i + 1] : path.join(root, 'docs', 'screenshots')
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-hotkeys-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-hotkeys-'))
 const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'demo-data.json'), 'utf8'))
 demo.settings.gamma.hotkey = 'Shift+Control+F6'
 fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(demo, null, 2))
@@ -73,7 +73,7 @@ fs.writeFileSync(
   })
 )
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_HOTKEYS_TAKEN: 'CommandOrControl+Shift+X' }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_HOTKEYS_TAKEN: 'CommandOrControl+Shift+X' }
 delete env.ELECTRON_RENDERER_URL
 const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: [root], env, cwd: root })
 const pid = app.process().pid
@@ -95,7 +95,7 @@ try {
   await sleep(3000)
   await win.keyboard.press('Escape') // the wizard or its banner may be up in a fresh data folder
   const set = async (patch) => {
-    await win.evaluate((p) => globalThis.gcc.invoke('settings:update', p), patch)
+    await win.evaluate((p) => globalThis.vizor.invoke('settings:update', p), patch)
     await sleep(800)
   }
   const card = () => win.locator('[data-search-id="hotkeys.overview"]').first()
@@ -123,8 +123,8 @@ try {
   }
 
   // Seed the remaining keys through the features' own channels (safe mode writes only the throwaway folder).
-  await win.evaluate(() => globalThis.gcc.invoke('sboverlay:set', { enabled: true }))
-  await win.evaluate(() => globalThis.gcc.invoke('quick:setHotkey', 'bypass', 'CommandOrControl+Alt+B'))
+  await win.evaluate(() => globalThis.vizor.invoke('sboverlay:set', { enabled: true }))
+  await win.evaluate(() => globalThis.vizor.invoke('quick:setHotkey', 'bypass', 'CommandOrControl+Alt+B'))
   await sleep(500)
 
   await set({ uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', theme: 'ocean', language: 'en' })

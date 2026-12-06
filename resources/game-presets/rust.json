@@ -87,7 +87,7 @@
   },
   "overlay": {
     "ok": true,
-    "notes": "GCC overlay is a separate click-through window with no injection or hooks. No known issue with this anti-cheat, not documented either way. FPS only via PresentMon when installed."
+    "notes": "Vizor overlay is a separate click-through window with no injection or hooks. No known issue with this anti-cheat, not documented either way. FPS only via PresentMon when installed."
   },
   "windowsSettings": [
     {
@@ -140,7 +140,7 @@
     },
     {
       "title": "Community launch options",
-      "detail": "Guides list -high, -rate and others; none are documented as safe or unsafe for EAC by a source. GCC raises priority itself, so -high is not needed.",
+      "detail": "Guides list -high, -rate and others; none are documented as safe or unsafe for EAC by a source. Vizor raises priority itself, so -high is not needed.",
       "impact": "low",
       "risk": "low",
       "source": 2

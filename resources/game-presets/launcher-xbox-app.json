@@ -65,7 +65,7 @@
     "suspendSuggestions": [],
     "raisePriority": false,
     "powerPlan": "keep",
-    "notes": "Game Bar and Gaming Services are Windows components; GCC does not close them."
+    "notes": "Game Bar and Gaming Services are Windows components; Vizor does not close them."
   },
   "gamma": {
     "recommended": "off",

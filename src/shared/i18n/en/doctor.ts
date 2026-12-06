@@ -121,7 +121,7 @@ export const doctor = {
   'checks.appSafe': 'Version {version}, running in safe mode (nothing on this PC is changed).',
   'checks.helperTitle': 'Admin helper',
   'checks.helperSafe': 'Safe mode: the admin helper is disabled.',
-  'checks.helperSafeTodo': 'Start the app without GCC_SAFE_MODE to use the helper.',
+  'checks.helperSafeTodo': 'Start the app without VIZOR_SAFE_MODE to use the helper.',
   'checks.helperMissing':
     'The helper task is not installed, so the bypass, FPS capture, the power plan and priority, DNS, power throttling and CPU sets, and the disk scan are not available.',
   'checks.helperMissingTodo': 'Open Settings > Admin helper > Set up admin helper and accept the one Windows prompt.',

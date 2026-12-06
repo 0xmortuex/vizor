@@ -10,7 +10,7 @@ const SHIPPED = path.join(__dirname, '..', 'resources', 'game-presets')
 
 const tmpDirs: string[] = []
 function tmp(): string {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-presets-'))
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-presets-'))
   tmpDirs.push(d)
   return d
 }
@@ -218,7 +218,7 @@ describe('the shipped set of 253', () => {
   it('keeps the research extras instead of dropping them (program-name source, tip guidance, notes)', () => {
     const arc = loadPresets(SHIPPED).presets.find((p) => p.id === 'arc-raiders')
     expect(arc?.notes).toMatch(/Steam launch config/)
-    expect(arc?.inGameTips.some((t) => t.gcc === 'guidance')).toBe(true)
+    expect(arc?.inGameTips.some((t) => t.vizor === 'guidance')).toBe(true)
     const apex = loadPresets(SHIPPED).presets.find((p) => p.id === 'apex-legends')
     expect(apex?.exes.some((e) => e.source === 6)).toBe(true)
   })

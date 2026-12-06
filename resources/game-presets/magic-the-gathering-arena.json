@@ -68,7 +68,7 @@
   },
   "overlay": {
     "ok": true,
-    "notes": "No anti-cheat documented. Third-party tracker overlays exist; GCC uses a separate click-through window."
+    "notes": "No anti-cheat documented. Third-party tracker overlays exist; Vizor uses a separate click-through window."
   },
   "windowsSettings": [
     {
@@ -83,7 +83,7 @@
   "inGameTips": [
     {
       "title": "Use a public DNS if connection errors appear",
-      "detail": "Wizards advanced troubleshooting suggests switching to a public DNS. GCC's DNS presets do this and can restore.",
+      "detail": "Wizards advanced troubleshooting suggests switching to a public DNS. Vizor's DNS presets do this and can restore.",
       "impact": "medium",
       "risk": "none",
       "source": 1

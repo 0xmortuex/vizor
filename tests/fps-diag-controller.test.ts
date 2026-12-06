@@ -69,7 +69,7 @@ class FakeHelper extends EventEmitter {
 }
 
 function setup(safeMode = false) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-fpsdiag-'))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-fpsdiag-'))
   dirs.push(dir)
   const store = DataStore.open(path.join(dir, 'data.json'), () => legacyDefaultData())
   // the default first game is Marvel Rivals, a protected game that delays the capture; these tests are about the capture itself

@@ -83,7 +83,7 @@
   },
   "overlay": {
     "ok": true,
-    "notes": "GCC overlay is a separate always-on-top click-through window, no injection and no hooks into the game. No known issue documented for external overlay windows with this game; FPS needs PresentMon installed."
+    "notes": "Vizor overlay is a separate always-on-top click-through window, no injection and no hooks into the game. No known issue documented for external overlay windows with this game; FPS needs PresentMon installed."
   },
   "windowsSettings": [
     {

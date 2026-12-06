@@ -54,7 +54,7 @@
     "closeSuggestions": [
       {
         "exe": "chrome.exe",
-        "why": "Browser background tabs use RAM/CPU; close only after saving work (GCC previews first)."
+        "why": "Browser background tabs use RAM/CPU; close only after saving work (Vizor previews first)."
       },
       {
         "exe": "msedge.exe",
@@ -108,10 +108,10 @@
   "inGameTips": [
     {
       "title": "Raise the JVM memory limit for big mod lists",
-      "detail": "Project Zomboid is Java-based; the 64-bit launcher reads ProjectZomboid64.json for JVM arguments (e.g. -Xmx). This is from general knowledge, not a fetched source. GCC does not edit it.",
+      "detail": "Project Zomboid is Java-based; the 64-bit launcher reads ProjectZomboid64.json for JVM arguments (e.g. -Xmx). This is from general knowledge, not a fetched source. Vizor does not edit it.",
       "impact": "medium",
       "risk": "none",
-      "gcc": "guidance",
+      "vizor": "guidance",
       "source": null
     },
     {
@@ -119,7 +119,7 @@
       "detail": "Lowers GPU heat and input-latency spikes; set in the in-game option or NVIDIA/AMD control panel. Guidance only.",
       "impact": "low",
       "risk": "none",
-      "gcc": "guidance",
+      "vizor": "guidance",
       "source": null
     }
   ],

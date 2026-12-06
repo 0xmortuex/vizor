@@ -1,9 +1,9 @@
 // Drives the Network page's "ISP report" tab in a safe-mode run of the BUILT app (out/) and takes
 // docs/screenshots/isp-*.png.
 //
-//  - GCC_SAFE_MODE=1 and a throwaway data folder: nothing on the system changes and the real
+//  - VIZOR_SAFE_MODE=1 and a throwaway data folder: nothing on the system changes and the real
 //    %APPDATA% data is untouched.
-//  - NO real traceroute runs: GCC_NETQ_FIXTURE carries canned tracert and pathping output (and a
+//  - NO real traceroute runs: VIZOR_NETQ_FIXTURE carries canned tracert and pathping output (and a
 //    delay on the fake pathping so Cancel can be tried). Every live probe goes to loopback fakes
 //    started here. No external host is contacted.
 //  - The evidence file is seeded with synthetic days so the chart has something to show; the live
@@ -30,7 +30,7 @@ const argValue = (name) => {
 const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9356)
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-isp-probe-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-isp-probe-'))
 const reportDir = path.join(dataDir, 'reports')
 fs.mkdirSync(reportDir)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -145,7 +145,7 @@ fs.writeFileSync(
 )
 
 // ---- start the app ----------------------------------------------------------------------
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_NETQ_FIXTURE: fixture, GCC_DOCTOR_DIR: reportDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_NETQ_FIXTURE: fixture, VIZOR_DOCTOR_DIR: reportDir }
 delete env.ELECTRON_RENDERER_URL
 const electronExe = path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe')
 const child = spawn(electronExe, [root, `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })

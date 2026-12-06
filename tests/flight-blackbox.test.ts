@@ -22,7 +22,7 @@ const I18N_EN = i18nFor('en')
 
 let dir: string
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-flight-bb-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-flight-bb-'))
 })
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
 

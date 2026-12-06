@@ -51,7 +51,7 @@ function engine(fake: FakeVoiceFxOptions = {}) {
 }
 
 function service(fake: FakeVoiceFxOptions = {}, over: Partial<VoiceFxDeps> = {}) {
-  const dir = tempDir('gcc-vfxp-')
+  const dir = tempDir('vizor-vfxp-')
   dirs.push(dir)
   const children: FakeVoiceFxChild[] = []
   const logs: string[] = []
@@ -188,7 +188,7 @@ describe('vfxpresets: voicefx.json version 2', () => {
   })
 
   it('a version 1 file is upgraded: new effects off, everything else kept; the defaults read as Natural', () => {
-    const dir = tempDir('gcc-vfxp-')
+    const dir = tempDir('vizor-vfxp-')
     dirs.push(dir)
     const file = path.join(dir, VOICEFX_FILE)
     fs.writeFileSync(file, JSON.stringify(v1()))
@@ -200,7 +200,7 @@ describe('vfxpresets: voicefx.json version 2', () => {
   })
 
   it('tuned crackle and bass stay as they were and read as "custom"', () => {
-    const dir = tempDir('gcc-vfxp-')
+    const dir = tempDir('vizor-vfxp-')
     dirs.push(dir)
     const file = path.join(dir, VOICEFX_FILE)
     fs.writeFileSync(file, JSON.stringify(v1({ crackle: 70, bass: 10 })))

@@ -24,7 +24,7 @@ let dir: string
 let sys: FakeSystem
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-restore-undo-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-restore-undo-'))
   sys = new FakeSystem()
   sys.addProc({ pid: 200, name: 'Shooter.exe', path: EXE, priority: 'high' })
   sys.addProc({ pid: 300, name: 'chrome.exe', priority: 'normal' })
@@ -274,7 +274,7 @@ describe('the other owners', () => {
       registry,
       now: () => new Date('2026-10-14T20:00:00.000Z'),
       newId: () => `c-${c++}`,
-      self: { names: ['Vizor'], exePath: 'C:\\x\\gcc.exe' },
+      self: { names: ['Vizor'], exePath: 'C:\\x\\vizor.exe' },
       log: () => undefined,
       recorder: journal
     })

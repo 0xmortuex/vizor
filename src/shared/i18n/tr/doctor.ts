@@ -118,7 +118,7 @@ export const doctor = {
   'checks.appSafe': 'Sürüm {version}, güvenli modda çalışıyor (bu bilgisayarda hiçbir şey değiştirilmez).',
   'checks.helperTitle': 'Yönetici yardımcısı',
   'checks.helperSafe': 'Güvenli mod: yönetici yardımcısı kapalı.',
-  'checks.helperSafeTodo': 'Yardımcıyı kullanmak için uygulamayı GCC_SAFE_MODE olmadan başlatın.',
+  'checks.helperSafeTodo': 'Yardımcıyı kullanmak için uygulamayı VIZOR_SAFE_MODE olmadan başlatın.',
   'checks.helperMissing':
     'Yardımcı görevi yüklü değil, bu yüzden Bypass, FPS yakalama, güç planı ve öncelik, DNS, güç kısma ve CPU kümeleri ve disk taraması kullanılamıyor.',
   'checks.helperMissingTodo': 'Ayarlar > Yönetici yardımcısı > Yönetici yardımcısını kur\'u açın ve tek Windows onayını kabul edin.',

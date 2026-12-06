@@ -17,7 +17,7 @@ describe('look settings in data.json', () => {
   it('a version 3 file from before the look options loads unchanged, with its dark or light theme', () => {
     for (const theme of ['dark', 'light'] as const) {
       const d = legacyDefaultData()
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-themes-test-'))
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-themes-test-'))
       dirs.push(dir)
       const file = path.join(dir, 'data.json')
       fs.writeFileSync(file, JSON.stringify({ ...d, settings: { ...d.settings, theme } }))

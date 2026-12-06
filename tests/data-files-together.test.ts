@@ -18,7 +18,7 @@ import { createDefaultSessionsFile } from '../src/shared/sessions'
 
 const dirs: string[] = []
 function tmp(): string {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-files-'))
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-files-'))
   dirs.push(d)
   return d
 }

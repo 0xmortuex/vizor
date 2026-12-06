@@ -1,5 +1,5 @@
 /**
- * Sandboxed preload: exposes window.gcc with an allow-list of channels.
+ * Sandboxed preload: exposes window.vizor with an allow-list of channels.
  * Arguments are validated again in the main process; this is only the door.
  */
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
@@ -29,5 +29,3 @@ const api: VizorApi = {
 } as VizorApi
 
 contextBridge.exposeInMainWorld('vizor', api)
-// Existing local probes keep working after the product rename.
-contextBridge.exposeInMainWorld('gcc', api)

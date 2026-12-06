@@ -1,6 +1,6 @@
 // Screenshots of "Fix my connection" in safe mode (made-up probe results; nothing is sent or changed).
-//  - Runs the BUILT app (out/, `pnpm build:app` first) with GCC_SAFE_MODE=1, a throwaway data folder
-//    and GCC_NETFIX_SCENARIO per run, like scripts/foundation-screenshots.mjs.
+//  - Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1, a throwaway data folder
+//    and VIZOR_NETFIX_SCENARIO per run, like scripts/foundation-screenshots.mjs.
 // Run: node scripts/f-netfix-screenshots.mjs   (--out <dir> saves elsewhere; default docs/screenshots)
 import fs from 'node:fs'
 import os from 'node:os'
@@ -24,9 +24,9 @@ const isAlive = (p) => {
 }
 
 async function session(scenario, fn) {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-netfix-'))
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-netfix-'))
   fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(demo, null, 2))
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_NETFIX_SCENARIO: scenario }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_NETFIX_SCENARIO: scenario }
   delete env.ELECTRON_RENDERER_URL
   const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: [root], env, cwd: root })
   const pid = app.process().pid
@@ -37,7 +37,7 @@ async function session(scenario, fn) {
     await win.waitForSelector('.nav-item', { timeout: 20000 })
     await sleep(3000)
     const set = async (patch) => {
-      await win.evaluate((p) => globalThis.gcc.invoke('settings:update', p), patch)
+      await win.evaluate((p) => globalThis.vizor.invoke('settings:update', p), patch)
       await sleep(700)
     }
     const shot = async (name, opts = {}) => {

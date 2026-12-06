@@ -111,7 +111,7 @@
     },
     {
       "title": "Skip the Paradox Launcher (optional)",
-      "detail": "Community guides add the full path to Cities2.exe plus %command% to the Steam launch options. This is a user-made trick, not official, and Steam launch options are not changed by GCC.",
+      "detail": "Community guides add the full path to Cities2.exe plus %command% to the Steam launch options. This is a user-made trick, not official, and Steam launch options are not changed by Vizor.",
       "impact": "low",
       "risk": "low",
       "source": 2

@@ -13,7 +13,7 @@ let dir: string
 let sys: FakeSystem
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-boost2-test-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-boost2-test-'))
   sys = new FakeSystem()
   sys.addProc({ pid: 200, name: 'Shooter.exe', path: 'D:\\Games\\Shooter\\Shooter.exe', priority: 'high' })
   sys.addProc({ pid: 300, name: 'chrome.exe', priority: 'normal', controlMask: 1, stateMask: 0 })

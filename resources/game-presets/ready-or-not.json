@@ -29,7 +29,7 @@
     "pingTargets": [],
     "ports": null,
     "tips": [
-      "Co-op sessions; no host or port list found. Use GCC DNS presets and wired connection if joins fail (generic)."
+      "Co-op sessions; no host or port list found. Use Vizor DNS presets and wired connection if joins fail (generic)."
     ],
     "turkey": {
       "status": "unknown",

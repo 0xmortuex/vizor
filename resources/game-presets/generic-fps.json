@@ -9,7 +9,7 @@
   "antiCheat": {
     "name": "Varies by game",
     "kernel": null,
-    "notes": "Many modern shooters use kernel-level anti-cheats (Vanguard, Ricochet, Javelin, EAC, BattlEye). GCC uses no injection, so the overlay window and gamma curve are not hooks, but no anti-cheat documents them as accepted: not documented.",
+    "notes": "Many modern shooters use kernel-level anti-cheats (Vanguard, Ricochet, Javelin, EAC, BattlEye). Vizor uses no injection, so the overlay window and gamma curve are not hooks, but no anti-cheat documents them as accepted: not documented.",
     "gccConcerns": []
   },
   "network": {

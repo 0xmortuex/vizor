@@ -98,16 +98,16 @@
     ],
     "raisePriority": true,
     "powerPlan": "high",
-    "notes": "Always previewed and reversible. Raising priority on a game protected by a kernel anti-cheat may be refused by Windows or the anti-cheat; GCC should report that and not retry."
+    "notes": "Always previewed and reversible. Raising priority on a game protected by a kernel anti-cheat may be refused by Windows or the anti-cheat; Vizor should report that and not retry."
   },
   "gamma": {
     "recommended": "light",
     "why": "Dark dungeons and night zones; light gamma helps visibility.",
-    "concern": "Warden checks running programs; GCC gamma is a display change, no known issue documented."
+    "concern": "Warden checks running programs; Vizor gamma is a display change, no known issue documented."
   },
   "overlay": {
     "ok": true,
-    "notes": "GCC overlay is a separate always-on-top click-through window, no injection and no hooks into the game. No known issue documented for external overlay windows with this game; FPS needs PresentMon installed."
+    "notes": "Vizor overlay is a separate always-on-top click-through window, no injection and no hooks into the game. No known issue documented for external overlay windows with this game; FPS needs PresentMon installed."
   },
   "windowsSettings": [
     {
@@ -168,7 +168,7 @@
     },
     {
       "title": "Clear stale cache only when needed",
-      "detail": "Deleting Cache/Interface/WTF folders is a manual troubleshooting step; GCC will not do it.",
+      "detail": "Deleting Cache/Interface/WTF folders is a manual troubleshooting step; Vizor will not do it.",
       "impact": "low",
       "risk": "low",
       "source": null

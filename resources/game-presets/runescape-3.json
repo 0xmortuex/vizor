@@ -85,7 +85,7 @@
     ],
     "raisePriority": true,
     "powerPlan": "keep",
-    "notes": "Always previewed and reversible. Raising priority on a game protected by a kernel anti-cheat may be refused by Windows or the anti-cheat; GCC should report that and not retry."
+    "notes": "Always previewed and reversible. Raising priority on a game protected by a kernel anti-cheat may be refused by Windows or the anti-cheat; Vizor should report that and not retry."
   },
   "gamma": {
     "recommended": "off",
@@ -94,7 +94,7 @@
   },
   "overlay": {
     "ok": true,
-    "notes": "GCC overlay is an external window with no injection. Jagex only permits approved third-party clients (RuneLite, HDOS); GCC is not a client and does not interact with the game."
+    "notes": "Vizor overlay is an external window with no injection. Jagex only permits approved third-party clients (RuneLite, HDOS); Vizor is not a client and does not interact with the game."
   },
   "windowsSettings": [
     {

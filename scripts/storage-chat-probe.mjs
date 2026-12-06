@@ -5,9 +5,9 @@
 //  - The stub is a small HTTP server this script starts on a random localhost port. It answers
 //    GET /api/tags and POST /api/chat and records every request, so the probe can prove what was
 //    (and was not) sent. No real model and no network are used.
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, a throwaway data folder,
-//    GCC_TOOLS_FIXTURE (the space viewer and cleaner then work only inside the fixture),
-//    GCC_COACH_OLLAMA_URL (the stub) and GCC_STORAGE_GAMES (two game folders inside the fixture).
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1, a throwaway data folder,
+//    VIZOR_TOOLS_FIXTURE (the space viewer and cleaner then work only inside the fixture),
+//    VIZOR_COACH_OLLAMA_URL (the stub) and VIZOR_STORAGE_GAMES (two game folders inside the fixture).
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
 //  - Does NOT build the app and does not touch dist\ (the installed copy).
 //  - Ends only the processes it started, through scripts/lib/probe-stop.mjs.
@@ -31,7 +31,7 @@ const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9577)
 fs.mkdirSync(outDir, { recursive: true })
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-storage-chat-probe-'))
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-storage-chat-probe-'))
 const dataDir = path.join(work, 'data')
 const fx = path.join(work, 'fixture')
 fs.mkdirSync(dataDir)
@@ -123,7 +123,7 @@ let devPid = null
 let browser = null
 
 try {
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_TOOLS_FIXTURE: fx, GCC_COACH_OLLAMA_URL: `http://127.0.0.1:${stubPort}`, GCC_STORAGE_GAMES: gamesEnv }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_TOOLS_FIXTURE: fx, VIZOR_COACH_OLLAMA_URL: `http://127.0.0.1:${stubPort}`, VIZOR_STORAGE_GAMES: gamesEnv }
   delete env.ELECTRON_RENDERER_URL
   const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   devPid = child.pid
@@ -190,7 +190,7 @@ try {
   const hist = JSON.parse(fs.readFileSync(path.join(dataDir, 'storage-history.json'), 'utf8'))
   check(hist.version === 1 && hist.scans.length === 1, 'storage-history.json has one record, version 1')
   const histText = JSON.stringify(hist)
-  check(!/ShooterX|Racer|setup\.iso|holiday|gcc-storage/.test(histText), 'the history file holds no file or folder name')
+  check(!/ShooterX|Racer|setup\.iso|holiday|vizor-storage/.test(histText), 'the history file holds no file or folder name')
   check(hist.scans[0].categories.games === gamesTotal, 'the history record holds the games total')
 
   // ---- 3. one-click questions: no AI, grounded ---------------------------------------------------------------

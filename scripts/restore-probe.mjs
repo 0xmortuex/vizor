@@ -1,7 +1,7 @@
 // Drives the History tab (restore points) in a real window and takes docs/screenshots/restore-*.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, a throwaway data
-//    folder, GCC_DOCTOR_DIR (the Save dialog becomes a file in a throwaway folder) and GCC_RESTORE_FIXTURE=1
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1, a throwaway data
+//    folder, VIZOR_DOCTOR_DIR (the Save dialog becomes a file in a throwaway folder) and VIZOR_RESTORE_FIXTURE=1
 //    (a made-up history whose owners work on an in-memory table). Nothing on this PC is changed.
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
 //  - Does NOT build the app and does not touch dist\ (the installed copy).
@@ -25,8 +25,8 @@ const argValue = (name) => {
 const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9373)
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-restore-probe-'))
-const docDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-restore-files-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-restore-probe-'))
+const docDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-restore-files-'))
 fs.copyFileSync(path.join(root, 'scripts', 'demo-data.json'), path.join(dataDir, 'data.json'))
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -35,7 +35,7 @@ function check(cond, what) {
   console.log('ok:', what)
 }
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_DOCTOR_DIR: docDir, GCC_RESTORE_FIXTURE: '1' }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_DOCTOR_DIR: docDir, VIZOR_RESTORE_FIXTURE: '1' }
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
 
 let child = null

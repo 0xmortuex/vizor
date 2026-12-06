@@ -24,7 +24,7 @@ class FakeScheduler {
 
 let dir: string
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-netq-svc-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-netq-svc-'))
 })
 afterEach(() => {
   fs.rmSync(dir, { recursive: true, force: true })

@@ -33,7 +33,7 @@ let rig: Rig
 const dirs: string[] = []
 
 function build(): Rig {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-quick-test-'))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-quick-test-'))
   dirs.push(dir)
   const sys = new FakeSystem()
   sys.addProc({ pid: 200, name: 'Shooter.exe', path: 'D:\\Games\\Shooter\\Shooter.exe' })

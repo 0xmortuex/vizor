@@ -42,7 +42,7 @@ const noopScheduler: Scheduler = { setInterval: () => 1, clearInterval: () => un
 /** Everything that outlives one run of the app: the PC itself. */
 class World {
   readonly dir = (() => {
-    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-cross-'))
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-cross-'))
     dirs.push(d)
     return d
   })()

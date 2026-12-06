@@ -28,7 +28,7 @@ afterEach(() => {
   for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true })
 })
 const tmp = (): string => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-launch-ctl-'))
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-launch-ctl-'))
   dirs.push(d)
   return d
 }

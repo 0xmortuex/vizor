@@ -162,7 +162,7 @@ describe('hotkey rules', () => {
 describe('the service', () => {
   let dir: string
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-quick-'))
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-quick-'))
   })
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
 

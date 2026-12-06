@@ -285,8 +285,8 @@ function toSample(tick: BnTick, frametimesMs: readonly number[]): BnSample {
 }
 // bottleneck: end
 
-/** Safe-mode demo only (GCC_FRAMES_FIXTURE=1): the program name the made-up frames belong to. */
-export const FRAMES_FIXTURE_EXE = 'gcc-frames-fixture.exe'
+/** Safe-mode demo only (VIZOR_FRAMES_FIXTURE=1): the program name the made-up frames belong to. */
+export const FRAMES_FIXTURE_EXE = 'vizor-frames-fixture.exe'
 
 /** About one second of made-up frames for push number `n`: 6 to 9 ms frames with a slow one now and then. */
 export function syntheticFrames(n: number): number[] {

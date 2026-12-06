@@ -64,7 +64,7 @@
   },
   "overlay": {
     "ok": true,
-    "notes": "Steam threads report in-process overlays causing crashes for one user; GCC overlay is a separate window with no injection."
+    "notes": "Steam threads report in-process overlays causing crashes for one user; Vizor overlay is a separate window with no injection."
   },
   "windowsSettings": [
     {

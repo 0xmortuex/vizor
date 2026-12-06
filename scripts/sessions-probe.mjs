@@ -2,7 +2,7 @@
 // Drives the Sessions page and the quick-action strip in a real window and takes
 // docs/screenshots/sessions-*.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1 and a
 //    throwaway data folder. Safe mode: no gamma, boost, helper or global hotkey is really changed.
 //  - The "games" are stand-ins: copies of node.exe named gccsessionprobe1.exe / ...2.exe (names
 //    no real program has), started by this script and stopped by their exact PID.
@@ -31,7 +31,7 @@ const port = Number(argValue('--port') ?? 9351)
 const skipCrash = process.argv.includes('--skip-crash')
 fs.mkdirSync(outDir, { recursive: true })
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-sessions-probe-'))
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-sessions-probe-'))
 const dataDir = path.join(work, 'data')
 const standInDir = path.join(work, 'standins')
 const exportFile = path.join(work, 'exported-sessions.csv')
@@ -91,7 +91,7 @@ function stopStandIn(pid) {
 
 const appPids = new Set()
 async function launch() {
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_SESSIONS_EXPORT_FILE: exportFile }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_SESSIONS_EXPORT_FILE: exportFile }
   delete env.ELECTRON_RENDERER_URL
   const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
   const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
@@ -189,8 +189,8 @@ try {
 
   // A default crosshair is needed for the toggle (without one it says so, in words).
   await page.evaluate(async () => {
-    const d = await window.gcc.invoke('data:get')
-    await window.gcc.invoke('settings:update', { crosshair: { ...d.settings.crosshair, defaultPresetId: 'stock-ring-white' } })
+    const d = await window.vizor.invoke('data:get')
+    await window.vizor.invoke('settings:update', { crosshair: { ...d.settings.crosshair, defaultPresetId: 'stock-ring-white' } })
   })
   const crosshair = quick(page, 'Crosshair')
   await crosshair.getByRole('button', { name: 'Show' }).click()

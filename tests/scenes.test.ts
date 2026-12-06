@@ -12,7 +12,7 @@ import { SCENES_SPEC } from '../src/main/scenes/engine'
 
 let dir: string
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-scenes-test-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-scenes-test-'))
 })
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
 

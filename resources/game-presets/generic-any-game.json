@@ -16,7 +16,7 @@
     "pingTargets": [],
     "ports": null,
     "tips": [
-      "Use wired network where possible and check for packet loss with the GCC network panel.",
+      "Use wired network where possible and check for packet loss with the Vizor network panel.",
       "Try a DNS preset (Cloudflare, Google, Quad9) only to test lookup latency; always restore the ISP default if no change."
     ],
     "turkey": {
@@ -159,7 +159,7 @@
     },
     {
       "title": "Fullscreen optimizations (per exe)",
-      "advice": "Right-click game exe, Properties, Compatibility, Disable fullscreen optimizations is a per-game compatibility flag. Only try it for a game with a known flip-model or overlay problem; GCC does not set it.",
+      "advice": "Right-click game exe, Properties, Compatibility, Disable fullscreen optimizations is a per-game compatibility flag. Only try it for a game with a known flip-model or overlay problem; Vizor does not set it.",
       "settingsUri": null,
       "impact": "low",
       "risk": "low",
@@ -176,7 +176,7 @@
     },
     {
       "title": "Check thermals before blaming the game",
-      "detail": "Watch CPU/GPU temperature and clocks in the GCC overlay. Falling clocks with high temperature means throttling; clean fans, raise laptop, lower FPS cap.",
+      "detail": "Watch CPU/GPU temperature and clocks in the Vizor overlay. Falling clocks with high temperature means throttling; clean fans, raise laptop, lower FPS cap.",
       "impact": "high",
       "risk": "none",
       "source": null

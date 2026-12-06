@@ -36,7 +36,7 @@ function make(over: Partial<RunCardDeps> = {}): RunCardService {
 const USER = { resolution: '1920x1080', preset: 'Low', note: 'ranked' }
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-runcard-test-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-runcard-test-'))
   copied = []
   nextSave = null
   nextOpen = null
@@ -65,7 +65,7 @@ describe('run card service', () => {
     expect(back.card.note).toBeNull()
   })
 
-  it('writes a .gcc-runcard.json file atomically and reads it back', async () => {
+  it('writes a .vizor-runcard.json file atomically and reads it back', async () => {
     const svc = make()
     nextSave = path.join(dir, `out${RUNCARD_FILE_SUFFIX}`)
     expect(await svc.saveFile('s-1', USER, defaultInclude())).toBe(nextSave)
@@ -132,7 +132,7 @@ describe('imported cards', () => {
   it('refuses a bad card without storing anything', () => {
     const svc = make()
     expect(() => svc.importText('GCC-RC1-AAAAAAAA')).toThrow(RunCardError)
-    expect(() => svc.importText('{"format":"gcc-runcard"}')).toThrow(RunCardError)
+    expect(() => svc.importText('{"format":"vizor-runcard"}')).toThrow(RunCardError)
     expect(svc.list()).toEqual([])
   })
 

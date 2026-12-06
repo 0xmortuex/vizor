@@ -114,7 +114,7 @@ export const gamePresetSchema = z
           impact: z.enum(['low', 'medium', 'high']),
           risk: z.enum(['none', 'low', 'medium']),
           /** How the research relates this tip to the Control Center's features (the data only uses "guidance"). Kept, not interpreted. */
-          gcc: z.string().max(60).optional(),
+          vizor: z.string().max(60).optional(),
           source: sourceIndex
         })
       )

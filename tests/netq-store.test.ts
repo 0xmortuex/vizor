@@ -8,7 +8,7 @@ import { DEFAULT_NETQ_TARGETS, defaultNetqFile, netqFileSchema, netqTargetInputS
 
 let dir: string
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-netq-store-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-netq-store-'))
 })
 afterEach(() => {
   fs.rmSync(dir, { recursive: true, force: true })

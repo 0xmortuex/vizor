@@ -1,5 +1,5 @@
 /**
- * Test fixture for the network quality tooling (GCC_NETQ_FIXTURE=<json file>).
+ * Test fixture for the network quality tooling (VIZOR_NETQ_FIXTURE=<json file>).
  * It points the DNS benchmark, the doctor's gateway/internet/HTTPS checks at
  * loopback fakes, so a safe-mode run can be driven without touching real
  * servers. It is refused outside safe mode, like the other fixtures.
@@ -53,14 +53,14 @@ export const netqFixtureSchema = z
 export type NetqFixture = z.infer<typeof netqFixtureSchema>
 
 export function loadNetqFixture(env: NodeJS.ProcessEnv, safeMode: boolean): NetqFixture | null {
-  const file = env['GCC_NETQ_FIXTURE']
+  const file = env['VIZOR_NETQ_FIXTURE']
   if (file === undefined || file === '') return null
-  if (!safeMode) throw new Error('GCC_NETQ_FIXTURE only works together with GCC_SAFE_MODE=1.')
+  if (!safeMode) throw new Error('VIZOR_NETQ_FIXTURE only works together with VIZOR_SAFE_MODE=1.')
   let raw: unknown
   try {
     raw = JSON.parse(fs.readFileSync(file, 'utf8'))
   } catch (err) {
-    throw new Error(`GCC_NETQ_FIXTURE ${file} could not be read: ${(err as Error).message}`, { cause: err })
+    throw new Error(`VIZOR_NETQ_FIXTURE ${file} could not be read: ${(err as Error).message}`, { cause: err })
   }
   return netqFixtureSchema.parse(raw)
 }

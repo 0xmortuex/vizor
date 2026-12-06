@@ -33,7 +33,7 @@ if (!target || !/^[A-Za-z]:\\/.test(target)) {
 }
 
 // Compile the scanner's TypeScript to a temporary folder (nothing in the repo is touched).
-const out = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-disk-index-'))
+const out = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-disk-index-'))
 const compile = (rel) => {
   const dest = path.join(out, rel.replace(/^src[\\/]/, '').replace(/\.ts$/, '.js'))
   fs.mkdirSync(path.dirname(dest), { recursive: true })

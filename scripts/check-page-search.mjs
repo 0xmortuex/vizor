@@ -26,7 +26,7 @@ if (!path.resolve(dataDir).startsWith(path.join(os.tmpdir(), 'vizor-search-check
 const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts/demo-data.json'), 'utf8'))
 Object.assign(demo.settings, { language: 'en', uiLevel: 'advanced', uiDebug: true, navLayout: 'grouped', startMinimized: false })
 fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(demo))
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
 delete env.ELECTRON_RENDERER_URL
 const app = await electron.launch({ executablePath: path.join(root, 'node_modules/electron/dist/electron.exe'), args: [root, '--disable-gpu'], cwd: root, env })
 try {

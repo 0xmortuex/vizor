@@ -1,6 +1,6 @@
 /**
  * Small rotating log shared by the app and the helper:
- * %APPDATA%\game-control-center\helper.log. The elevated helper has no
+ * %APPDATA%\vizor\helper.log. The elevated helper has no
  * window, so this file is the only way to see why it did not connect.
  * It never holds the session token: 64-digit hex strings are masked.
  */

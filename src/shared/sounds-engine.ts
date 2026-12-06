@@ -1,6 +1,6 @@
 /**
  * Messages between the main process and the hidden player window (the "engine").
- * The engine page has its own tiny preload (window.soundsEngine); it never gets window.gcc.
+ * The engine page has its own tiny preload (window.soundsEngine); it never gets window.vizor.
  */
 import type { OutputDevice } from './sound-devices'
 import type { SoundsSettings } from './sounds'

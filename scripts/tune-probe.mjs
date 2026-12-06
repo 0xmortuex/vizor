@@ -1,6 +1,6 @@
 // Drives the Auto-tune card in a real window and takes docs/screenshots/tune-*.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a throwaway
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1 and a throwaway
 //    data folder. In safe mode every system change is only logged, so nothing on this PC is changed;
 //    the reads (power plan, registry values, CPU layout) are real.
 //  - Starts ONE dummy "game": a copy of PING.EXE named DemoTuneGame.exe in a temp folder, which the
@@ -32,8 +32,8 @@ const argValue = (name) => {
 const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9377)
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-tune-probe-'))
-const dummyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-tune-dummy-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-tune-probe-'))
+const dummyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-tune-dummy-'))
 
 const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'demo-data.json'), 'utf8'))
 demo.games[0].exe = 'DemoTuneGame.exe'
@@ -88,7 +88,7 @@ const autotune = {
       skipped: { 'game.cpuSetPCores': 'This CPU has only one core type.' },
       wasted: 2,
       log: [
-        { at: new Date(Date.now() - 40 * 3600 * 1000).toISOString(), text: `Auto-tune is on for Demo Shooter. From the next time the game starts, GCC alternates tweaks on and off between play sessions and measures them.` },
+        { at: new Date(Date.now() - 40 * 3600 * 1000).toISOString(), text: `Auto-tune is on for Demo Shooter. From the next time the game starts, Vizor alternates tweaks on and off between play sessions and measures them.` },
         { at: new Date(Date.now() - 10 * 3600 * 1000).toISOString(), text: 'Processor minimum state 100% (on): counted 70 usable blocks (12 min of steady play). Thrown away: 90 warm-up seconds, 3 menu/idle blocks.' },
         { at: new Date(Date.now() - 4 * 3600 * 1000).toISOString(), text: 'Keep out of efficiency mode (EcoQoS): dropped, turned off for this game. No clear difference: the data rules out a gain of 2 fps or more (4 sessions on, 4 off): turned off for this game.' },
         { at: new Date(Date.now() - 2 * 3600 * 1000).toISOString(), text: 'Processor minimum state 100%: kept. +8.4% 1% low (+7.8 fps, 95% range +4.9 to +10.7 fps; 5 sessions / 330 blocks on, 5 sessions / 317 blocks off). The gain is clear and above the 2% and 1 fps floor.' }
@@ -105,7 +105,7 @@ fs.copyFileSync('C:\\Windows\\System32\\PING.EXE', dummyExe)
 const dummy = spawn(dummyExe, ['-n', '2000', '127.0.0.1'], { windowsHide: true, stdio: 'ignore' })
 console.log('started dummy game, PID', dummy.pid)
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
 const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
 const pid = child.pid

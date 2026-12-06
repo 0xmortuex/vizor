@@ -1,6 +1,6 @@
 // Drives the friendly layer in a real window and takes docs/screenshots/friendly-*.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a throwaway
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1 and a throwaway
 //    data folder, attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
 //  - Run 1 is a NEW install (empty data folder): Basic (the Advanced pages out of the sidebar, reachable
 //    from the header search), the Ready check, the header search (Ctrl+K), glossary terms and the detail
@@ -39,7 +39,7 @@ let log = ''
 let browser = null
 
 function startApp(dataDir) {
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
   child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   console.log('started dev app, PID', child.pid, 'data folder', dataDir)
   child.stdout.on('data', (d) => (log += d))
@@ -155,7 +155,7 @@ async function chooseWithKeys(page, ids, want) {
 const dirs = []
 try {
   // ---- run 1: a new install --------------------------------------------------
-  const dir1 = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-friendly-new-'))
+  const dir1 = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-friendly-new-'))
   dirs.push(dir1)
   startApp(dir1)
   let page = await connect()
@@ -233,7 +233,7 @@ try {
   await stopApp()
 
   // ---- run 2: an existing install -------------------------------------------
-  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-friendly-old-'))
+  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-friendly-old-'))
   dirs.push(dir2)
   fs.copyFileSync(path.join(root, 'scripts', 'demo-data.json'), path.join(dir2, 'data.json'))
   startApp(dir2)

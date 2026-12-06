@@ -2,12 +2,12 @@
 // Drives Tools > Safe Run in a real window and takes docs/screenshots/saferun-*.png.
 //
 //  --mode fake  (default) a stand-in launcher copies a fixture recorder log into the results
-//               folder (GCC_SAFERUN_FAKE), so the whole flow runs without Windows Sandbox.
+//               folder (VIZOR_SAFERUN_FAKE), so the whole flow runs without Windows Sandbox.
 //  --mode off   the real feature check runs; on a PC without Windows Sandbox the page must show the
 //               steps the person follows themselves and refuse to start anything.
 //
-//  - GCC_SAFE_MODE=1 and a throwaway data folder. File dialogs are replaced by GCC_SAFERUN_FILE and
-//    GCC_SAFERUN_SAVE_FILE. The file "tested" is a tiny .cmd this script writes; it is never run
+//  - VIZOR_SAFE_MODE=1 and a throwaway data folder. File dialogs are replaced by VIZOR_SAFERUN_FILE and
+//    VIZOR_SAFERUN_SAVE_FILE. The file "tested" is a tiny .cmd this script writes; it is never run
 //    on this PC (only copied).
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
 //  - Does NOT build the app and does not touch dist\ . Ends only the process it started, through
@@ -33,7 +33,7 @@ const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9561)
 fs.mkdirSync(outDir, { recursive: true })
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-saferun-probe-'))
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-saferun-probe-'))
 const dataDir = path.join(work, 'data')
 const fixture = path.join(work, 'fixture')
 const sample = path.join(work, 'fps-booster-probe.cmd')
@@ -73,10 +73,10 @@ let devPid = null
 let browser = null
 
 try {
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_SAFERUN_FILE: sample, GCC_SAFERUN_SAVE_FILE: saveFile }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_SAFERUN_FILE: sample, VIZOR_SAFERUN_SAVE_FILE: saveFile }
   if (mode === 'fake') {
-    env.GCC_SAFERUN_FAKE = fixture
-    env.GCC_SAFERUN_FEATURE = 'ready'
+    env.VIZOR_SAFERUN_FAKE = fixture
+    env.VIZOR_SAFERUN_FEATURE = 'ready'
   }
   delete env.ELECTRON_RENDERER_URL
   const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })

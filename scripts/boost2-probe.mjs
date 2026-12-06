@@ -1,6 +1,6 @@
 // Drives the Advanced boost section in a real window and takes docs/screenshots/boost2-*.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a throwaway
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1 and a throwaway
 //    data folder. In safe mode every system change is only logged, so nothing on this PC is changed;
 //    the reads (power plan, registry values, CPU layout) are real.
 //  - Starts ONE dummy "game": a copy of PING.EXE named DemoBoostGame.exe in a temp folder, which the
@@ -27,8 +27,8 @@ const argValue = (name) => {
 const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9351)
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-boost2-probe-'))
-const dummyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-boost2-dummy-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-boost2-probe-'))
+const dummyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-boost2-dummy-'))
 
 const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'demo-data.json'), 'utf8'))
 demo.games[0].exe = 'DemoBoostGame.exe'
@@ -81,7 +81,7 @@ fs.copyFileSync('C:\\Windows\\System32\\PING.EXE', dummyExe)
 const dummy = spawn(dummyExe, ['-n', '2000', '127.0.0.1'], { windowsHide: true, stdio: 'ignore' })
 console.log('started dummy game, PID', dummy.pid)
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
 const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
 const pid = child.pid

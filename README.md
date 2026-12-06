@@ -154,7 +154,7 @@ pnpm build:app
 | `node scripts/theme-picker.mjs` | Offline theme-review HTML. |
 | `pnpm icons` | Reproducible app, tray and SVG logo assets. |
 
-The screenshot harness uses temporary data and an installed-game fixture, and closes only its own instance. These captures demonstrate layout, not real microphone sound or successful system changes. `GCC_*` development variables and the legacy renderer bridge remain supported; the application also accepts `VIZOR_*` environment aliases, which take precedence.
+The screenshot harness uses temporary data and an installed-game fixture, and closes only its own instance. These captures demonstrate layout, not real microphone sound or successful system changes. Development switches are `VIZOR_*` environment variables (for example `VIZOR_SAFE_MODE=1` and `VIZOR_DATA_DIR`); the earlier `GCC_*` names are no longer read, and the renderer bridge is `window.vizor` only.
 
 ### Private engines
 

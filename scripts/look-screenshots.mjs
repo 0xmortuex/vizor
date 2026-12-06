@@ -1,5 +1,5 @@
 // Screenshots of the look options (Settings > Theme and look) in a few themes, styles and sizes.
-//  - Runs the BUILT app (out/) with GCC_SAFE_MODE=1 and a throwaway data folder, like scripts/screenshots.mjs.
+//  - Runs the BUILT app (out/) with VIZOR_SAFE_MODE=1 and a throwaway data folder, like scripts/screenshots.mjs.
 //  - Every option is picked by clicking it in Settings, so the live path (settings:update -> data -> <html>) is used.
 //  - Closes the app it started, by its PID.
 // Run: pnpm look:shots   (--out <dir> saves elsewhere; default docs/screenshots.
@@ -14,11 +14,11 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const i = process.argv.indexOf('--out')
 const outDir = i >= 0 ? process.argv[i + 1] : path.join(root, 'docs', 'screenshots')
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-look-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-look-'))
 const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'demo-data.json'), 'utf8'))
 fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(demo, null, 2))
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
 delete env.ELECTRON_RENDERER_URL
 const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: [root], env, cwd: root })
 const pid = app.process().pid
@@ -61,7 +61,7 @@ try {
   if (process.argv.includes('--compare')) {
     // The two ways a dark Vizor theme reaches 4.5:1 (settings.themeContrast, not in Settings yet), side by side.
     const setContrast = async (mode) => {
-      await win.evaluate((m) => globalThis.gcc.invoke('settings:update', { themeContrast: m }), mode)
+      await win.evaluate((m) => globalThis.vizor.invoke('settings:update', { themeContrast: m }), mode)
       await sleep(500)
     }
     const themes = [

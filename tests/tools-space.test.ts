@@ -24,7 +24,7 @@ function put(rel: string, bytes: number): void {
 }
 
 beforeAll(() => {
-  base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-space-')))
+  base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-space-')))
   root = path.join(base, 'Drive')
   outside = path.join(base, 'Elsewhere')
   fs.mkdirSync(outside)

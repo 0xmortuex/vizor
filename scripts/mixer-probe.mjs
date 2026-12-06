@@ -1,8 +1,8 @@
 // Drives the Audio page's App volumes tab in a real window and takes docs/screenshots/mixer-*.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1 and a
 //    throwaway data folder (a long unique name). Windows' audio is replaced by a JSON file
-//    (GCC_MIXER_FAKE): NO real volume or mute on this PC is read-changed or changed in the first
+//    (VIZOR_MIXER_FAKE): NO real volume or mute on this PC is read-changed or changed in the first
 //    runs. The last run uses Windows itself READ-ONLY (safe mode refuses every change) to prove the
 //    real session list loads.
 //  - The "game" is a stand-in: a copy of node.exe named gccmixprobe1.exe, started by this script and
@@ -30,7 +30,7 @@ const argValue = (name) => {
 const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9571)
 fs.mkdirSync(outDir, { recursive: true })
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-mixer-probe-unique-8f3a1c-'))
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-mixer-probe-unique-8f3a1c-'))
 const dataDir = path.join(work, 'data')
 const standInDir = path.join(work, 'standins')
 fs.mkdirSync(dataDir)
@@ -97,9 +97,9 @@ async function until(what, fn, ms = 20000) {
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
 let current = null
 async function launch(extraEnv) {
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_MIXER_POLL_MS: '1000', ...extraEnv }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_MIXER_POLL_MS: '1000', ...extraEnv }
   delete env.ELECTRON_RENDERER_URL
-  if (!extraEnv.GCC_MIXER_FAKE) delete env.GCC_MIXER_FAKE
+  if (!extraEnv.VIZOR_MIXER_FAKE) delete env.VIZOR_MIXER_FAKE
   const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   console.log('started dev app, PID', child.pid, 'data folder', dataDir)
   let log = ''
@@ -168,7 +168,7 @@ const shot = async (page, name) => {
 let failed = false
 try {
   // ---- run 1: rule, apply, mid-game app, exact restore ------------------------------------------------
-  let { page, pageErrors } = await launch({ GCC_MIXER_FAKE: fakeFile })
+  let { page, pageErrors } = await launch({ VIZOR_MIXER_FAKE: fakeFile })
   await openMixer(page)
   const rows = await page.locator('.mixer-row').count()
   check(rows === 4, `the tab lists the three apps and the system sounds row (${rows} rows)`)
@@ -257,7 +257,7 @@ try {
   endApp() // ends the app without any exit path: a crash
   stopGame(game) // the game is gone too, so the next start does not see it
   check(Math.abs(vol('discord.exe').volume - 0.6) < 1e-6 && readJson('mixer.json').held.length > 0, 'after the crash the volumes are still changed, and the record is on disk')
-  ;({ page, pageErrors } = await launch({ GCC_MIXER_FAKE: fakeFile }))
+  ;({ page, pageErrors } = await launch({ VIZOR_MIXER_FAKE: fakeFile }))
   await until('the next start puts them back exactly', () => vol('discord.exe').volume === DISCORD_VOL && vol('chrome.exe').muted === false && vol('vlc.exe').volume === 0.85, 60000)
   check(readJson('mixer.json').held.length === 0, 'recovery cleared the record')
   await current.browser.close().catch(() => undefined)

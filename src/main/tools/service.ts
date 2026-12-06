@@ -3,8 +3,8 @@
  * Every system-changing action here is reached only from an explicit click in
  * the Tools page; nothing runs on a timer or by itself.
  *
- * Safe mode (GCC_SAFE_MODE=1): reading still works, every change raises
- * "Safe mode: ..." - except that when GCC_TOOLS_FIXTURE names a throwaway
+ * Safe mode (VIZOR_SAFE_MODE=1): reading still works, every change raises
+ * "Safe mode: ..." - except that when VIZOR_TOOLS_FIXTURE names a throwaway
  * folder, the cleaner and the space viewer work ONLY inside it (and delete
  * there directly), so a probe can exercise them without touching this PC.
  */
@@ -42,7 +42,7 @@ import { t } from '../i18n'
 export interface ToolsServiceDeps {
   safeMode: boolean
   dataDir: string
-  /** GCC_TOOLS_FIXTURE: honoured only in safe mode. */
+  /** VIZOR_TOOLS_FIXTURE: honoured only in safe mode. */
   fixtureDir: string | null
   env: NodeJS.ProcessEnv
   tempDir: string

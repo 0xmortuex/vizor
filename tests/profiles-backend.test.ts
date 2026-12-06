@@ -13,7 +13,7 @@ import type { GameProfile } from '../src/shared/schemas'
 
 let dir: string
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-profiles-backend-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-profiles-backend-'))
 })
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
 

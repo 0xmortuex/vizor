@@ -74,14 +74,14 @@ class Journal implements ChangeRecorder {
 let dir: string
 let file: string
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-mixer-test-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-mixer-test-'))
   file = path.join(dir, 'mixer.json')
 })
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
 
 const timers = { setInterval: () => 1, clearInterval: () => undefined }
 function make(backend: FakeBackend, journal?: Journal): MixerService {
-  return new MixerService({ backend, store: MixerStore.open(file), ...(journal ? { recorder: journal } : {}), ownExe: 'game-control-center.exe', safeMode: false, timers, reportError: () => undefined })
+  return new MixerService({ backend, store: MixerStore.open(file), ...(journal ? { recorder: journal } : {}), ownExe: 'vizor.exe', safeMode: false, timers, reportError: () => undefined })
 }
 const DISCORD_RULE = [
   { app: 'discord.exe', volume: 60 },
@@ -290,10 +290,10 @@ describe('Restore my volumes, protection and honesty', () => {
     const b = new FakeBackend()
     b.sessions.push({ id: 'sys', pid: 0, exe: '', name: '', volume: 1, muted: false, state: 0, system: true })
     b.add('audiodg.exe', 1, false, 5)
-    b.add('game-control-center.exe', 1, false, 6)
+    b.add('vizor.exe', 1, false, 6)
     const svc = make(b)
     await expect(svc.setApp('audiodg.exe', { volume: 10 })).rejects.toThrow(/system process/)
-    await expect(svc.setApp('game-control-center.exe', { volume: 10 })).rejects.toThrow(/Vizor itself/)
+    await expect(svc.setApp('vizor.exe', { volume: 10 })).rejects.toThrow(/Vizor itself/)
     await expect(svc.setApp('', { volume: 10 })).rejects.toThrow()
     expect(() => svc.saveRule('g', [{ app: 'svchost.exe', volume: 5 }])).toThrow(/system process/)
     expect(b.sets).toEqual([])

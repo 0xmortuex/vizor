@@ -1,5 +1,5 @@
 /**
- * GCC_BATTERY_FIXTURE=<json file> (safe mode only): made-up devices for screenshots and probes, so the page can be
+ * VIZOR_BATTERY_FIXTURE=<json file> (safe mode only): made-up devices for screenshots and probes, so the page can be
  * shown without asking a real device. The file is `{ "readings": [...] }` and is read again at every round, so a
  * probe can change a level while the app runs.
  */

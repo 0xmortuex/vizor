@@ -1,9 +1,9 @@
 // Screenshots of the graphics driver check (driver): the Doctor card at each detail level, dark and light,
 // Turkish, every made-up scenario, and the Dashboard tile.
-//  - Runs the BUILT app (out/, `pnpm build:app` first) with GCC_SAFE_MODE=1 and a throwaway data folder per
+//  - Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1 and a throwaway data folder per
 //    scenario, like scripts/foundation-screenshots.mjs. Safe mode uses made-up adapters and made-up NVIDIA
-//    answers (GCC_DRIVER_SCENARIO): nothing on this PC is read and nothing is sent.
-//  - --live runs once with GCC_DRIVER_LIVE=1 instead (real read-only detection and one real NVIDIA lookup) and
+//    answers (VIZOR_DRIVER_SCENARIO): nothing on this PC is read and nothing is sent.
+//  - --live runs once with VIZOR_DRIVER_LIVE=1 instead (real read-only detection and one real NVIDIA lookup) and
 //    prints what it found; its screenshots go to --out (give a folder outside the repo).
 // Run: node scripts/driver-screenshots.mjs   (--out <dir> saves elsewhere; default docs/screenshots)
 import fs from 'node:fs'
@@ -21,9 +21,9 @@ const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'demo-data.js
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 async function withApp(extraEnv, body) {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-driver-'))
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-driver-'))
   fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(demo, null, 2))
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, ...extraEnv }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, ...extraEnv }
   delete env.ELECTRON_RENDERER_URL
   const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: [root], env, cwd: root })
   console.log('started app, PID', app.process().pid, JSON.stringify(extraEnv))
@@ -33,7 +33,7 @@ async function withApp(extraEnv, body) {
     await win.waitForSelector('.nav-item', { timeout: 20000 })
     await sleep(2500)
     const set = async (patch) => {
-      await win.evaluate((p) => globalThis.gcc.invoke('settings:update', p), patch)
+      await win.evaluate((p) => globalThis.vizor.invoke('settings:update', p), patch)
       await sleep(700)
     }
     const nav = async (label) => {
@@ -70,9 +70,9 @@ const light = { theme: 'light-blue', uiStyle: 'soft', uiSize: 'normal' }
 const basic = { uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', language: 'en' }
 
 if (live) {
-  await withApp({ GCC_DRIVER_LIVE: '1' }, async ({ win, set, nav, shot, showCard }) => {
+  await withApp({ VIZOR_DRIVER_LIVE: '1' }, async ({ win, set, nav, shot, showCard }) => {
     await set({ ...dark, ...basic })
-    const snap = await win.evaluate(() => globalThis.gcc.invoke('driver:get'))
+    const snap = await win.evaluate(() => globalThis.vizor.invoke('driver:get'))
     console.log(JSON.stringify(snap.statuses.map((s) => ({ name: s.gpu.name, vendor: s.gpu.vendor, windows: s.gpu.windowsVersion, installed: s.gpu.publicVersion, state: s.state, latest: s.latest, error: s.error })), null, 2))
     console.log('nvidia-smi:', JSON.stringify(snap.nvidiaSmi))
     for (const s of snap.statuses) if (s.lookup) console.log('request:', s.lookup.requestUrl)
@@ -85,7 +85,7 @@ if (live) {
     await shot('live-debug')
   })
 } else {
-  await withApp({ GCC_DRIVER_SCENARIO: 'update' }, async ({ set, nav, shot, showCard, showTile }) => {
+  await withApp({ VIZOR_DRIVER_SCENARIO: 'update' }, async ({ set, nav, shot, showCard, showTile }) => {
     await set({ ...dark, ...basic })
     await nav('Dashboard')
     await showTile()
@@ -113,7 +113,7 @@ if (live) {
     await showTile()
     await shot('dashboard-tile-tr')
   })
-  await withApp({ GCC_DRIVER_SCENARIO: 'current' }, async ({ win, set, nav, shot, showCard }) => {
+  await withApp({ VIZOR_DRIVER_SCENARIO: 'current' }, async ({ win, set, nav, shot, showCard }) => {
     await set({ ...light, ...basic })
     await nav('Doctor')
     await showCard()
@@ -122,7 +122,7 @@ if (live) {
     await win.locator('.ds-tile-grid').first().scrollIntoViewIfNeeded()
     await shot('dashboard-no-tile')
   })
-  await withApp({ GCC_DRIVER_SCENARIO: 'offline' }, async ({ set, nav, shot, showCard }) => {
+  await withApp({ VIZOR_DRIVER_SCENARIO: 'offline' }, async ({ set, nav, shot, showCard }) => {
     await set({ ...dark, ...basic })
     await nav('Doctor')
     await showCard()
@@ -132,13 +132,13 @@ if (live) {
     await showCard()
     await shot('basic-offline-tr')
   })
-  await withApp({ GCC_DRIVER_SCENARIO: 'amd' }, async ({ set, nav, shot, showCard }) => {
+  await withApp({ VIZOR_DRIVER_SCENARIO: 'amd' }, async ({ set, nav, shot, showCard }) => {
     await set({ ...dark, ...basic })
     await nav('Doctor')
     await showCard()
     await shot('basic-amd-dark')
   })
-  await withApp({ GCC_DRIVER_SCENARIO: 'hybrid' }, async ({ set, nav, shot, showCard }) => {
+  await withApp({ VIZOR_DRIVER_SCENARIO: 'hybrid' }, async ({ set, nav, shot, showCard }) => {
     await set({ ...light, ...basic, uiLevel: 'advanced' })
     await nav('Doctor')
     await showCard()

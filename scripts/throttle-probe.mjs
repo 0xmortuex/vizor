@@ -1,6 +1,6 @@
 // Drives the Throttling views in a real window and takes docs/screenshots/throttle-*.png.
 //
-//  - Starts ONE safe-mode app from the build (`pnpm build:app` first; electron-vite preview --skipBuild, GCC_SAFE_MODE=1, GCC_THROTTLE_FIXTURE=1)
+//  - Starts ONE safe-mode app from the build (`pnpm build:app` first; electron-vite preview --skipBuild, VIZOR_SAFE_MODE=1, VIZOR_THROTTLE_FIXTURE=1)
 //    against a throwaway data folder. The sensor readings are MADE UP by the fixture
 //    (src/main/overlay/throttle-fixture.ts): no hardware is read for the live card and nothing is
 //    ever written to a GPU, CPU or power setting. sessions.json is made up here too.
@@ -31,7 +31,7 @@ function check(cond, what) {
   console.log('ok:', what)
 }
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-throttle-probe-'))
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-throttle-probe-'))
 const dataDir = path.join(work, 'data')
 fs.mkdirSync(dataDir)
 fs.copyFileSync(path.join(root, 'scripts', 'demo-data.json'), path.join(dataDir, 'data.json'))
@@ -111,7 +111,7 @@ let pid = null
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
 let exit = 0
 try {
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_THROTTLE_FIXTURE: '1' }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_THROTTLE_FIXTURE: '1' }
   delete env.ELECTRON_RENDERER_URL
   const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   pid = child.pid

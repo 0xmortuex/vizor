@@ -1,7 +1,7 @@
-// Drives plain-sentence control in Quick find (Ctrl+K) in a real window with an in-memory PC (GCC_NLCONTROL_FAKE=1, safe mode).
+// Drives plain-sentence control in Quick find (Ctrl+K) in a real window with an in-memory PC (VIZOR_NLCONTROL_FAKE=1, safe mode).
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, a throwaway data
-//    folder, GCC_DOCTOR_DIR (the Save dialog becomes a file in a throwaway folder) and GCC_RESTORE_FIXTURE=1
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1, a throwaway data
+//    folder, VIZOR_DOCTOR_DIR (the Save dialog becomes a file in a throwaway folder) and VIZOR_RESTORE_FIXTURE=1
 //    (a made-up history whose owners work on an in-memory table). Nothing on this PC is changed.
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
 //  - Does NOT build the app and does not touch dist\ (the installed copy).
@@ -25,8 +25,8 @@ const argValue = (name) => {
 const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9373)
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-nlcontrol-probe-'))
-const docDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-nlcontrol-files-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-nlcontrol-probe-'))
+const docDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-nlcontrol-files-'))
 const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'demo-data.json'), 'utf8'))
 demo.settings.zapretDir = path.join(dataDir, 'no-zapret-here')
 const game = (id, name, exe, extra) => ({ id, name, exe, bypassProfileId: null, boost: { enabled: true, auto: false, closeApps: [], suspendApps: [], raisePriority: true, powerPlan: 'none', relaunchClosed: true }, gammaPreset: 'off', overlay: false, ...extra })
@@ -39,7 +39,7 @@ function check(cond, what) {
   console.log('ok:', what)
 }
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_DOCTOR_DIR: docDir, GCC_NLCONTROL_FAKE: '1' }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_DOCTOR_DIR: docDir, VIZOR_NLCONTROL_FAKE: '1' }
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
 
 let child = null

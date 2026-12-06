@@ -89,7 +89,7 @@ interface Rig {
 
 let rig: Rig
 function makeRig(over: Partial<SoundsDeps> = {}): Rig {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-sounds-svc-'))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-sounds-svc-'))
   const media = path.join(dir, 'media')
   fs.mkdirSync(media)
   for (const n of ['a.mp3', 'b.wav', 'c.ogg']) fs.writeFileSync(path.join(media, n), 'AUDIO-' + n)
@@ -415,7 +415,7 @@ describe('Sounds persist in their own file', () => {
   })
 
   it('an unreadable sounds.json is reported in the snapshot and changes raise', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-sounds-bad-'))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-sounds-bad-'))
     fs.writeFileSync(path.join(dir, 'sounds.json'), 'garbage')
     const bad = makeRig({ dataDir: dir })
     expect(bad.svc.snapshot().loadError).toMatch(/not valid JSON/)

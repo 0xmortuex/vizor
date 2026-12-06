@@ -30,7 +30,7 @@
     "pingTargets": [],
     "ports": null,
     "tips": [
-      "Multiplayer is lockstep: one slow or lossy player slows the game for all. Packet loss matters more than low ping; check it in the GCC Network panel."
+      "Multiplayer is lockstep: one slow or lossy player slows the game for all. Packet loss matters more than low ping; check it in the Vizor Network panel."
     ],
     "turkey": {
       "status": "unknown",
@@ -80,7 +80,7 @@
   "windowsSettings": [
     {
       "title": "Game Mode",
-      "advice": "Keep Game Mode on. Open the page to check it. GCC does not change it.",
+      "advice": "Keep Game Mode on. Open the page to check it. Vizor does not change it.",
       "settingsUri": "ms-settings:gaming-gamemode",
       "impact": "low",
       "risk": "none",
@@ -88,7 +88,7 @@
     },
     {
       "title": "Power mode",
-      "advice": "Use the Best performance power mode while plugged in (GCC can also switch the power plan during a game boost).",
+      "advice": "Use the Best performance power mode while plugged in (Vizor can also switch the power plan during a game boost).",
       "settingsUri": "ms-settings:powersleep",
       "impact": "low",
       "risk": "none",
@@ -98,7 +98,7 @@
   "inGameTips": [
     {
       "title": "Settings file location",
-      "detail": "settings.txt lives under Documents\\Paradox Interactive\\Europa Universalis IV (Paradox support). Edit manually only if needed; GCC does not touch it.",
+      "detail": "settings.txt lives under Documents\\Paradox Interactive\\Europa Universalis IV (Paradox support). Edit manually only if needed; Vizor does not touch it.",
       "impact": "low",
       "risk": "low",
       "source": 1

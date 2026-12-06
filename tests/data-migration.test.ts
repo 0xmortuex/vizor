@@ -10,7 +10,7 @@ import { legacyDefaultData } from './legacy-data'
 
 const tmpDirs: string[] = []
 function tmp(): string {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-migrate-'))
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-migrate-'))
   tmpDirs.push(d)
   return d
 }

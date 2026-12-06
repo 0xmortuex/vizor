@@ -15,7 +15,7 @@ import { legacyDefaultData } from './legacy-data'
 
 const dirs: string[] = []
 function tmp(): string {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-levels-test-'))
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-levels-test-'))
   dirs.push(d)
   return d
 }

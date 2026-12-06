@@ -11,8 +11,8 @@ import { SoundEditor, fmtMs } from './SoundEditor'
 
 type Run = <T>(label: string, action: () => Promise<T>, okText?: string) => Promise<T | undefined>
 
-const DRAG_TYPE = 'application/x-gcc-sound'
-const CATEGORY_DRAG_TYPE = 'application/x-gcc-category'
+const DRAG_TYPE = 'application/x-vizor-sound'
+const CATEGORY_DRAG_TYPE = 'application/x-vizor-category'
 
 function Pad({
   sound,
@@ -213,7 +213,7 @@ export function Soundboard({ snap, onSnapshot, run }: { snap: SoundsSnapshot; on
     setDropping(false)
     const files = Array.from(e.dataTransfer.files)
     if (files.length === 0) return
-    const paths = files.map((f) => window.gcc.pathForFile(f))
+    const paths = files.map((f) => window.vizor.pathForFile(f))
     const missingPath = paths.filter((p) => p === '').length
     const real = paths.filter((p) => p !== '')
     if (real.length === 0) {

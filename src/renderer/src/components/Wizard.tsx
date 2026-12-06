@@ -76,7 +76,7 @@ export function WizardProvider({ children }: { children: ReactNode }): ReactNode
 
   const value = useMemo<WizardCtx>(
     () => ({
-      // safe mode shows nothing unless GCC_SHOW_WIZARD=1 (docs/DESIGN.md)
+      // safe mode shows nothing unless VIZOR_SHOW_WIZARD=1 (docs/DESIGN.md)
       bannerShown: (!info.safeMode || guide.state?.forceWizard === true) && file?.wizard === 'banner' && state === null,
       open: () => setState(startWizard()),
       dismissBanner: () => remember('skipped')

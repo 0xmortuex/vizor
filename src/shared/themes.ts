@@ -15,7 +15,7 @@
 export const THEME_IDS = ['warm-stone', 'dark', 'light', 'nvidia', 'ocean', 'purple', 'red', 'amber', 'oled', 'teal', 'pink', 'gold', 'light-green', 'light-blue', 'light-purple'] as const
 export type ThemeId = (typeof THEME_IDS)[number]
 
-/** Vizor's colour roles that GCC uses. BG: page, PANEL: card, PANEL2: wells and inputs, RAISE: raised surface. */
+/** Vizor's colour roles that Vizor uses. BG: page, PANEL: card, PANEL2: wells and inputs, RAISE: raised surface. */
 interface BasePalette {
   BG: string
   PANEL: string

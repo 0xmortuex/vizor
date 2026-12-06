@@ -90,14 +90,22 @@ describe('crosshair files', () => {
     if (!first) throw new Error('no stock presets')
     const text = crosshairToFileText('My dot', first.spec)
     const f = parseCrosshairFileText(text, en.t)
-    expect(f).toEqual({ format: 'gcc-crosshair', version: 1, name: 'My dot', spec: first.spec })
+    expect(f).toEqual({ format: 'vizor-crosshair', version: 1, name: 'My dot', spec: first.spec })
+  })
+
+  it('still reads a file exported before the rename (format gcc-crosshair)', () => {
+    const first = STOCK_CROSSHAIRS[0]
+    if (!first) throw new Error('no stock presets')
+    const old = JSON.stringify({ format: 'gcc-crosshair', version: 1, name: 'Old dot', spec: first.spec })
+    expect(parseCrosshairFileText(old, en.t)).toMatchObject({ name: 'Old dot', spec: first.spec })
+    expect(JSON.parse(crosshairToFileText('New dot', first.spec))).toMatchObject({ format: 'vizor-crosshair' })
   })
 
   it('gives clear errors for bad files', () => {
     expect(() => parseCrosshairFileText('{nope', en.t)).toThrow(/not valid JSON/)
     expect(() => parseCrosshairFileText('{"format":"something-else"}', en.t)).toThrow(/not a Vizor crosshair file/)
-    expect(() => parseCrosshairFileText(JSON.stringify({ format: 'gcc-crosshair', version: 1, name: 'x', spec: { style: 'cross' } }), en.t)).toThrow(/not valid/)
-    expect(() => parseCrosshairFileText(JSON.stringify({ format: 'gcc-crosshair', version: 2, name: 'x', spec: DEFAULT_CROSSHAIR_SPEC }), en.t)).toThrow(/not valid/)
+    expect(() => parseCrosshairFileText(JSON.stringify({ format: 'vizor-crosshair', version: 1, name: 'x', spec: { style: 'cross' } }), en.t)).toThrow(/not valid/)
+    expect(() => parseCrosshairFileText(JSON.stringify({ format: 'vizor-crosshair', version: 2, name: 'x', spec: DEFAULT_CROSSHAIR_SPEC }), en.t)).toThrow(/not valid/)
   })
 
   it('parseCrosshairText takes a code or a file and refuses anything else with a sentence', () => {

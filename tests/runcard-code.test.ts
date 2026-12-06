@@ -1,7 +1,7 @@
 import { deflateRawSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { crc16, toBase64Url } from '../src/shared/crosshair-codes'
-import { decodeCode, encodeCode, envelopeToFileText, looksLikeCode, parseCardInput, parseEnvelopeText, RunCardError, sealCard } from '../src/main/runcard/codec'
+import { cardHash, decodeCode, encodeCode, envelopeToFileText, looksLikeCode, parseCardInput, parseEnvelopeText, RunCardError, sealCard } from '../src/main/runcard/codec'
 import { MAX_CODE_CHARS, RUNCARD_CODE_PREFIX } from '../src/shared/runcard'
 import { card } from './runcard-fixtures'
 
@@ -68,6 +68,17 @@ describe('run card code and file', () => {
     expect(() => decodeCode('hello')).toThrow(/not a Vizor Run Card code/)
     expect(() => decodeCode('')).toThrow(/empty/)
     expect(() => decodeCode('VIZOR-RC1-***')).toThrow(/cannot be in a Run Card code/)
+  })
+
+  it('still reads a card made before the rename (format gcc-runcard, hashed with that name)', () => {
+    const e = sealCard(card(), '1.2.3', NOW)
+    expect(e.format).toBe('vizor-runcard')
+    const old = { ...e, format: 'gcc-runcard' as const }
+    old.hash = cardHash(old)
+    expect(parseEnvelopeText(JSON.stringify(old))).toEqual(old)
+    expect(decodeCode(codeFromJson(JSON.stringify(old)))).toEqual(old)
+    // the format is part of the hash: renaming the format without resealing is refused
+    expect(() => parseEnvelopeText(JSON.stringify({ ...e, format: 'gcc-runcard' }))).toThrow(RunCardError)
   })
 
   it('refuses a card file from a newer format and files that are not cards', () => {

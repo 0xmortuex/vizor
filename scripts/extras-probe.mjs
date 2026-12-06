@@ -3,10 +3,10 @@
 // the Startup tab (Tools), the per-game refresh rate (Games), the frame-time graph (Overlay),
 // the frame summary (Sessions + CSV), the game-readiness rows (Doctor) and the notification bell.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a throwaway
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1 and a throwaway
 //    data folder. Safe mode: the Startup tab lists a MADE-UP set and keeps changes in memory (the real
 //    registry is not read or written), and the display refresh rate is an in-memory fake (Windows is
-//    never asked to change the display). GCC_FRAMES_FIXTURE=1 feeds made-up frames to the graph.
+//    never asked to change the display). VIZOR_FRAMES_FIXTURE=1 feeds made-up frames to the graph.
 //  - The Doctor's game-readiness rows read this PC (read-only: registry values and Windows' video
 //    controller record).
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
@@ -33,7 +33,7 @@ const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9477)
 fs.mkdirSync(outDir, { recursive: true })
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-extras-probe-'))
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-extras-probe-'))
 const dataDir = path.join(work, 'data')
 const exportFile = path.join(work, 'exported-sessions.csv')
 fs.mkdirSync(dataDir)
@@ -135,10 +135,10 @@ foreach ($id in $mine) {
 
 let log = ''
 async function launch() {
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_SESSIONS_EXPORT_FILE: exportFile, GCC_FRAMES_FIXTURE: '1' }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_SESSIONS_EXPORT_FILE: exportFile, VIZOR_FRAMES_FIXTURE: '1' }
   delete env.ELECTRON_RENDERER_URL
   const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
-  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`, `--gcc-probe-marker=${work}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`, `--vizor-probe-marker=${work}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   cliPid = child.pid ?? null
   console.log('started dev app, PID', cliPid, 'throwaway folder', work)
   child.stdout.on('data', (d) => (log += d))

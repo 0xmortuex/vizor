@@ -1,5 +1,5 @@
 /**
- * Screenshot/demo fixture (GCC_ZAPRET_FIXTURE, honoured only in safe mode):
+ * Screenshot/demo fixture (VIZOR_ZAPRET_FIXTURE, honoured only in safe mode):
  * a JSON file that stands in for this PC's scheduled tasks, startup items,
  * Run keys and winws processes, so the "other bypass starters" panel and the
  * autostart status can be shown without reading the real machine.

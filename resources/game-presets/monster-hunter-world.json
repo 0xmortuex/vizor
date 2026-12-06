@@ -25,7 +25,7 @@
     "ports": null,
     "tips": [
       "Online co-op uses peer/session play via Steam; no host list found.",
-      "Test with DNS presets in GCC if session joins fail."
+      "Test with DNS presets in Vizor if session joins fail."
     ],
     "turkey": {
       "status": "unknown",

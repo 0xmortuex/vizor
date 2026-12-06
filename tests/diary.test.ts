@@ -65,7 +65,7 @@ function svc(): DiaryService {
 }
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-diary-test-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-diary-test-'))
   sessions = [session()]
   active = []
   savePath = null

@@ -1,6 +1,6 @@
 /**
  * Hardware health: where the raw text comes from. The real readers run the fixed read-only scripts in
- * parse.ts with a time limit each; the fixture reader (safe mode only, GCC_HEALTH_FIXTURE=<file>) hands
+ * parse.ts with a time limit each; the fixture reader (safe mode only, VIZOR_HEALTH_FIXTURE=<file>) hands
  * the same parsers canned text so every verdict can be shown without touching this PC's event log.
  */
 import fs from 'node:fs'
@@ -39,10 +39,10 @@ export function fixtureReaders(file: string): HealthReaders {
   try {
     raw = JSON.parse(fs.readFileSync(file, 'utf8'))
   } catch (err) {
-    throw new Error(`GCC_HEALTH_FIXTURE ${file} could not be read: ${(err as Error).message}`, { cause: err })
+    throw new Error(`VIZOR_HEALTH_FIXTURE ${file} could not be read: ${(err as Error).message}`, { cause: err })
   }
   const p = fixtureSchema.safeParse(raw)
-  if (!p.success) throw new Error(`GCC_HEALTH_FIXTURE ${file} is not a health fixture: ${p.error.issues[0]?.message ?? 'wrong shape'}`)
+  if (!p.success) throw new Error(`VIZOR_HEALTH_FIXTURE ${file} is not a health fixture: ${p.error.issues[0]?.message ?? 'wrong shape'}`)
   const fx = p.data
   const answer = (which: 'storage' | 'events' | 'power'): Promise<string> => {
     const why = fx.fail?.[which]

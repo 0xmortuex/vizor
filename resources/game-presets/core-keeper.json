@@ -68,7 +68,7 @@
   "windowsSettings": [
     {
       "title": "Windows Firewall rule",
-      "advice": "If hosting a dedicated server, allow its executable through the firewall. Guidance only; GCC does not change firewall rules.",
+      "advice": "If hosting a dedicated server, allow its executable through the firewall. Guidance only; Vizor does not change firewall rules.",
       "settingsUri": null,
       "impact": "medium",
       "risk": "low",

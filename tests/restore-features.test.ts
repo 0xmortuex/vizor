@@ -25,7 +25,7 @@ afterEach(() => {
   for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true })
 })
 const tmp = (): string => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-restore-feat-'))
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-restore-feat-'))
   dirs.push(d)
   return d
 }
@@ -233,7 +233,7 @@ describe('plumbing', () => {
   it('the diagnostics report carries the restore points and masks them with the rest', () => {
     const text = buildDiagnostics({
       report: { at: '2026-10-14T20:00:00.000Z', appVersion: '1', safeMode: true, counts: { pass: 0, warn: 0, fail: 0 }, checks: [], restoreStaged: false },
-      env: { appName: 'GCC', electron: '1', node: '1', os: 'Win', arch: 'x64' },
+      env: { appName: 'Vizor', electron: '1', node: '1', os: 'Win', arch: 'x64' },
       log: { lines: [], lineLimit: 200, source: 'helper.log' },
       restoreLog: ['2026-10-14T20:00:00.000Z [applied] Boost: Paused C:\\Users\\Alice\\app.exe', '    t: a -> b (undo: yes)'],
       now: new Date('2026-10-14T20:00:00.000Z'),

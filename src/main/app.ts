@@ -3,10 +3,10 @@ import { defaultDataDir } from './data-location'
  * Normal (non-elevated) app: windows, tray, hotkeys, IPC, and the controller.
  *
  * Environment switches:
- *   GCC_SAFE_MODE=1  every system change is replaced by a log line (gamma,
+ *   VIZOR_SAFE_MODE=1  every system change is replaced by a log line (gamma,
  *                    boost, helper, hotkeys). Used for screenshots/demos.
- *   GCC_DATA_DIR=..  use another data folder instead of %APPDATA%\game-control-center.
- *   GCC_LIBRARY_FIXTURE=<folder>  (only together with GCC_SAFE_MODE=1) installed-game detection
+ *   VIZOR_DATA_DIR=..  use another data folder instead of %APPDATA%\vizor.
+ *   VIZOR_LIBRARY_FIXTURE=<folder>  (only together with VIZOR_SAFE_MODE=1) installed-game detection
  *                    reads that folder instead of this PC; see src/main/library/fixture.ts.
  */
 import fs from 'node:fs'
@@ -393,8 +393,8 @@ function memoryGammaDevice(): GammaDevice {
 }
 
 export async function startApp(): Promise<void> {
-  const safeMode = process.env['GCC_SAFE_MODE'] === '1'
-  const dataDir = process.env['GCC_DATA_DIR'] ?? defaultDataDir(app.getPath('appData'))
+  const safeMode = process.env['VIZOR_SAFE_MODE'] === '1'
+  const dataDir = process.env['VIZOR_DATA_DIR'] ?? defaultDataDir(app.getPath('appData'))
   fs.mkdirSync(dataDir, { recursive: true })
   app.setPath('userData', path.join(dataDir, 'electron'))
   app.setAppUserModelId(APP_MODEL_ID)
@@ -435,8 +435,8 @@ export async function startApp(): Promise<void> {
   setMainLanguage(store.get().settings.language ?? systemLanguage)
 
   // restore: begin (the change journal; every feature below writes to it BEFORE it changes anything)
-  // GCC_RESTORE_FIXTURE=1 (safe mode only) starts from a made-up history so the page can be shown without changing anything.
-  const restoreFixture = safeMode && process.env['GCC_RESTORE_FIXTURE'] === '1'
+  // VIZOR_RESTORE_FIXTURE=1 (safe mode only) starts from a made-up history so the page can be shown without changing anything.
+  const restoreFixture = safeMode && process.env['VIZOR_RESTORE_FIXTURE'] === '1'
   const journalFile = path.join(dataDir, JOURNAL_FILE)
   if (restoreFixture) writeJsonFile(journalFile, fixtureJournalFile(new Date()))
   const restoreProblems: string[] = []
@@ -854,9 +854,9 @@ export async function startApp(): Promise<void> {
       ),
     // regress: end
     chooseExportPath: async (defaultName) => {
-      // Safe mode shows no dialog; a probe may name the file with GCC_SESSIONS_EXPORT_FILE.
+      // Safe mode shows no dialog; a probe may name the file with VIZOR_SESSIONS_EXPORT_FILE.
       if (safeMode) {
-        const forced = process.env['GCC_SESSIONS_EXPORT_FILE']
+        const forced = process.env['VIZOR_SESSIONS_EXPORT_FILE']
         if (forced) return forced
         throw new Error(t('main.safe.fileDialogs'))
       }
@@ -900,11 +900,11 @@ export async function startApp(): Promise<void> {
     if (problem) helperLog.error(`Notification centre: ${problem}`)
   }
   const frames = new FrameCollector(os.cpus().length) // bottleneck: logical processors
-  // GCC_FRAMES_FIXTURE=1 (safe mode only): synthetic frames so the Overlay page's graph can be shown without a game.
-  const framesFixture = safeMode && process.env['GCC_FRAMES_FIXTURE'] === '1'
+  // VIZOR_FRAMES_FIXTURE=1 (safe mode only): synthetic frames so the Overlay page's graph can be shown without a game.
+  const framesFixture = safeMode && process.env['VIZOR_FRAMES_FIXTURE'] === '1'
   let fixtureTick = 0
-  // throttle: begin (GCC_THROTTLE_FIXTURE=1, safe mode only: made-up throttle readings for screenshots)
-  const throttleFixture = safeMode && process.env['GCC_THROTTLE_FIXTURE'] === '1'
+  // throttle: begin (VIZOR_THROTTLE_FIXTURE=1, safe mode only: made-up throttle readings for screenshots)
+  const throttleFixture = safeMode && process.env['VIZOR_THROTTLE_FIXTURE'] === '1'
   let throttleTick = 0
   // throttle: end
   // Safe mode never asks Windows to change the display: the mode lives in memory.
@@ -976,9 +976,9 @@ export async function startApp(): Promise<void> {
     table: loadAcTable(path.join(app.getAppPath(), 'resources')),
     // `library` is created further down; the gate only asks for presets when a game starts or a page opens.
     presets: () => library.snapshot().presets,
-    // uxfix: GCC_ACGATE_FIXTURE=blocklist-off (safe mode only): a clean PC whose block list is off, for screenshots
+    // uxfix: VIZOR_ACGATE_FIXTURE=blocklist-off (safe mode only): a clean PC whose block list is off, for screenshots
     readFacts: () =>
-      safeMode && process.env['GCC_ACGATE_FIXTURE'] === 'blocklist-off'
+      safeMode && process.env['VIZOR_ACGATE_FIXTURE'] === 'blocklist-off'
         ? Promise.resolve({ drivers: [], processes: [], testSigning: 'off', testSigningWhy: null, secureBoot: 'on', secureBootWhy: null, blocklist: 'off', blocklistWhy: null })
         : readDriverFacts()
   })
@@ -1019,9 +1019,9 @@ export async function startApp(): Promise<void> {
     activeIds: () => sessionsService.activeSessions().map((s) => s.id),
     redact: diaryRedactor,
     chooseExportPath: async (defaultName) => {
-      // Safe mode shows no dialog; a probe may name the file with GCC_DIARY_EXPORT_FILE.
+      // Safe mode shows no dialog; a probe may name the file with VIZOR_DIARY_EXPORT_FILE.
       if (safeMode) {
-        const forced = process.env['GCC_DIARY_EXPORT_FILE']
+        const forced = process.env['VIZOR_DIARY_EXPORT_FILE']
         if (forced) return forced
         throw new Error(t('main.safe.fileDialogs'))
       }
@@ -1371,7 +1371,7 @@ export async function startApp(): Promise<void> {
   })
 
   // ---- game library --------------------------------------------------------
-  const libraryFixture = safeMode ? (process.env['GCC_LIBRARY_FIXTURE'] ?? null) : null
+  const libraryFixture = safeMode ? (process.env['VIZOR_LIBRARY_FIXTURE'] ?? null) : null
   const library = new LibraryService({
     presetsDir: path.join(app.getAppPath(), 'resources', 'game-presets'),
     log: (line) => helperLog.info(line),
@@ -1410,7 +1410,7 @@ export async function startApp(): Promise<void> {
     changed: () => undefined, // the Games and Library pages read launch:get
     log: (line) => helperLog.info(line),
     safeMode,
-    ...(safeMode && process.env['GCC_LAUNCH_TIMEOUT_MS'] ? { timeoutMs: Number(process.env['GCC_LAUNCH_TIMEOUT_MS']) } : {})
+    ...(safeMode && process.env['VIZOR_LAUNCH_TIMEOUT_MS'] ? { timeoutMs: Number(process.env['VIZOR_LAUNCH_TIMEOUT_MS']) } : {})
   })
   app.once('will-quit', () => launchService.stop())
   const pickLaunchExe = async (gameId: string): Promise<string | null> => {
@@ -1469,8 +1469,8 @@ export async function startApp(): Promise<void> {
   // mic: end
   // zapret: begin
   // The app's own Zapret copy, hostlist editor, logon autostart and the read-only "other starters" scan.
-  // Own data file (bypass-extra.json); GCC_ZAPRET_FIXTURE (safe mode only) replaces this PC's tasks/startup items for screenshots.
-  const zapretFixtureFile = safeMode ? (process.env['GCC_ZAPRET_FIXTURE'] ?? null) : null
+  // Own data file (bypass-extra.json); VIZOR_ZAPRET_FIXTURE (safe mode only) replaces this PC's tasks/startup items for screenshots.
+  const zapretFixtureFile = safeMode ? (process.env['VIZOR_ZAPRET_FIXTURE'] ?? null) : null
   const zapretFixture = zapretFixtureFile ? loadZapretFixture(zapretFixtureFile) : null
   const zapretExtra = new ExtraStore(path.join(dataDir, BYPASS_EXTRA_FILE)) // deps: also read by the download card
   const zapret = new ZapretService({
@@ -1549,7 +1549,7 @@ export async function startApp(): Promise<void> {
   const tools = new ToolsService({
     safeMode,
     dataDir,
-    fixtureDir: process.env['GCC_TOOLS_FIXTURE'] ?? null,
+    fixtureDir: process.env['VIZOR_TOOLS_FIXTURE'] ?? null,
     env: process.env,
     tempDir: os.tmpdir(),
     ownFolders: [dataDir],
@@ -1621,8 +1621,8 @@ export async function startApp(): Promise<void> {
   // sounds: end
   // audio: begin
   // "Duck the microphone while a sound plays", a microphone preset per game and "Test my mic".
-  // mixer: begin (per-app volumes: rules per game, put back exactly; GCC_MIXER_FAKE=<json file> in safe mode replaces Windows for probes)
-  const mixerFake = safeMode ? (process.env['GCC_MIXER_FAKE'] ?? null) : null
+  // mixer: begin (per-app volumes: rules per game, put back exactly; VIZOR_MIXER_FAKE=<json file> in safe mode replaces Windows for probes)
+  const mixerFake = safeMode ? (process.env['VIZOR_MIXER_FAKE'] ?? null) : null
   const mixerBackend: MixerBackend = mixerFake
     ? new FileMixerBackend(mixerFake)
     : safeMode
@@ -1644,7 +1644,7 @@ export async function startApp(): Promise<void> {
     safeMode,
     log: (line) => helperLog.info(line),
     reportError: (message) => controller.reportError(message),
-    ...(safeMode && process.env['GCC_MIXER_POLL_MS'] ? { pollMs: Number(process.env['GCC_MIXER_POLL_MS']) } : {})
+    ...(safeMode && process.env['VIZOR_MIXER_POLL_MS'] ? { pollMs: Number(process.env['VIZOR_MIXER_POLL_MS']) } : {})
   })
   // mixer: end
   audioHub = new AudioHub({
@@ -1724,8 +1724,8 @@ export async function startApp(): Promise<void> {
   })
   devWatch.start()
   // devwatch: end
-  // oldapp: begin (read-only check at start; GCC_OLDAPP_FIXTURE=1|running in safe mode shows a made-up old install)
-  const oldAppFixture = safeMode ? (process.env['GCC_OLDAPP_FIXTURE'] ?? null) : null
+  // oldapp: begin (read-only check at start; VIZOR_OLDAPP_FIXTURE=1|running in safe mode shows a made-up old install)
+  const oldAppFixture = safeMode ? (process.env['VIZOR_OLDAPP_FIXTURE'] ?? null) : null
   const oldApp = new OldAppService({
     filePath: path.join(dataDir, OLDAPP_FILE),
     currentVersion: app.getVersion(),
@@ -1739,7 +1739,7 @@ export async function startApp(): Promise<void> {
   })
   void oldApp.refresh()
   // oldapp: end
-  // driver: begin (graphics driver check: read-only; NVIDIA lookup at most once a day; safe mode uses made-up data unless GCC_DRIVER_LIVE=1)
+  // driver: begin (graphics driver check: read-only; NVIDIA lookup at most once a day; safe mode uses made-up data unless VIZOR_DRIVER_LIVE=1)
   const driverFake = driverScenario(process.env, safeMode)
   const driverService = new DriverService({
     filePath: path.join(dataDir, DRIVER_FILE),
@@ -1765,8 +1765,8 @@ export async function startApp(): Promise<void> {
   // driver: end
   // doctor: begin
   // Read-only checks, backup/restore of the app's own data files and a masked diagnostics report.
-  // GCC_DOCTOR_DIR (safe mode only) replaces the file dialogs: reports and backups are written to / read from that folder.
-  const doctorDir = safeMode ? (process.env['GCC_DOCTOR_DIR'] ?? null) : null
+  // VIZOR_DOCTOR_DIR (safe mode only) replaces the file dialogs: reports and backups are written to / read from that folder.
+  const doctorDir = safeMode ? (process.env['VIZOR_DOCTOR_DIR'] ?? null) : null
   const saveDialog = async (o: { title: string; defaultName: string; filterName: string; extensions: string[] }): Promise<string | null> => {
     if (safeMode) {
       if (!doctorDir) throw new Error(t('main.safe.fileDialogs'))
@@ -1901,7 +1901,7 @@ export async function startApp(): Promise<void> {
   // backup: end
 
   // health: begin (hardware health watchdog: read-only, at most once a day, own file health.json)
-  const healthFixture = safeMode ? (process.env['GCC_HEALTH_FIXTURE'] ?? null) : null
+  const healthFixture = safeMode ? (process.env['VIZOR_HEALTH_FIXTURE'] ?? null) : null
   const health = new HealthService({
     dataDir,
     now: () => new Date(),
@@ -1912,7 +1912,7 @@ export async function startApp(): Promise<void> {
     log: (line) => helperLog.info(line)
   })
   // A little after start, so the start is not slowed; only when the last read is a day old.
-  if (!process.env['GCC_HEALTH_NO_AUTO']) setTimeout(() => void health.autoIfDue(), 45_000).unref()
+  if (!process.env['VIZOR_HEALTH_NO_AUTO']) setTimeout(() => void health.autoIfDue(), 45_000).unref()
   // health: end
 
   // setup: begin (Boost page setup checks: read-only, also in safe mode; the fix buttons only open a Settings page through library:openSettingsPage)
@@ -1974,9 +1974,9 @@ export async function startApp(): Promise<void> {
     },
     redact: runcardRedactor,
     chooseSavePath: async (defaultName) => {
-      // Safe mode shows no dialog; a probe names the file with GCC_RUNCARD_SAVE_FILE.
+      // Safe mode shows no dialog; a probe names the file with VIZOR_RUNCARD_SAVE_FILE.
       if (safeMode) {
-        const forced = process.env['GCC_RUNCARD_SAVE_FILE']
+        const forced = process.env['VIZOR_RUNCARD_SAVE_FILE']
         if (forced) return forced
         throw new Error(t('main.safe.fileDialogs'))
       }
@@ -1986,7 +1986,7 @@ export async function startApp(): Promise<void> {
     },
     chooseOpenPath: async () => {
       if (safeMode) {
-        const forced = process.env['GCC_RUNCARD_OPEN_FILE']
+        const forced = process.env['VIZOR_RUNCARD_OPEN_FILE']
         if (forced) return forced
         throw new Error(t('main.safe.fileDialogs'))
       }
@@ -1996,7 +1996,7 @@ export async function startApp(): Promise<void> {
     },
     copyText: (text) => {
       // Safe mode only: a probe names a file to receive the text, so the person's real clipboard is not touched.
-      const sink = safeMode ? process.env['GCC_RUNCARD_CLIPBOARD_FILE'] : undefined
+      const sink = safeMode ? process.env['VIZOR_RUNCARD_CLIPBOARD_FILE'] : undefined
       if (sink) fs.writeFileSync(sink, text, 'utf8')
       else clipboard.writeText(text)
     }
@@ -2004,16 +2004,16 @@ export async function startApp(): Promise<void> {
   // runcard: end
 
   // coach: begin (local AI coach: its own file coach.json holds only the chosen model's name; talks only to Ollama on this PC)
-  // GCC_COACH_OLLAMA_URL is read in safe mode only (probes); the service refuses anything but a loopback address.
+  // VIZOR_COACH_OLLAMA_URL is read in safe mode only (probes); the service refuses anything but a loopback address.
   const coach = new CoachService({
     filePath: path.join(dataDir, COACH_FILE),
-    ollamaUrl: safeMode ? process.env['GCC_COACH_OLLAMA_URL'] : undefined,
+    ollamaUrl: safeMode ? process.env['VIZOR_COACH_OLLAMA_URL'] : undefined,
     redact: createRedactor({ userName: os.userInfo().username, homeDir: os.homedir(), computerName: os.hostname() })
   })
   // coach: end
   // storagechat: begin (storage chat: reads the Space viewer's scan and the cleaner's last scan; own file storage-history.json holds only compact totals)
-  // In a safe-mode fixture run the folders it looks for are the fixture's, like the cleaner's; GCC_STORAGE_GAMES names extra game folders (probes only).
-  const storageFx = safeMode ? (process.env['GCC_TOOLS_FIXTURE'] ?? null) : null
+  // In a safe-mode fixture run the folders it looks for are the fixture's, like the cleaner's; VIZOR_STORAGE_GAMES names extra game folders (probes only).
+  const storageFx = safeMode ? (process.env['VIZOR_TOOLS_FIXTURE'] ?? null) : null
   const storageEnv = storageFx
     ? {
         userProfile: path.join(storageFx, 'User'),
@@ -2039,7 +2039,7 @@ export async function startApp(): Promise<void> {
     env: storageEnv,
     drives: () => tools.spaceDrives(),
     gameFolders: async () => {
-      const extra = safeMode ? (process.env['GCC_STORAGE_GAMES'] ?? '').split(';').filter((x) => x !== '') : []
+      const extra = safeMode ? (process.env['VIZOR_STORAGE_GAMES'] ?? '').split(';').filter((x) => x !== '') : []
       return [...(await library.allGameFolders()), ...extra]
     },
     cleaner: () => tools.lastCleanScanResult(),
@@ -2055,8 +2055,8 @@ export async function startApp(): Promise<void> {
   let saferunSeq = 0
   const saferunRedactor = createRedactor({ userName: os.userInfo().username, homeDir: os.homedir(), computerName: os.hostname() })
   const saferunFeature = realFeatureReader()
-  const saferunFakeDir = safeMode ? process.env['GCC_SAFERUN_FAKE'] : undefined
-  const saferunFeatureEnv = safeMode ? process.env['GCC_SAFERUN_FEATURE'] : undefined
+  const saferunFakeDir = safeMode ? process.env['VIZOR_SAFERUN_FAKE'] : undefined
+  const saferunFeatureEnv = safeMode ? process.env['VIZOR_SAFERUN_FEATURE'] : undefined
   let saferunExe: string | null = null
   const saferun = new SafeRunService({
     rootDir: path.join(dataDir, SAFERUN_DIR),
@@ -2065,7 +2065,7 @@ export async function startApp(): Promise<void> {
     now: () => new Date(),
     newId: () => `sr-${Date.now().toString(36)}-${(saferunSeq++).toString(36)}`,
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-    bootGraceSec: safeMode && process.env['GCC_SAFERUN_GRACE_SEC'] ? Number(process.env['GCC_SAFERUN_GRACE_SEC']) : undefined,
+    bootGraceSec: safeMode && process.env['VIZOR_SAFERUN_GRACE_SEC'] ? Number(process.env['VIZOR_SAFERUN_GRACE_SEC']) : undefined,
     detect: async () => {
       const real = await saferunFeature()
       saferunExe = real.exePath
@@ -2076,7 +2076,7 @@ export async function startApp(): Promise<void> {
     },
     choosePath: async () => {
       if (safeMode) {
-        const forced = process.env['GCC_SAFERUN_FILE']
+        const forced = process.env['VIZOR_SAFERUN_FILE']
         if (forced) return forced
         throw new Error(t('main.safe.fileDialogs'))
       }
@@ -2088,7 +2088,7 @@ export async function startApp(): Promise<void> {
     readSignature: (file) => readAuthenticodeSignature(file),
     launch: (wsbPath) => {
       if (saferunFakeDir) {
-        const mode = (process.env['GCC_SAFERUN_FAKE_MODE'] ?? 'normal') as FakeMode
+        const mode = (process.env['VIZOR_SAFERUN_FAKE_MODE'] ?? 'normal') as FakeMode
         return fakeLauncher(saferunFakeDir, mode)(wsbPath)
       }
       if (safeMode) throw new Error(t('main.safe.sandbox'))
@@ -2097,7 +2097,7 @@ export async function startApp(): Promise<void> {
     redact: saferunRedactor,
     chooseSavePath: async (defaultName) => {
       if (safeMode) {
-        const forced = process.env['GCC_SAFERUN_SAVE_FILE']
+        const forced = process.env['VIZOR_SAFERUN_SAVE_FILE']
         if (forced) return forced
         throw new Error(t('main.safe.fileDialogs'))
       }
@@ -2203,7 +2203,7 @@ export async function startApp(): Promise<void> {
     currentOsBuild?: string | null
   }
   const forecastFixture: ForecastFixture | null =
-    safeMode && process.env['GCC_FORECAST_FIXTURE'] ? (JSON.parse(fs.readFileSync(process.env['GCC_FORECAST_FIXTURE'], 'utf8')) as ForecastFixture) : null
+    safeMode && process.env['VIZOR_FORECAST_FIXTURE'] ? (JSON.parse(fs.readFileSync(process.env['VIZOR_FORECAST_FIXTURE'], 'utf8')) as ForecastFixture) : null
   const driveOf = (dir: string): string | null => {
     const m = /^([A-Za-z]):[\\/]/.exec(dir.trim())
     return m && m[1] ? m[1].toUpperCase() : null
@@ -2297,7 +2297,7 @@ export async function startApp(): Promise<void> {
   })
   quick = quickService
   // voice: begin (opt-in voice commands; a closed grammar, the Windows recogniser, every action through an existing path)
-  const voiceFake = safeMode && process.env['GCC_VOICE_FAKE'] === '1' ? new FakeRecogniser() : null
+  const voiceFake = safeMode && process.env['VIZOR_VOICE_FAKE'] === '1' ? new FakeRecogniser() : null
   const voiceService = new VoiceService({
     filePath: path.join(dataDir, VOICE_FILE),
     safeMode,
@@ -2393,7 +2393,7 @@ export async function startApp(): Promise<void> {
   voiceFxService.applyHotkey()
   // voicefx: end
   // nlcontrol: begin (plain sentences -> a plan to confirm; every step is an action the app already has)
-  const nlFake = safeMode && process.env['GCC_NLCONTROL_FAKE'] === '1'
+  const nlFake = safeMode && process.env['VIZOR_NLCONTROL_FAKE'] === '1'
   const nlGate = (gameId: string, features: readonly GateFeature[]): { decision: GateDecision; name: string | null } => {
     const game = store.get().games.find((g) => g.id === gameId)
     if (!game) return { decision: { active: false, mode: 'off', risky: [], skip: [], unknown: [] }, name: null }
@@ -2439,7 +2439,7 @@ export async function startApp(): Promise<void> {
   })
   // nlcontrol: end
   // guide: begin (what the getting-started help remembers)
-  const guideService = new GuideService({ filePath: path.join(dataDir, GUIDE_FILE), safeMode, forceWizard: process.env['GCC_SHOW_WIZARD'] === '1' })
+  const guideService = new GuideService({ filePath: path.join(dataDir, GUIDE_FILE), safeMode, forceWizard: process.env['VIZOR_SHOW_WIZARD'] === '1' })
   // guide: end
   app.once('will-quit', () => quickService.shutdown())
   // The history's heartbeat: what a crash can cost is at most this much of the last session.
@@ -2454,7 +2454,7 @@ export async function startApp(): Promise<void> {
 
   // lag: begin (the lag detective: reads existing counters once a second while a game runs; its incidents go into the session record)
   {
-    const lagFixture = safeMode && process.env['GCC_LAG_FIXTURE'] === '1'
+    const lagFixture = safeMode && process.env['VIZOR_LAG_FIXTURE'] === '1'
     let lagIncidentSeq = 0
     const lagMeter = new OverheadMeter()
     const selfName = path.basename(process.execPath, '.exe').toLowerCase()
@@ -2499,9 +2499,9 @@ export async function startApp(): Promise<void> {
   }
   // lag: end
 
-  // battery: begin (the headset's and the mouse's battery. Safe mode asks no device; GCC_BATTERY_FIXTURE=<json file>,
+  // battery: begin (the headset's and the mouse's battery. Safe mode asks no device; VIZOR_BATTERY_FIXTURE=<json file>,
   // safe mode only, shows made-up devices for screenshots and probes.)
-  const batteryFixture = safeMode ? (process.env['GCC_BATTERY_FIXTURE'] ?? null) : null
+  const batteryFixture = safeMode ? (process.env['VIZOR_BATTERY_FIXTURE'] ?? null) : null
   const batteryBus = safeMode ? null : createWinHidBus()
   // The mouse is listened to all the time: a change it reports between two rounds starts a round at once.
   const batteryDrivers = createBatteryDrivers(() => battery?.poke())
@@ -2539,7 +2539,7 @@ export async function startApp(): Promise<void> {
   const resolution = new ResolutionService({
     filePath: path.join(dataDir, SCREEN_FILE),
     safeMode,
-    backend: safeMode ? MemoryResolutionBackend.forSafeMode(process.env['GCC_SAFE_NV_REFUSE']) : createRealResolutionBackend(), // refresh
+    backend: safeMode ? MemoryResolutionBackend.forSafeMode(process.env['VIZOR_SAFE_NV_REFUSE']) : createRealResolutionBackend(), // refresh
     log: (line) => helperLog.info(line)
   })
   // Eye protection and the picture filter. The filter's maths is in vizor-filter-engine.exe (found by path, like the
@@ -2620,7 +2620,7 @@ export async function startApp(): Promise<void> {
   const hotkeyRegistry = new HotkeyRegistry({
     records: () => shortcuts.list(),
     safeMode,
-    simulatedTaken: safeMode ? parseSimulatedTaken(process.env['GCC_HOTKEYS_TAKEN']) : []
+    simulatedTaken: safeMode ? parseSimulatedTaken(process.env['VIZOR_HOTKEYS_TAKEN']) : []
   })
   hotkeyRegistry.report('core', () => coreReports(store.get().settings, controller.hotkeyProblems))
   hotkeyRegistry.report('quick', () => quickReports(quickService.state()))
@@ -2679,7 +2679,7 @@ export async function startApp(): Promise<void> {
       toasts.show(title, body, () => openNotice('battery')) // uxfix
     },
     report: (message) => controller.reportError(message),
-    ...(safeMode && process.env['GCC_BATTERY_POLL_MS'] ? { pollMs: Number(process.env['GCC_BATTERY_POLL_MS']) } : {})
+    ...(safeMode && process.env['VIZOR_BATTERY_POLL_MS'] ? { pollMs: Number(process.env['VIZOR_BATTERY_POLL_MS']) } : {})
   })
   battery = batteryService
   batteryService.start()
@@ -2884,7 +2884,7 @@ export async function startApp(): Promise<void> {
       if (safeMode) throw new Error(t('main.safe.fileDialogs'))
       const options = {
         title: t('main.pick.saveCrosshair'),
-        defaultPath: `${name.replace(/[\\/:*?"<>|]+/g, '-')}.gcc-crosshair.json`,
+        defaultPath: `${name.replace(/[\\/:*?"<>|]+/g, '-')}.vizor-crosshair.json`,
         filters: [{ name: t('main.pick.crosshairFile'), extensions: ['json'] }]
       }
       const r = mainWindow && !mainWindow.isDestroyed() ? await dialog.showSaveDialog(mainWindow, options) : await dialog.showSaveDialog(options)

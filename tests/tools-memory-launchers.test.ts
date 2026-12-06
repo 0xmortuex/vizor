@@ -8,7 +8,7 @@ const GB = 1024 * 1024 * 1024
 const ctx: ProtectionContext = {
   systemRoot: 'C:\\Windows',
   ownPids: new Set([500]),
-  ownExePath: 'C:\\Apps\\gcc\\Vizor.exe',
+  ownExePath: 'C:\\Apps\\vizor\\Vizor.exe',
   gameExes: new Set(['arcraiders.exe']),
   gamePids: new Set([900])
 }
@@ -27,7 +27,7 @@ describe('memory protection deny-list', () => {
     [661, 'EasyAntiCheat.exe', 'D:\\Games\\X\\EasyAntiCheat.exe'],
     [670, 'BEService_x64.exe', 'C:\\Program Files (x86)\\Common Files\\BattlEye\\BEService_x64.exe'],
     [680, 'winws.exe', 'C:\\zapret\\winws.exe'],
-    [500, 'Vizor.exe', 'C:\\Apps\\gcc\\Vizor.exe'],
+    [500, 'Vizor.exe', 'C:\\Apps\\vizor\\Vizor.exe'],
     [900, 'SomeGame.exe', 'D:\\Games\\SomeGame.exe'],
     [901, 'ArcRaiders.exe', 'D:\\Games\\ArcRaiders\\ArcRaiders.exe'],
     [700, 'Strange.exe', null],
@@ -37,7 +37,7 @@ describe('memory protection deny-list', () => {
   })
 
   it('refuses another process of this app by its exe path', () => {
-    expect(protectionReason({ pid: 777, name: 'Vizor.exe', path: 'c:\\apps\\GCC\\vizor.exe' }, ctx)).toBe('this app')
+    expect(protectionReason({ pid: 777, name: 'Vizor.exe', path: 'c:\\apps\\Vizor\\vizor.exe' }, ctx)).toBe('this app')
   })
 
   it('allows an ordinary user app', () => {

@@ -50,7 +50,7 @@ export function startSounds(o: StartSoundsOptions): SoundsRuntime {
   const engine = new EngineBridge(windowTransport)
 
   // Safe mode never contacts the real Soundpad. A test pipe may be named for probes (safe mode only).
-  const testPipe = o.safeMode ? (process.env['GCC_SOUNDPAD_PIPE'] ?? null) : null
+  const testPipe = o.safeMode ? (process.env['VIZOR_SOUNDPAD_PIPE'] ?? null) : null
   const findExe = (): string | null => detectSoundpadExe(process.env, (p) => fs.existsSync(p))
   const soundpad = new SoundpadBridge({
     pipePath: o.safeMode ? testPipe : SOUNDPAD_PIPE,
@@ -83,9 +83,9 @@ export function startSounds(o: StartSoundsOptions): SoundsRuntime {
       return r.canceled ? [] : r.filePaths
     },
     pickFolder: async () => {
-      // Safe mode shows no dialog; a probe names the folder with GCC_SOUNDS_IMPORT_FOLDER.
+      // Safe mode shows no dialog; a probe names the folder with VIZOR_SOUNDS_IMPORT_FOLDER.
       if (o.safeMode) {
-        const forced = process.env['GCC_SOUNDS_IMPORT_FOLDER']
+        const forced = process.env['VIZOR_SOUNDS_IMPORT_FOLDER']
         if (forced) return forced
         throw new Error(t('sounds.err.safeDialogs'))
       }

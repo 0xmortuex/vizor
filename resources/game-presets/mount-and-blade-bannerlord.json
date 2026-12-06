@@ -76,7 +76,7 @@
     ],
     "raisePriority": true,
     "powerPlan": "high",
-    "notes": "Bannerlord.exe is started by the launcher as a sub-process (Steam thread); GCC should match Bannerlord.exe. Large battles are CPU-bound. If multiplayer uses BattlEye, leave priority raise off there (unconfirmed)."
+    "notes": "Bannerlord.exe is started by the launcher as a sub-process (Steam thread); Vizor should match Bannerlord.exe. Large battles are CPU-bound. If multiplayer uses BattlEye, leave priority raise off there (unconfirmed)."
   },
   "gamma": {
     "recommended": "off",

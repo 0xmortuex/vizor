@@ -13,15 +13,26 @@ import type { Translate } from './i18n'
 import { acceleratorSchema } from './schemas'
 
 export const VOICE_FILE = 'voice.json'
-export const VOICE_FILE_VERSION = 1
+export const VOICE_FILE_VERSION = 2
 
 /** How the app is told to listen. */
 export const VOICE_MODES = ['push', 'wake'] as const
 export type VoiceMode = (typeof VOICE_MODES)[number]
 
 /** Wake phrases are part of the closed grammar: the user picks one, nothing else is recognised as a wake word. */
-export const WAKE_PHRASES = ['hey control', 'hey gcc', 'game control'] as const
+export const WAKE_PHRASES = ['hey control', 'hey vizor', 'game control'] as const
 export type WakePhrase = (typeof WAKE_PHRASES)[number]
+
+/**
+ * Upgrade steps: `VOICE_MIGRATIONS[n]` turns a version n file into version n + 1.
+ * 1 -> 2: the wake phrase "hey gcc" (the app's earlier name) became "hey vizor".
+ */
+export const VOICE_MIGRATIONS: Record<number, (raw: unknown) => unknown> = {
+  1: (raw) => {
+    const o = raw as Record<string, unknown>
+    return { ...o, version: 2, wakePhrase: o['wakePhrase'] === 'hey gcc' ? 'hey vizor' : o['wakePhrase'] }
+  }
+}
 
 export const MIN_THRESHOLD = 0.5
 export const MAX_THRESHOLD = 0.95
@@ -222,7 +233,7 @@ export interface VoiceState {
   commands: string[]
   log: VoiceLogEntry[]
   safeMode: boolean
-  /** Only true when the test recogniser (GCC_VOICE_FAKE) replaces the real one. */
+  /** Only true when the test recogniser (VIZOR_VOICE_FAKE) replaces the real one. */
   simulated: boolean
   loadError: string | null
 }

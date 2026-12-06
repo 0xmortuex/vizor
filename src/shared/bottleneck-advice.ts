@@ -17,7 +17,7 @@ import { BOTTLENECK_KINDS, type BottleneckEvidence, type BottleneckKind, type Bo
 const EN: Translate = i18nFor('en').t
 
 export type EffectClass = 'high' | 'low' | 'none'
-/** GCC things a suggestion can offer as a button; the page maps each to a real route/action. */
+/** Vizor things a suggestion can offer as a button; the page maps each to a real route/action. */
 export type CoachAction = 'boost-preset' | 'overlay-on' | 'doctor' | 'sessions'
 
 export interface Suggestion {

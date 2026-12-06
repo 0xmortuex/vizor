@@ -313,9 +313,9 @@ describe('safe-mode fakes', () => {
 
   it('the scenario is only read in safe mode', () => {
     expect(netfixScenario({}, true)).toBe('dpi')
-    expect(netfixScenario({ GCC_NETFIX_SCENARIO: 'dns' }, true)).toBe('dns')
+    expect(netfixScenario({ VIZOR_NETFIX_SCENARIO: 'dns' }, true)).toBe('dns')
     expect(netfixScenario({}, false)).toBeNull()
-    expect(() => netfixScenario({ GCC_NETFIX_SCENARIO: 'dns' }, false)).toThrow(/safe/i)
-    expect(() => netfixScenario({ GCC_NETFIX_SCENARIO: 'weird' }, true)).toThrow(/must be one of/)
+    expect(() => netfixScenario({ VIZOR_NETFIX_SCENARIO: 'dns' }, false)).toThrow(/safe/i)
+    expect(() => netfixScenario({ VIZOR_NETFIX_SCENARIO: 'weird' }, true)).toThrow(/must be one of/)
   })
 })

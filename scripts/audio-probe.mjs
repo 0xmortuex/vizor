@@ -2,7 +2,7 @@
 // Drives the Audio page (microphone + soundboard in one place) in a safe-mode dev run and takes
 // docs/screenshots/audio-*.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a throwaway
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1 and a throwaway
 //    data folder, so no hotkey, gamma, boost or helper change reaches the system and the real
 //    %APPDATA% data is untouched.
 //  - The microphone engine is the FAKE engine (tests/fixtures/fake-mic-engine.mjs): no audio device
@@ -34,7 +34,7 @@ const argValue = (name) => {
 const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9371)
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-audio-probe-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-audio-probe-'))
 const media = path.join(dataDir, 'fixture-sounds')
 fs.mkdirSync(media)
 
@@ -125,7 +125,7 @@ fs.writeFileSync(
   JSON.stringify({ version: 1, app: { startProcessing: false, startMinimised: false, enginePath: fakeEngine, importPath: null }, settings: micSettings, extra: {} }, null, 2)
 )
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_SOUNDS_IMPORT_FOLDER: importFolder }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_SOUNDS_IMPORT_FOLDER: importFolder }
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
 const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
 const pid = child.pid

@@ -10,7 +10,7 @@ import { legacyDefaultData } from './legacy-data'
 
 const tmpDirs: string[] = []
 function tmp(): string {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-test-'))
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-test-'))
   tmpDirs.push(d)
   return d
 }
@@ -30,7 +30,7 @@ const game = (over: Partial<GameProfile> = {}): GameProfile => ({
 })
 
 describe('default data for a new install', () => {
-  const own = 'C:\\Users\\x\\AppData\\Roaming\\game-control-center\\zapret'
+  const own = 'C:\\Users\\x\\AppData\\Roaming\\vizor\\zapret'
 
   it('is valid, points the Zapret folder at the given (app-owned) folder and seeds nothing personal', () => {
     const d = createDefaultData(own)

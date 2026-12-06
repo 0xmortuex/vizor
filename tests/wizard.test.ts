@@ -17,7 +17,7 @@ import { validateIpcArgs } from '../src/main/ipc-validation'
 let dir: string
 let file: string
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-wizard-test-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-wizard-test-'))
   file = path.join(dir, 'guide.json')
 })
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))

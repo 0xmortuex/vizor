@@ -1,8 +1,8 @@
 // Drives the flight recorder additions in a real window: ranked causes with confidence and evidence,
 // the Black Box perf.hitch line, "Export this incident" and "What else happened around then".
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, GCC_LAG_FIXTURE=1
-//    (scripted readings), a throwaway data folder, a throwaway PCBB_DIR and GCC_DOCTOR_DIR (the save
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1, VIZOR_LAG_FIXTURE=1
+//    (scripted readings), a throwaway data folder, a throwaway PCBB_DIR and VIZOR_DOCTOR_DIR (the save
 //    dialog is replaced by that folder in safe mode). The real PCBlackBox folder is never used.
 //  - The "game" is a stand-in: a copy of node.exe named gccflightprobe1.exe, started by this script and
 //    ended by its exact PID after its live path was checked.
@@ -25,7 +25,7 @@ const argValue = (name) => {
 }
 const port = Number(argValue('--port') ?? 9671)
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-flight-probe-'))
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-flight-probe-'))
 const dataDir = path.join(work, 'data')
 const standInDir = path.join(work, 'standins')
 const pcbbDir = path.join(work, 'pcbb')
@@ -70,7 +70,7 @@ function stopStandIn(pid) {
 }
 
 try {
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_LAG_FIXTURE: '1', PCBB_DIR: pcbbDir, GCC_DOCTOR_DIR: exportDir }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_LAG_FIXTURE: '1', PCBB_DIR: pcbbDir, VIZOR_DOCTOR_DIR: exportDir }
   delete env.ELECTRON_RENDERER_URL
   const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   devPid = child.pid

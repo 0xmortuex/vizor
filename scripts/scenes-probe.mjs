@@ -2,7 +2,7 @@
 // Drives Scenes (Dashboard panel + the Scene choice on a game's card) in a real window and takes
 // docs/screenshots/scenes-*.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1 and a
 //    throwaway data folder: the display, the screen colours and the journal are in memory / in that
 //    folder, so nothing on this PC is touched. No game is started.
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
@@ -28,7 +28,7 @@ const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9561)
 fs.mkdirSync(outDir, { recursive: true })
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-scenes-probe-long-unique-'))
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-scenes-probe-long-unique-'))
 const dataDir = path.join(work, 'data')
 fs.mkdirSync(dataDir)
 
@@ -58,7 +58,7 @@ let devPid = null
 let browser = null
 
 try {
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
   delete env.ELECTRON_RENDERER_URL
   const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   devPid = child.pid

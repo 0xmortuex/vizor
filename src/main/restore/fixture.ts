@@ -1,5 +1,5 @@
 /**
- * A made-up change history for screenshots and the safe-mode probe (GCC_RESTORE_FIXTURE=1, safe
+ * A made-up change history for screenshots and the safe-mode probe (VIZOR_RESTORE_FIXTURE=1, safe
  * mode only). The journal file is written into the throwaway data folder and the owners work on
  * an in-memory table, so "Undo" can be clicked without touching anything real.
  */

@@ -180,7 +180,7 @@ describe('storage facts', () => {
 describe('storage history file', () => {
   let dir: string
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-storage-hist-'))
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-storage-hist-'))
   })
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
 
@@ -387,7 +387,7 @@ class StubCoach implements CoachLike {
 describe('StorageChatService', () => {
   let dir: string
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-storage-svc-'))
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-storage-svc-'))
   })
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
 
@@ -647,7 +647,7 @@ describe('through the coach client (loopback stub of Ollama)', () => {
   let dir = ''
   beforeEach(async () => {
     bodies.length = 0
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-storage-coach-'))
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-storage-coach-'))
     server = http.createServer((req, res) => {
       if (req.url === '/api/tags') {
         res.end(JSON.stringify({ models: [{ name: 'stub:1b' }] }))

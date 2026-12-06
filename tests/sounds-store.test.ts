@@ -8,7 +8,7 @@ import { parseSoundsFile, SoundsFileError, SoundsStore } from '../src/main/sound
 let dir: string
 let file: string
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-sounds-store-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-sounds-store-'))
   file = path.join(dir, 'sounds.json')
 })
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))

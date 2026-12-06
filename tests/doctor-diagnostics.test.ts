@@ -7,7 +7,7 @@ const redact = createRedactor({ userName: 'Fadi', homeDir: 'C:\\Users\\Fadi', co
 
 describe('redaction', () => {
   it('replaces the home folder in every slash style and case', () => {
-    expect(redact('C:\\Users\\Fadi\\AppData\\Roaming\\game-control-center\\data.json')).toBe('%USERPROFILE%\\AppData\\Roaming\\game-control-center\\data.json')
+    expect(redact('C:\\Users\\Fadi\\AppData\\Roaming\\vizor\\data.json')).toBe('%USERPROFILE%\\AppData\\Roaming\\vizor\\data.json')
     expect(redact('c:/users/fadi/Documents')).toBe('%USERPROFILE%/Documents')
     expect(redact('{"p":"C:\\\\Users\\\\Fadi\\\\x"}')).toBe('{"p":"%USERPROFILE%\\\\x"}')
   })

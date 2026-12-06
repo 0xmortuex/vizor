@@ -119,7 +119,7 @@ export function buildInstallScript(taskXml: string, nonce: string): string {
   return [
     "$ErrorActionPreference = 'Stop'",
     `$xml = ${psQuote(taskXml)}`,
-    `$path = Join-Path $env:SystemRoot ${psQuote(`Temp\\gcc-helper-task-${nonce}.xml`)}`,
+    `$path = Join-Path $env:SystemRoot ${psQuote(`Temp\\vizor-helper-task-${nonce}.xml`)}`,
     '[IO.File]::WriteAllText($path, $xml, [Text.Encoding]::Unicode)',
     `& schtasks.exe /create /tn ${psQuote(HELPER_TASK_NAME)} /xml $path /f`,
     '$code = $LASTEXITCODE',

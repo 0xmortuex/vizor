@@ -87,7 +87,7 @@
   },
   "overlay": {
     "ok": true,
-    "notes": "GCC overlay is a separate click-through window with no injection or hooks. No known issue with this anti-cheat, not documented either way. FPS only via PresentMon when installed."
+    "notes": "Vizor overlay is a separate click-through window with no injection or hooks. No known issue with this anti-cheat, not documented either way. FPS only via PresentMon when installed."
   },
   "windowsSettings": [
     {
@@ -149,7 +149,7 @@
   "knownIssues": [
     {
       "issue": "VAN9001 / VAN9003 \"requires TPM 2.0 / Secure Boot\" on Windows 11",
-      "workaround": "Enable TPM (fTPM on AMD, PTT on Intel) and Secure Boot in UEFI; check with tpm.msc and msinfo32. Guidance only; GCC does not change firmware settings.",
+      "workaround": "Enable TPM (fTPM on AMD, PTT on Intel) and Secure Boot in UEFI; check with tpm.msc and msinfo32. Guidance only; Vizor does not change firmware settings.",
       "source": 8
     },
     {

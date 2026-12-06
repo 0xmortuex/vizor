@@ -1,6 +1,6 @@
 // Screenshots of the Turkish release notes (docs/screenshots/trlog-*.png): the "What's new" card and
 // "See all changes" in Turkish, from CHANGELOG.tr.md.
-//  - Runs the BUILT app (out/, `pnpm build:app` first) with GCC_SAFE_MODE=1 and a throwaway data folder:
+//  - Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1 and a throwaway data folder:
 //    nothing is contacted or installed (the updater is never created in safe mode).
 //  - data.json exists before the start (an existing install). The first run has no updates.json, so the card
 //    comes through the real start path; the second seeds the next version's notes as pending.
@@ -32,10 +32,10 @@ const isAlive = (p) => {
 }
 
 async function session(seed, run) {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-trlog-'))
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-trlog-'))
   fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(demo, null, 2))
   for (const [name, value] of Object.entries(seed)) fs.writeFileSync(path.join(dataDir, name), JSON.stringify(value, null, 2))
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
   delete env.ELECTRON_RENDERER_URL
   const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: [root], env, cwd: root })
   const pid = app.process().pid
@@ -46,7 +46,7 @@ async function session(seed, run) {
     await win.waitForSelector('.nav-item', { timeout: 20000 })
     await sleep(2500)
     const set = async (patch) => {
-      await win.evaluate((p) => globalThis.gcc.invoke('settings:update', p), patch)
+      await win.evaluate((p) => globalThis.vizor.invoke('settings:update', p), patch)
       await sleep(700)
     }
     const nav = async (label) => {

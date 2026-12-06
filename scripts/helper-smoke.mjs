@@ -21,7 +21,7 @@ const exeArg = process.argv.indexOf('--exe')
 const packagedExe = exeArg >= 0 ? process.argv[exeArg + 1] : undefined
 const electronExe = packagedExe ?? path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe')
 const appArgs = packagedExe ? [] : [root]
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-helper-smoke-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-helper-smoke-'))
 const zapretDir = dataDir // never touched; only echoed back by hello
 const token = crypto.randomBytes(32).toString('hex')
 const pipe = `\\\\.\\pipe\\vizor-${crypto.randomBytes(8).toString('hex')}`

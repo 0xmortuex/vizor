@@ -316,7 +316,7 @@ describe('the session hooks with the recap listening', () => {
 describe('the recap service with recap.json', () => {
   let dir: string
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-recap-'))
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-recap-'))
   })
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
 

@@ -35,7 +35,7 @@
     "ports": null,
     "tips": [
       "Windows Firewall blocking is a reported cause of black screen/connect failures; allow HuntGame.exe (and Hunt.exe) per a community thread.",
-      "No official host list found; use the in-game ping display with GCC network panel to compare DNS presets."
+      "No official host list found; use the in-game ping display with Vizor network panel to compare DNS presets."
     ],
     "turkey": {
       "status": "unknown",

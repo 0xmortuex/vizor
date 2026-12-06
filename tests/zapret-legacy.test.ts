@@ -74,7 +74,7 @@ const OTHER_TASKS = `
 </Task>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo><URI>\\Vizor Helper</URI></RegistrationInfo>
-  <Actions Context="Author"><Exec><Command>C:\\Program Files\\Vizor\\Vizor.exe</Command><Arguments>--admin-helper --data-dir=C:\\Users\\me\\AppData\\Roaming\\game-control-center --zapret-dir=C:\\zapret-v72.10 --winws-sha256=${'a'.repeat(64)}</Arguments></Exec></Actions>
+  <Actions Context="Author"><Exec><Command>C:\\Program Files\\Vizor\\Vizor.exe</Command><Arguments>--admin-helper --data-dir=C:\\Users\\me\\AppData\\Roaming\\vizor --zapret-dir=C:\\zapret-v72.10 --winws-sha256=${'a'.repeat(64)}</Arguments></Exec></Actions>
 </Task>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo><URI>\\Vizor Bypass</URI></RegistrationInfo>
@@ -262,7 +262,7 @@ describe('detectLegacy with fixtures', () => {
 
   it('marks the app\'s own task as its own and offers no delete command for it', async () => {
     const own = `<Task><RegistrationInfo><URI>\\Vizor Bypass</URI></RegistrationInfo>
-      <Actions><Exec><Command>C:\\App\\gcc.exe</Command><Arguments>--run C:\\zapret\\binaries\\windows-x86_64\\winws.exe</Arguments></Exec></Actions></Task>`
+      <Actions><Exec><Command>C:\\App\\vizor.exe</Command><Arguments>--run C:\\zapret\\binaries\\windows-x86_64\\winws.exe</Arguments></Exec></Actions></Task>`
     const r = await detectLegacy({ ...emptyProbe, tasksXml: async () => own }, { autostartRegistered: true, now })
     expect(r.items).toHaveLength(1)
     expect(r.items[0]).toMatchObject({ ownedByApp: true, deleteCommand: null })

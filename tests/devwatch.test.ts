@@ -50,7 +50,7 @@ afterEach(() => {
   for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true })
 })
 function tmp(): string {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-devwatch-'))
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-devwatch-'))
   dirs.push(d)
   return d
 }

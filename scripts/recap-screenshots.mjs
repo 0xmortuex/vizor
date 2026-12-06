@@ -1,5 +1,5 @@
 // Screenshots of the game recap card on the Dashboard (docs/screenshots/f-recap-*.png).
-//  - Runs the BUILT app (out/, `pnpm build:app` first) with GCC_SAFE_MODE=1 and a throwaway data folder
+//  - Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1 and a throwaway data folder
 //    seeded with a made-up session history (sessions.json) and recaps (recap.json). Nothing is measured.
 //  - Closes the app it started, by its PID.
 // Run: node scripts/recap-screenshots.mjs   (--out <dir> saves elsewhere; default docs/screenshots)
@@ -13,7 +13,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const i = process.argv.indexOf('--out')
 const outDir = i >= 0 ? process.argv[i + 1] : path.join(root, 'docs', 'screenshots')
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-recap-shots-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-recap-shots-'))
 const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'demo-data.json'), 'utf8'))
 fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(demo, null, 2))
 
@@ -94,7 +94,7 @@ const recapFile = {
 }
 fs.writeFileSync(path.join(dataDir, 'recap.json'), JSON.stringify(recapFile, null, 2))
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
 delete env.ELECTRON_RENDERER_URL
 const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: [root], env, cwd: root })
 const pid = app.process().pid
@@ -115,7 +115,7 @@ try {
   await win.waitForSelector('.nav-item', { timeout: 20000 })
   await sleep(3000)
   const set = async (patch) => {
-    await win.evaluate((p) => globalThis.gcc.invoke('settings:update', p), patch)
+    await win.evaluate((p) => globalThis.vizor.invoke('settings:update', p), patch)
     await sleep(800)
   }
   const card = win.locator('.recap-card')

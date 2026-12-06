@@ -9,7 +9,7 @@ import { keep, rich } from './rich'
 /** The name to pick as the microphone in Discord or a game: the cable's other end. */
 export const CABLE_MIC_NAME = 'CABLE Output (VB-Audio Virtual Cable)'
 
-const KEY = 'gcc.audio.guideDismissed'
+const KEY = 'vizor.audio.guideDismissed'
 
 function readDismissed(): boolean {
   try {

@@ -12,7 +12,7 @@ if (!path.resolve(dir).startsWith(path.join(os.tmpdir(), 'vizor-games-check-')))
 const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts/demo-data.json'), 'utf8'))
 Object.assign(demo.settings, { language: 'en', theme: 'warm-stone', uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', startMinimized: false })
 fs.writeFileSync(path.join(dir, 'data.json'), JSON.stringify(demo))
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dir }
 delete env.ELECTRON_RENDERER_URL
 const app = await electron.launch({ executablePath: process.env.VIZOR_CHECK_EXE ?? path.join(root, 'node_modules/electron/dist/electron.exe'), args: process.env.VIZOR_CHECK_EXE ? ['--disable-gpu'] : [root, '--disable-gpu'], cwd: root, env })
 try {

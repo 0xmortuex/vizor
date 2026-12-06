@@ -31,7 +31,7 @@
     "ports": null,
     "tips": [
       "No official host or port list found. Co-op/PvP lag is mostly reported as server load or NAT issues (third-party guide, weak).",
-      "Overlays that hook the game (Discord, Steam, NVIDIA, RTSS) are reported by players and by Focus support to conflict with EAC; GCC overlay is a separate window and does not hook."
+      "Overlays that hook the game (Discord, Steam, NVIDIA, RTSS) are reported by players and by Focus support to conflict with EAC; Vizor overlay is a separate window and does not hook."
     ],
     "turkey": {
       "status": "unknown",
@@ -84,7 +84,7 @@
   "windowsSettings": [
     {
       "title": "Power plan",
-      "advice": "Focus support suggests the High Performance power plan. GCC can switch it for the session.",
+      "advice": "Focus support suggests the High Performance power plan. Vizor can switch it for the session.",
       "settingsUri": "ms-settings:powersleep",
       "impact": "medium",
       "risk": "none",

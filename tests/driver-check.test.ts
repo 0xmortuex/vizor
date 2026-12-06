@@ -310,7 +310,7 @@ describe('DriverService (cache file)', () => {
   let opened: string[]
   const logs: string[] = []
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-driver-'))
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-driver-'))
     clock = new Date('2026-12-06T12:00:00.000Z')
     opened = []
     logs.length = 0
@@ -442,12 +442,12 @@ describe('DriverService (cache file)', () => {
 })
 
 describe('safe mode', () => {
-  it('uses made-up data unless GCC_DRIVER_LIVE=1, and refuses an unknown scenario', () => {
+  it('uses made-up data unless VIZOR_DRIVER_LIVE=1, and refuses an unknown scenario', () => {
     expect(driverScenario({}, false)).toBeNull()
     expect(driverScenario({}, true)).toBe('update')
-    expect(driverScenario({ GCC_DRIVER_SCENARIO: 'offline' }, true)).toBe('offline')
-    expect(driverScenario({ GCC_DRIVER_LIVE: '1' }, true)).toBeNull()
-    expect(() => driverScenario({ GCC_DRIVER_SCENARIO: 'nope' }, true)).toThrow(/GCC_DRIVER_SCENARIO/)
+    expect(driverScenario({ VIZOR_DRIVER_SCENARIO: 'offline' }, true)).toBe('offline')
+    expect(driverScenario({ VIZOR_DRIVER_LIVE: '1' }, true)).toBeNull()
+    expect(() => driverScenario({ VIZOR_DRIVER_SCENARIO: 'nope' }, true)).toThrow(/VIZOR_DRIVER_SCENARIO/)
   })
   it('the made-up adapters read like the real thing', async () => {
     const d: Detection = await fixtureDetect('hybrid')()

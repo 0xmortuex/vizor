@@ -143,7 +143,7 @@
   },
   "overlay": {
     "ok": true,
-    "notes": "Separate window, no injection. Riot does not document an issue; Vanguard is strict about code in the game process, which GCC does not do."
+    "notes": "Separate window, no injection. Riot does not document an issue; Vanguard is strict about code in the game process, which Vizor does not do."
   },
   "windowsSettings": [
     {
@@ -219,7 +219,7 @@
     },
     {
       "title": "Make sure Vanguard prerequisites are met",
-      "detail": "Enable TPM 2.0 and Secure Boot in firmware if the client reports Vanguard errors. This is a firmware setting, not something GCC changes.",
+      "detail": "Enable TPM 2.0 and Secure Boot in firmware if the client reports Vanguard errors. This is a firmware setting, not something Vizor changes.",
       "impact": "high",
       "risk": "low",
       "source": 1

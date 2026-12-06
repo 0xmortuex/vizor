@@ -118,7 +118,7 @@ describe('the language setting in data.json', () => {
     const d = createDefaultData(DIR)
     const settings: Record<string, unknown> = { ...d.settings }
     delete settings['language']
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-i18n-test-'))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-i18n-test-'))
     dirs.push(dir)
     const file = path.join(dir, 'data.json')
     fs.writeFileSync(file, JSON.stringify({ ...d, settings }))

@@ -262,7 +262,7 @@ interface FakeFile {
   log?: { id: string; volume?: number; muted?: boolean }[]
 }
 
-/** GCC_MIXER_FAKE=<file>: sessions and their volumes live in that JSON file; the probe edits it mid-run. */
+/** VIZOR_MIXER_FAKE=<file>: sessions and their volumes live in that JSON file; the probe edits it mid-run. */
 export class FileMixerBackend implements MixerBackend {
   constructor(private readonly file: string) {}
 

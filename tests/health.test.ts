@@ -230,7 +230,7 @@ describe('service', () => {
   let dir: string
   let clock: number
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-health-test-'))
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-health-test-'))
     clock = Date.parse('2026-03-01T10:00:00.000Z')
   })
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
@@ -357,7 +357,7 @@ describe('service', () => {
 
 describe('fixture reader', () => {
   it('serves canned text and can be made to fail; a bad file raises', async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-health-fx-'))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-health-fx-'))
     try {
       const f = path.join(dir, 'fx.json')
       fs.writeFileSync(f, JSON.stringify({ storage: HEALTHY_STORAGE, events: NO_EVENTS, power: LAPTOP_POWER, fail: { events: 'the log is locked' } }))

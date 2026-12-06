@@ -2,7 +2,7 @@
 // Probe and screenshots for the Crosshair section.
 //
 //  - Runs the BUILT app (out/, made by `electron-vite build`; pnpm crosshair:shots builds it first)
-//    with GCC_SAFE_MODE=1 and a throwaway GCC_DATA_DIR: no gamma, boost, helper, DNS or hotkey
+//    with VIZOR_SAFE_MODE=1 and a throwaway VIZOR_DATA_DIR: no gamma, boost, helper, DNS or hotkey
 //    change reaches the system, and the real %APPDATA% data is not touched.
 //  - Does NOT touch dist\ (the installed copy) and never runs electron-builder.
 //  - Clicks and keys go through the DevTools protocol into the app's own pages. No OS-level input.
@@ -28,8 +28,8 @@ const argValue = (name) => {
 }
 const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-crosshair-probe-'))
-const standInDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-crosshair-standins-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-crosshair-probe-'))
+const standInDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-crosshair-standins-'))
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const failures = []
 const check = (cond, label, detail = '') => {
@@ -64,7 +64,7 @@ const data = {
 for (const g of data.games) if (g.crosshair === null) delete g.crosshair
 fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(data, null, 2))
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
 delete env.ELECTRON_RENDERER_URL
 const electronExe = path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe')
 const app = await electron.launch({ executablePath: electronExe, args: [root], env, cwd: root })
@@ -158,8 +158,8 @@ try {
   const win = await app.firstWindow()
   await win.setViewportSize({ width: 1280, height: 2000 })
   await win.waitForSelector('.nav-item', { timeout: 30000 })
-  const status = () => win.evaluate(() => window.gcc.invoke('status:get'))
-  const invoke = (channel, ...args) => win.evaluate(([c, a]) => window.gcc.invoke(c, ...a), [channel, args])
+  const status = () => win.evaluate(() => window.vizor.invoke('status:get'))
+  const invoke = (channel, ...args) => win.evaluate(([c, a]) => window.vizor.invoke(c, ...a), [channel, args])
   const nav = async (label) => {
     await win.locator('nav .nav-item', { hasText: label }).first().click()
     await sleep(700)
@@ -316,13 +316,13 @@ try {
   check(/not accepted/.test(await native.innerText()), 'a bad VALORANT code is refused in words')
 
   // share code round trip through the page
-  await invoke('crosshair:copy', 'GCC-XH1-test').catch(() => undefined)
+  await invoke('crosshair:copy', 'VIZOR-XH1-test').catch(() => undefined)
   const code = await invoke('crosshair:encode', data.crosshairs[0].spec)
   const back = await invoke('crosshair:decode', code)
   check(JSON.stringify(back.spec) === JSON.stringify(data.crosshairs[0].spec), 'share code round trip', code)
   let bad = null
   try {
-    await invoke('crosshair:decode', 'GCC-XH1-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')
+    await invoke('crosshair:decode', 'VIZOR-XH1-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')
   } catch (e) {
     bad = String(e.message ?? e)
   }

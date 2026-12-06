@@ -82,7 +82,7 @@ export interface WizardOfferInput {
   /** data.json was written by a version before the levels (it has `uiMode`, or neither `uiMode` nor `uiLevel`). */
   settings: { uiMode?: string | undefined; uiLevel?: string | undefined }
   safeMode: boolean
-  /** Open it even in safe mode (GCC_SHOW_WIZARD=1, for the screenshot scripts). */
+  /** Open it even in safe mode (VIZOR_SHOW_WIZARD=1, for the screenshot scripts). */
   force: boolean
 }
 

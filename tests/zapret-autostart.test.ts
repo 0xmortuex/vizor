@@ -25,8 +25,8 @@ const SID = 'S-1-5-21-2195970716-2979504007-4125265674-1001'
 const launch: AutostartLaunch = {
   exePath: 'C:\\Program Files\\Vizor\\Vizor.exe',
   appPath: null,
-  dataDir: 'C:\\Users\\me\\AppData\\Roaming\\game-control-center',
-  zapretDir: 'C:\\Users\\me\\AppData\\Roaming\\game-control-center\\zapret',
+  dataDir: 'C:\\Users\\me\\AppData\\Roaming\\vizor',
+  zapretDir: 'C:\\Users\\me\\AppData\\Roaming\\vizor\\zapret',
   winwsSha256: 'ab'.repeat(32)
 }
 const ok = (c: unknown): boolean => helperCommandSchema.safeParse(c).success
@@ -73,7 +73,7 @@ describe('the logon task', () => {
   })
 
   it('puts the app folder first in development, and refuses bad ids, SIDs and hashes', () => {
-    expect(buildBypassTaskArguments({ ...launch, appPath: 'C:\\dev\\gcc' }, 'roblox').startsWith('C:\\dev\\gcc --admin-helper')).toBe(true)
+    expect(buildBypassTaskArguments({ ...launch, appPath: 'C:\\dev\\vizor' }, 'roblox').startsWith('C:\\dev\\vizor --admin-helper')).toBe(true)
     expect(() => buildBypassTaskArguments(launch, 'a b')).toThrow(AutostartError)
     expect(() => buildBypassTaskXml(launch, 'roblox', 'S-1-5-18')).toThrow(/unexpected user SID/)
     expect(() => buildBypassTaskXml({ ...launch, winwsSha256: 'xyz' }, 'roblox', SID)).toThrow(/64 hex/)
@@ -132,7 +132,7 @@ describe('BypassAutostart with a fake command runner', () => {
     await expect(t.auto.enable('roblox')).resolves.toEqual({ taskName: 'Vizor Bypass', profileId: 'roblox' })
     expect(t.calls.map((c) => `${c.file} ${c.args[0]}`)).toEqual(['whoami.exe /user', 'schtasks.exe /create', 'schtasks.exe /query'])
     const create = t.calls[1] as Call
-    expect(create.args).toEqual(['/create', '/tn', 'Vizor Bypass', '/xml', 'C:\\Windows\\Temp\\gcc-bypass-task-0123456789abcdef.xml', '/f'])
+    expect(create.args).toEqual(['/create', '/tn', 'Vizor Bypass', '/xml', 'C:\\Windows\\Temp\\vizor-bypass-task-0123456789abcdef.xml', '/f'])
     const data = t.files.get(create.args[4] as string) as Buffer
     expect([...data.subarray(0, 2)]).toEqual([0xff, 0xfe])
     expect(data.subarray(2).toString('utf16le')).toContain('--start-bypass=roblox')
@@ -264,7 +264,7 @@ describe('--start-bypass mode of the helper (no pipe, no app)', () => {
   }
 
   function setup(extra: string[] = ['--start-bypass=roblox']): { argv: string[]; dir: string; log: HelperLog; logText: () => string } {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-standalone-'))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-standalone-'))
     dirs.push(dir)
     const argv = [process.execPath, '--admin-helper', `--data-dir=${dir}`, `--zapret-dir=${dir}`, `--winws-sha256=${'c'.repeat(64)}`, ...extra]
     const log = new HelperLog(path.join(dir, 'helper.log'), 'helper')
@@ -404,13 +404,13 @@ describe('--start-bypass mode of the helper (no pipe, no app)', () => {
 describe('launchFromArgv', () => {
   const args = { dataDir: 'C:\\d', zapretDir: 'C:\\z', winwsSha256: 'a'.repeat(64) }
   it('packaged: exe only', () => {
-    expect(launchFromArgv(['C:\\App\\gcc.exe', '--admin-helper'], args)).toMatchObject({ exePath: 'C:\\App\\gcc.exe', appPath: null })
+    expect(launchFromArgv(['C:\\App\\vizor.exe', '--admin-helper'], args)).toMatchObject({ exePath: 'C:\\App\\vizor.exe', appPath: null })
   })
   it('development: electron.exe plus the app folder', () => {
-    expect(launchFromArgv(['C:\\e\\electron.exe', 'C:\\dev\\gcc', '--admin-helper'], args)).toMatchObject({ exePath: 'C:\\e\\electron.exe', appPath: 'C:\\dev\\gcc' })
+    expect(launchFromArgv(['C:\\e\\electron.exe', 'C:\\dev\\vizor', '--admin-helper'], args)).toMatchObject({ exePath: 'C:\\e\\electron.exe', appPath: 'C:\\dev\\vizor' })
   })
   it('refuses a relative exe or app path', () => {
-    expect(() => launchFromArgv(['gcc.exe', '--admin-helper'], args)).toThrow(/full exe path/)
+    expect(() => launchFromArgv(['vizor.exe', '--admin-helper'], args)).toThrow(/full exe path/)
     expect(() => launchFromArgv(['C:\\e\\electron.exe', '.', '--admin-helper'], args)).toThrow(/not a full path/)
   })
 })

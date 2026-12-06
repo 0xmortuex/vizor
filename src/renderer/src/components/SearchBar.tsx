@@ -28,7 +28,7 @@ import { LevelTag } from './ds'
 import './search.css'
 
 /** Other parts of the app focus the search with this (the old quick-find event name keeps working). */
-export const SHOW_SEARCH_EVENT = 'gcc:show-palette'
+export const SHOW_SEARCH_EVENT = 'vizor:show-palette'
 
 export function focusSearch(): void {
   window.dispatchEvent(new Event(SHOW_SEARCH_EVENT))

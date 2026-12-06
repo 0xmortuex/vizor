@@ -324,7 +324,7 @@ export class MemoryResolutionBackend implements ResolutionBackend {
   ]) {}
 
   /**
-   * Safe mode's display. GCC_SAFE_NV_REFUSE="auto@144,..." makes the made-up NVIDIA driver refuse those custom
+   * Safe mode's display. VIZOR_SAFE_NV_REFUSE="auto@144,..." makes the made-up NVIDIA driver refuse those custom
    * resolutions, to show the page's choices (screenshots); nothing real is involved either way.
    */
   static forSafeMode(refuse: string | undefined): MemoryResolutionBackend {

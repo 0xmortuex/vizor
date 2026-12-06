@@ -39,7 +39,7 @@
   "antiCheat": {
     "name": "None (vanilla client)",
     "kernel": false,
-    "notes": "No client anti-cheat in vanilla. Some servers use plugin or mod based checks; no kernel driver. The game process is a generic javaw.exe, so GCC must match the window title or command line (Minecraft / net.minecraft) not only the exe name, or it will also trigger for other Java apps.",
+    "notes": "No client anti-cheat in vanilla. Some servers use plugin or mod based checks; no kernel driver. The game process is a generic javaw.exe, so Vizor must match the window title or command line (Minecraft / net.minecraft) not only the exe name, or it will also trigger for other Java apps.",
     "gccConcerns": []
   },
   "network": {
@@ -123,7 +123,7 @@
   },
   "overlay": {
     "ok": true,
-    "notes": "GCC overlay is a separate always-on-top click-through window, no injection and no hooks into the game. No known issue documented for external overlay windows with this game; FPS needs PresentMon installed."
+    "notes": "Vizor overlay is a separate always-on-top click-through window, no injection and no hooks into the game. No known issue documented for external overlay windows with this game; FPS needs PresentMon installed."
   },
   "windowsSettings": [
     {
@@ -184,7 +184,7 @@
     },
     {
       "title": "Use Sodium/Lithium-style optimization mods (Fabric) if modding is acceptable on your server",
-      "detail": "These are community mods, not GCC features; on multiplayer servers check the server rules first.",
+      "detail": "These are community mods, not Vizor features; on multiplayer servers check the server rules first.",
       "impact": "high",
       "risk": "low",
       "source": null

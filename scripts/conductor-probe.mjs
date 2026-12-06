@@ -1,8 +1,8 @@
 /* global document */
 // Drives the Game Conductor run sheet in a real window and takes docs/screenshots/conductor-*.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a
-//    throwaway data folder. The owner's %APPDATA%\game-control-center is never touched.
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1 and a
+//    throwaway data folder. The owner's %APPDATA%\vizor and the old %APPDATA%\game-control-center are never touched.
 //  - The "game" is a stand-in: a copy of node.exe named gccconductorprobe1.exe (a name no real
 //    program has) in a throwaway folder, started by this script and ended by exact PID after its
 //    live path is verified.
@@ -28,7 +28,7 @@ const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9571)
 fs.mkdirSync(outDir, { recursive: true })
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-conductor-probe-'))
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-conductor-probe-'))
 const dataDir = path.join(work, 'data')
 const standInDir = path.join(work, 'standins')
 fs.mkdirSync(dataDir)
@@ -78,7 +78,7 @@ function stopStandIn(pid) {
 
 const appPids = new Set()
 async function launch() {
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
   delete env.ELECTRON_RENDERER_URL
   const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
   const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', ...(process.env.CONDUCTOR_VITE_CONFIG ? ['-c', process.env.CONDUCTOR_VITE_CONFIG] : []), '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })

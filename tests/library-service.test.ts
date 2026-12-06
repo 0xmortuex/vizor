@@ -42,7 +42,7 @@ describe('LibraryService', () => {
   })
 
   it('a bad preset folder is reported by the snapshot and the app keeps running', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-lib-'))
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-lib-'))
     tmpDirs.push(dir)
     fs.writeFileSync(path.join(dir, 'broken.json'), '{')
     const { svc, log } = make({ presetsDir: dir })

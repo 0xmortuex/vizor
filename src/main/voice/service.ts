@@ -19,6 +19,7 @@ import {
   PUSH_LISTEN_SECONDS,
   VOICE_FILE_VERSION,
   VOICE_LOG_MAX,
+  VOICE_MIGRATIONS,
   voiceFileSchema,
   type VoiceAction,
   type VoiceFile,
@@ -31,8 +32,6 @@ import type { AppHotkey } from '../../shared/sound-hotkeys'
 import { VersionedStore, type VersionedFileSpec } from '../versioned-store'
 import { t } from '../i18n'
 import type { ListenSession, VoiceRecogniser } from './recogniser'
-
-export const VOICE_MIGRATIONS: Record<number, (raw: unknown) => unknown> = {}
 
 export const VOICE_SPEC: VersionedFileSpec<VoiceFile> = {
   label: 'voice.json',
@@ -53,7 +52,7 @@ export interface VoiceDeps {
   /** A reason no hotkey is registered (safe mode), or null. */
   hotkeysOff: string | null
   recogniser: VoiceRecogniser
-  /** true when the recogniser is the test one (GCC_VOICE_FAKE); the page says so. */
+  /** true when the recogniser is the test one (VIZOR_VOICE_FAKE); the page says so. */
   simulated: boolean
   /** Feeds a phrase to the test recogniser; false when it is not listening. Only given when simulated. */
   simulate?: (text: string, confidence: number) => boolean
@@ -295,9 +294,9 @@ export class VoiceService {
 
   // ---- testing ---------------------------------------------------------------------------------
 
-  /** Test hook (GCC_VOICE_FAKE only): act as if the recogniser heard this. A phrase while not listening is refused and logged. */
+  /** Test hook (VIZOR_VOICE_FAKE only): act as if the recogniser heard this. A phrase while not listening is refused and logged. */
   simulate(text: string, confidence: number): VoiceState {
-    if (!this.d.simulated || !this.d.simulate) throw new Error('Simulated speech is only available when the test recogniser is on (GCC_VOICE_FAKE=1).')
+    if (!this.d.simulated || !this.d.simulate) throw new Error('Simulated speech is only available when the test recogniser is on (VIZOR_VOICE_FAKE=1).')
     if (!this.d.simulate(text, confidence)) {
       const decision = decide({ heard: { text, confidence }, file: this.store.get(), sounds: this.d.sounds(), listening: false, safeMode: this.d.safeMode && !this.d.simulated }, t)
       this.add({ heard: text.toLowerCase(), confidence, outcome: 'refused', message: decision.kind === 'run' ? t('assist.voice.notListening') : decision.message })

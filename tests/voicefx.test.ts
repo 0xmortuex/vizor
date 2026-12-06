@@ -211,7 +211,7 @@ describe('voicefx engine client (in-process fake engine, no audio)', () => {
 })
 
 function voiceService(over: Partial<VoiceFxDeps> = {}) {
-  const dir = tempDir('gcc-vfx-')
+  const dir = tempDir('vizor-vfx-')
   dirs.push(dir)
   const snaps: VoiceFxSnapshot[] = []
   const logs: string[] = []
@@ -345,7 +345,7 @@ describe('voicefx service', () => {
   })
 
   it('a broken file is not overwritten until "start fresh"', async () => {
-    const dir = tempDir('gcc-vfx-')
+    const dir = tempDir('vizor-vfx-')
     dirs.push(dir)
     const file = path.join(dir, VOICEFX_FILE)
     fs.writeFileSync(file, '{ not json')

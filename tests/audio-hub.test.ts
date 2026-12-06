@@ -52,7 +52,7 @@ let hub: AudioHub
 let errors: string[]
 
 beforeEach(() => {
-  dir = tempDir('gcc-audio-hub-')
+  dir = tempDir('vizor-audio-hub-')
   errors = []
   const deps: MicServiceDeps = {
     dataDir: dir,

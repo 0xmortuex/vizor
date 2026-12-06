@@ -1,9 +1,9 @@
 /* global document */
 // Drives the Doctor's "Hardware health" part in a real window and takes docs/screenshots/health-*.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, a throwaway
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1, a throwaway
 //    data folder, a throwaway Black Box folder (PCBB_DIR) and no automatic read at start.
-//  - Phase 1 injects canned Windows output through GCC_HEALTH_FIXTURE (honoured in safe mode only):
+//  - Phase 1 injects canned Windows output through VIZOR_HEALTH_FIXTURE (honoured in safe mode only):
 //    a warning drive, hardware errors, a laptop battery and a nearly full game drive. health.json is
 //    seeded with a month-old reading so the trend sentence can be seen.
 //  - Phase 2 starts the app again on an empty data folder WITHOUT the fixture, so the real read-only
@@ -29,7 +29,7 @@ const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9568)
 fs.mkdirSync(outDir, { recursive: true })
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-health-probe-uniq7431-'))
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-health-probe-uniq7431-'))
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 function check(cond, what) {
   if (!cond) throw new Error(`CHECK FAILED: ${what}`)
@@ -79,7 +79,7 @@ let log = ''
 let currentData = ''
 
 function startApp(env) {
-  currentData = env.GCC_DATA_DIR
+  currentData = env.VIZOR_DATA_DIR
   child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   console.log('started dev app, PID', child.pid)
   child.stdout.on('data', (d) => (log += d))
@@ -140,7 +140,7 @@ try {
   const fixtureFile = path.join(work, 'health-fixture.json')
   fs.writeFileSync(fixtureFile, JSON.stringify(fixture))
 
-  startApp({ ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: data1, PCBB_DIR: pcbb1, GCC_HEALTH_FIXTURE: fixtureFile, GCC_HEALTH_NO_AUTO: '1' })
+  startApp({ ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: data1, PCBB_DIR: pcbb1, VIZOR_HEALTH_FIXTURE: fixtureFile, VIZOR_HEALTH_NO_AUTO: '1' })
   let page = await connect()
   const pageErrors = []
   page.on('pageerror', (e) => pageErrors.push(e.message))
@@ -186,7 +186,7 @@ try {
   const pcbb2 = path.join(work, 'pcbb-real')
   fs.mkdirSync(data2)
   fs.copyFileSync(path.join(root, 'scripts', 'demo-data.json'), path.join(data2, 'data.json'))
-  startApp({ ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: data2, PCBB_DIR: pcbb2, GCC_HEALTH_NO_AUTO: '1', GCC_HEALTH_FIXTURE: '' })
+  startApp({ ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: data2, PCBB_DIR: pcbb2, VIZOR_HEALTH_NO_AUTO: '1', VIZOR_HEALTH_FIXTURE: '' })
   page = await connect()
   const errors2 = []
   page.on('pageerror', (e) => errors2.push(e.message))

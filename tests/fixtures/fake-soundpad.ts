@@ -9,7 +9,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 
 export function uniquePipePath(): string {
-  const name = `gcc-fake-soundpad-${process.pid}-${crypto.randomBytes(4).toString('hex')}`
+  const name = `vizor-fake-soundpad-${process.pid}-${crypto.randomBytes(4).toString('hex')}`
   return process.platform === 'win32' ? `\\\\.\\pipe\\${name}` : path.join(os.tmpdir(), `${name}.sock`)
 }
 

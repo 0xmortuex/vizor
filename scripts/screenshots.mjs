@@ -1,5 +1,5 @@
 // Takes the README screenshots.
-//  - Runs the BUILT app (out/) with GCC_SAFE_MODE=1: no gamma, boost, helper,
+//  - Runs the BUILT app (out/) with VIZOR_SAFE_MODE=1: no gamma, boost, helper,
 //    DNS or hotkey changes reach the system; reads (process list, ping, DNS) are real.
 //  - Uses a throwaway data folder, so the real %APPDATA% data is not touched.
 //  - Clicks happen inside the page through the DevTools protocol, never OS input.
@@ -20,13 +20,13 @@ const argValue = (name) => {
 const packagedExe = argValue('--exe')
 const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-screens-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-screens-'))
 
 // Demo data: the default Roblox profile plus a boost list so the preview has content.
 const defaults = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'demo-data.json'), 'utf8'))
 fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(defaults, null, 2))
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
 delete env.ELECTRON_RENDERER_URL
 
 const electronExe = path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe')

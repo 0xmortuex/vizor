@@ -23,7 +23,7 @@ import {
 
 let dir: string
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-pcbb-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-pcbb-'))
 })
 afterEach(() => {
   fs.rmSync(dir, { recursive: true, force: true })

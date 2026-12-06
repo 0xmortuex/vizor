@@ -1,7 +1,7 @@
 // Drives the Tools page in a real window and takes docs/screenshots/tools-*.png.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, a throwaway
-//    data folder and GCC_TOOLS_FIXTURE: the cleaner and the space viewer then work ONLY inside a
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1, a throwaway
+//    data folder and VIZOR_TOOLS_FIXTURE: the cleaner and the space viewer then work ONLY inside a
 //    fixture tree written in a throwaway temp folder (and delete there directly). This PC's real
 //    Temp, caches and drives are never scanned. Memory (process names and sizes) and the launcher
 //    detection (registry, fixed paths, Start menu) are read-only and do read this PC.
@@ -27,12 +27,12 @@ const argValue = (name) => {
 const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9341)
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-tools-probe-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-tools-probe-'))
 fs.copyFileSync(path.join(root, 'scripts', 'demo-data.json'), path.join(dataDir, 'data.json'))
 
 // ---- the fixture tree -------------------------------------------------------
 // Outside the data folder: the app never lists its own data folder, which is the point of that rule.
-const fx = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-tools-fixture-'))
+const fx = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-tools-fixture-'))
 const MB = 1024 * 1024
 const DAY = 24 * 60 * 60 * 1000
 const put = (rel, bytes, ageDays = 0) => {
@@ -76,7 +76,7 @@ for (let i = 0; i < 120; i++) put(`Space/Documents/notes/note-${i}.txt`, 4000 + 
 for (let i = 0; i < 40; i++) put(`Space/Projects/app/src/file-${i}.ts`, 9000)
 put('Space/Projects/app/package-lock.json', 2 * MB)
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_TOOLS_FIXTURE: fx }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_TOOLS_FIXTURE: fx }
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
 const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
 const pid = child.pid

@@ -95,7 +95,7 @@
   "knownIssues": [
     {
       "issue": "On Windows 11, game fails to launch because Steam fails to update the three executables.",
-      "workaround": "In the game folder delete CivilizationV.exe, CivilizationV_DX11.exe, CivilizationV_Tablet.exe (keep Launcher.exe), then verify integrity of game files in Steam; may need repeated launches. Community fix; back up saves first. GCC does not edit game files.",
+      "workaround": "In the game folder delete CivilizationV.exe, CivilizationV_DX11.exe, CivilizationV_Tablet.exe (keep Launcher.exe), then verify integrity of game files in Steam; may need repeated launches. Community fix; back up saves first. Vizor does not edit game files.",
       "source": 1
     }
   ],

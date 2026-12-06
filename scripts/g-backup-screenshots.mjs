@@ -1,6 +1,6 @@
 // Screenshots and an end-to-end check of Back up and restore (Settings page; the Doctor page shows the same card).
-//  - Runs the BUILT app (out/, `pnpm build:app` first) with GCC_SAFE_MODE=1, a throwaway data folder and a
-//    throwaway dialog folder (GCC_DOCTOR_DIR): backups are written to and read from there, no dialog opens.
+//  - Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1, a throwaway data folder and a
+//    throwaway dialog folder (VIZOR_DOCTOR_DIR): backups are written to and read from there, no dialog opens.
 //    Nothing on this PC is changed and the installed profile is never used.
 //  - sessions.json is pre-filled with zero bytes (a torn write) to show that one damaged file does not block a backup.
 //  - Starts the app a second time on the same folder to check that the staged restore is applied at the start.
@@ -58,7 +58,7 @@ const check = (ok, what) => {
   if (!ok) failures.push(what)
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_DOCTOR_DIR: docDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_DOCTOR_DIR: docDir }
 delete env.ELECTRON_RENDERER_URL
 
 async function launch() {
@@ -84,7 +84,7 @@ let run = await launch()
 try {
   const { win } = run
   const set = async (patch) => {
-    await win.evaluate((p) => globalThis.gcc.invoke('settings:update', p), patch)
+    await win.evaluate((p) => globalThis.vizor.invoke('settings:update', p), patch)
     await sleep(700)
   }
   const card = () => win.locator('[data-search-id="settings.backup"]').first()

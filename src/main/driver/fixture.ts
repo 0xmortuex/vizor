@@ -1,7 +1,7 @@
 /**
  * Safe mode: made-up adapters and made-up NVIDIA answers in NVIDIA's real formats, so the same parsing runs
- * and nothing on this PC is read and nothing is sent. GCC_DRIVER_LIVE=1 uses the real reader and lookup instead.
- * GCC_DRIVER_SCENARIO picks the story: update (default), current, offline, amd, hybrid.
+ * and nothing on this PC is read and nothing is sent. VIZOR_DRIVER_LIVE=1 uses the real reader and lookup instead.
+ * VIZOR_DRIVER_SCENARIO picks the story: update (default), current, offline, amd, hybrid.
  */
 import { NVIDIA_LOOKUP_BASE, NVIDIA_PRODUCTS_URL, type DetectedGpu } from '../../shared/driver'
 import type { Detection } from './detect'
@@ -13,9 +13,9 @@ export type DriverScenario = (typeof DRIVER_SCENARIOS)[number]
 
 /** The scenario to fake, or null when the real reader and lookup are used. Raises for an unknown scenario name. */
 export function driverScenario(env: NodeJS.ProcessEnv, safeMode: boolean): DriverScenario | null {
-  if (!safeMode || env['GCC_DRIVER_LIVE'] === '1') return null
-  const s = env['GCC_DRIVER_SCENARIO'] ?? 'update'
-  if (!(DRIVER_SCENARIOS as readonly string[]).includes(s)) throw new Error(`GCC_DRIVER_SCENARIO must be one of ${DRIVER_SCENARIOS.join(', ')} (got "${s}")`)
+  if (!safeMode || env['VIZOR_DRIVER_LIVE'] === '1') return null
+  const s = env['VIZOR_DRIVER_SCENARIO'] ?? 'update'
+  if (!(DRIVER_SCENARIOS as readonly string[]).includes(s)) throw new Error(`VIZOR_DRIVER_SCENARIO must be one of ${DRIVER_SCENARIOS.join(', ')} (got "${s}")`)
   return s as DriverScenario
 }
 

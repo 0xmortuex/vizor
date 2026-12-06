@@ -160,12 +160,12 @@ describe('evidence text and advice', () => {
     expect(s).toMatch(/power 115 of 115 W/)
   })
 
-  it('every kind has advice; only the problem kinds list steps; no advice claims GCC changes settings', () => {
+  it('every kind has advice; only the problem kinds list steps; no advice claims Vizor changes settings', () => {
     for (const k of THROTTLE_KINDS) {
       const a = adviceFor(k, 'gpu', en.t)
       expect(a.headline.length).toBeGreaterThan(5)
       expect(a.explain.length).toBeGreaterThan(5)
-      expect(JSON.stringify(a)).not.toMatch(/GCC will (set|change|raise|lower)/i)
+      expect(JSON.stringify(a)).not.toMatch(/Vizor will (set|change|raise|lower)/i)
     }
     expect(adviceFor('thermal', 'gpu', en.t).steps.join(' ')).toMatch(/dust/i)
     expect(adviceFor('thermal', 'gpu', en.t).steps.join(' ')).toMatch(/fan curve/i)

@@ -9,8 +9,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const index = process.argv.indexOf('--out')
 const outDir = index < 0 ? path.join(root, 'docs/screenshots') : path.resolve(process.argv[index + 1])
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-redesign-'))
-if (!path.resolve(dataDir).startsWith(path.join(os.tmpdir(), 'gcc-redesign-'))) throw new Error('Unexpected temporary data directory')
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-redesign-'))
+if (!path.resolve(dataDir).startsWith(path.join(os.tmpdir(), 'vizor-redesign-'))) throw new Error('Unexpected temporary data directory')
 const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts/demo-data.json'), 'utf8'))
 Object.assign(demo.settings, { language: 'en', uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', startMinimized: false })
 fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(demo))
@@ -24,7 +24,7 @@ for (const [id, name, exe] of [[1245620, 'ELDEN RING', 'Game/eldenring.exe'], [5
   fs.mkdirSync(path.dirname(target), { recursive: true })
   fs.writeFileSync(target, '')
 }
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_LIBRARY_FIXTURE: fixture }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_LIBRARY_FIXTURE: fixture }
 delete env.ELECTRON_RENDERER_URL
 const app = await electron.launch({ executablePath: path.join(root, 'node_modules/electron/dist/electron.exe'), args: [root, '--disable-gpu'], cwd: root, env })
 const errors = []
@@ -35,7 +35,7 @@ try {
   await win.waitForSelector('.nav-item', { timeout: 30000 })
   const pause = (ms = 350) => win.waitForTimeout(ms)
   const set = async (patch) => {
-    await win.evaluate((value) => globalThis.gcc.invoke('settings:update', value), patch)
+    await win.evaluate((value) => globalThis.vizor.invoke('settings:update', value), patch)
     await pause()
   }
   const nav = async (label) => {
@@ -93,7 +93,7 @@ try {
   await win.keyboard.type('overlay')
   await shot('search')
   await win.keyboard.press('Escape')
-  await win.evaluate(() => globalThis.dispatchEvent(new Event('gcc:show-wizard')))
+  await win.evaluate(() => globalThis.dispatchEvent(new Event('vizor:show-wizard')))
   await win.waitForSelector('.wizard')
   for (const step of ['language', 'look', 'level', 'requirements', 'games', 'startup']) {
     await pause(500)

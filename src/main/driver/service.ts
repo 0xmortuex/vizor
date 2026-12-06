@@ -46,7 +46,7 @@ export interface DriverDeps {
   /** os.release(), for NVIDIA's Windows 10 / 11 id. */
   osRelease: string
   now: () => Date
-  /** Made-up adapters and answers (safe mode without GCC_DRIVER_LIVE=1). */
+  /** Made-up adapters and answers (safe mode without VIZOR_DRIVER_LIVE=1). */
   fake: boolean
   /** Safe mode: never open anything. */
   safeMode: boolean

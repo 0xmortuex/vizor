@@ -16,7 +16,7 @@ const sha = (b: Buffer | string): string => crypto.createHash('sha256').update(b
 
 const tmpDirs: string[] = []
 function tmp(): string {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-deps-'))
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-deps-'))
   tmpDirs.push(d)
   return d
 }
@@ -353,7 +353,7 @@ describe('VB-Cable guided install', () => {
   })
 
   it('starts the installer elevated with its window visible, path quoted', () => {
-    const args = elevatedInstallerArgs("C:\\Users\\o'neil\\AppData\\Roaming\\game-control-center\\downloads\\vbcable\\x\\files\\VBCABLE_Setup_x64.exe")
+    const args = elevatedInstallerArgs("C:\\Users\\o'neil\\AppData\\Roaming\\vizor\\downloads\\vbcable\\x\\files\\VBCABLE_Setup_x64.exe")
     expect(args.join(' ')).toMatch(/-Verb RunAs -Wait -PassThru/)
     expect(args.join(' ')).not.toMatch(/WindowStyle Hidden/)
     expect(args.join(' ')).toContain("'C:\\Users\\o''neil\\")

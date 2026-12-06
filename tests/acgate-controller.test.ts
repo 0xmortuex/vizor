@@ -31,7 +31,7 @@ const noopScheduler: Scheduler = { setInterval: () => 1, clearInterval: () => un
 const cleanFacts: DriverFacts = { drivers: [], processes: [], testSigning: 'off', testSigningWhy: null, secureBoot: 'on', secureBootWhy: null, blocklist: 'on', blocklistWhy: null }
 
 function setup(game: Partial<GameProfile>, opts: { bypassRunning?: boolean; facts?: DriverFacts } = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-acgate-'))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-acgate-'))
   dirs.push(dir)
   const store = DataStore.open(path.join(dir, 'data.json'), () => legacyDefaultData())
   const base = store.get().games[0]

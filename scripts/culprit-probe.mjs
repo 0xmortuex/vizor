@@ -2,7 +2,7 @@
 // it) just after a scripted lag incident shows up as a possible cause in "What else happened around then",
 // with its evidence and a confidence inside the existing caps, and the Black Box timeline lists it in words.
 //
-//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, GCC_LAG_FIXTURE=1
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with VIZOR_SAFE_MODE=1, VIZOR_LAG_FIXTURE=1
 //    (scripted readings), a throwaway data folder and a throwaway PCBB_DIR. The real PCBlackBox folder is
 //    never used.
 //  - The "game" is a stand-in: a copy of node.exe named gccculpritprobe1.exe, started by this script and
@@ -26,7 +26,7 @@ const argValue = (name) => {
 }
 const port = Number(argValue('--port') ?? 9575)
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-culprit-probe-'))
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-culprit-probe-'))
 const dataDir = path.join(work, 'data')
 const standInDir = path.join(work, 'standins')
 const pcbbDir = path.join(work, 'pcbb')
@@ -70,7 +70,7 @@ function stopStandIn(pid) {
 }
 
 try {
-  const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_LAG_FIXTURE: '1', PCBB_DIR: pcbbDir }
+  const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_LAG_FIXTURE: '1', PCBB_DIR: pcbbDir }
   delete env.ELECTRON_RENDERER_URL
   const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   devPid = child.pid

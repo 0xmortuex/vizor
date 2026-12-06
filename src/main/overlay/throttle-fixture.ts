@@ -1,5 +1,5 @@
 /**
- * Safe-mode demo only (GCC_THROTTLE_FIXTURE=1, together with GCC_SAFE_MODE=1): made-up sensor
+ * Safe-mode demo only (VIZOR_THROTTLE_FIXTURE=1, together with VIZOR_SAFE_MODE=1): made-up sensor
  * readings that walk through a cool stretch, thermal throttling, a power cap and a light-load
  * stretch, so the Throttling views can be shown without a hot PC. Nothing here reads or writes
  * hardware; it replaces the readings after the real reader ran.

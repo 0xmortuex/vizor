@@ -1,10 +1,10 @@
 // Takes the Library screenshots in docs/screenshots/library-*.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1 and a
+//  - Starts the app the way `pnpm dev` does (electron-vite dev) with VIZOR_SAFE_MODE=1 and a
 //    throwaway data folder: no gamma, boost, helper, DNS or hotkey change reaches the system,
 //    and the real %APPDATA% data is not touched.
 //  - Installed-game detection reads a FIXTURE Steam tree written into the throwaway folder
-//    (GCC_LIBRARY_FIXTURE, honoured only in safe mode), never this PC's Steam library.
+//    (VIZOR_LIBRARY_FIXTURE, honoured only in safe mode), never this PC's Steam library.
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
 //  - Does NOT build the app and does not touch dist\ (the installed copy).
 //  - Closes what it started by its exact PID (and that process's own children).
@@ -26,7 +26,7 @@ const argValue = (name) => {
 const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9333)
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-library-shots-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-library-shots-'))
 fs.copyFileSync(path.join(root, 'scripts', 'demo-data.json'), path.join(dataDir, 'data.json'))
 
 // A small fixture Steam library: some games that have a preset, some that do not, and tools.
@@ -56,7 +56,7 @@ for (const [appid, name, dirName, files] of fixtureApps) {
   }
 }
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_LIBRARY_FIXTURE: fixtureDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_LIBRARY_FIXTURE: fixtureDir }
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
 const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
 const pid = child.pid

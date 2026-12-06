@@ -1,7 +1,8 @@
 /**
  * Run Card envelope, file text and compact code.
  *
- * Envelope: { format: "gcc-runcard", version: 1, appVersion, createdAt, card, hash }. The hash is
+ * Envelope: { format: "vizor-runcard", version: 1, appVersion, createdAt, card, hash } (cards from before the
+ * rename say "gcc-runcard" and are still read). The hash is
  * SHA-256 over the header and the card (keys sorted), like the backup envelope's: it catches damage
  * and hand edits, it is not a signature.
  *
@@ -19,6 +20,7 @@ import {
   looksPrivate,
   MAX_CARD_FILE_BYTES,
   MAX_CODE_CHARS,
+  LEGACY_RUNCARD_FORMAT,
   RUNCARD_ALLOWED_PATHS,
   RUNCARD_CODE_PREFIX,
   RUNCARD_FORMAT,
@@ -34,6 +36,7 @@ export class RunCardError extends Error {
   override name = 'RunCardError'
 }
 
+const RUNCARD_FORMATS: readonly string[] = [RUNCARD_FORMAT, LEGACY_RUNCARD_FORMAT]
 const HEADER_KEYS = new Set(['format', 'version', 'appVersion', 'createdAt', 'card', 'hash'])
 
 function canonical(value: unknown): string {
@@ -48,14 +51,15 @@ function canonical(value: unknown): string {
   return JSON.stringify(value)
 }
 
-export function cardHash(parts: { appVersion: string; createdAt: string; card: RunCard }): string {
-  return createHash('sha256').update(canonical([RUNCARD_FORMAT, RUNCARD_VERSION, parts.appVersion, parts.createdAt, parts.card]), 'utf8').digest('hex')
+/** `format` is the one the card names: a card made before the rename carries LEGACY_RUNCARD_FORMAT and is hashed with it. */
+export function cardHash(parts: { format: string; appVersion: string; createdAt: string; card: RunCard }): string {
+  return createHash('sha256').update(canonical([parts.format, RUNCARD_VERSION, parts.appVersion, parts.createdAt, parts.card]), 'utf8').digest('hex')
 }
 
 /** Seal a card. The card is validated first, so a card that breaks the schema is never written. */
 export function sealCard(card: RunCard, appVersion: string, now: Date): RunCardEnvelope {
   const createdAt = now.toISOString()
-  const draft = { format: RUNCARD_FORMAT, version: RUNCARD_VERSION, appVersion, createdAt, card, hash: cardHash({ appVersion, createdAt, card }) }
+  const draft = { format: RUNCARD_FORMAT, version: RUNCARD_VERSION, appVersion, createdAt, card, hash: cardHash({ format: RUNCARD_FORMAT, appVersion, createdAt, card }) }
   const r = runCardEnvelopeSchema.safeParse(draft)
   if (!r.success) throw new RunCardError(t('runcard.err.make', { detail: `${r.error.issues[0]?.path.join('.') ?? ''} ${r.error.issues[0]?.message ?? ''}`.trim() }))
   return r.data
@@ -76,7 +80,7 @@ export function parseEnvelopeText(text: string): RunCardEnvelope {
   } catch (err) {
     throw new RunCardError(t('runcard.err.notJson', { detail: (err as Error).message }))
   }
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw) || (raw as { format?: unknown }).format !== RUNCARD_FORMAT) {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw) || !RUNCARD_FORMATS.includes((raw as { format?: unknown }).format as string)) {
     throw new RunCardError(t('runcard.err.notCard'))
   }
   const o = raw as Record<string, unknown>

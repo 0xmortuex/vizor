@@ -28,7 +28,7 @@ function fill(dir: string, n: number, prefix = 'f'): void {
 }
 
 beforeAll(() => {
-  base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-clean-run-')))
+  base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-clean-run-')))
   env = {
     tempDir: path.join(base, 'Local', 'Temp'),
     localAppData: path.join(base, 'Local'),

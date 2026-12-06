@@ -41,7 +41,7 @@ interface Opts {
 }
 
 function setup(o: Opts = {}) {
-  const dir = o.dir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-sesctl-'))
+  const dir = o.dir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-sesctl-'))
   if (!o.dir) dirs.push(dir)
   const store = DataStore.open(path.join(dir, 'data.json'), () => legacyDefaultData())
   const base = store.get().games[0]

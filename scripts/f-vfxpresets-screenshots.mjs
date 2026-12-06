@@ -1,5 +1,5 @@
 // Screenshots of the voice changer presets (Audio page, Voice changer tab) in safe mode.
-//  - Runs the BUILT app (out/, `pnpm build:app` first) with GCC_SAFE_MODE=1 (the fake voice engine, no audio
+//  - Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1 (the fake voice engine, no audio
 //    device is opened) and a throwaway data folder, like scripts/foundation-screenshots.mjs.
 //  - Basic (preset tiles, one preview playing), Advanced (effect sliders), Debug (protocol lines and delay),
 //    a light theme and large HUD.
@@ -15,11 +15,11 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const i = process.argv.indexOf('--out')
 const outDir = i >= 0 ? process.argv[i + 1] : path.join(root, 'docs', 'screenshots')
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-vfxpresets-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-vfxpresets-'))
 const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'demo-data.json'), 'utf8'))
 fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(demo, null, 2))
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
 delete env.ELECTRON_RENDERER_URL
 const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: [root, '--disable-gpu'], env, cwd: root })
 const pid = app.process().pid
@@ -42,7 +42,7 @@ try {
   await win.waitForSelector('.nav-item', { timeout: 30000 })
   await sleep(2000)
   const set = async (patch) => {
-    await win.evaluate((p) => globalThis.gcc.invoke('settings:update', p), patch)
+    await win.evaluate((p) => globalThis.vizor.invoke('settings:update', p), patch)
     await sleep(700)
   }
   const openTab = async () => {

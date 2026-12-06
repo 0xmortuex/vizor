@@ -8,7 +8,7 @@
  *  - A reading that was not reported is `null`, never zero and never "not throttled". A driver
  *    that lacks a field is reported as "not reported by this driver".
  *  - Low clocks at low load are power saving, not a problem.
- *  - Advice is text only. GCC never changes GPU, BIOS or power settings.
+ *  - Advice is text only. Vizor never changes GPU, BIOS or power settings.
  */
 import { z } from 'zod'
 import { i18nFor, type Translate } from './i18n'
@@ -333,7 +333,7 @@ export interface ThrottleAdvice {
   steps: string[]
 }
 
-/** Honest advice per kind. Text only: GCC never changes GPU, BIOS or power settings. */
+/** Honest advice per kind. Text only: Vizor never changes GPU, BIOS or power settings. */
 export function adviceFor(kind: ThrottleKind, scope: 'gpu' | 'cpu' | null, t: Translate, nvidiaOnlyNote = false): ThrottleAdvice {
   const cpu = scope === 'cpu'
   switch (kind) {

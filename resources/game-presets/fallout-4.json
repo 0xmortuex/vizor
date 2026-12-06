@@ -106,7 +106,7 @@
     },
     {
       "title": "High FPS Physics Fix mod",
-      "detail": "If you want above 60 FPS, a community mod unties physics from frame rate. Third-party mod; not changed by GCC.",
+      "detail": "If you want above 60 FPS, a community mod unties physics from frame rate. Third-party mod; not changed by Vizor.",
       "impact": "medium",
       "risk": "low",
       "source": 1

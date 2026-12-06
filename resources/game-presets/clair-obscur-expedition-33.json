@@ -48,7 +48,7 @@
     "closeSuggestions": [
       {
         "exe": "chrome.exe",
-        "why": "Browser background tabs use RAM/CPU; close only after saving work (GCC previews first)."
+        "why": "Browser background tabs use RAM/CPU; close only after saving work (Vizor previews first)."
       },
       {
         "exe": "msedge.exe",
@@ -102,10 +102,10 @@
   "inGameTips": [
     {
       "title": "Low-quality launch entry exists",
-      "detail": "Steam launch config contains an entry with -ExecCmds=sg.* quality overrides; useful as a fallback on weak GPUs. GCC does not change it.",
+      "detail": "Steam launch config contains an entry with -ExecCmds=sg.* quality overrides; useful as a fallback on weak GPUs. Vizor does not change it.",
       "impact": "medium",
       "risk": "none",
-      "gcc": "guidance",
+      "vizor": "guidance",
       "source": 0
     },
     {
@@ -113,7 +113,7 @@
       "detail": "Lowers GPU heat and input-latency spikes; set in the in-game option or NVIDIA/AMD control panel. Guidance only.",
       "impact": "low",
       "risk": "none",
-      "gcc": "guidance",
+      "vizor": "guidance",
       "source": null
     }
   ],

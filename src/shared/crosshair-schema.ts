@@ -108,10 +108,16 @@ export const DEFAULT_CROSSHAIR_SETTINGS: CrosshairSettings = {
   offsetY: 0
 }
 
+/** The format name written into an exported crosshair file. */
+export const CROSSHAIR_FILE_FORMAT = 'vizor-crosshair'
+/** The format name of files exported before the rename to Vizor; such files are still read. */
+export const LEGACY_CROSSHAIR_FILE_FORMAT = 'gcc-crosshair'
+export const CROSSHAIR_FILE_FORMATS: readonly string[] = [CROSSHAIR_FILE_FORMAT, LEGACY_CROSSHAIR_FILE_FORMAT]
+
 /** The JSON file format of an exported crosshair. */
 export const crosshairFileSchema = z
   .object({
-    format: z.literal('gcc-crosshair'),
+    format: z.enum([CROSSHAIR_FILE_FORMAT, LEGACY_CROSSHAIR_FILE_FORMAT]),
     version: z.literal(1),
     name: z.string().trim().min(1).max(40),
     spec: crosshairSpecSchema

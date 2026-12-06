@@ -16,7 +16,7 @@ afterEach(() => {
 })
 
 function make(registry: MemoryStartupRegistry = sampleStartupRegistry(), dir?: string) {
-  const d = dir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-startup-'))
+  const d = dir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-startup-'))
   if (!dir) dirs.push(d)
   let n = 0
   const svc = new StartupService({

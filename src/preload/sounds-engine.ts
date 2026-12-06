@@ -1,6 +1,6 @@
 /**
  * Preload of the hidden sound player page only: window.soundsEngine. It has no access to
- * window.gcc and the main window's channels; it can answer requests and report state.
+ * window.vizor and the main window's channels; it can answer requests and report state.
  */
 import { contextBridge, ipcRenderer } from 'electron'
 import { ENGINE_EVENT, ENGINE_READY, ENGINE_REQUEST, ENGINE_RESPONSE, type EngineEvent, type EngineRequest, type EngineResponse, type SoundsEngineApi } from '../shared/sounds-engine'

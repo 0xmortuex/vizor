@@ -224,7 +224,7 @@ function service(over: Partial<SoundsDeps> = {}): SoundsService {
 }
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-audio-routing-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-audio-routing-'))
   engine = new Engine()
 })
 afterEach(() => {

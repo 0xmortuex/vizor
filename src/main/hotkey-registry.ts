@@ -70,7 +70,7 @@ export interface HotkeyRegistryDeps {
   records: () => RegistrationRecord[]
   safeMode: boolean
   /**
-   * Safe mode only (screenshots, tests): keys to show as refused by Windows, from GCC_HOTKEYS_TAKEN
+   * Safe mode only (screenshots, tests): keys to show as refused by Windows, from VIZOR_HOTKEYS_TAKEN
    * ("Ctrl+Alt+K,F9"). Safe mode registers nothing, so this is the only way to see that state there.
    */
   simulatedTaken?: readonly string[]
@@ -109,7 +109,7 @@ export class HotkeyRegistry {
   }
 }
 
-/** Parses GCC_HOTKEYS_TAKEN. */
+/** Parses VIZOR_HOTKEYS_TAKEN. */
 export function parseSimulatedTaken(value: string | undefined): string[] {
   return (value ?? '')
     .split(',')

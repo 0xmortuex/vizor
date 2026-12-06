@@ -1,11 +1,11 @@
 // Takes the Zapret-in-the-app screenshots in docs/screenshots/bypass-*.png and checks the flow.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1 and a
+//  - Starts the app the way `pnpm dev` does (electron-vite dev) with VIZOR_SAFE_MODE=1 and a
 //    throwaway data folder: no gamma, boost, helper, DNS or hotkey change reaches the system,
 //    and the real %APPDATA% data is not touched.
 //  - The Zapret source folder is a FIXTURE written into the throwaway folder (fake files; no
 //    real winws.exe is read or started). C:\zapret-v72.10 is not touched.
-//  - "Other starters" and the sign-in task status come from GCC_ZAPRET_FIXTURE (honoured only
+//  - "Other starters" and the sign-in task status come from VIZOR_ZAPRET_FIXTURE (honoured only
 //    in safe mode): the owner's task shape and roblox.bat guard, never this PC's real tasks.
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
 //  - Does NOT build the app. Closes what it started by its exact PID (and its own children).
@@ -27,7 +27,7 @@ const argValue = (name) => {
 const outDir = argValue('--out') ?? path.join(root, 'docs', 'screenshots')
 const port = Number(argValue('--port') ?? 9344)
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-bypass-shots-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-bypass-shots-'))
 fs.copyFileSync(path.join(root, 'scripts', 'demo-data.json'), path.join(dataDir, 'data.json'))
 
 // A fake Zapret folder: names and layout of the real one, made-up contents.
@@ -93,7 +93,7 @@ const zapretFixture = {
 const zapretFixtureFile = path.join(dataDir, 'fixture', 'zapret-fixture.json')
 fs.writeFileSync(zapretFixtureFile, JSON.stringify(zapretFixture, null, 2))
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_ZAPRET_FIXTURE: zapretFixtureFile }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_ZAPRET_FIXTURE: zapretFixtureFile }
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
 const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
 const pid = child.pid

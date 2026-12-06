@@ -1,7 +1,7 @@
 // Screenshots of the Screen page's resolution card when NVIDIA refuses a custom resolution (refresh).
-//  - Runs the BUILT app (out/, `pnpm build:app` first) with GCC_SAFE_MODE=1 and a throwaway data folder, like
+//  - Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1 and a throwaway data folder, like
 //    scripts/foundation-screenshots.mjs. Safe mode's made-up NVIDIA driver is told to refuse 144 Hz
-//    (GCC_SAFE_NV_REFUSE), so the display of this PC is never touched.
+//    (VIZOR_SAFE_NV_REFUSE), so the display of this PC is never touched.
 //  - Shots: the refusal in Basic, the same in Debug, and the Go back button with its exact rate after "Try at 60 Hz".
 //  - Closes the app it started, by its PID.
 // Run: node scripts/g-refresh-screenshots.mjs   (--out <dir> saves elsewhere; default docs/screenshots)
@@ -15,11 +15,11 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const i = process.argv.indexOf('--out')
 const outDir = i >= 0 ? process.argv[i + 1] : path.join(root, 'docs', 'screenshots')
 fs.mkdirSync(outDir, { recursive: true })
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-g-refresh-'))
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-g-refresh-'))
 const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'demo-data.json'), 'utf8'))
 fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(demo, null, 2))
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_SAFE_NV_REFUSE: 'auto@144' }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_SAFE_NV_REFUSE: 'auto@144' }
 delete env.ELECTRON_RENDERER_URL
 const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: [root], env, cwd: root })
 const pid = app.process().pid
@@ -32,7 +32,7 @@ try {
   await win.waitForSelector('.nav-item', { timeout: 20000 })
   await sleep(3000)
   const set = async (patch) => {
-    await win.evaluate((p) => globalThis.gcc.invoke('settings:update', p), patch)
+    await win.evaluate((p) => globalThis.vizor.invoke('settings:update', p), patch)
     await sleep(700)
   }
   const shot = async (name) => {

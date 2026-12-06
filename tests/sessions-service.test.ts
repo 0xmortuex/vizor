@@ -21,7 +21,7 @@ let emitted: SessionsSnapshot[]
 let exportTo: string | null | Error
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-sessions-'))
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-sessions-'))
   file = path.join(dir, 'sessions.json')
   t = T0
   seq = 0

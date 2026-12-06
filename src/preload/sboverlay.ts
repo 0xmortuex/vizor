@@ -1,7 +1,7 @@
 /**
  * Preload of the soundboard overlay window only. It has none of the main window's channels:
  *   - window.sbOverlay: receive what to draw, send the id of a clicked pad (checked again in main);
- *   - window.vizor / window.gcc: only the language event, so the page's i18n works; invoke is refused.
+ *   - window.vizor: only the language event, so the page's i18n works; invoke is refused.
  */
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type { EventChannel, EventMap, VizorApi } from '../shared/ipc'
@@ -40,4 +40,3 @@ const vizor = {
 
 contextBridge.exposeInMainWorld('sbOverlay', api)
 contextBridge.exposeInMainWorld('vizor', vizor)
-contextBridge.exposeInMainWorld('gcc', vizor)

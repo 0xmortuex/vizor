@@ -40,7 +40,7 @@
   "antiCheat": {
     "name": "Server-side bot detection; approved client list",
     "kernel": false,
-    "notes": "Only the official client and clients on Jagex Approved Client List (RuneLite, HDOS) are allowed. Using GCC next to RuneLite is fine as GCC does not touch it; do not add plugins from outside the Plugin Hub.",
+    "notes": "Only the official client and clients on Jagex Approved Client List (RuneLite, HDOS) are allowed. Using Vizor next to RuneLite is fine as Vizor does not touch it; do not add plugins from outside the Plugin Hub.",
     "gccConcerns": []
   },
   "network": {
@@ -54,7 +54,7 @@
     ],
     "ports": null,
     "tips": [
-      "World list shows latency; pick a close world. RuneLite can show the latency in an overlay plugin; GCC overlay is separate."
+      "World list shows latency; pick a close world. RuneLite can show the latency in an overlay plugin; Vizor overlay is separate."
     ],
     "turkey": {
       "status": "unknown",
@@ -98,7 +98,7 @@
     ],
     "raisePriority": false,
     "powerPlan": "keep",
-    "notes": "Always previewed and reversible. Raising priority on a game protected by a kernel anti-cheat may be refused by Windows or the anti-cheat; GCC should report that and not retry."
+    "notes": "Always previewed and reversible. Raising priority on a game protected by a kernel anti-cheat may be refused by Windows or the anti-cheat; Vizor should report that and not retry."
   },
   "gamma": {
     "recommended": "off",
@@ -107,7 +107,7 @@
   },
   "overlay": {
     "ok": true,
-    "notes": "GCC overlay is an external window with no injection. Jagex only permits approved third-party clients (RuneLite, HDOS); GCC is not a client and does not interact with the game."
+    "notes": "Vizor overlay is an external window with no injection. Jagex only permits approved third-party clients (RuneLite, HDOS); Vizor is not a client and does not interact with the game."
   },
   "windowsSettings": [
     {
@@ -154,7 +154,7 @@
   "inGameTips": [
     {
       "title": "Use RuneLite GPU plugin only from the Plugin Hub",
-      "detail": "Official RuneLite plugins are allowed; GCC does not alter them.",
+      "detail": "Official RuneLite plugins are allowed; Vizor does not alter them.",
       "impact": "medium",
       "risk": "none",
       "source": 0

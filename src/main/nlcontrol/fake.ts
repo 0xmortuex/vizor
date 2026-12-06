@@ -1,5 +1,5 @@
 /**
- * An in-memory PC for the safe-mode probe and screenshots (GCC_NLCONTROL_FAKE=1, safe mode only).
+ * An in-memory PC for the safe-mode probe and screenshots (VIZOR_NLCONTROL_FAKE=1, safe mode only).
  *
  * The actions change a small table instead of the machine, but they write to the REAL change journal
  * and the matching owners put values back through the REAL restore service, so "undo that" is driven

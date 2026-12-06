@@ -30,7 +30,7 @@ afterEach(() => {
 const noopScheduler: Scheduler = { setInterval: () => 1, clearInterval: () => undefined }
 
 function setup(opts: { dir?: string; backend?: MemoryDisplayBackend; frames?: FrameCollector } = {}) {
-  const dir = opts.dir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-extractl-'))
+  const dir = opts.dir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-extractl-'))
   if (!opts.dir) dirs.push(dir)
   const store = DataStore.open(path.join(dir, 'data.json'), () => legacyDefaultData())
   const base = store.get().games[0]

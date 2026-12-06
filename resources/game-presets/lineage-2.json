@@ -25,7 +25,7 @@
     "ports": null,
     "tips": [
       "Wired Ethernet or 5 GHz Wi-Fi close to the router lowers jitter more than any DNS change.",
-      "Compare ISP default DNS with Cloudflare/Google/Quad9 using GCC network panel; keep what is faster and restore after."
+      "Compare ISP default DNS with Cloudflare/Google/Quad9 using Vizor network panel; keep what is faster and restore after."
     ],
     "turkey": {
       "status": "unknown",
