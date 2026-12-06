@@ -1,3 +1,4 @@
+import { SectionHeader } from '../components/ds'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Library, RefreshCw, Search } from 'lucide-react'
 import type { GamePreset } from '../../../shared/preset-schema'
@@ -237,9 +238,7 @@ export function LibraryPage(): ReactNode {
           </AsyncButton>
         }
       />
-      <Notice tone="info" title={t('library.header')}>
-        {t('library.intro')}
-      </Notice>
+      <SectionHeader title={t('library.header')} sub={t('library.intro')} searchId="library.catalog" />
 
       {snapError && (
         <Notice tone="danger" title={t('library.presetsLoadFailed')}>
@@ -356,7 +355,7 @@ export function DetectionNotices({ detection }: { detection: DetectionResult }):
         </Notice>
       )}
       {detection.problems.length > 0 && (
-        <Card title={t('library.detection.problemsTitle')} className="lib-problem-card">
+        <Card searchId="p.play.library.library.detection.problemsTitle" title={t('library.detection.problemsTitle')} className="lib-problem-card">
           <ul className="lib-problems">
             {detection.problems.map((p, i) => (
               <li key={i}>{p}</li>

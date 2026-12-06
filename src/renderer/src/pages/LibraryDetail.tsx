@@ -515,7 +515,7 @@ export function LibraryDetail({
           </div>
         </Card>
 
-        <Card title={t('library.card.gamma')} icon={SunMedium}>
+        <Card min="advanced" title={t('library.card.gamma')} icon={SunMedium}>
           <div className="stack">
             <Segmented
               label={t('library.gammaCard.label')}
@@ -563,7 +563,7 @@ export function LibraryDetail({
           </div>
         </Card>
 
-        <Card title={t('library.card.ping')} icon={Activity}>
+        <Card min="advanced" title={t('library.card.ping')} icon={Activity}>
           <div className="stack">
             {preset.network.pingTargets.length === 0 ? (
               <p className="small muted">{t('library.ping.none')}</p>
@@ -611,7 +611,7 @@ export function LibraryDetail({
           </div>
         </Card>
 
-        <Card title={t('library.card.windows')} icon={MonitorCog} className="span-all">
+        <Card min="advanced" title={t('library.card.windows')} icon={MonitorCog} className="span-all">
           <div className="stack">
             <p className="small muted">{t('library.windows.note')}</p>
             {preset.windowsSettings.length === 0 && <p className="muted small">{t('library.noSuggestion')}</p>}
@@ -673,7 +673,7 @@ export function LibraryDetail({
           </ul>
         </Card>
 
-        <Card title={t('library.card.sources')} icon={BookOpen} className="span-all">
+        <Card min="debug" title={t('library.card.sources')} icon={BookOpen} className="span-all">
           <div className="stack">
             <p className="small muted">{t('library.sources.note', { date: preset.lastVerified })}</p>
             {preset.sources.length === 0 && <p className="muted small">{t('library.sources.none')}</p>}

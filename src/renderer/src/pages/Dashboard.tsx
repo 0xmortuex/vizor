@@ -1,3 +1,5 @@
+import { Tile, TileGrid } from '../components/ds'
+import { Level } from '../levels'
 import type { ReactNode } from 'react'
 import { Activity, Gamepad2, Gauge, History, Library, Rocket, ShieldCheck, SunMedium, TriangleAlert, Wrench } from 'lucide-react'
 import { formatDuration } from '../../../shared/sessions-logic'
@@ -72,18 +74,22 @@ export function Dashboard(): ReactNode {
       )}
 
       {/* quick: the strip */}
-      <QuickStrip />
-      <ScenesPanel /> {/* scenes */}
+      <Level min="advanced"><QuickStrip /></Level>
+      <Level min="advanced"><ScenesPanel /></Level> {/* scenes */}
 
+      <TileGrid columns={3}>
+        <Tile label={t('shell.nav.games')} value={data.games.length} icon={Gamepad2} onClick={() => go('games')} />
+        <Tile label={t('shell.nav.boost')} value={status.boost.active ? t('dashboard.boost.active') : t('dashboard.boost.idle')} icon={Rocket} onClick={() => go('boost')} />
+        <Tile label={t('shell.nav.doctor')} value={t('ui.search.act.doctor')} icon={Wrench} onClick={() => go('doctor')} />
+      </TileGrid>
       <div className="grid cols-3">
-        <Card title={t('shell.nav.bypass')} icon={ShieldCheck} actions={<BypassBadge s={b} />}>
+        <Card searchId="p.play.dashboard.shell.nav.bypass" title={t('shell.nav.bypass')} icon={ShieldCheck} actions={<BypassBadge s={b} />}>
           <div className="stack">
             {b.state === 'running' && (
               <dl className="kv">
                 <dt>{t('dashboard.bypass.profile')}</dt>
                 <dd>{profileName}</dd>
-                <dt>PID</dt>
-                <dd className="mono">{b.pid}</dd>
+                <Level min="debug"><dt>PID</dt><dd className="mono">{b.pid}</dd></Level>
                 <dt>{t('dashboard.bypass.uptime')}</dt>
                 <dd className="mono">{uptime(t, b.startedAt, now)}</dd>
                 {b.autoStartedFor && (
@@ -127,7 +133,7 @@ export function Dashboard(): ReactNode {
           </div>
         </Card>
 
-        <Card title={t('shell.nav.boost')} icon={Rocket} actions={status.boost.active ? <Badge tone="ok" live>{t('dashboard.boost.active')}</Badge> : <Badge>{t('dashboard.boost.idle')}</Badge>}>
+        <Card searchId="p.play.dashboard.shell.nav.boost" title={t('shell.nav.boost')} icon={Rocket} actions={status.boost.active ? <Badge tone="ok" live>{t('dashboard.boost.active')}</Badge> : <Badge>{t('dashboard.boost.idle')}</Badge>}>
           <div className="stack">
             {status.boost.active ? (
               <p style={{ margin: 0 }}>{t('dashboard.boost.boosting', { game: status.boost.active.gameName })}</p>
@@ -156,7 +162,7 @@ export function Dashboard(): ReactNode {
           </div>
         </Card>
 
-        <Card
+        <Card searchId="p.play.dashboard.shell.nav.gamma" min="advanced"
           title={t('shell.nav.gamma')}
           icon={SunMedium}
           actions={
@@ -183,7 +189,7 @@ export function Dashboard(): ReactNode {
           </div>
         </Card>
 
-        <Card title={t('shell.nav.network')} icon={Activity} className="span-2" actions={<Button size="small" variant="ghost" onClick={() => go('network')}>{t('common.details')}</Button>}>
+        <Card searchId="p.play.dashboard.shell.nav.network" min="advanced" title={t('shell.nav.network')} icon={Activity} className="span-2" actions={<Button size="small" variant="ghost" onClick={() => go('network')}>{t('common.details')}</Button>}>
           <div className="grid cols-2">
             {targets.slice(0, 2).map((target) => (
               <div key={target.id} className="stack tight">
@@ -199,7 +205,7 @@ export function Dashboard(): ReactNode {
           </div>
         </Card>
 
-        <Card
+        <Card searchId="p.play.dashboard.shell.nav.overlay"
           title={t('shell.nav.overlay')}
           icon={Gauge}
           actions={<Switch checked={status.overlay.visible} label={t('dashboard.overlay.show')} onChange={() => void run(t('shell.nav.overlay'), () => invoke('overlay:toggle'))} />}
@@ -226,7 +232,7 @@ export function Dashboard(): ReactNode {
           )}
         </Card>
 
-        <Card title={t('dashboard.games.title')} icon={Gamepad2} className="span-2">
+        <Card searchId="p.play.dashboard.dashboard.games.title" title={t('dashboard.games.title')} icon={Gamepad2} className="span-2">
           {status.runningGames.length === 0 ? (
             <EmptyState
               icon={Library}
@@ -248,9 +254,9 @@ export function Dashboard(): ReactNode {
                   <Gamepad2 size={18} aria-hidden="true" />
                   <div className="grow">
                     <div className="title">{g.name}</div>
-                    <div className="sub mono">
+                    <Level min="debug"><div className="sub mono">
                       {g.weak ? t('dashboard.games.pidsWeak', { exe: g.exe, pids: g.pids.join(', ') }) : t('dashboard.games.pids', { exe: g.exe, pids: g.pids.join(', ') })}
-                    </div>
+                    </div></Level>
                   </div>
                   <Badge tone="ok" live>
                     {t('dashboard.games.running')}
@@ -261,7 +267,7 @@ export function Dashboard(): ReactNode {
           )}
         </Card>
 
-        <Card title={t('dashboard.helper.title')} icon={Wrench} actions={<HelperBadge h={status.helper} />}>
+        <Card searchId="p.play.dashboard.dashboard.helper.title" min="advanced" title={t('dashboard.helper.title')} icon={Wrench} actions={<HelperBadge h={status.helper} />}>
           <p className="muted small" style={{ margin: 0 }}>
             {status.helper.state === 'not-installed' ? t('dashboard.helper.needed') : (status.helper.message ?? t('dashboard.helper.fixed'))}
           </p>
@@ -274,7 +280,7 @@ export function Dashboard(): ReactNode {
           )}
         </Card>
 
-        <Card
+        <Card searchId="p.play.dashboard.dashboard.sessions.title" min="advanced"
           title={t('dashboard.sessions.title')}
           icon={History}
           className="span-2"

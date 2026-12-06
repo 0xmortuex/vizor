@@ -1,3 +1,4 @@
+import { Level } from '../levels'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Gamepad2, Library, Plus, Rocket, Trash } from 'lucide-react'
 import type { GameProfile, GammaPresetId } from '../../../shared/schemas'
@@ -171,7 +172,7 @@ function GameCard({ game }: { game: GameProfile }): ReactNode {
             </p>
           ))}
         <div className="grid cols-2">
-          <Field label={t('games.bypassWhenStarts')} htmlFor={`gb-${game.id}`}>
+          <Field searchId="p.play.games.games.bypassWhenStarts" label={t('games.bypassWhenStarts')} htmlFor={`gb-${game.id}`}>
             <select id={`gb-${game.id}`} className="input" value={game.bypassProfileId ?? ''} onChange={(e) => save({ bypassProfileId: e.target.value === '' ? null : e.target.value })}>
               <option value="">{t('games.none')}</option>
               {data.bypassProfiles.map((p) => (
@@ -181,7 +182,7 @@ function GameCard({ game }: { game: GameProfile }): ReactNode {
               ))}
             </select>
           </Field>
-          <Field label={t('games.gammaWhilePlaying')} htmlFor={`gg-${game.id}`}>
+          <Field searchId="p.play.games.games.gammaWhilePlaying" label={t('games.gammaWhilePlaying')} htmlFor={`gg-${game.id}`}>
             <select id={`gg-${game.id}`} className="input" value={game.gammaPreset} onChange={(e) => save({ gammaPreset: e.target.value as GammaPresetId })}>
               <option value="off">{t('games.gamma.off')}</option>
               <option value="light">{t('games.gamma.light')}</option>
@@ -204,13 +205,13 @@ function GameCard({ game }: { game: GameProfile }): ReactNode {
           <CrosshairGameChoice game={game} />
         </details>
         {/* forecast: begin */}
-        <details className="xh-gamerow" data-testid={`forecast-${game.id}`}>
+        <Level min="advanced"><details className="xh-gamerow" data-testid={`forecast-${game.id}`}>
           <summary>
             <span className="xh-gamerow-name">{t('games.beforeYouPlay')}</span>
             <ForecastSummary state={forecast} />
           </summary>
-          <ForecastView gameId={game.id} state={forecast} showHead={false} />
-        </details>
+          <Level min="advanced"><ForecastView gameId={game.id} state={forecast} showHead={false} /></Level>
+        </details></Level>
         {/* forecast: end */}
         {/* acgate: begin */}
         <details className="xh-gamerow" data-testid={`ac-${game.id}`}>
@@ -222,29 +223,29 @@ function GameCard({ game }: { game: GameProfile }): ReactNode {
         </details>
         {/* acgate: end */}
         {/* conductor: begin */}
-        <details className="xh-gamerow">
+        <Level min="advanced"><details className="xh-gamerow">
           <summary>
             <span className="xh-gamerow-name">{t('games.runSheet')}</span>
             <span className="small muted">{t('games.runSheetSub')}</span>
           </summary>
-          <GameRunSheet game={game} />
-        </details>
+          <Level min="advanced"><GameRunSheet game={game} /></Level>
+        </details></Level>
         {/* conductor: end */}
         {/* extras: begin */}
-        <details className="xh-gamerow">
+        <Level min="advanced"><details className="xh-gamerow">
           <summary>
             <span className="xh-gamerow-name">{t('games.refreshRate')}</span>
           </summary>
-          <GameDisplayChoice game={game} />
-        </details>
+          <Level min="advanced"><GameDisplayChoice game={game} /></Level>
+        </details></Level>
         {/* extras: end */}
         {/* scenes: begin */}
-        <details className="xh-gamerow">
+        <Level min="advanced"><details className="xh-gamerow">
           <summary>
             <span className="xh-gamerow-name">{t('games.scene')}</span>
           </summary>
-          <GameSceneChoice gameId={game.id} />
-        </details>
+          <Level min="advanced"><GameSceneChoice gameId={game.id} /></Level>
+        </details></Level>
         {/* scenes: end */}
         <div className="row between">
           <span className="small muted">
@@ -266,7 +267,7 @@ export function GamesPage(): ReactNode {
   const t = useT()
   const [adding, setAdding] = useState(false)
   return (
-    <div className="page">
+    <div className="page" data-search-id="games.profiles">
       <PageHead
         title={t('games.title')}
         sub={t('games.sub')}
