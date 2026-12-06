@@ -7,6 +7,7 @@ import { registerSearch } from './registry'
 import './entries-f-whatsnew' // whatsnew
 import './entries-f-recap' // recap
 import './entries-f-xhaircode' // xhaircode
+import './entries-f-vfxpresets' // vfxpresets
 
 // ---- Settings page
 registerSearch([

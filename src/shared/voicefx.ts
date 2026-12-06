@@ -7,9 +7,11 @@
 import { z } from 'zod'
 import { acceleratorSchema } from './schemas'
 import { isCableLabel } from './sound-devices'
+import { VOICEFX_EXTRA_OFF, voiceFxEffectSchemas, type VoiceFxPresetId } from './voicefx-effects' // vfxpresets
 
 export const VOICEFX_FILE = 'voicefx.json'
-export const VOICEFX_FILE_VERSION = 1
+/** 2: the preset effects (pitch, robot, robotFreq, radio, echo, echoDelay); see VOICEFX_MIGRATIONS. */
+export const VOICEFX_FILE_VERSION = 2
 /** The line protocol version of vizor-voice-engine.exe this app speaks. */
 export const VOICEFX_PROTOCOL = 1
 export const VOICEFX_ENGINE_EXE = 'vizor-voice-engine.exe'
@@ -35,6 +37,14 @@ export const voiceFxFileSchema = z
     outputName: deviceName.nullable(),
     crackle: percent,
     bass: percent,
+    // vfxpresets: begin (the preset effects; voicefx-effects.ts)
+    pitch: voiceFxEffectSchemas.pitch,
+    robot: voiceFxEffectSchemas.robot,
+    robotFreq: voiceFxEffectSchemas.robotFreq,
+    radio: voiceFxEffectSchemas.radio,
+    echo: voiceFxEffectSchemas.echo,
+    echoDelay: voiceFxEffectSchemas.echoDelay,
+    // vfxpresets: end
     monitorVolume: percent,
     ttsVoice: z.string().min(1).max(200).nullable(),
     ttsRate: rate,
@@ -56,6 +66,7 @@ export function createDefaultVoiceFxFile(): VoiceFxFile {
     outputName: null,
     crackle: VOICEFX_DEFAULTS.crackle,
     bass: VOICEFX_DEFAULTS.bass,
+    ...VOICEFX_EXTRA_OFF, // vfxpresets
     monitorVolume: VOICEFX_DEFAULTS.monitorVolume,
     ttsVoice: null,
     ttsRate: 0,
@@ -73,6 +84,14 @@ export const voiceFxPatchSchema = z
     outputName: deviceName,
     crackle: percent,
     bass: percent,
+    // vfxpresets: begin
+    pitch: voiceFxEffectSchemas.pitch,
+    robot: voiceFxEffectSchemas.robot,
+    robotFreq: voiceFxEffectSchemas.robotFreq,
+    radio: voiceFxEffectSchemas.radio,
+    echo: voiceFxEffectSchemas.echo,
+    echoDelay: voiceFxEffectSchemas.echoDelay,
+    // vfxpresets: end
     monitorVolume: percent,
     ttsVoice: z.string().min(1).max(200),
     ttsRate: rate,
@@ -138,6 +157,14 @@ export interface VoiceFxSnapshot {
   /** Why the hotkey is not active (taken, reserved, safe mode), or null. */
   hotkeyProblem: string | null
   safeMode: boolean
+  // vfxpresets: begin
+  /** The engine's hello.features ([] for an engine older than 1.1.0, or before it started). */
+  engineFeatures: string[]
+  /** The preset whose preview is playing, or null. */
+  previewing: VoiceFxPresetId | null
+  /** The preview sample is spoken and kept by the engine (the next preview starts at once). */
+  sampleReady: boolean
+  // vfxpresets: end
 }
 
 export interface VoiceFxLevel {

@@ -20,6 +20,12 @@ export function createVoiceFxHandlers(s: VoiceFxService): VoiceFxHandlers {
     'voicefx:addPhrase': (text) => s.addPhrase(text),
     'voicefx:removePhrase': (text) => s.removePhrase(text),
     'voicefx:setHotkey': (accelerator) => s.setHotkey(accelerator),
-    'voicefx:resetBroken': () => s.resetBroken()
+    'voicefx:resetBroken': () => s.resetBroken(),
+    // vfxpresets: begin
+    'voicefx:preset': (id) => s.setPreset(id),
+    'voicefx:preview': (id) => s.preview(id),
+    'voicefx:stopPreview': () => s.stopPreview(),
+    'voicefx:debug': () => s.debug()
+    // vfxpresets: end
   }
 }

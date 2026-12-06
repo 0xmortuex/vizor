@@ -7,6 +7,7 @@ import { AsyncButton, Badge, Button, Card, Field, HotkeyInput, Notice, Spinner, 
 import { pretty } from '../../format'
 import { useI18n, useT } from '../../i18n'
 import { DevicePicker } from '../Microphone'
+import { MoreEffectSliders, VoiceFxDebugCard, VoicePresets } from './VoiceFxPresets' // vfxpresets
 
 type Run = <T>(label: string, action: () => Promise<T>, okText?: string) => Promise<T | undefined>
 
@@ -189,6 +190,8 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
         {cableMissing && <DependencyCard id="vbcable" />}
       </div>
 
+      <VoicePresets snap={snap} take={take} disabled={busy || noEngine} /> {/* vfxpresets */}
+
       <div className="grid cols-2">
         <Card searchId="p.sound.audio.voicefx.audio.vfx.changer.title"
           title={t('audio.vfx.changer.title')}
@@ -224,13 +227,14 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
           </div>
         </Card>
 
-        <Card searchId="p.sound.audio.voicefx.audio.vfx.fx.title" title={t('audio.vfx.fx.title')} icon={SlidersHorizontal}>
+        <Card searchId="p.sound.audio.voicefx.audio.vfx.fx.title" min="advanced" title={t('audio.vfx.fx.title')} icon={SlidersHorizontal}>
           <div className="stack">
             <p className="small muted" style={{ margin: 0 }}>
               {t('audio.vfx.fx.desc')}
             </p>
             <PercentSlider label={(v) => t('audio.vfx.fx.crackle', { value: v })} desc={t('audio.vfx.fx.crackleDesc')} value={f.crackle} onSave={(v) => save({ crackle: v })} />
             <PercentSlider label={(v) => t('audio.vfx.fx.bass', { value: v })} desc={t('audio.vfx.fx.bassDesc')} value={f.bass} onSave={(v) => save({ bass: v })} />
+            <MoreEffectSliders snap={snap} save={save} /> {/* vfxpresets */}
           </div>
         </Card>
 
@@ -410,6 +414,7 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
           </form>
         </div>
       </Card>
+      <VoiceFxDebugCard /> {/* vfxpresets */}
       <p className="sr-only" aria-live="polite" role="status">
         {snap.running ? t('audio.vfx.status.on') : t('audio.vfx.status.off')}
       </p>

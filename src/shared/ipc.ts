@@ -557,6 +557,7 @@ export type ScreenChannel = (typeof SCREEN_INVOKE_CHANNELS)[number]
 
 // voicefx: begin (types)
 import type { VoiceFxLevel, VoiceFxPatch, VoiceFxSnapshot } from './voicefx'
+import type { VoiceFxDebug, VoiceFxPresetId } from './voicefx-effects' // vfxpresets
 
 export interface VoiceFxInvokeMap {
   /** The Voice changer tab opened (true) or closed: level updates on or off; opening starts the engine without audio. */
@@ -578,6 +579,15 @@ export interface VoiceFxInvokeMap {
   'voicefx:setHotkey': { args: [string | null]; result: VoiceFxSnapshot }
   /** voicefx.json could not be read: move it aside (never deleted) and start with the defaults. */
   'voicefx:resetBroken': { args: []; result: VoiceFxSnapshot }
+  // vfxpresets: begin
+  /** Set every effect value to a preset's. */
+  'voicefx:preset': { args: [VoiceFxPresetId]; result: VoiceFxSnapshot }
+  /** Play a preset on the sample, to the Windows default output only (never the cable). */
+  'voicefx:preview': { args: [VoiceFxPresetId]; result: VoiceFxSnapshot }
+  'voicefx:stopPreview': { args: []; result: VoiceFxSnapshot }
+  /** Debug: the engine's timing numbers and the last protocol lines. */
+  'voicefx:debug': { args: []; result: VoiceFxDebug }
+  // vfxpresets: end
 }
 
 export const VOICEFX_INVOKE_CHANNELS = [
@@ -593,7 +603,13 @@ export const VOICEFX_INVOKE_CHANNELS = [
   'voicefx:addPhrase',
   'voicefx:removePhrase',
   'voicefx:setHotkey',
-  'voicefx:resetBroken'
+  'voicefx:resetBroken',
+  // vfxpresets: begin
+  'voicefx:preset',
+  'voicefx:preview',
+  'voicefx:stopPreview',
+  'voicefx:debug'
+  // vfxpresets: end
 ] as const satisfies readonly (keyof VoiceFxInvokeMap)[]
 export type VoiceFxChannel = (typeof VOICEFX_INVOKE_CHANNELS)[number]
 // voicefx: end (types)

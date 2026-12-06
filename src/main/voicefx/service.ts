@@ -30,8 +30,17 @@ import { t } from '../i18n'
 import { locateVoiceEngine } from './discovery'
 import { VoiceFxEngine, type VoiceFxEngineOptions } from './engine'
 import { FakeVoiceFxChild } from './fake'
+// vfxpresets: begin
+import { effectsOf, needsEffectsEngine, VOICEFX_EXTRA_OFF, VOICEFX_EFFECT_KEYS, VOICEFX_PRESETS, type VoiceFxDebug, type VoiceFxEffects, type VoiceFxPresetId } from '../../shared/voicefx-effects'
+// vfxpresets: end
 
-export const VOICEFX_MIGRATIONS: Record<number, (raw: unknown) => unknown> = {}
+export const VOICEFX_MIGRATIONS: Record<number, (raw: unknown) => unknown> = {
+  // vfxpresets: 1 -> 2 adds the preset effects, all off: the voice sounds as before (crackle and bass kept).
+  1: (raw) => {
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error('voicefx.json version 1 is not an object')
+    return { ...(raw as Record<string, unknown>), ...VOICEFX_EXTRA_OFF, version: 2 }
+  }
+}
 
 export const VOICEFX_SPEC: VersionedFileSpec<VoiceFxFile> = {
   label: 'voicefx.json',
@@ -77,6 +86,11 @@ export class VoiceFxService {
   private hotkeyProblem: string | null = null
   private registeredKey: string | null = null
   private subscribed = false
+  // vfxpresets: begin
+  private previewing: VoiceFxPresetId | null = null
+  /** The sample (text + voice) the running engine has spoken and kept, or null. */
+  private sampleKey: string | null = null
+  // vfxpresets: end
 
   constructor(private readonly d: VoiceFxDeps) {
     this.store = VersionedStore.open(d.filePath, VOICEFX_SPEC)
@@ -87,7 +101,23 @@ export class VoiceFxService {
       launch: () => this.launchSpec(),
       ...(fake ? { spawn: () => new FakeVoiceFxChild(), killTree: null } : d.spawn ? { spawn: d.spawn } : {})
     })
-    this.engine.on('status', () => this.push())
+    this.engine.on('status', (st) => {
+      if (st.phase !== 'ready') this.sampleKey = null // vfxpresets: a new engine process keeps no sample
+      if (!st.previewing) this.previewing = null // vfxpresets
+      this.push()
+    })
+    // vfxpresets: begin
+    this.engine.on('previewed', (error) => {
+      this.previewing = null
+      if (error !== null) {
+        this.serviceError = t('audio.vfx.error.preview', { message: error })
+        d.log(`voicefx: preview failed: ${error}`)
+      } else {
+        this.sampleKey = this.sampleNow().key
+      }
+      this.push()
+    })
+    // vfxpresets: end
     this.engine.on('level', (level) => {
       if (this.subscribed) d.pushLevel(level)
     })
@@ -130,7 +160,12 @@ export class VoiceFxService {
       engine,
       engineVersion: e.version,
       hotkeyProblem: this.hotkeyProblem,
-      safeMode: this.d.safeMode
+      safeMode: this.d.safeMode,
+      // vfxpresets: begin
+      engineFeatures: e.features,
+      previewing: this.previewing,
+      sampleReady: this.sampleKey !== null && this.sampleKey === this.sampleNow().key
+      // vfxpresets: end
     }
   }
 
@@ -147,10 +182,15 @@ export class VoiceFxService {
   subscribe(on: boolean): VoiceFxSnapshot {
     this.subscribed = on
     if (on && this.engine.status().phase === 'idle') {
-      this.engine.ensure().catch((err: unknown) => {
-        this.d.log(`voicefx: engine not started when the tab opened: ${(err as Error).message}`)
-        this.push()
-      })
+      this.engine.ensure().then(
+        () => this.prepareSample(), // vfxpresets
+        (err: unknown) => {
+          this.d.log(`voicefx: engine not started when the tab opened: ${(err as Error).message}`)
+          this.push()
+        }
+      )
+    } else if (on && this.engine.status().phase === 'ready') {
+      this.prepareSample() // vfxpresets
     }
     return this.snapshot()
   }
@@ -174,7 +214,8 @@ export class VoiceFxService {
       const f = this.store.get()
       const output = resolveVoiceFxOutput(f.outputName, st.devices?.outputs ?? null)
       if (f.inputName === null || output === null) throw new Error(t('audio.vfx.error.pickDevices'))
-      await this.engine.start(f.inputName, output, { crackle: f.crackle, bass: f.bass, monitorVolume: f.monitorVolume })
+      this.requireEffects(f) // vfxpresets
+      await this.engine.start(f.inputName, output, { ...effectsOf(f), monitorVolume: f.monitorVolume })
     } catch (err) {
       this.serviceError = (err as Error).message
       this.push()
@@ -204,11 +245,12 @@ export class VoiceFxService {
   }
 
   async set(patch: VoiceFxPatch): Promise<VoiceFxSnapshot> {
-    this.store.update((f) => ({ ...f, ...patch }))
-    const send: { crackle?: number; bass?: number; monitorVolume?: number } = {}
-    if (patch.crackle !== undefined) send.crackle = patch.crackle
-    if (patch.bass !== undefined) send.bass = patch.bass
+    const f = this.store.update((cur) => ({ ...cur, ...patch }))
+    const send: Partial<VoiceFxEffects> & { monitorVolume?: number } = {}
+    // vfxpresets: every effect value, not only crackle and bass
+    for (const k of VOICEFX_EFFECT_KEYS) if (patch[k] !== undefined) send[k] = patch[k]
     if (patch.monitorVolume !== undefined) send.monitorVolume = patch.monitorVolume
+    if (VOICEFX_EFFECT_KEYS.some((k) => patch[k] !== undefined) && this.engine.status().phase === 'ready') this.requireEffects(f) // vfxpresets
     if (Object.keys(send).length > 0) await this.engine.set(send)
     this.push()
     return this.snapshot()
@@ -224,6 +266,80 @@ export class VoiceFxService {
     await this.engine.refreshVoices()
     return this.snapshot()
   }
+
+  // vfxpresets: begin ---- presets, preview and the debug view -----------------------------------
+
+  /** Choose a preset: every effect value is set to the preset's (live when the voice changer runs). */
+  setPreset(id: VoiceFxPresetId): Promise<VoiceFxSnapshot> {
+    return this.set({ ...VOICEFX_PRESETS[id] })
+  }
+
+  /** An engine without the "effects" feature plays only crackle and bass: refuse values it would not play. */
+  private requireEffects(v: VoiceFxEffects): void {
+    const st = this.engine.status()
+    if (st.phase === 'ready' && needsEffectsEngine(v) && !st.features.includes('effects')) {
+      throw new Error(t('audio.vfx.error.oldEngine', { version: st.version ?? '?' }))
+    }
+  }
+
+  /** The preview sample: a short sentence in the app's language, spoken by the saved Speak voice (else the Windows default). */
+  private sampleNow(): { text: string; voice: string | null; key: string } {
+    const text = t('audio.vfx.preset.sample')
+    const voice = this.store.get().ttsVoice
+    return { text, voice, key: `${voice ?? ''}\u0000${text}` }
+  }
+
+  /** Have the engine speak the sample ahead of the first preview. A failure is logged; the preview itself then says why. */
+  private prepareSample(): void {
+    const st = this.engine.status()
+    const s = this.sampleNow()
+    if (st.phase !== 'ready' || !st.features.includes('preview') || this.sampleKey === s.key) return
+    const onReady = (error: string | null): void => {
+      if (error === null) {
+        this.sampleKey = s.key
+        this.push()
+      } else {
+        this.d.log(`voicefx: the preview sample could not be prepared: ${error}`)
+      }
+    }
+    this.engine.once('sampleReady', onReady)
+    this.engine.prepareSample({ text: s.text, voice: s.voice }).catch((err: unknown) => {
+      this.engine.off('sampleReady', onReady)
+      this.d.log(`voicefx: prepareSample failed: ${(err as Error).message}`)
+    })
+  }
+
+  /** Play a preset on the sample, to the Windows default output only (the engine refuses when that is the cable). */
+  async preview(id: VoiceFxPresetId): Promise<VoiceFxSnapshot> {
+    this.serviceError = null
+    try {
+      await this.engine.ensure()
+      if (this.engine.status().speaking) throw new Error(t('audio.vfx.error.ttsPlaying'))
+      const s = this.sampleNow()
+      await this.engine.preview({ text: s.text, voice: s.voice, effects: { ...VOICEFX_PRESETS[id] } })
+      this.previewing = id
+    } catch (err) {
+      this.serviceError = (err as Error).message
+      this.push()
+      throw err
+    }
+    this.push()
+    return this.snapshot()
+  }
+
+  async stopPreview(): Promise<VoiceFxSnapshot> {
+    await this.engine.stopPreview()
+    this.previewing = null
+    this.push()
+    return this.snapshot()
+  }
+
+  /** The Debug view: the engine's numbers and the last protocol lines. */
+  async debug(): Promise<VoiceFxDebug> {
+    const st = this.engine.status()
+    return { version: st.version, features: st.features, stats: await this.engine.stats(), log: this.engine.protocolLog() }
+  }
+  // vfxpresets: end
 
   // ---- text-to-speech ------------------------------------------------------------------------
 

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { acceleratorSchema } from '../../shared/schemas'
 import { voiceFxPatchSchema, voiceFxPhraseSchema, voiceFxSpeakSchema } from '../../shared/voicefx'
 import type { InvokeMap, VoiceFxChannel } from '../../shared/ipc'
+import { voiceFxPresetIdSchema } from '../../shared/voicefx-effects' // vfxpresets
 
 const none = z.tuple([])
 
@@ -19,5 +20,11 @@ export const voiceFxIpcArgSchemas: { [C in VoiceFxChannel]: z.ZodType<InvokeMap[
   'voicefx:addPhrase': z.tuple([voiceFxPhraseSchema]),
   'voicefx:removePhrase': z.tuple([z.string().min(1).max(500)]),
   'voicefx:setHotkey': z.tuple([acceleratorSchema.nullable()]),
-  'voicefx:resetBroken': none
+  'voicefx:resetBroken': none,
+  // vfxpresets: begin
+  'voicefx:preset': z.tuple([voiceFxPresetIdSchema]),
+  'voicefx:preview': z.tuple([voiceFxPresetIdSchema]),
+  'voicefx:stopPreview': none,
+  'voicefx:debug': none
+  // vfxpresets: end
 }
