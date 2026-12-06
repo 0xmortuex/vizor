@@ -37,6 +37,7 @@ import { netfix } from './netfix' // netfix
 import { ui } from './ui'
 import { recap } from './recap' // recap
 import { devwatch } from './devwatch' // devwatch
+import { oldapp } from './oldapp' // oldapp
 import { sboverlay } from './sboverlay' // sboverlay
 import { profiles } from './profiles' // profiles
 
@@ -80,5 +81,6 @@ export const en = {
   devwatch, // devwatch
   sboverlay, // sboverlay
   netfix, // netfix
-  profiles // profiles
+  profiles, // profiles
+  oldapp, // oldapp
 } as const

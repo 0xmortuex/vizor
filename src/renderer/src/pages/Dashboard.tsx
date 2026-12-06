@@ -15,6 +15,7 @@ import { ScenesPanel } from '../components/ScenesPanel' // scenes
 import { BottleneckLine } from '../components/BottleneckCard' // bottleneck
 import { WhatsNewCard } from './updates/WhatsNewCard' // whatsnew
 import { RecapCard } from './RecapCard' // recap
+import { OldAppCard } from './oldapp/OldAppCard' // oldapp
 import { pretty } from '../format'
 import { requestNetfixOpen } from './netfix/netfix-open' // netfix
 import { useI18n } from '../i18n'
@@ -60,6 +61,7 @@ export function Dashboard(): ReactNode {
       <PageHead title={t('shell.nav.dashboard')} sub={t('dashboard.sub')} />
 
       <ReadyCard />
+      <OldAppCard /> {/* oldapp: the old Game Control Center left next to Vizor */}
       <WhatsNewCard /> {/* whatsnew: the running version's notes, once */}
 
       {info.safeMode && (

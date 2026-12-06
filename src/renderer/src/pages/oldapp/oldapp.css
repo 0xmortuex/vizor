@@ -1,0 +1,52 @@
+/* The old Game Control Center card (Dashboard and Settings). Theme variables only (docs/DESIGN.md). */
+.oldapp-wrap {
+  margin-bottom: 16px;
+}
+
+.oldapp-found {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.oldapp-actions {
+  gap: 8px;
+}
+
+.oldapp-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.oldapp-steps li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+}
+
+.oldapp-steps p {
+  margin: 2px 0 0;
+}
+
+.oldapp-debug h4 {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+}
+
+.oldapp-debug .kv dd {
+  word-break: break-all;
+}
+
+.oldapp-log {
+  margin: 0;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 8px;
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius);
+}

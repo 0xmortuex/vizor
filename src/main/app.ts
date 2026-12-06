@@ -317,6 +317,13 @@ import { readMediaDevices } from './devwatch/media'
 import { DevWatchService } from './devwatch/service'
 import { realUsbPowerBackend } from './devwatch/usb-power'
 // devwatch: end
+// oldapp: begin (the old "Game Control Center" install left next to Vizor: found read-only at start, removed only from its button)
+import { LEGACY_APP_ID } from '../shared/app'
+import { OLDAPP_FILE } from '../shared/oldapp'
+import { fixtureOldAppBackend, realOldAppBackend } from './oldapp/backends'
+import { createOldappHandlers } from './oldapp/handlers'
+import { OldAppService } from './oldapp/service'
+// oldapp: end
 // saferun: begin
 import { SAFERUN_DIR, SAFERUN_FILE } from '../shared/saferun'
 import { createSaferunHandlers } from './saferun/handlers'
@@ -1628,6 +1635,21 @@ export async function startApp(): Promise<void> {
   })
   devWatch.start()
   // devwatch: end
+  // oldapp: begin (read-only check at start; GCC_OLDAPP_FIXTURE=1|running in safe mode shows a made-up old install)
+  const oldAppFixture = safeMode ? (process.env['GCC_OLDAPP_FIXTURE'] ?? null) : null
+  const oldApp = new OldAppService({
+    filePath: path.join(dataDir, OLDAPP_FILE),
+    currentVersion: app.getVersion(),
+    legacyDataDir: safeMode ? path.join(dataDir, LEGACY_APP_ID) : path.join(app.getPath('appData'), LEGACY_APP_ID),
+    ...(safeMode
+      ? fixtureOldAppBackend(oldAppFixture, (line) => helperLog.info(line))
+      : realOldAppBackend(() => helper.request({ type: 'legacy.helperTask.delete' }, 60_000))),
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    now: () => new Date(),
+    log: (line) => helperLog.info(line)
+  })
+  void oldApp.refresh()
+  // oldapp: end
   // doctor: begin
   // Read-only checks, backup/restore of the app's own data files and a masked diagnostics report.
   // GCC_DOCTOR_DIR (safe mode only) replaces the file dialogs: reports and backups are written to / read from that folder.
@@ -2564,6 +2586,7 @@ export async function startApp(): Promise<void> {
     ...createBatteryHandlers(batteryService), // battery: handlers
     ...createScreenHandlers({ resolution, color: colorService }), // screen: handlers
     ...createProfilesHandlers(profiles), // profiles: handlers
+    ...createOldappHandlers(oldApp), // oldapp: handlers
     ...createDepsHandlers(depsService), // deps: handlers
     ...createVoiceFxHandlers(voiceFxService), // voicefx: handlers
     ...createRecapHandlers(recapService), // recap: handlers
