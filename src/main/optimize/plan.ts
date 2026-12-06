@@ -90,7 +90,8 @@ export function buildOptimizePlan(i: PlanInput): OptimizePlan {
         id: `startup:${e.id}`,
         kind: 'startup',
         subject: e.name,
-        recommended: true,
+        // shown but not ticked: many players want Steam or Discord to start with Windows (the owner's choice)
+        recommended: false,
         needsHelper: false,
         doctor: null,
         note: e.impactNote,

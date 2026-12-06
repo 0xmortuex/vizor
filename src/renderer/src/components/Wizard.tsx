@@ -76,11 +76,12 @@ export function WizardProvider({ children }: { children: ReactNode }): ReactNode
 
   const value = useMemo<WizardCtx>(
     () => ({
-      bannerShown: !info.safeMode && file?.wizard === 'banner' && state === null,
+      // safe mode shows nothing unless GCC_SHOW_WIZARD=1 (docs/DESIGN.md)
+      bannerShown: (!info.safeMode || guide.state?.forceWizard === true) && file?.wizard === 'banner' && state === null,
       open: () => setState(startWizard()),
       dismissBanner: () => remember('skipped')
     }),
-    [info.safeMode, file?.wizard, state, remember]
+    [info.safeMode, guide.state?.forceWizard, file?.wizard, state, remember]
   )
 
   return (
@@ -128,6 +129,8 @@ function WizardScreen({ state, setState, onFinish, onClose }: { state: WizardSta
   const heading = useRef<HTMLHeadingElement>(null)
   const last = isLastStep(state)
   const onCloseRef = useRef(onClose)
+  // read while rendering, before the heading effect below moves focus into the wizard
+  const prevFocus = useRef(document.activeElement as HTMLElement | null)
   onCloseRef.current = onClose
 
   // a new step: its heading gets focus, so a screen reader reads the question
@@ -137,7 +140,7 @@ function WizardScreen({ state, setState, onFinish, onClose }: { state: WizardSta
 
   // Esc closes (counts as skipped); Tab stays inside the wizard
   useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null
+    const prev = prevFocus.current
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
         e.preventDefault()

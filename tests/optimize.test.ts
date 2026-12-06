@@ -125,6 +125,8 @@ describe('buildOptimizePlan', () => {
     }
     const p = buildOptimizePlan(input({ games: [], startup }))
     expect(p.items.map((i) => i.id)).toEqual(['startup:hkcu-run:Steam'])
+    // shown but left unticked: the owner chose that start-up apps are opt-in
+    expect(p.items[0]?.recommended).toBe(false)
     expect(p.items[0]?.needsHelper).toBe(false)
     expect(p.items[0]?.note).toBe('Game launcher.')
     expect(p.skipped).toEqual([{ kind: 'startup', subject: 'Teams', reason: 'admin only' }])
