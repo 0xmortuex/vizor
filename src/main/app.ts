@@ -144,7 +144,7 @@ import { readAuthenticodeSignature } from './overlay/signature-read'
 // netq: begin (imports)
 import dns from 'node:dns'
 import { realBenchDeps } from './netq/dns-bench'
-import { DOCTOR_HTTPS_URL, httpsHead, readDefaultGateway } from './netq/doctor'
+import { DOCTOR_HTTPS_URL, DOCTOR_INTERNET_HOST, httpsHead, readDefaultGateway } from './netq/doctor' // netfix: DOCTOR_INTERNET_HOST
 import { fixtureRouteRunner, loadNetqFixture } from './netq/fixture'
 import { createNetqHandlers } from './netq/handlers'
 import { icmpProbe, probeTarget, tcpProbe } from './netq/probes'
@@ -152,6 +152,11 @@ import { NetqService } from './netq/service'
 import { fixtureWifiReaders, readWlanInterfaces, readWlanNetworks, readWlanPowerSaving } from './netq/wifi-read' // wifi
 import { WifiShield } from './netq/wifi-service' // wifi
 // netq: end (imports)
+// netfix: begin (imports)
+import { fakeNetfixDeps, netfixScenario } from './netfix/fake'
+import { createNetfixHandlers } from './netfix/handlers'
+import { NETFIX_TCP_TIMEOUT_MS, type NetfixProbeDeps } from './netfix/probe'
+// netfix: end (imports)
 // isp: begin (imports)
 import { createIspHandlers } from './netq/isp-handlers'
 import { IspService } from './netq/isp-service'
@@ -1923,6 +1928,29 @@ export async function startApp(): Promise<void> {
   })
   netq.monitor.on('update', () => wifiShield.observe())
   // wifi: end
+  // netfix: begin ("Fix my connection": read-only probes built from the netq pieces; safe mode answers from a made-up scenario)
+  const netfixFake = netfixScenario(process.env, safeMode)
+  const netfixBase: Pick<NetfixProbeDeps, 'games' | 'gameServers'> = {
+    games: () => store.get().games.map((g) => ({ id: g.id, name: g.name })),
+    gameServers: (gameId) => netq.snapshot().file.gameServers[gameId] ?? []
+  }
+  const netfixBench = realBenchDeps()
+  const netfixDeps: NetfixProbeDeps =
+    netfixFake !== null
+      ? fakeNetfixDeps(netfixFake, netfixBase)
+      : {
+          ...netfixBase,
+          resolve: async (servers, name) => (await netfixBench.createResolver(servers).resolve4(name)) as string[],
+          systemDnsServers: () => dns.getServers(),
+          publicDnsServers: DNS_PRESETS.cloudflare.servers,
+          tcp: (host, port) => tcpProbe(host, port, NETFIX_TCP_TIMEOUT_MS),
+          icmp: (host) => icmpProbe(host),
+          https: (url) => httpsHead(url),
+          internetHost: DOCTOR_INTERNET_HOST,
+          neutralHttps: () => httpsHead(DOCTOR_HTTPS_URL),
+          now: () => performance.now()
+        }
+  // netfix: end
   // forecast: begin (pre-game forecast: composes results the app already keeps; read only, cached for a minute)
   interface ForecastFixture {
     runningPrograms?: string[] | null
@@ -2368,6 +2396,7 @@ export async function startApp(): Promise<void> {
     ...createNlHandlers(nlControl), // nlcontrol: handlers
     ...createBlackboxHandlers(blackbox), // blackbox: handlers
     ...createNetqHandlers(netq, wifiShield), // netq: handlers
+    ...createNetfixHandlers(netfixDeps, netfixFake !== null), // netfix: handlers
     ...createSaferunHandlers(saferun), // saferun: handlers
     ...createIspHandlers(isp), // isp: handlers
     ...createBatteryHandlers(batteryService), // battery: handlers

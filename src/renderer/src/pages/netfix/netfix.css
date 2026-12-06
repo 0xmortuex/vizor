@@ -1,0 +1,63 @@
+/* "Fix my connection" card. Theme variables only. */
+.netfix {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.netfix-question {
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.netfix-question legend {
+  font-weight: 600;
+  padding: 0 4px;
+  color: var(--text);
+}
+
+.netfix-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.netfix-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+}
+.netfix-step[data-status='skip'] {
+  opacity: 0.75;
+}
+.netfix-step .ds-chip {
+  min-width: 8.5em;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.netfix-step-title {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.netfix-raw {
+  max-height: 320px;
+  overflow: auto;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  white-space: pre;
+}

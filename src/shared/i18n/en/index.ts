@@ -32,6 +32,7 @@ import { blackbox } from './blackbox'
 import { runcard } from './runcard'
 import { assist } from './assist'
 import { deps } from './deps'
+import { netfix } from './netfix' // netfix
 import { ui } from './ui'
 
 export const en = {
@@ -68,5 +69,6 @@ export const en = {
   runcard,
   assist,
   deps,
+  netfix, // netfix
   ui
 } as const
