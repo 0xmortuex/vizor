@@ -226,7 +226,7 @@ describe('risky-driver table matching with fakes', () => {
     expect(parseTestSigning('identifier {current}\r\ndevice partition=C:\r\n')).toBe('off')
   })
   it('the doctor rows: found = warn, clean = pass, unknown = pass with "Not checked"', () => {
-    const rows = driverScanChecks(scanDrivers(table, facts({ drivers: [{ name: 'dbk64', path: null, state: 'Running' }], testSigning: 'unknown', testSigningWhy: 'x' }), now, en))
+    const rows = driverScanChecks(scanDrivers(table, facts({ drivers: [{ name: 'dbk64', path: null, state: 'Running' }], testSigning: 'unknown', testSigningWhy: 'x' }), now, en), [])
     expect(rows.find((x) => x.id === 'acgate-cheatengine')?.status).toBe('warn')
     expect(rows.find((x) => x.id === 'acgate-windivert')?.status).toBe('pass')
     expect(rows.find((x) => x.id === 'acgate-testsigning')?.detail).toMatch(/^Not checked/)

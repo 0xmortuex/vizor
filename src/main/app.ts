@@ -942,7 +942,11 @@ export async function startApp(): Promise<void> {
     table: loadAcTable(path.join(app.getAppPath(), 'resources')),
     // `library` is created further down; the gate only asks for presets when a game starts or a page opens.
     presets: () => library.snapshot().presets,
-    readFacts: () => readDriverFacts()
+    // uxfix: GCC_ACGATE_FIXTURE=blocklist-off (safe mode only): a clean PC whose block list is off, for screenshots
+    readFacts: () =>
+      safeMode && process.env['GCC_ACGATE_FIXTURE'] === 'blocklist-off'
+        ? Promise.resolve({ drivers: [], processes: [], testSigning: 'off', testSigningWhy: null, secureBoot: 'on', secureBootWhy: null, blocklist: 'off', blocklistWhy: null })
+        : readDriverFacts()
   })
   // acgate: end
   // tune: begin (Auto-tune: its own file autotune.json; every change still goes through the advanced boost above)
@@ -2556,7 +2560,15 @@ export async function startApp(): Promise<void> {
       return r
     },
     // extras: end
-    ...createAcgateHandlers({ gate: acgate, skipSession: (gameId) => controller.skipRiskyThisSession(gameId) }), // acgate: handlers
+    ...createAcgateHandlers({
+      gate: acgate,
+      skipSession: (gameId) => controller.skipRiskyThisSession(gameId),
+      // uxfix: Windows Security's Core isolation page; safe mode opens nothing outside the app window
+      openExternal: async (uri) => {
+        if (safeMode) throw new Error(t('main.safe.nothingOpened'))
+        await shell.openExternal(uri)
+      }
+    }), // acgate: handlers
     ...createConductorHandlers({ service: conductorService, sheet: (id) => controller.runSheet(id) }), // conductor: handlers
     ...createDoctorHandlers(doctor, health), // doctor: handlers
     ...createSetupHandlers(setupChecks), // setup: handlers

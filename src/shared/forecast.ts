@@ -17,7 +17,7 @@
  *  - nothing here changes anything: a link only opens a page.
  */
 import type { HealthItem } from './health'
-import { featureList, type DriverRow, type GateGameRow } from './acgate'
+import { featureList, rowWantsAttention, type DriverRow, type GateGameRow } from './acgate' // uxfix: rowWantsAttention
 import type { I18n } from './i18n'
 import { isStillOn, weekdayClock, type JournalEntry } from './restore'
 import { MIN_PER_SIDE, MIN_SESSION_MS, type ChangeFact, type RegressionReport } from './regression'
@@ -182,7 +182,7 @@ function anticheatItem(i: ForecastInput): ForecastItem | null {
   if (!ac || ac.row.kernel !== true) return null
   const t = i.i18n.t
   const evidence: string[] = [t('games.fc.ac.evidence', { name: ac.row.anticheat })]
-  const attention = (ac.scan ?? []).filter((r) => r.attention)
+  const attention = (ac.scan ?? []).filter((r) => rowWantsAttention(r, [ac.row.productId])) // uxfix: a row for other anti-cheats is not this game's
   for (const r of attention.slice(0, 3)) evidence.push(`${r.label}: ${r.detail}`)
   const risky = ac.row.mode === 'warn' ? ac.row.risky : []
   if (risky.length > 0) evidence.push(t('games.fc.ac.risky', { features: featureList(risky, t) }))

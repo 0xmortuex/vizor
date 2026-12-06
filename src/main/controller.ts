@@ -51,7 +51,7 @@ import type { AcGateStart } from './acgate/service'
 // acgate: end
 // conductor: begin
 import { buildRunSheet, movableOrder, type ConductorChoice, type ConductorFacts, type MovableStep, type RunRecord, type RunResult, type RunSheet, type StepId } from '../shared/conductor'
-import { resolveGateMode } from '../shared/acgate'
+import { resolveGateMode, rowWantsAttention } from '../shared/acgate' // uxfix: rowWantsAttention
 import { captureWaitMs, isProtectedGame, protectedTexts } from '../shared/protected-games'
 import { weakReasonDetail } from '../shared/weak-names'
 import { noticeTarget, type NoticeAbout } from '../shared/notice-targets' // uxfix
@@ -1068,7 +1068,7 @@ export class AppController {
     }
     const { decision, notice } = start
     if (!decision.active) return new Set<GateFeature>()
-    void this.scanBeforeStart(game, start.profile.name ?? t('games.ac.its')) // the scan does not hold the start back
+    void this.scanBeforeStart(game, start.profile.name ?? t('games.ac.its'), start.profile.productId) // uxfix: productId // the scan does not hold the start back
     if (decision.risky.length > 0) this.gateRisky.set(game.id, decision.risky)
     if (decision.skip.length > 0) gate.addSkips(game.id, decision.skip)
     if (notice) {
@@ -1130,11 +1130,11 @@ export class AppController {
   }
 
   /** The read-only driver scan for a game with a kernel anti-cheat; says so once when something listed is found. */
-  private async scanBeforeStart(game: GameProfile, anticheat: string): Promise<void> {
+  private async scanBeforeStart(game: GameProfile, anticheat: string, productId: string | null): Promise<void> {
     const gate = this.d.acgate
     if (!gate?.scan) return
     try {
-      const found = (await gate.scan()).rows.filter((r) => r.attention).map((r) => r.label)
+      const found = (await gate.scan()).rows.filter((r) => rowWantsAttention(r, [productId])).map((r) => r.label) // uxfix: a row for other anti-cheats is not this game's
       if (found.length === 0 || !this.runningGames().some((r) => r.gameId === game.id)) return
       const g = gateTexts(t)
       this.gateNotes.set(game.id, [...(this.gateNotes.get(game.id) ?? []), g.recordDrivers(found)])

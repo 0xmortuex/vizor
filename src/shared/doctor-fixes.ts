@@ -24,13 +24,15 @@ export function checksToFix(checks: readonly DoctorCheck[]): DoctorCheck[] {
 export type ToolsTabId = 'cleaner' | 'space' | 'memory' | 'startup' | 'saferun'
 
 /** The label is a `doctor.fix.<label>` key. */
-export type FixLabel = 'openHelper' | 'openHotkeys' | 'openAudio' | 'openBypass' | 'openOverlay' | 'openBackup' | 'openBoost' | 'openCleaner' | 'openGames'
+export type FixLabel = 'openHelper' | 'openHotkeys' | 'openAudio' | 'openBypass' | 'openOverlay' | 'openBackup' | 'openBoost' | 'openCleaner' | 'openGames' | 'openCoreIsolation' // uxfix
 
 export type DoctorFix =
   /** An installer card (components/DependencyCard) shown under the row. */
   | { kind: 'dependency'; dep: 'zapret' | 'vbcable' }
   /** Open a page, optionally a Tools tab, and scroll to an element (`data-search-id`) on it. */
   | { kind: 'open'; page: NavPageId; label: FixLabel; anchor?: string; toolsTab?: ToolsTabId }
+  /** uxfix: Windows Security's Core isolation page (opened, never changed), with a "Check again" next to it. */
+  | { kind: 'core-isolation'; label: 'openCoreIsolation' }
 
 /** Where a check that did not pass is fixed; null for a passed check or one with no place in the app. */
 export function doctorFix(check: Pick<DoctorCheck, 'id' | 'group' | 'status'>): DoctorFix | null {
@@ -51,7 +53,16 @@ export function doctorFix(check: Pick<DoctorCheck, 'id' | 'group' | 'status'>): 
       return { kind: 'open', page: 'boost', label: 'openBoost' }
     case 'disk-space':
       return { kind: 'open', page: 'tools', toolsTab: 'cleaner', label: 'openCleaner' }
+    // uxfix: begin (the anti-cheat rows: a button only where one helps)
+    case 'acgate-blocklist':
+      return { kind: 'core-isolation', label: 'openCoreIsolation' }
+    case 'acgate-games':
+    case 'acgate-windivert':
+      return { kind: 'open', page: 'games', label: 'openGames' }
   }
+  // the other anti-cheat rows are fixed outside Vizor (a tool to close, a Windows or firmware setting): the "What to do" says where
+  if (check.id.startsWith('acgate-')) return null
+  // uxfix: end
   switch (check.group) {
     case 'bypass':
       return { kind: 'open', page: 'bypass', label: 'openBypass' }

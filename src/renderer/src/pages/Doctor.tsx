@@ -23,13 +23,33 @@ import './doctor.css'
 const STATUS_TONE: Record<CheckStatus, 'ok' | 'warn' | 'danger'> = { pass: 'ok', warn: 'warn', fail: 'danger' }
 const GROUP_ORDER: CheckGroup[] = ['helper', 'audio', 'bypass', 'overlay', 'data', 'system', 'game-ready'] // extras: 'game-ready'
 
-function CheckRow({ check }: { check: DoctorCheck }): ReactNode {
+function CheckRow({ check, onRecheck }: { check: DoctorCheck; onRecheck: () => Promise<void> }): ReactNode {
   const t = useT()
   const { go, run } = useApp()
   const lv = useLevel()
   const fix = doctorFix(check)
+  // uxfix: begin (an information row is neutral and folded; the source citation is for Debug only)
+  if (check.info) {
+    return (
+      <li className="doctor-row info" data-testid={`doctor-${check.id}`}>
+        <div className="doctor-status">
+          <Badge>{t('doctor.status.info')}</Badge>
+        </div>
+        <details style={{ minWidth: 0 }}>
+          <summary>
+            <strong>{check.title}</strong> <span className="small muted">{t('doctor.page.infoMore')}</span>
+          </summary>
+          <div className="doctor-text" style={{ marginTop: 3 }}>
+            <span className="small">{check.detail}</span>
+            {check.source && lv.allows('debug') && <span className="small faint">{t('doctor.page.source')} {check.source}</span>}
+          </div>
+        </details>
+      </li>
+    )
+  }
+  // uxfix: end
   return (
-    <li className={`doctor-row ${check.status}`}>
+    <li className={`doctor-row ${check.status}`} data-testid={`doctor-${check.id}`}>
       <div className="doctor-status">
         <Badge tone={STATUS_TONE[check.status]}>{t(`doctor.status.${check.status}`)}</Badge>
       </div>
@@ -47,6 +67,15 @@ function CheckRow({ check }: { check: DoctorCheck }): ReactNode {
           go(fix.page)
           if (fix.anchor) await revealAnchor(fix.anchor, t('ui.search.anchorMissing', { title: check.title, page: t(`shell.nav.${fix.page}`) }))
         })}>{t(`doctor.fix.${fix.label}`)}</Button>}
+        {/* uxfix: begin (Windows Security's page is opened, never changed; then the person checks again) */}
+        {fix?.kind === 'core-isolation' && (
+          <div className="btn-row">
+            <AsyncButton size="small" onRun={() => run(t('doctor.page.coreIsolationRun'), () => invoke('acgate:openCoreIsolation'))}>{t(`doctor.fix.${fix.label}`)}</AsyncButton>
+            <AsyncButton size="small" icon={RefreshCw} onRun={onRecheck}>{t('doctor.page.checkAgain')}</AsyncButton>
+          </div>
+        )}
+        {check.source && lv.allows('debug') && <span className="small faint">{t('doctor.page.source')} {check.source}</span>}
+        {/* uxfix: end */}
         {/* deps: offer to get what the failing row is about */}
         {check.status !== 'pass' && check.id === 'zapret-files' && <DependencyCard id="zapret" />}
         {check.status !== 'pass' && check.id === 'cable' && <DependencyCard id="vbcable" />}
@@ -196,7 +225,7 @@ export function DoctorPage(): ReactNode {
           <Card key={group} title={t(`doctor.group.${group}`)}>
             <ul className="doctor-list" aria-label={t(`doctor.group.${group}`)}>
               {checks.map((c) => (
-                <CheckRow key={c.id} check={c} />
+                <CheckRow key={c.id} check={c} onRecheck={check} />
               ))}
             </ul>
           </Card>

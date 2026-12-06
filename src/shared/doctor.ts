@@ -27,6 +27,12 @@ export interface DoctorCheck {
   detail: string
   /** What to do about it, or null when there is nothing to do. */
   todo: string | null
+  // uxfix: begin
+  /** Neutral information, not a finding: counted as passed and shown folded. */
+  info?: boolean
+  /** Where the row's facts come from (source, review date); shown at the Debug level only. */
+  source?: string
+  // uxfix: end
 }
 
 export interface DoctorReport {

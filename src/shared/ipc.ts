@@ -138,9 +138,11 @@ export interface AcgateInvokeMap {
   'acgate:scanDrivers': { args: []; result: DriverScanResult }
   /** The one click of the warning: skip what the anti-cheat documents as risky for the rest of this run. Resolves to what was skipped. */
   'acgate:skipSession': { args: [string]; result: GateFeature[] }
+  /** uxfix: open Windows Security's Core isolation page (windowsdefender://coreisolation/). Opens only; Vizor changes nothing there. */
+  'acgate:openCoreIsolation': { args: []; result: void }
 }
 
-export const ACGATE_INVOKE_CHANNELS = ['acgate:table', 'acgate:scanDrivers', 'acgate:skipSession'] as const satisfies readonly (keyof AcgateInvokeMap)[]
+export const ACGATE_INVOKE_CHANNELS = ['acgate:table', 'acgate:scanDrivers', 'acgate:skipSession', 'acgate:openCoreIsolation'] as const // uxfix: openCoreIsolation satisfies readonly (keyof AcgateInvokeMap)[]
 export type AcgateChannel = (typeof ACGATE_INVOKE_CHANNELS)[number]
 // acgate: end (types)
 

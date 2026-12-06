@@ -164,7 +164,7 @@ export class DoctorService {
       const scan = r.acDrivers.bind(r)
       const probed = await probe(() => scan())
       const rows: DoctorCheck[] = probed.ok
-        ? driverScanChecks(probed.value)
+        ? driverScanChecks(probed.value, r.acGames?.() ?? []) // uxfix: the games decide whether the block list matters
         : [
             {
               id: 'acgate-drivers',
