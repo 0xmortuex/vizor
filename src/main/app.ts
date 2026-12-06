@@ -246,6 +246,11 @@ import { createScreenHandlers } from './screen/handlers' // screen
 import { MemoryResolutionBackend, ResolutionService } from './screen/resolution' // screen
 import { createRealResolutionBackend } from './screen/resolution-real' // screen
 import { SCREEN_FILE } from '../shared/screen' // screen
+import { SCREEN_COLOR_FILE } from '../shared/screen-color' // screen
+import { ScreenColorService } from './screen/color' // screen
+import { ColorMatrixOwner, MemoryMagnificationBackend } from './screen/color-matrix' // screen
+import { createRealMagnificationBackend } from './screen/magnification-real' // screen
+import { FilterEngineClient, locateFilterEngine } from './screen/filter-engine' // screen
 import { createWinHidBus } from './battery/hid-win'
 import { BatteryService } from './battery/service'
 // battery: end
@@ -385,6 +390,7 @@ export async function startApp(): Promise<void> {
     clear: () => removeFile(gammaFile)
   }, undefined, journal) // restore: the change journal
 
+  let screenColor: ScreenColorService | null = null // screen: set below; the crash handler puts its colour matrix back
   // Last line of defence: put the screen back even if the app crashes.
   process.on('uncaughtException', (err) => {
     const problems: string[] = []
@@ -393,6 +399,13 @@ export async function startApp(): Promise<void> {
     } catch (restoreErr) {
       problems.push(t('main.crashed.gammaFailed', { error: (restoreErr as Error).message }))
     }
+    // screen: begin
+    try {
+      screenColor?.crashReset()
+    } catch (resetErr) {
+      problems.push(t('screen.color.resetFailed', { error: (resetErr as Error).message }))
+    }
+    // screen: end
     dialog.showErrorBox(t('main.crashed.title', { app: APP_NAME }), [err.stack ?? String(err), ...problems].join('\n\n'))
     app.exit(1)
   })
@@ -1188,6 +1201,7 @@ export async function startApp(): Promise<void> {
     quick?.applyHotkeys() // ... and the quick-action hotkeys
     // quick: end
     voice?.applyKey() // voice: ... and the voice push-to-listen key
+    screenColor?.applyKey() // screen: ... and the picture filter's on/off key
   }
 
   const commit = (next: AppData): AppData => {
@@ -1399,7 +1413,8 @@ export async function startApp(): Promise<void> {
       // sessions: begin (a sound must not take a key the crosshair or a quick action holds)
       { name: t('main.hotkeyName.crosshair'), accelerator: store.get().settings.crosshair.hotkey },
       ...(quick?.ownHotkeysNamed() ?? []),
-      ...(voice?.ownHotkeysNamed() ?? []) // voice
+      ...(voice?.ownHotkeysNamed() ?? []), // voice
+      ...(screenColor?.ownHotkeysNamed() ?? []) // screen
       // sessions: end
     ],
     isGameActive: () => controller.runningGames().length > 0,
@@ -1971,7 +1986,7 @@ export async function startApp(): Promise<void> {
     },
     soundHotkeys: () => {
       const file = soundsRuntime.service.snapshot().file
-      return [...collectBindings(file).map((b) => ({ name: ownerLabel(file, b.owner, t), accelerator: b.accelerator })), ...(voice?.ownHotkeysNamed() ?? [])] // voice
+      return [...collectBindings(file).map((b) => ({ name: ownerLabel(file, b.owner, t), accelerator: b.accelerator })), ...(voice?.ownHotkeysNamed() ?? []), ...(screenColor?.ownHotkeysNamed() ?? [])] // voice, screen
     },
     mic: () => {
       const st = mic.status()
@@ -2009,7 +2024,8 @@ export async function startApp(): Promise<void> {
     sounds: () => soundsRuntime.service.snapshot().file.sounds.map((s) => ({ id: s.id, name: s.name })),
     others: () => [
       ...otherHotkeys(store.get(), collectBindings(soundsRuntime.service.snapshot().file).map((b) => ({ name: ownerLabel(soundsRuntime.service.snapshot().file, b.owner, t), accelerator: b.accelerator })), tMain),
-      ...quickService.ownHotkeysNamed()
+      ...quickService.ownHotkeysNamed(),
+      ...(screenColor?.ownHotkeysNamed() ?? []) // screen
     ],
     execute: async (action) => {
       switch (action.kind) {
@@ -2211,6 +2227,35 @@ export async function startApp(): Promise<void> {
     backend: safeMode ? new MemoryResolutionBackend() : createRealResolutionBackend(),
     log: (line) => helperLog.info(line)
   })
+  // Eye protection and the picture filter. The filter's maths is in vizor-filter-engine.exe (found by path, like the
+  // microphone engine); safe mode keeps the colour matrix in memory and never starts the full-mode overlay.
+  const resourcesDir = app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), 'resources')
+  const colorService: ScreenColorService = new ScreenColorService({
+    filePath: path.join(dataDir, SCREEN_COLOR_FILE),
+    safeMode,
+    matrix: new ColorMatrixOwner(safeMode ? new MemoryMagnificationBackend() : createRealMagnificationBackend(), (line) => helperLog.info(line)),
+    engine: (onOverlay) =>
+      new FilterEngineClient({
+        locate: () => locateFilterEngine({ setting: colorService.enginePathSetting(), resourcesDir, exists: fs.existsSync }),
+        log: (line) => helperLog.info(line),
+        onOverlay
+      }),
+    hotkeysOff: safeMode ? t('main.safe.hotkeys') : null,
+    registrar: {
+      register: (accelerator, callback) => globalShortcut.register(accelerator, callback),
+      unregister: (accelerator) => globalShortcut.unregister(accelerator)
+    },
+    others: () => [
+      ...otherHotkeys(store.get(), collectBindings(soundsRuntime.service.snapshot().file).map((b) => ({ name: ownerLabel(soundsRuntime.service.snapshot().file, b.owner, t), accelerator: b.accelerator })), tMain),
+      ...quickService.ownHotkeysNamed(),
+      ...voiceService.ownHotkeysNamed()
+    ],
+    changed: (s) => send(mainWindow, 'screen:color', s),
+    report: (message) => controller.reportError(message),
+    log: (line) => helperLog.info(line)
+  })
+  screenColor = colorService
+  colorService.start().catch((err: unknown) => controller.reportError((err as Error).message))
   // screen: end
   const batteryService = new BatteryService({
     filePath: path.join(dataDir, BATTERY_FILE),
@@ -2284,7 +2329,7 @@ export async function startApp(): Promise<void> {
     ...createSaferunHandlers(saferun), // saferun: handlers
     ...createIspHandlers(isp), // isp: handlers
     ...createBatteryHandlers(batteryService), // battery: handlers
-    ...createScreenHandlers({ resolution }), // screen: handlers
+    ...createScreenHandlers({ resolution, color: colorService }), // screen: handlers
     ...createDepsHandlers(depsService), // deps: handlers
     'i18n:get': () => mainLanguage(),
     'app:info': () => ({ appName: APP_NAME, version: app.getVersion(), safeMode, dataDir, isDev: !app.isPackaged }),
@@ -2719,6 +2764,13 @@ export async function startApp(): Promise<void> {
         problems.push(t('main.quit.micEngine', { error: (err as Error).message }))
       }
       // mic: end
+      // screen: begin (the screen colour back to normal, the filter overlay stopped, only our engine child ended)
+      try {
+        problems.push(...(await colorService.shutdown()))
+      } catch (err) {
+        problems.push(t('screen.color.resetFailed', { error: (err as Error).message }))
+      }
+      // screen: end
       if (problems.length > 0) {
         dialog.showMessageBoxSync({ type: 'warning', title: APP_NAME, message: t('main.quit.notUndone'), detail: problems.join('\n') })
       }

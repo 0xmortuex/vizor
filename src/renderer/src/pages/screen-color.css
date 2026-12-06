@@ -1,0 +1,105 @@
+/* screen: eye protection and the picture filter on the Screen page. Colours come from the theme tokens. */
+.sc-eye-preview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.sc-eye-preview > div {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+.sc-eye-swatch {
+  width: 100%;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--panel-border);
+  color: #202020;
+  font-weight: 600;
+}
+.sc-looks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 12px;
+}
+.sc-look {
+  display: grid;
+  gap: 4px;
+  padding: 6px 6px 10px;
+  text-align: left;
+  color: var(--text);
+  background: var(--panel-raised);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.sc-look[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.sc-look:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.sc-look img,
+.sc-look-blank {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  display: block;
+  background: var(--input);
+}
+.sc-look strong,
+.sc-look span {
+  padding: 0 6px;
+}
+.sc-ba {
+  position: relative;
+  width: 100%;
+  max-width: 512px;
+  padding: 0;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--input);
+  cursor: pointer;
+}
+.sc-ba img,
+.sc-ba-blank {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+.sc-ba-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: rgba(255, 255, 255, 0.86);
+}
+.sc-ba-tag {
+  position: absolute;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+}
+.sc-ba-tag.left {
+  left: 8px;
+}
+.sc-ba-tag.right {
+  right: 8px;
+}
+.sc-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+}

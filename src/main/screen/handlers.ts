@@ -1,6 +1,7 @@
 /** The screen:* IPC handlers. Thin: the validated arguments go straight to the services. */
 import type { InvokeMap, ScreenChannel } from '../../shared/ipc'
 import type { ResolutionService } from './resolution'
+import type { ScreenColorService } from './color'
 
 export type ScreenHandlers = {
   [C in ScreenChannel]: (...args: InvokeMap[C]['args']) => Promise<InvokeMap[C]['result']> | InvokeMap[C]['result']
@@ -8,6 +9,7 @@ export type ScreenHandlers = {
 
 export interface ScreenHandlerDeps {
   resolution: ResolutionService
+  color: ScreenColorService
 }
 
 export function createScreenHandlers(d: ScreenHandlerDeps): ScreenHandlers {
@@ -18,6 +20,21 @@ export function createScreenHandlers(d: ScreenHandlerDeps): ScreenHandlers {
     'screen:resAdd': (size) => d.resolution.add(size),
     'screen:resRemove': (size) => d.resolution.remove(size),
     'screen:resFavourite': (size, favourite) => d.resolution.setFavourite(size, favourite),
-    'screen:resetBroken': () => d.resolution.resetBroken()
+    'screen:resetBroken': () => d.resolution.resetBroken(),
+    'screen:colorGet': () => d.color.state(),
+    'screen:eyeSet': (patch) => d.color.setEye(patch),
+    'screen:filterSet': (on) => d.color.setFilterOn(on),
+    'screen:filterMode': (mode) => d.color.setMode(mode),
+    'screen:filterParams': (patch) => d.color.setParams(patch),
+    'screen:filterReset': () => d.color.reset(),
+    'screen:filterLook': (key) => d.color.applyLook(key),
+    'screen:profileSave': (name) => d.color.saveProfile(name),
+    'screen:profileLoad': (name) => d.color.loadProfile(name),
+    'screen:profileDelete': (name) => d.color.deleteProfile(name),
+    'screen:filterPreview': (scene, width, height) => d.color.preview(scene, width, height),
+    'screen:lookThumbs': (width, height) => d.color.lookThumbs(width, height),
+    'screen:filterHotkey': (accel) => d.color.setHotkey(accel),
+    'screen:enginePath': (p) => d.color.setEnginePath(p),
+    'screen:colorResetBroken': () => d.color.resetBroken()
   }
 }

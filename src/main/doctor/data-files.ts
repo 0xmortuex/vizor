@@ -52,6 +52,7 @@ import { MIXER_FILE, MIXER_FILE_VERSION, mixerFileSchema } from '../../shared/mi
 import { BATTERY_FILE, BATTERY_FILE_VERSION, BATTERY_MIGRATIONS, batteryFileSchema } from '../../shared/battery' // battery
 // extras: begin
 import { SCREEN_FILE, SCREEN_FILE_VERSION, screenFileSchema } from '../../shared/screen' // screen
+import { SCREEN_COLOR_FILE, SCREEN_COLOR_FILE_VERSION, screenColorFileSchema } from '../../shared/screen-color' // screen
 import { DISPLAY_FILE, DISPLAY_FILE_VERSION, displayFileSchema, NOTIFICATIONS_FILE, NOTIFICATIONS_FILE_VERSION, notificationsFileSchema, STARTUP_FILE, STARTUP_FILE_VERSION, startupFileSchema } from '../../shared/extras'
 // extras: end
 
@@ -334,6 +335,18 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     describe(_v, raw) {
       const d = screenFileSchema.parse(raw)
       return [d.resolutions === null ? t('screen.files.defaults') : t('screen.files.list', { count: d.resolutions.length })]
+    }
+  },
+  {
+    name: SCREEN_COLOR_FILE,
+    get label(): string {
+      return t('screen.files.colorLabel')
+    },
+    required: false,
+    currentVersion: SCREEN_COLOR_FILE_VERSION,
+    describe(_v, raw) {
+      const d = screenColorFileSchema.parse(raw)
+      return [d.eye.on ? t('screen.files.eyeOn', { level: d.eye.level }) : t('screen.files.eyeOff'), t('screen.files.profiles', { count: d.profiles.length })]
     }
   },
   // screen: end

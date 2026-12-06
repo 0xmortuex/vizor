@@ -487,6 +487,7 @@ export type BatteryChannel = (typeof BATTERY_INVOKE_CHANNELS)[number]
 
 // screen: begin (types)
 import type { ScreenState, Size } from './screen'
+import type { FilterMode, FilterParams, FilterPreview, LookKey, ScreenColorState } from './screen-color'
 
 export interface ScreenInvokeMap {
   /** The display, the resolution list and what can be done (reads only). */
@@ -499,9 +500,56 @@ export interface ScreenInvokeMap {
   'screen:resFavourite': { args: [Size, boolean]; result: ScreenState }
   /** screen.json could not be read: move it aside (never deleted) and start empty. */
   'screen:resetBroken': { args: []; result: ScreenState }
+  /** Eye protection and the picture filter (reads only). */
+  'screen:colorGet': { args: []; result: ScreenColorState }
+  'screen:eyeSet': { args: [{ on?: boolean; level?: number }]; result: ScreenColorState }
+  /** Turn the picture filter on or off. */
+  'screen:filterSet': { args: [boolean]; result: ScreenColorState }
+  'screen:filterMode': { args: [FilterMode]; result: ScreenColorState }
+  'screen:filterParams': { args: [Partial<FilterParams>]; result: ScreenColorState }
+  /** Every slider back to its default. */
+  'screen:filterReset': { args: []; result: ScreenColorState }
+  /** A ready-made look: Normal turns the filter off, the others turn it on with that look. */
+  'screen:filterLook': { args: [LookKey]; result: ScreenColorState }
+  'screen:profileSave': { args: [string]; result: ScreenColorState }
+  'screen:profileLoad': { args: [string]; result: ScreenColorState }
+  'screen:profileDelete': { args: [string]; result: ScreenColorState }
+  /** Before/after of the current settings on a neutral test scene (scene, width, height). */
+  'screen:filterPreview': { args: [number, number, number]; result: FilterPreview }
+  /** The ready-made looks' thumbnails in the current mode (width, height). */
+  'screen:lookThumbs': { args: [number, number]; result: { key: LookKey; preview: FilterPreview }[] }
+  /** Set or clear the filter on/off hotkey. Raises with the reason when the key is reserved or used. */
+  'screen:filterHotkey': { args: [string | null]; result: ScreenColorState }
+  /** vizor-filter-engine.exe chosen by hand, or null to look in the usual places. */
+  'screen:enginePath': { args: [string | null]; result: ScreenColorState }
+  /** screen-color.json could not be read: move it aside (never deleted) and start empty. */
+  'screen:colorResetBroken': { args: []; result: ScreenColorState }
 }
 
-export const SCREEN_INVOKE_CHANNELS = ['screen:get', 'screen:resApply', 'screen:resBack', 'screen:resAdd', 'screen:resRemove', 'screen:resFavourite', 'screen:resetBroken'] as const satisfies readonly (keyof ScreenInvokeMap)[]
+export const SCREEN_INVOKE_CHANNELS = [
+  'screen:get',
+  'screen:resApply',
+  'screen:resBack',
+  'screen:resAdd',
+  'screen:resRemove',
+  'screen:resFavourite',
+  'screen:resetBroken',
+  'screen:colorGet',
+  'screen:eyeSet',
+  'screen:filterSet',
+  'screen:filterMode',
+  'screen:filterParams',
+  'screen:filterReset',
+  'screen:filterLook',
+  'screen:profileSave',
+  'screen:profileLoad',
+  'screen:profileDelete',
+  'screen:filterPreview',
+  'screen:lookThumbs',
+  'screen:filterHotkey',
+  'screen:enginePath',
+  'screen:colorResetBroken'
+] as const satisfies readonly (keyof ScreenInvokeMap)[]
 export type ScreenChannel = (typeof SCREEN_INVOKE_CHANNELS)[number]
 // screen: end (types)
 
@@ -1148,7 +1196,8 @@ export interface EventMap {
   'battery:snapshot': BatterySnapshot // battery: event
   /** To the bar on the taskbar: what to draw. */
   'battery:taskbar': TaskbarPayload, // battery: event
-  'deps:state': DepStatus // deps: event (progress and every change of a dependency card)
+  'deps:state': DepStatus, // deps: event (progress and every change of a dependency card)
+  'screen:color': ScreenColorState // screen: event (eye protection and the picture filter changed, also from the hotkey)
 }
 
 export type EventChannel = keyof EventMap
@@ -1188,7 +1237,8 @@ export const EVENT_CHANNELS = [
   // voice: end
   'battery:snapshot', // battery: event
   'battery:taskbar', // battery: event
-  'deps:state' // deps: event
+  'deps:state', // deps: event
+  'screen:color' // screen: event
 ] as const satisfies readonly EventChannel[]
 
 /** What the preload puts on window.gcc. */

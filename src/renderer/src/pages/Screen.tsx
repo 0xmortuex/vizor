@@ -2,11 +2,13 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Monitor, Plus, Star, Trash2, Undo2 } from 'lucide-react'
 import type { ResolutionRow, ScreenState, Size } from '../../../shared/screen'
-import { invoke } from '../api'
+import type { ScreenColorState } from '../../../shared/screen-color'
+import { invoke, on } from '../api'
 import { errorMessage } from '../errors'
 import { useT } from '../i18n'
 import { useApp } from '../state'
 import { AsyncButton, Badge, Button, Card, EmptyState, Field, Notice, PageHead, Spinner } from '../components/ui'
+import { EyeCard, FilterCard, LooksCard, ProfilesCard, SlidersCard } from './ScreenColor'
 
 const sizeText = (s: Size): string => `${s.width} x ${s.height}`
 
@@ -135,14 +137,23 @@ export function ScreenPage(): ReactNode {
   const { run } = useApp()
   const [state, setState] = useState<ScreenState | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [color, setColor] = useState<ScreenColorState | null>(null)
+  const [colorError, setColorError] = useState<string | null>(null)
   useEffect(() => {
     let alive = true
     invoke('screen:get').then(
       (s) => alive && setState(s),
       (e: unknown) => alive && setError(errorMessage(e))
     )
+    invoke('screen:colorGet').then(
+      (s) => alive && setColor(s),
+      (e: unknown) => alive && setColorError(errorMessage(e))
+    )
+    // The filter hotkey and the overlay change the state on their own.
+    const off = on('screen:color', (s) => setColor(s))
     return () => {
       alive = false
+      off()
     }
   }, [])
 
@@ -173,6 +184,31 @@ export function ScreenPage(): ReactNode {
             </Notice>
           )}
           <ResolutionCard state={state} setState={setState} />
+        </div>
+      )}
+      {colorError && <Notice tone="danger">{t('screen.color.loadFailed', { error: colorError })}</Notice>}
+      {color && (
+        <div className="stack">
+          {color.loadError && (
+            <Notice tone="warn">
+              {color.loadError}{' '}
+              <AsyncButton
+                size="small"
+                variant="ghost"
+                onRun={async () => {
+                  const next = await run(t('screen.color.resetBroken'), () => invoke('screen:colorResetBroken'))
+                  if (next) setColor(next)
+                }}
+              >
+                {t('screen.color.resetBroken')}
+              </AsyncButton>
+            </Notice>
+          )}
+          <EyeCard state={color} setState={setColor} />
+          <FilterCard state={color} setState={setColor} />
+          <LooksCard state={color} setState={setColor} />
+          <SlidersCard state={color} setState={setColor} />
+          <ProfilesCard state={color} setState={setColor} />
         </div>
       )}
     </div>
