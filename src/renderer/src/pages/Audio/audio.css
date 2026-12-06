@@ -149,3 +149,17 @@
 .mixer-rule-add .input { min-width: 220px; }
 @media (max-width: 760px) { .mixer-row { grid-template-columns: 1fr; } }
 /* mixer: end */
+
+/* voicefx: the saved phrases (a speak button and a remove button each) */
+.vfx-phrases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vfx-phrase {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+}

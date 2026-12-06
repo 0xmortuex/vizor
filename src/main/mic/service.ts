@@ -59,6 +59,8 @@ export interface MicServiceDeps {
   trayChanged?: () => void
   /** How often the start at app start looks again for a device that was not there. Default 5 s. */
   autoStartRetryMs?: number
+  /** voicefx: another feature of this app sending to the cable right now, as a sentence; null when none. */
+  cableBusy?: () => string | null
 }
 
 const SCRIPT_ENGINE = /\.(mjs|cjs|js)$/i
@@ -252,6 +254,8 @@ export class MicService {
   // ---- commands --------------------------------------------------------------
 
   async start(): Promise<void> {
+    const busy = this.deps.cableBusy?.() ?? null // voicefx: the voice changer also writes to the cable
+    if (busy !== null) throw new Error(busy)
     void this.checkHash()
     await this.ensureAllowed()
     await this.manager.start()
