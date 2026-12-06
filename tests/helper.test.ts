@@ -8,7 +8,7 @@ import { helperCommandSchema, LineSplitter, MAX_LINE_BYTES } from '../src/main/h
 import { listenForHelper, tokensEqual, type HelperListener } from '../src/main/helper/host'
 import { HelperLog, redact } from '../src/main/helper/log'
 import { connectToApp } from '../src/helper/link'
-import { runHelper } from '../src/helper/main'
+import { runHelper, startupDelayText } from '../src/helper/main'
 import {
   buildElevationArgs,
   buildHelperArguments,
@@ -16,6 +16,8 @@ import {
   buildInstallScript,
   buildUninstallScript,
   encodePowerShell,
+  HELPER_TASK_PRIORITY,
+  parseHelperTaskState,
   parseWhoamiSid,
   psQuote,
   quoteArg,
@@ -386,6 +388,18 @@ describe('runHelper with a fake app and fake handlers', () => {
     expect(text).toContain('ENOENT')
   })
 
+  it('logs how long after process creation it reached its first line', async () => {
+    const { dir, argv, log } = setup()
+    const exited = new Promise<number>((resolve) => {
+      void runHelper(argv, resolve, { log, isElevated: async () => true, createActions: fakeActions(), processCreatedAt: () => Date.now() - 47_000 })
+    })
+    expect(await exited).toBe(1) // no session file: the app had stopped waiting
+    const first = fs.readFileSync(path.join(dir, 'helper.log'), 'utf8').split('\n')[0] ?? ''
+    expect(first).toMatch(/helper starting \((4[78]\d{3}) ms after the process was created\)/)
+    expect(startupDelayText(null, 0)).toBe('process creation time unknown')
+    expect(startupDelayText(1000, 1250)).toBe('250 ms after the process was created')
+  })
+
   it('exits 1 when there is no session file', async () => {
     const { dir, argv, log } = setup()
     const exited = new Promise<number>((resolve) => {
@@ -448,6 +462,9 @@ describe('first-run setup command builder', () => {
     expect(xml).toContain(`<UserId>${sid}</UserId>`)
     expect(xml).toContain('<LogonType>InteractiveToken</LogonType>')
     expect(xml).toContain('<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>')
+    // normal priority: the default 7 (below normal) let a busy PC delay the helper past the app's connect window
+    expect(HELPER_TASK_PRIORITY).toBe(4)
+    expect(xml).toContain('<Priority>4</Priority>')
     expect(xml).not.toContain('<Triggers>')
     expect(xml).toContain('<Command>C:\\Program Files\\Game Control Center\\Game Control Center.exe</Command>')
     expect(xml).toContain('--admin-helper')
@@ -482,6 +499,13 @@ describe('first-run setup command builder', () => {
     expect(cmd).toContain('-Wait')
     expect(cmd).toContain(encodePowerShell('exit 0'))
     expect(Buffer.from(encodePowerShell('exit 0'), 'base64').toString('utf16le')).toBe('exit 0')
+  })
+
+  it('reads the task state Task Scheduler reports, and refuses anything else', () => {
+    expect(parseHelperTaskState('{"state":"Running","lastResult":267009,"priority":7}\r\n')).toEqual({ state: 'Running', lastResult: 267009, priority: 7 })
+    expect(() => parseHelperTaskState('')).toThrow(/unexpected task state output/)
+    expect(() => parseHelperTaskState('{"state":"Ready"}')).toThrow(/unexpected task state output/)
+    expect(() => parseHelperTaskState('null')).toThrow(/unexpected task state output/)
   })
 
   it('reads the user SID from whoami', () => {

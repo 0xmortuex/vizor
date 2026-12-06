@@ -13,6 +13,7 @@ import type { HelperClient } from './client'
 import type { HelperListener } from './host'
 import type { HelperCommand, HelperEvent, HelperResults } from './protocol'
 import { newSession, type HelperSession } from './session'
+import type { HelperTaskState } from './setup'
 
 export class HelperUnavailableError extends Error {
   override name = 'HelperUnavailableError'
@@ -27,6 +28,8 @@ export interface HelperConnectionDeps {
   /** Remove the session file again if the helper never took it. */
   removeSession: () => void
   runTask: () => Promise<void>
+  /** Read the task's state when no helper connected in time, so the error names what happened. */
+  taskState?: () => Promise<HelperTaskState>
   /** How long to wait for the helper to connect. */
   connectTimeoutMs?: number
   /** Where the helper log is (named in the error text). */
@@ -36,6 +39,31 @@ export interface HelperConnectionDeps {
 
 export function helperTimeoutMessage(seconds: number, logPath: string): string {
   return t('main.helper.timeout', { seconds, task: HELPER_TASK_NAME, log: logPath })
+}
+
+/** Task Scheduler priorities 7 and up start the process below normal priority. */
+const BELOW_NORMAL_TASK_PRIORITY = 7
+
+/**
+ * The timeout error, built from what Task Scheduler says about the task:
+ *  - still "Running": Windows started the helper but it had not finished starting (a busy PC);
+ *  - anything else: the run already ended, with its result code;
+ *  - the state could not be read: the general text plus why it could not be read.
+ */
+export function describeHelperTimeout(
+  seconds: number,
+  logPath: string,
+  task: { state: HelperTaskState } | { error: string } | null
+): string {
+  if (task === null) return helperTimeoutMessage(seconds, logPath)
+  if ('error' in task) return `${helperTimeoutMessage(seconds, logPath)} ${t('main.helper.timeoutNoState', { error: task.error })}`
+  const { state, lastResult, priority } = task.state
+  if (state === 'Running') {
+    const text = t('main.helper.timeoutStarting', { seconds, task: HELPER_TASK_NAME, log: logPath })
+    return priority >= BELOW_NORMAL_TASK_PRIORITY ? `${text} ${t('main.helper.timeoutLowPriority', { priority })}` : text
+  }
+  const result = `${lastResult} (0x${(lastResult >>> 0).toString(16)})`
+  return t('main.helper.timeoutEnded', { seconds, task: HELPER_TASK_NAME, state, result, log: logPath })
 }
 
 export class HelperConnection extends EventEmitter<{ status: []; event: [HelperEvent] }> {
@@ -104,13 +132,20 @@ export class HelperConnection extends EventEmitter<{ status: []; event: [HelperE
       log('helper session written; running the scheduled task')
       await this.deps.runTask()
       const timeoutMs = this.deps.connectTimeoutMs ?? 20000
-      const timeout = new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => {
-          log(`no helper connected within ${timeoutMs} ms`)
-          reject(new HelperUnavailableError(helperTimeoutMessage(Math.round(timeoutMs / 1000), this.deps.logPath)))
-        }, timeoutMs)
+      const timedOut = Symbol('timed out')
+      const timeout = new Promise<typeof timedOut>((resolve) => {
+        timer = setTimeout(() => resolve(timedOut), timeoutMs)
       })
-      const client = await Promise.race([listener.helper, timeout])
+      const raced = await Promise.race([listener.helper, timeout])
+      if (raced === timedOut) {
+        // A helper that connects after the timeout (e.g. while the task state is read) is told to exit, not left waiting.
+        void listener.helper.then(
+          (late) => late.close(),
+          () => undefined
+        )
+        throw new HelperUnavailableError(await this.timeoutMessage(timeoutMs))
+      }
+      const client = raced
       const hello = await client.request({ type: 'hello' })
       if (!hello.elevated) {
         client.close()
@@ -134,6 +169,24 @@ export class HelperConnection extends EventEmitter<{ status: []; event: [HelperE
       this.listener = null
       if (listener) await listener.close()
     }
+  }
+
+  private async timeoutMessage(timeoutMs: number): Promise<string> {
+    const log = this.deps.log ?? ((): void => undefined)
+    let task: { state: HelperTaskState } | { error: string } | null = null
+    if (this.deps.taskState) {
+      try {
+        const state = await this.deps.taskState()
+        task = { state }
+        log(`no helper connected within ${timeoutMs} ms; task state ${state.state}, last result ${state.lastResult}, priority ${state.priority}`)
+      } catch (err) {
+        task = { error: (err as Error).message }
+        log(`no helper connected within ${timeoutMs} ms; reading the task state failed: ${(err as Error).message}`)
+      }
+    } else {
+      log(`no helper connected within ${timeoutMs} ms`)
+    }
+    return describeHelperTimeout(Math.round(timeoutMs / 1000), this.deps.logPath, task)
   }
 
   async request<C extends HelperCommand>(command: C, timeoutMs?: number): Promise<HelperResults[C['type']]> {

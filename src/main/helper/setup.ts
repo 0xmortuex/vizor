@@ -12,7 +12,10 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import { t } from '../i18n'
 import { HELPER_FLAG, HELPER_TASK_NAME } from '../../shared/app'
-import { ExecError, runFile } from '../exec'
+import { ExecError, runFile, runPowerShell } from '../exec'
+
+/** Task Scheduler priority the helper task is registered with (4 = normal; 7, the default, is below normal). */
+export const HELPER_TASK_PRIORITY = 4
 
 export function xmlEscape(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
@@ -95,7 +98,9 @@ export function buildHelperTaskXml(spec: HelperLaunchSpec, userSid: string): str
     '    <Enabled>true</Enabled>',
     '    <Hidden>false</Hidden>',
     '    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>',
-    '    <Priority>7</Priority>',
+    // 4 = normal. Task Scheduler's default 7 starts the helper at below-normal CPU (and lower I/O) priority,
+    // and on a busy PC that delayed its start past the app's connect window.
+    `    <Priority>${HELPER_TASK_PRIORITY}</Priority>`,
     '  </Settings>',
     '  <Actions Context="Author">',
     '    <Exec>',
@@ -172,6 +177,48 @@ export async function isHelperTaskInstalled(): Promise<boolean> {
     if (err instanceof ExecError && err.exitCode === 1) return false
     throw err
   }
+}
+
+/** What Task Scheduler says about the helper task (read when the helper did not connect in time). */
+export interface HelperTaskState {
+  /** Task Scheduler state, e.g. "Running" or "Ready". */
+  state: string
+  /** LastTaskResult (0x41301 = still running). */
+  lastResult: number
+  /** Settings.Priority the task was registered with. */
+  priority: number
+}
+
+export function parseHelperTaskState(json: string): HelperTaskState {
+  let raw: unknown
+  try {
+    raw = JSON.parse(json)
+  } catch {
+    throw new Error(`unexpected task state output: ${json.trim()}`)
+  }
+  const r = raw as Partial<Record<keyof HelperTaskState, unknown>> | null
+  if (
+    r === null ||
+    typeof r !== 'object' ||
+    typeof r.state !== 'string' ||
+    typeof r.lastResult !== 'number' ||
+    typeof r.priority !== 'number'
+  ) {
+    throw new Error(`unexpected task state output: ${json.trim()}`)
+  }
+  return { state: r.state, lastResult: r.lastResult, priority: r.priority }
+}
+
+/** Read-only: state, last result and priority of the helper task. */
+export async function readHelperTaskState(): Promise<HelperTaskState> {
+  const out = await runPowerShell(
+    [
+      `$t = Get-ScheduledTask -TaskName ${psQuote(HELPER_TASK_NAME)} -ErrorAction Stop`,
+      '$i = $t | Get-ScheduledTaskInfo -ErrorAction Stop',
+      '[pscustomobject]@{ state = [string]$t.State; lastResult = [int64]$i.LastTaskResult; priority = [int]$t.Settings.Priority } | ConvertTo-Json -Compress'
+    ].join('\n')
+  )
+  return parseHelperTaskState(out)
 }
 
 /** Start the (already installed) task. Non-elevated callers may run a task; this is what triggers the helper. */

@@ -38,7 +38,7 @@ import { HelperLog } from './helper/log'
 import { HelperConnection } from './helper/connection'
 import { installHelper, uninstallHelper, type InstallContext } from './helper/install'
 import { writeSession } from './helper/session'
-import { isHelperTaskInstalled, runHelperTask } from './helper/setup'
+import { isHelperTaskInstalled, readHelperTaskState, runHelperTask } from './helper/setup'
 import { readDiskIndex } from './tools/mft/client'
 import { registerHotkeys } from './hotkeys'
 import { registerIpc, type IpcHandlers } from './ipc'
@@ -442,6 +442,7 @@ export async function startApp(): Promise<void> {
     writeSession: (s) => writeSession(dataDir, s),
     removeSession: () => removeFile(path.join(dataDir, HELPER_SESSION_FILE)),
     runTask: runHelperTask,
+    taskState: readHelperTaskState,
     logPath: helperLog.file,
     log: (line) => helperLog.info(line)
   })
