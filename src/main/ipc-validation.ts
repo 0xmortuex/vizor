@@ -45,6 +45,7 @@ import { saferunIpcArgSchemas } from './saferun/ipc-schemas' // saferun: import
 import { batteryIpcArgSchemas } from './battery/ipc-schemas' // battery: import
 import { screenIpcArgSchemas } from './screen/ipc-schemas' // screen: import
 import { voiceFxIpcArgSchemas } from './voicefx/ipc-schemas' // voicefx: import
+import { sboIpcArgSchemas } from './sboverlay/ipc-schemas' // sboverlay: import
 import { depsIpcArgSchemas } from './deps/ipc-schemas' // deps: import
 import { recapIpcArgSchemas } from './recap/ipc-schemas' // recap: import
 // netq: begin
@@ -187,6 +188,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...batteryIpcArgSchemas, // battery: registered here
   ...screenIpcArgSchemas, // screen: registered here
   ...voiceFxIpcArgSchemas, // voicefx: registered here
+  ...sboIpcArgSchemas, // sboverlay: registered here
   ...depsIpcArgSchemas, // deps: registered here
   ...recapIpcArgSchemas, // recap: registered here
   // netq: begin

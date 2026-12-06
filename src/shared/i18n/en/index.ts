@@ -36,6 +36,7 @@ import { updates } from './updates' // whatsnew
 import { ui } from './ui'
 import { recap } from './recap' // recap
 import { devwatch } from './devwatch' // devwatch
+import { sboverlay } from './sboverlay' // sboverlay
 
 export const en = {
   common,
@@ -74,5 +75,6 @@ export const en = {
   updates, // whatsnew
   ui,
   recap, // recap
-  devwatch // devwatch
+  devwatch, // devwatch
+  sboverlay // sboverlay
 } as const

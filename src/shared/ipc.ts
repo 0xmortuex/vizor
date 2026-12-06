@@ -613,6 +613,23 @@ export const VOICEFX_INVOKE_CHANNELS = [
 ] as const satisfies readonly (keyof VoiceFxInvokeMap)[]
 export type VoiceFxChannel = (typeof VOICEFX_INVOKE_CHANNELS)[number]
 // voicefx: end (types)
+// sboverlay: begin (types)
+import type { SboPatch, SboSnapshot } from './sboverlay'
+
+export interface SboInvokeMap {
+  'sboverlay:get': { args: []; result: SboSnapshot }
+  'sboverlay:set': { args: [SboPatch]; result: SboSnapshot }
+  /** Set or clear the hold-to-show key; refused with the reason when it is reserved or used. */
+  'sboverlay:setHotkey': { args: [string | null]; result: SboSnapshot }
+  /** Show the overlay for a few seconds without the hotkey (also in safe mode). */
+  'sboverlay:preview': { args: []; result: SboSnapshot }
+  /** sboverlay.json could not be read: move it aside (never deleted) and start with the defaults. */
+  'sboverlay:resetBroken': { args: []; result: SboSnapshot }
+}
+
+export const SBO_INVOKE_CHANNELS = ['sboverlay:get', 'sboverlay:set', 'sboverlay:setHotkey', 'sboverlay:preview', 'sboverlay:resetBroken'] as const satisfies readonly (keyof SboInvokeMap)[]
+export type SboChannel = (typeof SBO_INVOKE_CHANNELS)[number]
+// sboverlay: end (types)
 
 // deps: begin (types)
 import type { DepId, DepLink, DepStatus } from './deps'
@@ -675,7 +692,7 @@ export const DEVWATCH_INVOKE_CHANNELS = ['devwatch:get', 'devwatch:refresh', 'de
 export type DevwatchChannel = (typeof DEVWATCH_INVOKE_CHANNELS)[number]
 // devwatch: end (types)
 
-export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap { // blackbox (conductor, nl, battery, devwatch)
+export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap { // all feature maps
   'app:info': { args: []; result: AppInfo }
   /** The language the app is shown in now (the setting, or the Windows display language when there is none). */
   'i18n:get': { args: []; result: Language }
@@ -1156,6 +1173,7 @@ export const INVOKE_CHANNELS = [
   ...SCREEN_INVOKE_CHANNELS, // screen: registered here
   ...VOICEFX_INVOKE_CHANNELS, // voicefx: registered here
   ...RECAP_INVOKE_CHANNELS, // recap: registered here
+  ...SBO_INVOKE_CHANNELS, // sboverlay: registered here
   ...NL_INVOKE_CHANNELS, // nlcontrol: registered here
   ...DEVWATCH_INVOKE_CHANNELS, // devwatch: registered here
   // sounds: begin
@@ -1340,7 +1358,8 @@ export interface EventMap {
   'voicefx:state': VoiceFxSnapshot, // voicefx: event
   /** About ten a second while the voice changer runs and its tab is open. */
   'voicefx:level': VoiceFxLevel, // voicefx: event
-  'recap:snapshot': RecapSnapshot // recap: event
+  'recap:snapshot': RecapSnapshot, // recap: event
+  'sboverlay:state': SboSnapshot // sboverlay: event
 }
 
 export type EventChannel = keyof EventMap
@@ -1385,7 +1404,8 @@ export const EVENT_CHANNELS = [
   'screen:color', // screen: event
   'voicefx:state', // voicefx: event
   'voicefx:level', // voicefx: event
-  'recap:snapshot' // recap: event
+  'recap:snapshot', // recap: event
+  'sboverlay:state' // sboverlay: event
 ] as const satisfies readonly EventChannel[]
 
 /** What the preload puts on window.gcc. */

@@ -1,0 +1,147 @@
+/* The soundboard overlay window. Theme variables only; the pad colours come from sounds.css (.snd-<colour>).
+   The sizes match gridSize() in src/shared/sboverlay.ts: 10px padding, a 26px head, 6px gaps. */
+html,
+body.sbo-body,
+body.sbo-body #root {
+  background: transparent;
+  overflow: hidden;
+}
+
+body.sbo-body {
+  margin: 0;
+}
+
+.sbo-card {
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100vh;
+  padding: 10px;
+  border-radius: var(--radius);
+  background: var(--panel-solid);
+  border: 1px solid var(--edge-card);
+  color: var(--text);
+  font-family: var(--font);
+  display: grid;
+  grid-template-rows: 26px auto;
+  align-content: start;
+}
+
+.sbo-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sbo-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.sbo-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.sbo-hint.is-problem {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.sbo-grid {
+  display: grid;
+  gap: 6px;
+  grid-auto-rows: var(--sbo-cell);
+}
+
+.sbo-pad {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: start;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--panel-border-strong);
+  border-top: 4px solid var(--pad);
+  background: var(--panel-raised);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.sbo-pad:hover {
+  border-color: var(--accent);
+  border-top-color: var(--pad);
+}
+
+.sbo-pad.is-playing {
+  border-color: var(--ok);
+  border-top-color: var(--pad);
+  box-shadow: 0 0 0 1px var(--ok);
+}
+
+.sbo-pad.is-picked {
+  background: var(--accent-soft);
+}
+
+.sbo-pad.is-missing {
+  border-style: dashed;
+  border-color: var(--warn);
+  border-top-color: var(--pad);
+}
+
+.sbo-key {
+  font-family: var(--mono);
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.sbo-name {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+
+.sbo-small .sbo-name {
+  font-size: 11px;
+  -webkit-line-clamp: 2;
+}
+
+.sbo-large .sbo-name {
+  font-size: 14px;
+  -webkit-line-clamp: 4;
+}
+
+.sbo-large .sbo-key {
+  font-size: 20px;
+}
+
+.sbo-note {
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sbo-empty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}

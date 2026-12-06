@@ -11,6 +11,7 @@ import '../Microphone.css'
 import { Soundboard } from '../Sounds/Soundboard'
 import { SoundpadPanel } from '../Sounds/SoundpadPanel'
 import { useSounds } from '../Sounds/useSounds'
+import { SbOverlayCard } from '../Sounds/SbOverlayCard' // sboverlay
 import '../Sounds/sounds.css'
 import './audio.css'
 import { AudioGuide, guideDismissed, showGuideAgain } from './AudioGuide'
@@ -157,6 +158,7 @@ export function AudioPage(): ReactNode {
             ]}
           />
           {soundpad ? <SoundpadPanel run={run} /> : <Soundboard snap={ss} onSnapshot={sounds.setSnap} run={run} />}
+          {!soundpad && <SbOverlayCard run={run} sounds={ss} />} {/* sboverlay: the in-game overlay of these pads */}
         </div>
       )}
       {audioTab === 'mixer' && <div data-search-id="audio.mixer"><MixerTab run={run} /></div>}

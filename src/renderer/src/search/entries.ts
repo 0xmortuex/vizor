@@ -9,6 +9,7 @@ import './entries-f-recap' // recap
 import './entries-f-xhaircode' // xhaircode
 import './entries-f-vfxpresets' // vfxpresets
 import './entries-f-devwatch' // devwatch
+import './entries-f-sboverlay' // sboverlay: the soundboard overlay's entries
 
 // ---- Settings page
 registerSearch([
