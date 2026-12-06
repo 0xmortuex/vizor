@@ -40,7 +40,7 @@ The app is split into five groups.
 
 ### Requirements
 
-- **Windows 10 or 11, 64-bit.** Vizor is developed and tested on Windows 11.
+- **Windows 11, 64-bit.** Vizor is developed and tested on Windows 11 only.
 - **Admin helper (one UAC prompt, once).** Vizor runs without admin rights. A few things need them, so you set up a small helper once and Windows asks you one time. See [The admin helper](#the-admin-helper).
 - **VB-Audio Virtual Cable (optional).** Needed for the microphone, soundboard, voice changer and text-to-speech to reach Discord or a game. Vizor can download and start VB-Audio's installer for you.
 - **Zapret (optional).** Only for the Bypass page. Vizor can download a pinned, checked release for you.
