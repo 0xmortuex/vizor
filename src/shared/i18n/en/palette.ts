@@ -38,6 +38,7 @@ export const palette = {
   'keywords.gamma': 'brightness, dark games, contrast',
   'keywords.audio': 'mic, microphone, voice, noise, input, sounds, soundpad, clips, hotkey sounds',
   'keywords.battery': 'headset, mouse, charge, charging, wireless, low battery',
+  'keywords.screen': 'resolution, stretched, custom resolution, nvidia, eye protection, blue light, filter, vibrance, sharpen, vizor',
   'keywords.tools': 'clean, junk, disk, space, memory, launchers',
   'keywords.doctor': 'check, problems, backup, restore, diagnostics, fix',
   'keywords.sessions': 'history, play time, crash',

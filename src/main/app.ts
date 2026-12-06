@@ -242,6 +242,10 @@ import { createTaskbarNative } from './battery/taskbar-win'
 import { createBatteryDrivers, presenceMark, readAllDevices } from './battery/drivers'
 import { fixtureBatteryReader } from './battery/fixture'
 import { createBatteryHandlers } from './battery/handlers'
+import { createScreenHandlers } from './screen/handlers' // screen
+import { MemoryResolutionBackend, ResolutionService } from './screen/resolution' // screen
+import { createRealResolutionBackend } from './screen/resolution-real' // screen
+import { SCREEN_FILE } from '../shared/screen' // screen
 import { createWinHidBus } from './battery/hid-win'
 import { BatteryService } from './battery/service'
 // battery: end
@@ -2200,6 +2204,14 @@ export async function startApp(): Promise<void> {
         scheduler: realScheduler,
         report: (message) => controller.reportError(message)
       })
+  // screen: begin (the Screen page, from Vizor. Safe mode never changes the display: a made-up one lives in memory.)
+  const resolution = new ResolutionService({
+    filePath: path.join(dataDir, SCREEN_FILE),
+    safeMode,
+    backend: safeMode ? new MemoryResolutionBackend() : createRealResolutionBackend(),
+    log: (line) => helperLog.info(line)
+  })
+  // screen: end
   const batteryService = new BatteryService({
     filePath: path.join(dataDir, BATTERY_FILE),
     mode: batteryFixture ? 'fixture' : safeMode ? 'safe-mode' : 'live',
@@ -2272,6 +2284,7 @@ export async function startApp(): Promise<void> {
     ...createSaferunHandlers(saferun), // saferun: handlers
     ...createIspHandlers(isp), // isp: handlers
     ...createBatteryHandlers(batteryService), // battery: handlers
+    ...createScreenHandlers({ resolution }), // screen: handlers
     ...createDepsHandlers(depsService), // deps: handlers
     'i18n:get': () => mainLanguage(),
     'app:info': () => ({ appName: APP_NAME, version: app.getVersion(), safeMode, dataDir, isDev: !app.isPackaged }),

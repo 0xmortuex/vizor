@@ -24,6 +24,7 @@ import { audio } from './audio'
 import { mic } from './mic'
 import { sounds } from './sounds'
 import { battery } from './battery'
+import { screen } from './screen'
 import { tools } from './tools'
 import { space } from './space'
 import { saferun } from './saferun'
@@ -58,6 +59,7 @@ export const tr = {
   mic,
   sounds,
   battery,
+  screen,
   tools,
   space,
   saferun,

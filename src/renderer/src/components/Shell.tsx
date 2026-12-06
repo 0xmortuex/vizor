@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Activity, AudioLines, BatteryMedium, ChevronRight, CircleHelp, Crosshair, Ellipsis, Gamepad2, Gauge, History, LayoutDashboard, Library, Minus, Rocket, Search, Settings, ShieldCheck, Square, Star, Stethoscope, SunMedium, Wrench, X, type LucideIcon } from 'lucide-react'
+import { Activity, AudioLines, BatteryMedium, ChevronRight, CircleHelp, Crosshair, Ellipsis, Gamepad2, Gauge, History, Monitor, LayoutDashboard, Library, Minus, Rocket, Search, Settings, ShieldCheck, Square, Star, Stethoscope, SunMedium, Wrench, X, type LucideIcon } from 'lucide-react'
 import { APP_NAME } from '../../../shared/app'
 import { effectiveFavourites, effectiveUiMode, favouriteNav, splitNav, toggleFavourite } from '../../../shared/friendly'
 import { useApp, type PageId } from '../state'
@@ -82,6 +82,7 @@ export const NAV: { id: NavPageId; icon: LucideIcon }[] = [
   { id: 'overlay', icon: Gauge },
   { id: 'crosshair', icon: Crosshair },
   { id: 'gamma', icon: SunMedium },
+  { id: 'screen', icon: Monitor }, // screen: resolution, eye protection and the filter (from Vizor)
   { id: 'audio', icon: AudioLines }, // audio: the microphone and the soundboard in one place
   { id: 'battery', icon: BatteryMedium }, // battery: the wireless headset's and mouse's battery
   { id: 'tools', icon: Wrench }, // tools: nav item

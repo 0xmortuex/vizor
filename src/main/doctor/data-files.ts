@@ -51,6 +51,7 @@ import { MIXER_FILE, MIXER_FILE_VERSION, mixerFileSchema } from '../../shared/mi
 // mixer: end
 import { BATTERY_FILE, BATTERY_FILE_VERSION, BATTERY_MIGRATIONS, batteryFileSchema } from '../../shared/battery' // battery
 // extras: begin
+import { SCREEN_FILE, SCREEN_FILE_VERSION, screenFileSchema } from '../../shared/screen' // screen
 import { DISPLAY_FILE, DISPLAY_FILE_VERSION, displayFileSchema, NOTIFICATIONS_FILE, NOTIFICATIONS_FILE_VERSION, notificationsFileSchema, STARTUP_FILE, STARTUP_FILE_VERSION, startupFileSchema } from '../../shared/extras'
 // extras: end
 
@@ -322,6 +323,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
       return [t('doctor.files.n.gameWithARefreshRate', { count: Object.keys(d.perGame).length }), d.active ? t('doctor.files.refreshChanged') : t('doctor.files.nothingChanged')]
     }
   },
+  // screen: begin
+  {
+    name: SCREEN_FILE,
+    get label(): string {
+      return t('screen.files.label')
+    },
+    required: false,
+    currentVersion: SCREEN_FILE_VERSION,
+    describe(_v, raw) {
+      const d = screenFileSchema.parse(raw)
+      return [d.resolutions === null ? t('screen.files.defaults') : t('screen.files.list', { count: d.resolutions.length })]
+    }
+  },
+  // screen: end
   {
     name: NOTIFICATIONS_FILE,
     get label(): string {

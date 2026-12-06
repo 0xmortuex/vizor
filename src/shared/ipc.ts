@@ -485,6 +485,26 @@ export const BATTERY_INVOKE_CHANNELS = ['battery:get', 'battery:refresh', 'batte
 export type BatteryChannel = (typeof BATTERY_INVOKE_CHANNELS)[number]
 // battery: end (types)
 
+// screen: begin (types)
+import type { ScreenState, Size } from './screen'
+
+export interface ScreenInvokeMap {
+  /** The display, the resolution list and what can be done (reads only). */
+  'screen:get': { args: []; result: ScreenState }
+  /** Switch the main display to this size (an NVIDIA custom resolution is added first when Windows does not list it). */
+  'screen:resApply': { args: [Size]; result: ScreenState }
+  'screen:resBack': { args: []; result: ScreenState }
+  'screen:resAdd': { args: [Size]; result: ScreenState }
+  'screen:resRemove': { args: [Size]; result: ScreenState }
+  'screen:resFavourite': { args: [Size, boolean]; result: ScreenState }
+  /** screen.json could not be read: move it aside (never deleted) and start empty. */
+  'screen:resetBroken': { args: []; result: ScreenState }
+}
+
+export const SCREEN_INVOKE_CHANNELS = ['screen:get', 'screen:resApply', 'screen:resBack', 'screen:resAdd', 'screen:resRemove', 'screen:resFavourite', 'screen:resetBroken'] as const satisfies readonly (keyof ScreenInvokeMap)[]
+export type ScreenChannel = (typeof SCREEN_INVOKE_CHANNELS)[number]
+// screen: end (types)
+
 // deps: begin (types)
 import type { DepId, DepLink, DepStatus } from './deps'
 
@@ -506,7 +526,7 @@ export const DEPS_INVOKE_CHANNELS = ['deps:status', 'deps:download', 'deps:cance
 export type DepsChannel = (typeof DEPS_INVOKE_CHANNELS)[number]
 // deps: end (types)
 
-export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap { // blackbox (conductor, nl, battery)
+export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap { // blackbox (conductor, nl, battery)
   'app:info': { args: []; result: AppInfo }
   /** The language the app is shown in now (the setting, or the Windows display language when there is none). */
   'i18n:get': { args: []; result: Language }
@@ -959,6 +979,7 @@ export const INVOKE_CHANNELS = [
   ...SAFERUN_INVOKE_CHANNELS, // saferun: registered here
   ...BATTERY_INVOKE_CHANNELS, // battery: registered here
   ...DEPS_INVOKE_CHANNELS, // deps: registered here
+  ...SCREEN_INVOKE_CHANNELS, // screen: registered here
   ...NL_INVOKE_CHANNELS, // nlcontrol: registered here
   // sounds: begin
   'sounds:get',

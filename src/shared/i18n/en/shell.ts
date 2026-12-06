@@ -34,6 +34,7 @@ export const shell = {
   'nav.gamma': 'Gamma light',
   'nav.audio': 'Audio',
   'nav.battery': 'Battery',
+  'nav.screen': 'Screen',
   'nav.tools': 'Tools',
   'nav.doctor': 'Doctor',
   'nav.sessions': 'Sessions',

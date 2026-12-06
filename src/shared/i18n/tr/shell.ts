@@ -35,6 +35,7 @@ export const shell = {
   'nav.gamma': 'Gama aydınlatma',
   'nav.audio': 'Ses',
   'nav.battery': 'Pil',
+  'nav.screen': 'Ekran',
   'nav.tools': 'Araçlar',
   'nav.doctor': 'Doktor',
   'nav.sessions': 'Oturumlar',

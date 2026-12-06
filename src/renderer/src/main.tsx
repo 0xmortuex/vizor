@@ -25,6 +25,7 @@ import { AudioPage } from './pages/Audio' // audio: the microphone and the sound
 import { SessionsPage } from './pages/Sessions'
 // sessions: end
 import { BatteryPage } from './pages/Battery' // battery: import
+import { ScreenPage } from './pages/Screen' // screen: import
 
 function Page(): ReactNode {
   const { page } = useApp()
@@ -71,6 +72,8 @@ function Page(): ReactNode {
     case 'battery':
       return <BatteryPage />
     // battery: end
+    case 'screen':
+      return <ScreenPage />
   }
 }
 

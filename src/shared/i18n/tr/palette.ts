@@ -36,6 +36,7 @@ export const palette = {
   'keywords.gamma': 'parlaklık, karanlık oyunlar, karşıtlık, kontrast',
   'keywords.audio': 'mikrofon, ses, gürültü, giriş, sesler, ses klipleri, kısayol sesleri',
   'keywords.battery': 'kulaklık, fare, şarj, kablosuz, düşük pil',
+  'keywords.screen': 'çözünürlük, gerilmiş, özel çözünürlük, nvidia, göz koruma, mavi ışık, filtre, canlılık, keskinlik, vizor',
   'keywords.tools': 'temizle, gereksiz dosyalar, disk, alan, bellek, başlatıcılar',
   'keywords.doctor': 'kontrol, sorunlar, yedek, geri yükle, tanılama, düzelt',
   'keywords.sessions': 'geçmiş, oyun süresi, çökme',
