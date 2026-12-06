@@ -64,6 +64,11 @@ export const mic = {
   'notice.noEngineTitle': 'Motor bulunamadı',
   'notice.problemTitle': 'Sorun',
   'notice.engineBuildTitle': 'Farklı motor derlemesi',
+  'notice.noInputTitle': 'Mikrofon yeniden başlatıldı',
+  'notice.noInputRestarted':
+    'Mikrofon çalışırken {seconds} saniye boyunca {device} cihazından ses gelmedi, bu yüzden cihaz listesi yenilenerek bir kez yeniden başlatıldı. Bu, Windows cihazı yeniden bağladığında olur (örneğin kablosuz bir kulaklık alıcısı). Bu notu gizlemek için Durdur\'a basın.',
+  'notice.noInputStill':
+    'Yeniden başlatmadan sonra da {device} cihazından ses gelmiyor. Cihazın açık olduğunu ve sesinin kapalı olmadığını denetleyin. Ses gelene kadar mikrofon yeniden başlatılmaz; ses gelince bu not kaybolur.',
   'notice.cableTitle': 'VB-Audio Virtual Cable bulunamadı',
   'notice.cable':
     '"CABLE Input" adlı bir çıkış yok. Bu olmadan işlenmiş sesinizi gönderecek bir yer yoktur. VB-Audio Virtual Cable\'ı yükleyin (ücretsiz bir sürücüdür; Windows bir kez izin ister), Windows isterse yeniden başlatın, sonra Cihazları yenile\'ye basın.',
@@ -184,6 +189,7 @@ export const mic = {
   'action.stop': 'Mikrofonu durdur',
   'action.preset': 'Mikrofon hazır ayarı',
   'action.autoStart': 'Başlangıçta mikrofon işlemeyi başlat',
+  'action.restart': 'Ses gelmeyince mikrofonu yeniden başlat',
   'error.shuttingDown': 'motor kapanıyor',
   'error.restartingNow': 'motor bir çökmeden sonra yeniden başlatılıyor; birazdan yeniden deneyin',
   'error.didNotStart': 'Mikrofon başlamadı.',

@@ -271,6 +271,11 @@ export function MicPanel({ snap, run }: { snap: MicSnapshot; run: <T>(label: str
             {plainMicEngineError(status.error, t)}
           </Notice>
         )}
+        {status.notice && (
+          <Notice tone="warn" title={t('mic.notice.noInputTitle')}>
+            {status.notice}
+          </Notice>
+        )}
         {status.engineWarning && (
           <Notice tone="warn" title={t('mic.notice.engineBuildTitle')}>
             {status.engineWarning}
