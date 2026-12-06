@@ -35,6 +35,7 @@ import { runcard } from './runcard'
 import { assist } from './assist'
 import { deps } from './deps'
 import { ui } from './ui'
+import { profiles } from './profiles' // profiles
 
 export const tr = {
   common,
@@ -70,5 +71,6 @@ export const tr = {
   runcard,
   assist,
   deps,
-  ui
+  ui,
+  profiles // profiles
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

@@ -31,6 +31,7 @@ import { RUNCARDS_FILE, RUNCARDS_FILE_VERSION, runcardsFileSchema } from '../../
 import { COACH_FILE, COACH_FILE_VERSION, coachFileSchema } from '../../shared/coach' // coach
 import { MAX_HISTORY, STORAGE_HISTORY_FILE, STORAGE_HISTORY_VERSION, storageHistorySchema } from '../../shared/storage-chat' // storagechat
 import { SCENES_FILE, SCENES_FILE_VERSION, scenesFileSchema, MAX_SCENES } from '../../shared/scenes' // scenes
+import { MAX_PROFILES, PROFILES_FILE, PROFILES_FILE_VERSION, profilesFileSchema } from '../../shared/profiles' // profiles
 // saferun: begin
 import { SAFERUN_FILE, SAFERUN_FILE_VERSION, saferunFileSchema } from '../../shared/saferun'
 // saferun: end
@@ -464,6 +465,22 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // scenes: end
+  // profiles: begin
+  {
+    name: PROFILES_FILE,
+    get label(): string {
+      return t('profiles.files.label')
+    },
+    required: false,
+    currentVersion: PROFILES_FILE_VERSION,
+    describe(_v, raw) {
+      const d = profilesFileSchema.parse(raw)
+      const lines = [t('doctor.files.atMost', { what: t('profiles.files.count', { count: Object.keys(d.profiles).length }), max: MAX_PROFILES })]
+      if (d.active) lines.push(t('profiles.files.on', { game: d.active.gameName }))
+      return lines
+    }
+  },
+  // profiles: end
   // restore: begin
   {
     name: JOURNAL_FILE,

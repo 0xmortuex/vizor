@@ -617,6 +617,28 @@ export const DEPS_INVOKE_CHANNELS = ['deps:status', 'deps:download', 'deps:cance
 export type DepsChannel = (typeof DEPS_INVOKE_CHANNELS)[number]
 // deps: end (types)
 
+// profiles: begin (types; merged into InvokeMap by the declaration below)
+import type { ProfileSettings, ProfilesState } from './profiles'
+
+export interface ProfilesInvokeMap {
+  /** The game profiles, which one is on, and the log (reads only). */
+  'profiles:get': { args: []; result: ProfilesState }
+  /** Save one game's choices (gameId, choices). Every choice "Don't change" removes the profile. */
+  'profiles:set': { args: [string, ProfileSettings]; result: ProfilesState }
+  /** Try again to put back the steps that could not be put back. */
+  'profiles:retry': { args: []; result: ProfilesState }
+  'profiles:clearLog': { args: []; result: ProfilesState }
+  /** game-profiles.json could not be read: move it aside (never deleted) and start empty. */
+  'profiles:resetBroken': { args: []; result: ProfilesState }
+}
+
+export const PROFILES_INVOKE_CHANNELS = ['profiles:get', 'profiles:set', 'profiles:retry', 'profiles:clearLog', 'profiles:resetBroken'] as const satisfies readonly (keyof ProfilesInvokeMap)[]
+export type ProfilesChannel = (typeof PROFILES_INVOKE_CHANNELS)[number]
+
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- declaration merging: adds the profiles channels to InvokeMap without touching its long heritage line
+export interface InvokeMap extends ProfilesInvokeMap {}
+// profiles: end (types)
+
 export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap { // blackbox (conductor, nl, battery)
   'app:info': { args: []; result: AppInfo }
   /** The language the app is shown in now (the setting, or the Windows display language when there is none). */
@@ -1080,6 +1102,7 @@ export const INVOKE_CHANNELS = [
   ...SCREEN_INVOKE_CHANNELS, // screen: registered here
   ...VOICEFX_INVOKE_CHANNELS, // voicefx: registered here
   ...NL_INVOKE_CHANNELS, // nlcontrol: registered here
+  ...PROFILES_INVOKE_CHANNELS, // profiles: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',

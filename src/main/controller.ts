@@ -142,6 +142,23 @@ export interface ScenesHooks {
 }
 // scenes: end
 
+// profiles: begin
+/**
+ * Game profiles (resolution, picture filter, eye protection, crosshair, microphone, boost per game).
+ * Applied after everything else at a game start and put back first at its exit, so what they put
+ * back is what the rest of the start had set. Each call can raise; the controller reports it.
+ */
+export interface ProfilesHooks {
+  /** Runs inside `init`, before the watcher starts: a profile the last run left on is put back. */
+  recoverOnStartup(): Promise<{ notes: string[]; problems: string[] }>
+  /** Returns the one toast to show (what was done, a failure, or "another game's profile is on"), or null. */
+  gameStarted(game: GameProfile): Promise<{ title: string; body: string } | null>
+  /** Returns what could not be put back. */
+  gameExited(game: GameProfile): Promise<string[]>
+  shutdown(): Promise<string[]>
+}
+// profiles: end
+
 /** Records an event in the notification centre (the same events the app already shows elsewhere). */
 export type NoticeSink = (kind: NoticeKind, title: string, body: string) => void
 // extras: end
@@ -249,6 +266,7 @@ export interface ControllerDeps {
   restore?: RestoreHooks // restore: restore points
   acgate?: AcGateHooks // acgate: anti-cheat gate
   scenes?: ScenesHooks // scenes: bundles of settings
+  profiles?: ProfilesHooks // profiles: per-game resolution, picture, crosshair, microphone and boost
   conductor?: ConductorHooks // conductor: run sheet choice and last run
   /** What the FPS target choice reads from Windows (the window in front, parent PIDs, visible windows); absent = list order. */
   fpsTarget?: TargetProbe
@@ -413,6 +431,19 @@ export class AppController {
   async init(): Promise<void> {
     const recoveryNotes: string[] = [] // sessions: what this start put back
     const recoveryProblems: string[] = [] // sessions: what it could not put back
+    // profiles: begin (applied last at a game start, so put back first; before the watcher can see a running game)
+    try {
+      const r = await this.d.profiles?.recoverOnStartup()
+      if (r) {
+        recoveryNotes.push(...r.notes)
+        recoveryProblems.push(...r.problems)
+        for (const p of r.problems) this.reportError(p)
+      }
+    } catch (err) {
+      this.reportError(t('profiles.ctrl.recover', { error: msg(err) }))
+      recoveryProblems.push(t('profiles.ctrl.recover', { error: msg(err) }))
+    }
+    // profiles: end
     try {
       this.gammaRestoredOnStartup = this.d.gamma.recoverOnStartup()
       if (this.gammaRestoredOnStartup) recoveryNotes.push(t('main.ctrl.recover.gammaDone')) // sessions: note
@@ -727,6 +758,14 @@ export class AppController {
       this.reportError(t('main.ctrl.start.scene', { game: game.name, error: msg(err) }))
     }
     // scenes: end
+    // profiles: begin (after everything else, scenes included)
+    try {
+      const toast = await this.d.profiles?.gameStarted(game)
+      if (toast) this.d.ui.notify(toast.title, toast.body, () => this.d.ui.navigate('games', game.id))
+    } catch (err) {
+      this.reportError(t('profiles.ctrl.start', { game: game.name, error: msg(err) }))
+    }
+    // profiles: end
     this.settleRun(run, game)
     // conductor: end
     this.sessionHook('applied', (s) => s.gameApplied(game, this.captureApplied(game))) // sessions: what the start switched on
@@ -745,6 +784,16 @@ export class AppController {
     }
     // conductor: end
     if (this.boost.pendingGameId === game.id) this.boost = { ...this.boost, pendingGameId: null }
+    // profiles: begin (put back first: it was applied after everything else)
+    try {
+      const left = (await this.d.profiles?.gameExited(game)) ?? []
+      for (const p of left) this.reportError(p)
+      problems.push(...left)
+    } catch (err) {
+      problems.push(t('profiles.ctrl.exit', { game: game.name, error: msg(err) }))
+      this.reportError(t('profiles.ctrl.exit', { game: game.name, error: msg(err) }))
+    }
+    // profiles: end
     // scenes: begin (left first: it was applied after everything else)
     try {
       problems.push(...((await this.d.scenes?.gameExited(game)) ?? []))
@@ -1666,6 +1715,13 @@ export class AppController {
 
   private async undoEverything(problems: string[]): Promise<void> {
     this.watcher.stop()
+    // profiles: begin (put back first, before the features under it put back their own changes)
+    try {
+      problems.push(...((await this.d.profiles?.shutdown()) ?? []))
+    } catch (err) {
+      problems.push(t('profiles.ctrl.quit', { error: msg(err) }))
+    }
+    // profiles: end
     try {
       this.d.gamma.restore()
     } catch (err) {

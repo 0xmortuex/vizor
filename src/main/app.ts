@@ -135,6 +135,13 @@ import { StorageChatService } from './storage/service'
 import { SCENES_FILE } from '../shared/scenes'
 import { createSceneBackend } from './scenes/backend'
 import { SceneEngine } from './scenes/engine'
+// profiles: begin (imports)
+import { ProfileEngine } from './profiles/engine'
+import { createProfileBackend } from './profiles/backend'
+import { createProfilesHandlers } from './profiles/handlers'
+import { profileOwner, profilesHooks } from './profiles/hooks'
+import { PROFILES_FILE } from '../shared/profiles'
+// profiles: end (imports)
 // scenes: end
 import { ExecError, runPowerShell } from './exec'
 import { hashFileSha256 } from './mic/discovery'
@@ -1076,6 +1083,7 @@ export async function startApp(): Promise<void> {
       }
     },
     // scenes: end
+    profiles: profilesHooks(() => profileEngine), // profiles: per-game resolution, picture, crosshair, microphone and boost
     weakGuard: {
       weakReason: (game) => library.weakReasonFor(game),
       insideOwnFolder: (game, pids) => library.runsInsideOwnFolder(game, pids)
@@ -1126,6 +1134,7 @@ export async function startApp(): Promise<void> {
   // sounds: end
   let audioHub: AudioHub | null = null // audio: set once the microphone and the sounds exist
   let sceneEngine: SceneEngine | null = null // scenes: set once the microphone exists (its steps need it)
+  let profileEngine: ProfileEngine | null = null // profiles: set once the screen services exist (its steps need them)
   let mixerService: MixerService | null = null // mixer: set with the audio hub
   // sessions: begin
   let quick: QuickService | null = null // set below, like `sounds`
@@ -2299,6 +2308,23 @@ export async function startApp(): Promise<void> {
   screenColor = colorService
   colorService.start().catch((err: unknown) => controller.reportError((err as Error).message))
   // screen: end
+  // profiles: begin (game profiles: every step goes through the services above; safe mode uses their memory backends)
+  const profiles = new ProfileEngine({
+    filePath: path.join(dataDir, PROFILES_FILE),
+    backend: createProfileBackend({
+      resolution,
+      color: colorService,
+      mic: { settings: () => mic.store.get().settings, setPreset: (name) => mic.setPreset(name), restoreSettings: (saved) => mic.restoreSettings(saved) },
+      boost: advanced
+    }),
+    recorder: journal,
+    now: () => new Date(),
+    safeMode,
+    log: (line) => helperLog.info(line),
+    gateSkipped: (gameId) => acgate.skipped(gameId)
+  })
+  profileEngine = profiles
+  // profiles: end
   const batteryService = new BatteryService({
     filePath: path.join(dataDir, BATTERY_FILE),
     mode: batteryFixture ? 'fixture' : safeMode ? 'safe-mode' : 'live',
@@ -2372,6 +2398,7 @@ export async function startApp(): Promise<void> {
     ...createIspHandlers(isp), // isp: handlers
     ...createBatteryHandlers(batteryService), // battery: handlers
     ...createScreenHandlers({ resolution, color: colorService }), // screen: handlers
+    ...createProfilesHandlers(profiles), // profiles: handlers
     ...createDepsHandlers(depsService), // deps: handlers
     ...createVoiceFxHandlers(voiceFxService), // voicefx: handlers
     'i18n:get': () => mainLanguage(),
@@ -2866,6 +2893,7 @@ export async function startApp(): Promise<void> {
     })
     restoreService.register(micOwner({ restorePoint: () => (audioHub as AudioHub).microphoneRestorePoint(), undoGamePreset: () => (audioHub as AudioHub).undoGamePreset() }))
     restoreService.register(mixerOwner(mixerService as MixerService)) // mixer
+    restoreService.register(profileOwner(profiles)) // profiles: History's Undo puts back one step
   }
   // scenes: a scene left on by a crash is left now (its display and colour steps were already put back above)
   try {
