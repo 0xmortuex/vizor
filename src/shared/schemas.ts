@@ -6,6 +6,7 @@
 import { z } from 'zod'
 import { crosshairSettingsSchema, gameCrosshairSchema, userCrosshairSchema } from './crosshair-schema'
 import { LANGUAGES } from './i18n/types'
+import { THEME_CONTRASTS, THEME_IDS, UI_FONT_IDS, UI_SIZE_IDS, UI_STYLES } from './themes'
 
 export * from './crosshair-schema'
 
@@ -99,7 +100,22 @@ export const pingTargetSchema = z.object({
 export type PingTarget = z.infer<typeof pingTargetSchema>
 
 export const settingsSchema = z.object({
-  theme: z.enum(['dark', 'light']),
+  /**
+   * Colour theme: 'dark' and 'light' (the only values before the Vizor themes, so older files load as they
+   * are) or one of Vizor's themes (src/shared/themes.ts).
+   */
+  theme: z.enum(THEME_IDS),
+  /** Interface font (src/shared/themes.ts UI_FONTS). Absent: the app's own Segoe UI Variable stack. */
+  uiFont: z.enum(UI_FONT_IDS).optional(),
+  /** Interface size (zoom of the main window). Absent: normal. */
+  uiSize: z.enum(UI_SIZE_IDS).optional(),
+  /** 'soft' rounded or 'hud' cut corners. Absent: soft, the look before the option existed. */
+  uiStyle: z.enum(UI_STYLES).optional(),
+  /**
+   * Internal, not in Settings yet: how dark Vizor themes reach 4.5:1 text contrast (src/shared/themes.ts
+   * THEME_CONTRASTS). Absent: 'pale-text'. Kept until the owner picks one of the two.
+   */
+  themeContrast: z.enum(THEME_CONTRASTS).optional(),
   /**
    * Simple shows the everyday pages and puts the rest under "More tools"; Advanced shows everything.
    * Absent in a file written before the mode existed: that means Advanced, so nobody's interface

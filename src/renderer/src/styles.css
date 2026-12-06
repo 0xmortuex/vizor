@@ -23,6 +23,7 @@
 
   --accent: #a99dff;
   --accent-strong: #5847e6;
+  --accent-hover: #4b39dc;
   --accent-contrast: #ffffff;
   --accent-soft: rgba(124, 108, 255, 0.16);
   --cyan: #67e3f5;
@@ -537,11 +538,11 @@ textarea {
   background: var(--accent-strong);
   border-color: transparent;
   color: var(--accent-contrast);
-  box-shadow: 0 6px 18px rgba(88, 71, 230, 0.35);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent-strong) 35%, transparent);
 }
 
 .btn.primary:hover:not(:disabled) {
-  background: #4b39dc;
+  background: var(--accent-hover);
   border-color: transparent;
 }
 
@@ -837,7 +838,7 @@ input[type='range'] {
 
 .switch[aria-checked='true']::after {
   transform: translateX(18px);
-  background: #fff;
+  background: var(--accent-contrast);
 }
 
 .switch:disabled {
@@ -872,7 +873,7 @@ input[type='range'] {
 
 .segmented button[aria-pressed='true'] {
   background: var(--accent-strong);
-  color: #fff;
+  color: var(--accent-contrast);
 }
 
 /* chips */
@@ -1294,7 +1295,7 @@ input[type='range'] {
 .chip-btn[aria-pressed='true'] {
   background: var(--accent-strong);
   border-color: var(--accent-strong);
-  color: #fff;
+  color: var(--accent-contrast);
   font-weight: 600;
 }
 

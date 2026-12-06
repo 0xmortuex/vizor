@@ -1,0 +1,210 @@
+/* Look options (src/renderer/src/appearance.ts): the theme and font pickers in Settings, and the HUD style.
+   Colours come from the theme tokens only, so every theme applies. */
+
+/* ------------------------------------------------------------ pickers */
+.look-section {
+  display: grid;
+  gap: 10px;
+}
+
+.look-section > .text {
+  display: grid;
+  gap: 2px;
+}
+
+.look-section > .text .desc {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.theme-card,
+.font-tile {
+  display: grid;
+  padding: 6px;
+  border: 1px solid var(--panel-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel-raised);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease);
+}
+
+.theme-card {
+  gap: 6px;
+}
+
+.theme-card:hover,
+.font-tile:hover {
+  border-color: var(--text-faint);
+}
+
+.theme-card[aria-pressed='true'],
+.font-tile[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.theme-preview {
+  display: grid;
+  grid-template-columns: 34% 1fr;
+  gap: 5px;
+  height: 66px;
+  padding: 6px;
+  border-radius: 6px;
+}
+
+.tp-side,
+.tp-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 5px;
+  border-radius: 4px;
+}
+
+.tp-panel {
+  border: 1px solid;
+}
+
+.tp-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.tp-line {
+  height: 3px;
+  border-radius: 2px;
+}
+
+.tp-title {
+  width: 55%;
+  height: 5px;
+  border-radius: 2px;
+}
+
+.tp-track {
+  height: 3px;
+  border-radius: 2px;
+}
+
+.tp-track > span {
+  display: block;
+  width: 55%;
+  height: 100%;
+  border-radius: 2px;
+}
+
+.tp-btns {
+  display: flex;
+  gap: 4px;
+  margin-top: auto;
+}
+
+.tp-btns > span {
+  flex: 1;
+  height: 10px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+}
+
+.theme-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 4px 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.theme-name svg {
+  color: var(--accent);
+  flex: none;
+}
+
+.font-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.font-tile {
+  gap: 2px;
+  padding: 8px 10px;
+}
+
+.font-sample {
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.font-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.font-note {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ------------------------------------------------------------ HUD style
+   Cut (bevelled) corners instead of round ones, and narrow capital headings, as in Vizor.
+   corner-shape keeps borders, shadows and focus rings on the cut shape and clips nothing inside. */
+[data-ui-style='hud'] {
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+
+[data-ui-style='hud']
+  :is(
+    .card,
+    .btn,
+    .segmented,
+    .segmented button,
+    .chip-btn,
+    .notice,
+    .ready-card,
+    .quick-item,
+    .lib-card,
+    .sidebar-foot,
+    .input,
+    .nav-item,
+    .card-head .card-icon,
+    .theme-card,
+    .font-tile
+  ) {
+  corner-shape: bevel;
+}
+
+[data-ui-style='hud'] :is(.btn, .nav-item, .segmented) {
+  border-radius: 7px;
+}
+
+[data-ui-style='hud'] .segmented button {
+  border-radius: 5px;
+}
+
+[data-ui-style='hud'] :is(.page-head h1, .card-head h2) {
+  font-family: 'Bahnschrift', var(--font-display);
+  font-stretch: condensed;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+[data-ui-style='hud'] .page-head h1 {
+  font-size: 30px;
+}
+
+[data-ui-style='hud'] .card-head h2 {
+  font-size: 16px;
+}

@@ -14,6 +14,7 @@ import { app, BrowserWindow, clipboard, dialog, globalShortcut, net, Notificatio
 import { APP_ID, APP_NAME, DATA_FILE, GAMMA_RESTORE_FILE, HELPER_LOG_FILE, HELPER_SESSION_FILE } from '../shared/app'
 import type { EventChannel, EventMap } from '../shared/ipc'
 import { APP_DATA_VERSION, type AppData } from '../shared/schemas'
+import { themeWindowBackground } from '../shared/themes'
 import { identityRamp } from '../shared/gamma-curve'
 import { crosshairToFileText, encodeShareCode, parseCrosshairFileText, parseCrosshairText } from '../shared/crosshair-codes'
 import type { Rect } from '../shared/crosshair-geometry'
@@ -480,7 +481,7 @@ export async function startApp(): Promise<void> {
     console.error(`mic.json could not be read at startup: ${(err as Error).message}`)
   }
   // mic: end
-  let mainWindow: BrowserWindow | null = createMainWindow({ preload, loc, icon: iconPath, show: !settings.startMinimized && !micStartMinimised && !process.argv.includes('--minimised'), dark: settings.theme === 'dark' })
+  let mainWindow: BrowserWindow | null = createMainWindow({ preload, loc, icon: iconPath, show: !settings.startMinimized && !micStartMinimised && !process.argv.includes('--minimised'), background: themeWindowBackground(settings.theme, settings.themeContrast) })
   let overlayWindow: BrowserWindow | null = null
   let overlayKeeper: OverlayKeeper | null = null // keeps the overlay window on top and on the game's display
   let quitting = false
@@ -491,7 +492,7 @@ export async function startApp(): Promise<void> {
   }
   const showMain = (): void => {
     if (!mainWindow || mainWindow.isDestroyed()) {
-      mainWindow = createMainWindow({ preload, loc, icon: iconPath, show: true, dark: store.get().settings.theme === 'dark' })
+      mainWindow = createMainWindow({ preload, loc, icon: iconPath, show: true, background: themeWindowBackground(store.get().settings.theme, store.get().settings.themeContrast) })
       hookMainWindow(mainWindow)
       return
     }
@@ -2387,7 +2388,7 @@ export async function startApp(): Promise<void> {
         overlayWindow.setPosition(x, y)
         overlayWindow.setOpacity(s.overlay.opacity)
       }
-      if (before.theme !== s.theme) mainWindow?.setBackgroundColor(s.theme === 'dark' ? '#0a0c12' : '#eef1f7')
+      if (before.theme !== s.theme || before.themeContrast !== s.themeContrast) mainWindow?.setBackgroundColor(themeWindowBackground(s.theme, s.themeContrast))
       const language = s.language ?? systemLanguage
       if (language !== mainLanguage()) {
         // Every window (main, overlay, taskbar bar, ...) switches at once; the tray is rebuilt in the new language.

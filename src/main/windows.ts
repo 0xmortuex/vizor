@@ -40,7 +40,7 @@ function lockDown(win: BrowserWindow, allowedUrl: string): void {
   })
 }
 
-export function createMainWindow(opts: { preload: string; loc: RendererLocation; icon: string; show: boolean; dark: boolean }): BrowserWindow {
+export function createMainWindow(opts: { preload: string; loc: RendererLocation; icon: string; show: boolean; background: string }): BrowserWindow {
   const win = new BrowserWindow({
     width: 1280,
     height: 820,
@@ -50,7 +50,7 @@ export function createMainWindow(opts: { preload: string; loc: RendererLocation;
     show: false,
     title: APP_NAME,
     icon: opts.icon,
-    backgroundColor: opts.dark ? '#0a0c12' : '#eef1f7',
+    backgroundColor: opts.background,
     webPreferences: securePrefs(opts.preload)
   })
   const url = pageUrl(opts.loc, 'index')
