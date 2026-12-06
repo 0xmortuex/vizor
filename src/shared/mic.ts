@@ -299,6 +299,17 @@ export interface MicStatus {
   engineWarning: string | null
   /** Something the app did by itself, such as restarting a stream that delivered no sound. Cleared by Stop. */
   notice: string | null
+  /**
+   * The last Start was refused because a chosen device is not in the engine's fresh device list. Shown
+   * until that device is listed again, the user picks another one, or a start succeeds. Nothing is switched by itself.
+   */
+  missingDevice: MicMissingDevice | null
+}
+
+/** A chosen device the engine does not list: the microphone (input) or "Send to" (output), by its full name. */
+export interface MicMissingDevice {
+  role: 'input' | 'output'
+  name: string
 }
 
 export interface MicSnapshot {

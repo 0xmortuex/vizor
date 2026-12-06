@@ -271,9 +271,11 @@ describe('service with the fake engine', () => {
     s.autoStart()
     await waitFor(() => logs.some((l) => l.includes('not plugged in yet')), 5000, 'the wait for the microphone')
     expect(s.snapshot().status.running).toBe(false)
-    expect(s.snapshot().status.error).toContain('not found among input devices')
+    // micstart: the start re-scans and names the missing microphone itself (the engine is not asked to start)
+    expect(s.snapshot().status.missingDevice).toEqual({ role: 'input', name: '[Windows WASAPI] Mikrofon (SteelSeries Arctis Nova 5)' })
     await waitFor(() => s.snapshot().status.running, 8000, 'running once the microphone is there')
     await waitFor(() => s.snapshot().status.error === null, 3000, 'the error to clear')
+    expect(s.snapshot().status.missingDevice).toBeNull()
     expect(logs.filter((l) => l.includes('not plugged in yet'))).toHaveLength(1) // said once, not on every look
     expect(logs.some((l) => l.includes('the devices are there now'))).toBe(true)
   })

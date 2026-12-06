@@ -205,6 +205,15 @@ export const mic = {
   'error.restarting': 'Mikrofon motoru durdu ({why}). Yeniden başlatılıyor ({attempt}/{limit}).',
   'error.whySignal': 'sinyal {signal}',
   'error.whyExitCode': 'çıkış kodu {code}',
+  // micstart: begin
+  'error.inputMissing': '"{device}" mikrofonu şu anda bağlı değil, bu yüzden mikrofon başlatılmadı. Cihazı takıp yeniden Başlat\'a basın ya da Ses sayfasında başka bir mikrofon seçin.',
+  'error.outputMissing': '"{device}" gönderilecek yer cihazı şu anda yok, bu yüzden mikrofon başlatılmadı. Cihazı takıp yeniden Başlat\'a basın ya da Ses sayfasında başka bir cihaz seçin.',
+  'missing.inputTitle': 'Mikrofonunuz bağlı değil',
+  'missing.outputTitle': 'Gönderilecek yer cihazınız yok',
+  'missing.input': 'Mikrofon başlatılmak istendiğinde "{device}" bulunamadı. Cihazı takıp yeniden Başlat\'a basın ya da burada başka bir mikrofon seçin. Sizin yerinize hiçbir şey değiştirilmez.',
+  'missing.output': 'Mikrofon başlatılmak istendiğinde "{device}" bulunamadı. Cihazı takıp yeniden Başlat\'a basın ya da burada başka bir cihaz seçin. Sizin yerinize hiçbir şey değiştirilmez.',
+  'missing.picked': 'Cihaz değiştirildi. Kullanmak için Başlat\'a basın.',
+  // micstart: end
 
   'importError.tooLarge': '{file} {bytes} bayttan büyük; bir micboost ayar dosyasına benzemiyor',
   'importError.notJson': '{file} JSON değil ({message})',

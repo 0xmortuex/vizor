@@ -18,6 +18,7 @@ import {
   type MicAppOptions,
   type MicConflict,
   type MicImportResult,
+  type MicMissingDevice,
   type MicMeters,
   type MicPresetName,
   type MicSettings,
@@ -78,6 +79,17 @@ export class MicConflictError extends Error {
   override name = 'MicConflictError'
 }
 
+/** Start refused because a chosen device is not in the engine's fresh device list. Nothing else is picked by itself. */
+export class MicDeviceMissingError extends Error {
+  override name = 'MicDeviceMissingError'
+  constructor(readonly device: MicMissingDevice) {
+    super(t(device.role === 'input' ? 'mic.error.inputMissing' : 'mic.error.outputMissing', { device: device.name }))
+  }
+}
+
+/** PortAudio's "Illegal combination of I/O devices": a stale device list after Windows re-created a device (or two audio systems). */
+const PA_ILLEGAL_COMBINATION = /PaErrorCode -9993|Illegal combination of I\/O devices/i
+
 export class MicService {
   readonly store: MicStore
   readonly manager: EngineManager
@@ -104,6 +116,8 @@ export class MicService {
   private noInputRestarting = false
   /** Something the app did by itself that the page should say (not an error). Cleared by Stop. */
   private notice: { kind: 'restarted' | 'stillSilent'; text: string } | null = null
+  /** The device the last refused start could not find (see missingDevice). Cleared by a start that worked and by Stop. */
+  private startMissing: MicMissingDevice | null = null
 
   constructor(private readonly deps: MicServiceDeps) {
     this.inputWatch = new InputWatch(deps.noInputMs ?? 10000)
@@ -160,8 +174,19 @@ export class MicService {
       safeMode: this.deps.safeMode,
       engine,
       engineWarning: this.hashWarning !== null && this.hashWarning.path === engine.path ? this.hashWarning.text : null,
-      notice: this.notice?.text ?? null
+      notice: this.notice?.text ?? null,
+      missingDevice: this.missingDevice(m.devices)
     }
+  }
+
+  /** The device a refused start named, while it is still the chosen one and still not listed. */
+  private missingDevice(devices: { inputs: string[]; outputs: string[] } | null): MicMissingDevice | null {
+    const miss = this.startMissing
+    if (miss === null) return null
+    const settings = this.store.get().settings
+    if ((miss.role === 'input' ? settings.input_name : settings.output_name) !== miss.name) return null // another one was picked
+    if (devices !== null && (miss.role === 'input' ? devices.inputs : devices.outputs).includes(miss.name)) return null // back (after a Refresh)
+    return miss
   }
 
   snapshot(): MicSnapshot {
@@ -279,12 +304,59 @@ export class MicService {
     if (busy !== null) throw new Error(busy)
     void this.checkHash()
     await this.ensureAllowed()
-    await this.manager.start()
+    // Already running: the engine answers for itself; a re-scan is not possible with a stream open.
+    if (this.manager.status().running) {
+      await this.manager.start()
+      return
+    }
+    // The engine keeps the device list it read when it last looked. A USB headset that Windows removed
+    // and re-added since then makes a start on that list fail with PaErrorCode -9993, so every start
+    // re-scans first (as the no-input restart does) and checks the chosen devices by name.
+    await this.refreshAndResolve()
+    try {
+      await this.manager.start()
+    } catch (err) {
+      const message = (err as Error).message
+      if (!PA_ILLEGAL_COMBINATION.test(message)) throw err
+      // One retry by design: a device may have been re-created between the re-scan and the start.
+      this.deps.log(`mic: start failed with PaErrorCode -9993 (${message}); refreshing the device list and trying once more`)
+      await this.refreshAndResolve()
+      try {
+        await this.manager.start()
+      } catch (again) {
+        this.deps.log(`mic: the second start after a device refresh failed too: ${(again as Error).message}`)
+        throw again
+      }
+      this.deps.log('mic: started on the second try, after a device refresh')
+    }
+    if (this.startMissing !== null) {
+      this.startMissing = null
+      this.push()
+    }
+  }
+
+  /**
+   * Re-scan the engine's devices and look the chosen microphone and "Send to" device up by name.
+   * A missing one is named in the error and kept for the page, which offers to pick another; nothing
+   * is switched to a different device by itself.
+   */
+  private async refreshAndResolve(): Promise<void> {
+    const devices = await this.manager.devicesList(true)
+    const { input_name, output_name } = this.store.get().settings
+    let missing: MicMissingDevice | null = null
+    if (input_name !== null && !devices.inputs.includes(input_name)) missing = { role: 'input', name: input_name }
+    else if (output_name !== null && !devices.outputs.includes(output_name)) missing = { role: 'output', name: output_name }
+    if (missing === null) return
+    this.startMissing = missing
+    this.deps.log(`mic: not started: the chosen ${missing.role} device "${missing.name}" is not in the refreshed device list`)
+    this.push()
+    throw new MicDeviceMissingError(missing)
   }
 
   async stop(): Promise<void> {
     this.cancelAutoStartWait() // an explicit Stop also ends the wait for a device at app start
     this.notice = null // the user took over: what the app did by itself is no longer news
+    this.startMissing = null
     await this.manager.stop()
     this.store.flush()
   }
@@ -427,6 +499,12 @@ export class MicService {
 
   private reportBackground(what: 'start' | 'stop' | 'preset' | 'autoStart' | 'restart', err: unknown): void {
     const message = (err as Error).message
+    if (err instanceof MicDeviceMissingError) {
+      // shown by status.missingDevice (named, with a picker); a second copy as a generic problem would linger after a new pick
+      this.deps.log(`mic: ${what} failed: ${message}`)
+      this.push()
+      return
+    }
     this.serviceError = t('mic.error.background', { action: t(`mic.action.${what}`), message })
     this.serviceErrorIsConflict = err instanceof MicConflictError
     this.deps.log(`mic: ${what} failed: ${message}`)

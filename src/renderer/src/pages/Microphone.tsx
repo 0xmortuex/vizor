@@ -70,7 +70,7 @@ function MicSlider({ k, label, hint, value, onChange, disabled }: { k: MicNumeri
  * `unusable`: devices that exist but cannot start together with the chosen microphone (another Windows
  * audio system). They are listed apart and cannot be picked, so the broken pair cannot be chosen by hand.
  */
-export function DevicePicker({ label, hint, value, options, unusable = [], onChange }: { label: string; hint?: string; value: string | null; options: string[]; unusable?: string[]; onChange: (v: string) => void }): ReactNode {
+export function DevicePicker({ label, hint, value, options, unusable = [], onChange, missingHint = true }: { label: string; hint?: string; value: string | null; options: string[]; unusable?: string[]; onChange: (v: string) => void; missingHint?: boolean }): ReactNode {
   const id = useId()
   const t = useT()
   const known = options.length + unusable.length
@@ -81,7 +81,7 @@ export function DevicePicker({ label, hint, value, options, unusable = [], onCha
     </option>
   ))
   return (
-    <Field label={label} htmlFor={id} hint={missing ? t('mic.picker.missing', { device: value }) : hint}>
+    <Field label={label} htmlFor={id} hint={missing && missingHint ? t('mic.picker.missing', { device: value }) : hint}>
       <select id={id} className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
         {value === null || value === '' ? <option value="">{t('mic.picker.choose')}</option> : null}
         {missing && <option value={value}>{t('mic.picker.notFound', { device: value })}</option>}
@@ -131,6 +131,39 @@ export function MicSystemNotice({ snap, run }: { snap: MicSnapshot; run: <T>(lab
     </div>
   )
 }
+
+// micstart: begin
+/**
+ * On every Audio tab: the last start was refused because the chosen microphone or "Send to" device is
+ * not in the engine's fresh device list. Names it and offers the picker; nothing is switched by itself.
+ */
+export function MicMissingDeviceNotice({ snap, run }: { snap: MicSnapshot; run: <T>(label: string, action: () => Promise<T>, okText?: string) => Promise<T | undefined> }): ReactNode {
+  const t = useT()
+  const miss = snap.status.missingDevice
+  if (miss === null) return null
+  const devices = snap.status.devices
+  const input = miss.role === 'input'
+  const sendTo = splitOutputsForMic(snap.settings.input_name, devices?.outputs ?? [])
+  const pick = (v: string): void => {
+    if (v === '' || v === miss.name) return
+    void run(t('mic.run.microphone'), () => invoke('mic:set', input ? { input_name: v } : { output_name: v }), t('mic.missing.picked'))
+  }
+  return (
+    <div style={{ marginBottom: 16 }}>
+      <Notice tone="warn" title={t(input ? 'mic.missing.inputTitle' : 'mic.missing.outputTitle')}>
+        {t(input ? 'mic.missing.input' : 'mic.missing.output', { device: miss.name })}
+        <div style={{ marginTop: 8, maxWidth: 560 }}>
+          {input ? (
+            <DevicePicker label={t('mic.devices.mic')} value={miss.name} options={devices?.inputs ?? []} onChange={pick} missingHint={false} />
+          ) : (
+            <DevicePicker label={t('mic.devices.sendTo')} value={miss.name} options={sendTo.usable} unusable={sendTo.other} onChange={pick} missingHint={false} />
+          )}
+        </div>
+      </Notice>
+    </div>
+  )
+}
+// micstart: end
 
 /** The sliders the page shows while a drag is in flight, so the thumb never jumps back to an older engine echo. */
 function usePendingSettings(snapshot: MicSnapshot, send: (patch: MicSettingsPatch) => Promise<void>): { settings: MicSettings; change: (patch: MicSettingsPatch) => void } {
