@@ -11,7 +11,7 @@ import './appearance.css'
 
 export function applyAppearance(root: HTMLElement, s: Settings, lang: Language): void {
   root.dataset['theme'] = isDarkTheme(s.theme) ? 'dark' : 'light'
-  const vars = themeVars(s.theme)
+  const vars = themeVars(s.theme, s.themeContrast)
   for (const name of THEME_VAR_NAMES) {
     const v = vars[name]
     if (v === undefined) root.style.removeProperty(name)

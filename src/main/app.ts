@@ -462,7 +462,7 @@ export async function startApp(): Promise<void> {
     console.error(`mic.json could not be read at startup: ${(err as Error).message}`)
   }
   // mic: end
-  let mainWindow: BrowserWindow | null = createMainWindow({ preload, loc, icon: iconPath, show: !settings.startMinimized && !micStartMinimised && !process.argv.includes('--minimised'), background: themeWindowBackground(settings.theme) })
+  let mainWindow: BrowserWindow | null = createMainWindow({ preload, loc, icon: iconPath, show: !settings.startMinimized && !micStartMinimised && !process.argv.includes('--minimised'), background: themeWindowBackground(settings.theme, settings.themeContrast) })
   let overlayWindow: BrowserWindow | null = null
   let overlayKeeper: OverlayKeeper | null = null // keeps the overlay window on top and on the game's display
   let quitting = false
@@ -473,7 +473,7 @@ export async function startApp(): Promise<void> {
   }
   const showMain = (): void => {
     if (!mainWindow || mainWindow.isDestroyed()) {
-      mainWindow = createMainWindow({ preload, loc, icon: iconPath, show: true, background: themeWindowBackground(store.get().settings.theme) })
+      mainWindow = createMainWindow({ preload, loc, icon: iconPath, show: true, background: themeWindowBackground(store.get().settings.theme, store.get().settings.themeContrast) })
       hookMainWindow(mainWindow)
       return
     }
@@ -2308,7 +2308,7 @@ export async function startApp(): Promise<void> {
         overlayWindow.setPosition(x, y)
         overlayWindow.setOpacity(s.overlay.opacity)
       }
-      if (before.theme !== s.theme) mainWindow?.setBackgroundColor(themeWindowBackground(s.theme))
+      if (before.theme !== s.theme || before.themeContrast !== s.themeContrast) mainWindow?.setBackgroundColor(themeWindowBackground(s.theme, s.themeContrast))
       const language = s.language ?? systemLanguage
       if (language !== mainLanguage()) {
         // Every window (main, overlay, taskbar bar, ...) switches at once; the tray is rebuilt in the new language.

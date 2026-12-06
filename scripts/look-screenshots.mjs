@@ -2,7 +2,8 @@
 //  - Runs the BUILT app (out/) with GCC_SAFE_MODE=1 and a throwaway data folder, like scripts/screenshots.mjs.
 //  - Every option is picked by clicking it in Settings, so the live path (settings:update -> data -> <html>) is used.
 //  - Closes the app it started, by its PID.
-// Run: pnpm look:shots   (--out <dir> saves elsewhere; default docs/screenshots)
+// Run: pnpm look:shots   (--out <dir> saves elsewhere; default docs/screenshots.
+//      --compare: only the look-cmp-* shots of the two contrast variants, settings.themeContrast)
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -57,8 +58,39 @@ try {
     await win.locator('.theme-grid').scrollIntoViewIfNeeded()
     await win.locator('.theme-grid').evaluate((el) => el.closest('.card')?.scrollIntoView({ block: 'start' }))
   }
-  await shot('look-default-dashboard') // the app's own dark theme, nothing changed yet
-  const looks = [
+  if (process.argv.includes('--compare')) {
+    // The two ways a dark Vizor theme reaches 4.5:1 (settings.themeContrast, not in Settings yet), side by side.
+    const setContrast = async (mode) => {
+      await win.evaluate((m) => globalThis.gcc.invoke('settings:update', { themeContrast: m }), mode)
+      await sleep(500)
+    }
+    const themes = [
+      ['nvidia', 'NVIDIA'],
+      ['purple', 'Purple'],
+      ['crimson', 'Crimson'],
+      ['midnight-blue', 'Midnight blue']
+    ]
+    for (const [slug, theme] of themes) {
+      for (const [suffix, mode] of [
+        ['pale', 'pale-text'],
+        ['dark', 'dark-cards']
+      ]) {
+        await setContrast(mode)
+        await nav('Settings')
+        await lookCard()
+        await pick(theme)
+        await lookCard()
+        await shot(`look-cmp-${slug}-settings-${suffix}`)
+        await nav('Dashboard')
+        await sleep(1500)
+        await shot(`look-cmp-${slug}-dashboard-${suffix}`)
+      }
+    }
+    await setContrast('pale-text')
+  } else {
+    await shot('look-default-dashboard') // the app's own dark theme, nothing changed yet
+  }
+  const looks = process.argv.includes('--compare') ? [] : [
     { name: 'nvidia-hud', theme: 'NVIDIA', style: 'HUD', font: 'Bahnschrift', size: 'Normal' },
     { name: 'light-blue', theme: 'Light blue', style: 'Soft', font: 'Segoe UI Variable', size: 'Normal' },
     { name: 'oled-large', theme: 'OLED black', style: 'Soft', font: 'Segoe UI Variable', size: 'Large' },

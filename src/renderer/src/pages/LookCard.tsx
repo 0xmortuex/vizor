@@ -1,7 +1,7 @@
 /** Settings: theme, font, size and style of the main window (ported from Vizor's look options). */
 import type { ReactNode } from 'react'
 import { Brush, Check } from 'lucide-react'
-import { THEME_IDS, themeSwatch, UI_FONT_IDS, UI_FONTS, UI_SIZE_IDS, UI_STYLES, type ThemeId } from '../../../shared/themes'
+import { THEME_IDS, themeSwatch, UI_FONT_IDS, UI_FONTS, UI_SIZE_IDS, UI_STYLES, type ThemeContrast, type ThemeId } from '../../../shared/themes'
 import type { SettingsPatch } from '../../../shared/schemas'
 import { invoke } from '../api'
 import { useT } from '../i18n'
@@ -9,8 +9,8 @@ import { useApp } from '../state'
 import { Card, Segmented } from '../components/ui'
 
 /** A small picture of the theme (Vizor's ThemeCard): sidebar with a selected item, a panel, a slider and a button. */
-function ThemePreview({ id }: { id: ThemeId }): ReactNode {
-  const c = themeSwatch(id)
+function ThemePreview({ id, mode }: { id: ThemeId; mode: ThemeContrast | undefined }): ReactNode {
+  const c = themeSwatch(id, mode)
   return (
     <span className="theme-preview" style={{ background: c.bg }} aria-hidden="true">
       <span className="tp-side" style={{ background: c.side }}>
@@ -54,7 +54,7 @@ export function LookCard(): ReactNode {
               const on = s.theme === id
               return (
                 <button key={id} type="button" className="theme-card" aria-pressed={on} aria-label={name} onClick={() => save(t('settings.look.theme'), { theme: id })}>
-                  <ThemePreview id={id} />
+                  <ThemePreview id={id} mode={s.themeContrast} />
                   <span className="theme-name">
                     {name}
                     {on && <Check size={15} aria-hidden="true" />}

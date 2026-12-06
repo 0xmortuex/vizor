@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { loadAppData } from '../src/main/data-migration'
 import { applySettingsPatch } from '../src/main/store'
 import { settingsPatchSchema } from '../src/shared/schemas'
-import { mix, rgbOf, THEME_IDS, THEME_VAR_NAMES, themeVars, themeWindowBackground, vizorPalette, type ThemeId } from '../src/shared/themes'
+import { mix, rgbOf, THEME_CONTRASTS, THEME_IDS, THEME_VAR_NAMES, themeVars, themeWindowBackground, vizorPalette, type ThemeContrast, type ThemeId } from '../src/shared/themes'
 import { legacyDefaultData } from './legacy-data'
 
 const dirs: string[] = []
@@ -41,6 +41,9 @@ describe('look settings in data.json', () => {
     }
     d = applySettingsPatch(d, { uiFont: 'bahnschrift', uiSize: 'large', uiStyle: 'hud' })
     expect(d.settings).toMatchObject({ uiFont: 'bahnschrift', uiSize: 'large', uiStyle: 'hud' })
+    d = applySettingsPatch(d, { themeContrast: 'dark-cards' })
+    expect(d.settings.themeContrast).toBe('dark-cards')
+    expect(settingsPatchSchema.safeParse({ themeContrast: 'grey' }).success).toBe(false)
   })
 
   it('unknown values are refused', () => {
@@ -86,9 +89,9 @@ const ratio = (a: Rgb, b: Rgb): number => {
 }
 const blend = (fg: Rgb, a: number, bg: Rgb): Rgb => fg.map((c, i) => Math.round(c * a + (bg[i] as number) * (1 - a))) as Rgb
 
-function contrastPairs(id: Exclude<ThemeId, 'dark' | 'light'>): { text: [string, number][]; nonText: [string, number][] } {
-  const p = vizorPalette(id)
-  const v = themeVars(id)
+function contrastPairs(id: Exclude<ThemeId, 'dark' | 'light'>, mode: ThemeContrast): { text: [string, number][]; nonText: [string, number][] } {
+  const p = vizorPalette(id, mode)
+  const v = themeVars(id, mode)
   const hex = (name: keyof typeof v): Rgb => {
     const c = v[name]
     if (c === undefined) throw new Error(`${id} does not set ${name}`)
@@ -115,10 +118,28 @@ function contrastPairs(id: Exclude<ThemeId, 'dark' | 'light'>): { text: [string,
   return { text: out, nonText }
 }
 
+const VIZOR_IDS = THEME_IDS.filter((x): x is Exclude<ThemeId, 'dark' | 'light'> => x !== 'dark' && x !== 'light')
+
+describe('the two contrast variants', () => {
+  it("'dark-cards' keeps the exact accent and status text of dark themes and only darkens surfaces", () => {
+    for (const id of VIZOR_IDS) {
+      const pale = vizorPalette(id, 'pale-text')
+      const dark = vizorPalette(id, 'dark-cards')
+      if (id.startsWith('light-')) {
+        expect(dark).toEqual(pale)
+        continue
+      }
+      expect(dark.ACC_TEXT).toBe(dark.ACC)
+      expect(dark.STATUS.danger.color).toBe('#fb7185')
+      expect(dark.FG).toBe(pale.FG)
+    }
+  })
+})
+
 describe('every Vizor theme meets WCAG AA', () => {
-  for (const id of THEME_IDS.filter((x): x is Exclude<ThemeId, 'dark' | 'light'> => x !== 'dark' && x !== 'light')) {
-    it(id, () => {
-      const { text, nonText } = contrastPairs(id)
+  for (const [id, mode] of VIZOR_IDS.flatMap((i) => THEME_CONTRASTS.map((m) => [i, m] as const))) {
+    it(`${id} (${mode})`, () => {
+      const { text, nonText } = contrastPairs(id, mode)
       const low = [...text.filter(([, r]) => r < 4.5), ...nonText.filter(([, r]) => r < 3)].map(([n, r]) => `${n} ${r.toFixed(2)}:1`)
       expect(low).toEqual([])
     })

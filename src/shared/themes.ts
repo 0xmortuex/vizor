@@ -128,8 +128,32 @@ const STATUS = {
 
 type VizorId = Exclude<ThemeId, 'dark' | 'light'>
 
+/**
+ * How a dark Vizor theme reaches 4.5:1 (an internal choice, not shown in Settings; see settings.themeContrast):
+ *  - 'pale-text': Vizor's surfaces as they are; text colours that fall short are lightened (readable()).
+ *  - 'dark-cards': the accent, status and muted text keep their exact colours; instead the page, card,
+ *    raised, input and border colours are all darkened by the same amount (1% steps towards black) until
+ *    those colours pass everywhere, badges included. Faint text is then made readable on the darker surfaces.
+ * Light themes always use 'pale-text': darkening a light surface lowers the contrast of its dark text.
+ */
+export const THEME_CONTRASTS = ['pale-text', 'dark-cards'] as const
+export type ThemeContrast = (typeof THEME_CONTRASTS)[number]
+
+const SURFACE_ROLES = ['BG', 'PANEL', 'PANEL2', 'RAISE', 'BORDER'] as const
+
+function darkenedUntilReadable(p: BasePalette, fixed: { color: string; alpha: number }[]): BasePalette {
+  for (let step = 0; step <= 100; step++) {
+    const q = { ...p }
+    for (const r of SURFACE_ROLES) q[r] = mix(p[r], '#000000', step / 100)
+    const surfaces = [q.PANEL, q.RAISE, q.PANEL2, q.BG]
+    const ok = fixed.every(({ color, alpha }) => [...surfaces, over(color, alpha, q.PANEL), over(color, alpha, q.RAISE)].every((b) => contrast(color, b) >= 4.5))
+    if (ok) return q
+  }
+  throw new Error('no surface darkening makes the theme readable')
+}
+
 /** The theme's palette after tinting, with every text colour made readable. What themeVars() maps and the swatch draws. */
-export function vizorPalette(id: VizorId): BasePalette & {
+export function vizorPalette(id: VizorId, mode: ThemeContrast = 'pale-text'): BasePalette & {
   ACC: string
   ACC_HI: string
   ACC_TXT: string
@@ -142,13 +166,21 @@ export function vizorPalette(id: VizorId): BasePalette & {
   const th = VIZOR[id]
   const base = th.dark ? DARK : LIGHT
   const tinted = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, mix(v, th.acc, th.tint)])) as unknown as BasePalette
-  const p = { ...tinted, ...th.over }
+  const accSoft = th.dark ? 0.16 : 0.1
+  const st = th.dark ? STATUS.dark : STATUS.light
+  const vizorSurfaces = { ...tinted, ...th.over }
+  const p =
+    mode === 'dark-cards' && th.dark
+      ? darkenedUntilReadable(vizorSurfaces, [
+          { color: th.acc, alpha: accSoft },
+          { color: vizorSurfaces.MUTED, alpha: 0 },
+          ...(['ok', 'warn', 'danger'] as const).map((k) => ({ color: st[k][0], alpha: st[k][1] }))
+        ])
+      : vizorSurfaces
   const surfaces = [p.PANEL, p.RAISE, p.PANEL2, p.BG]
   const plain = (): string[] => surfaces
   /** On the surfaces and on its own tint over a panel or a raised surface (badges, notices). */
   const tintedBy = (alpha: number) => (c: string): string[] => [...surfaces, over(c, alpha, p.PANEL), over(c, alpha, p.RAISE)]
-  const accSoft = th.dark ? 0.16 : 0.1
-  const st = th.dark ? STATUS.dark : STATUS.light
   const status = Object.fromEntries(
     (['ok', 'warn', 'danger'] as const).map((k) => {
       const [color, alpha] = st[k]
@@ -199,10 +231,10 @@ export const THEME_VAR_NAMES = [
 ] as const
 
 /** CSS variables a theme sets on <html>. Empty for 'dark' and 'light' (styles.css has their values). */
-export function themeVars(id: ThemeId): Partial<Record<(typeof THEME_VAR_NAMES)[number], string>> {
+export function themeVars(id: ThemeId, mode: ThemeContrast = 'pale-text'): Partial<Record<(typeof THEME_VAR_NAMES)[number], string>> {
   if (id === 'dark' || id === 'light') return {}
   const dark = VIZOR[id].dark
-  const p = vizorPalette(id)
+  const p = vizorPalette(id, mode)
   return {
     '--bg': p.BG,
     '--bg-glow-1': rgba(p.ACC, dark ? 0.1 : 0.08),
@@ -233,17 +265,17 @@ export function themeVars(id: ThemeId): Partial<Record<(typeof THEME_VAR_NAMES)[
 }
 
 /** The window background shown before the page paints (BrowserWindow backgroundColor). */
-export function themeWindowBackground(id: ThemeId): string {
+export function themeWindowBackground(id: ThemeId, mode: ThemeContrast = 'pale-text'): string {
   if (id === 'dark') return '#0a0c12'
   if (id === 'light') return '#eef1f7'
-  return vizorPalette(id).BG
+  return vizorPalette(id, mode).BG
 }
 
 /** Colours of the small preview on a theme card in Settings. 'dark' and 'light' use styles.css's values. */
-export function themeSwatch(id: ThemeId): { bg: string; side: string; panel: string; border: string; title: string; dim: string; accent: string } {
+export function themeSwatch(id: ThemeId, mode: ThemeContrast = 'pale-text'): { bg: string; side: string; panel: string; border: string; title: string; dim: string; accent: string } {
   if (id === 'dark') return { bg: '#0a0c12', side: '#161a25', panel: '#131721', border: '#282c36', title: '#eef0f6', dim: '#8b93a8', accent: '#7c6cff' }
   if (id === 'light') return { bg: '#eef1f7', side: '#e3e7f0', panel: '#fbfcfd', border: '#dcdee5', title: '#141826', dim: '#5a627a', accent: '#4c3bd6' }
-  const p = vizorPalette(id)
+  const p = vizorPalette(id, mode)
   return { bg: p.BG, side: p.PANEL2, panel: p.PANEL, border: p.BORDER, title: p.FG, dim: p.FAINT, accent: p.ACC }
 }
 
