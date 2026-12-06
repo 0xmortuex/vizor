@@ -1,0 +1,119 @@
+/* "Optimize my PC" card on the Dashboard (pages/OptimizeCard.tsx). Theme variables only. */
+.optimize-card {
+  margin-bottom: 16px;
+}
+
+.optimize-p {
+  margin: 0;
+}
+
+.optimize-title {
+  margin: 0 0 2px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  color: var(--text);
+}
+
+.optimize-h {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.optimize-go {
+  font-size: 15px;
+  padding: 10px 20px;
+}
+
+.optimize-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.optimize-items,
+.optimize-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.optimize-list {
+  gap: 4px;
+}
+
+.optimize-item {
+  padding: 10px 12px;
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+}
+
+.optimize-item .check-desc {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.optimize-why {
+  display: block;
+}
+
+.optimize-chip {
+  display: block;
+  margin-top: 4px;
+}
+
+.optimize-result-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--text);
+}
+
+.optimize-result p {
+  margin-top: 4px;
+}
+
+.optimize-tech {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px 12px;
+  margin: 8px 0 0;
+  padding-left: 28px;
+  color: var(--text-muted);
+}
+
+.optimize-tech dt {
+  font-weight: 600;
+}
+
+.optimize-tech dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.optimize-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px dashed var(--edge-card);
+  border-radius: var(--radius);
+}
+
+.optimize-raw pre {
+  max-height: 260px;
+  overflow: auto;
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.optimize-card .notice .btn {
+  margin-top: 8px;
+}

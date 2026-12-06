@@ -17,6 +17,7 @@ import './entries-f-profiles' // profiles: game profiles on the Games page
 import './entries-g-oldapp' // oldapp
 import './entries-xhairbasic' // xhairbasic
 import './entries-hotkeys' // hotkeys
+import './entries-optimize' // optimize: "Optimize my PC" on the Dashboard
 
 // ---- Settings page
 registerSearch([

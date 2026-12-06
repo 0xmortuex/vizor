@@ -43,6 +43,7 @@ import { driver } from './driver' // driver
 import { sboverlay } from './sboverlay' // sboverlay
 import { profiles } from './profiles' // profiles
 import { hotkeys } from './hotkeys' // hotkeys
+import { optimize } from './optimize' // optimize
 
 export const en = {
   common,
@@ -88,5 +89,6 @@ export const en = {
   netbasic, // netbasic
   profiles, // profiles
   oldapp, // oldapp
-  hotkeys // hotkeys
+  hotkeys, // hotkeys
+  optimize // optimize
 } as const

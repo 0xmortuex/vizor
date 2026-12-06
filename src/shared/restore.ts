@@ -14,7 +14,7 @@ export const JOURNAL_FILE_VERSION = 1
 export const JOURNAL_MAX_ENTRIES = 2000
 export const JOURNAL_MAX_BYTES = 2 * 1024 * 1024
 
-export const JOURNAL_SOURCES = ['boost', 'boost2', 'startup', 'display', 'dns', 'gamma', 'mic', 'overlay', 'scene', 'mixer', 'usbpower', 'profile'] as const // devwatch: 'usbpower'; profiles: 'profile'
+export const JOURNAL_SOURCES = ['boost', 'boost2', 'startup', 'display', 'dns', 'gamma', 'mic', 'overlay', 'scene', 'mixer', 'usbpower', 'profile', 'optimize'] as const // devwatch: 'usbpower'; profiles: 'profile'; optimize: 'optimize'
 export type JournalSource = (typeof JOURNAL_SOURCES)[number]
 
 export const JOURNAL_SOURCE_LABELS: Record<JournalSource, string> = {
@@ -29,7 +29,8 @@ export const JOURNAL_SOURCE_LABELS: Record<JournalSource, string> = {
   scene: 'Scene',
   mixer: 'App volumes',
   usbpower: 'USB power saving', // devwatch
-  profile: 'Game profile' // profiles
+  profile: 'Game profile', // profiles
+  optimize: 'Optimize my PC', // optimize
 }
 
 /** pending = written before the change; the app may have stopped before it knew how it went. */

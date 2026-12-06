@@ -37,6 +37,7 @@ export const doctor = {
   'source.mixer': 'App volumes',
   'source.usbpower': 'USB power saving', // devwatch
   'source.profile': 'Game profile', // profiles
+  'source.optimize': 'Optimize my PC', // optimize
 
   // pages/Doctor.tsx
   'page.sub': 'Checks that this PC and the app are set up the way each feature expects. It only reads: nothing is fixed or changed for you.',

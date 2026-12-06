@@ -150,6 +150,12 @@ import { createProfilesHandlers } from './profiles/handlers'
 import { profileOwner, profilesHooks } from './profiles/hooks'
 import { PROFILES_FILE } from '../shared/profiles'
 // profiles: end (imports)
+// optimize: begin (imports)
+import { OptimizeService, memoryGameSettings, optimizeOwner, type GameSettings } from './optimize/service'
+import { createOptimizeHandlers } from './optimize/handlers'
+import { SAFE_MODE_POWER_PLANS } from './optimize/plan'
+import { OPTIMIZE_FILE } from '../shared/optimize'
+// optimize: end (imports)
 // scenes: end
 import { ExecError, runPowerShell } from './exec'
 import { hashFileSha256 } from './mic/discovery'
@@ -2613,6 +2619,37 @@ export async function startApp(): Promise<void> {
   })
   // battery: end
 
+  // optimize: begin ("Optimize my PC": every change goes through the services above; safe mode keeps game settings in memory)
+  const realOptimizeSettings: GameSettings = {
+    games: () => store.get().games,
+    setBasicBoost: (id, patch) => {
+      const g = store.get().games.find((x) => x.id === id)
+      if (!g) throw new Error(t('optimize.err.gameGone'))
+      commit(store.update((d) => upsertGame(d, { ...g, boost: { ...g.boost, enabled: patch.enabled, ...(patch.powerPlan ? { powerPlan: patch.powerPlan } : {}) } })))
+    },
+    tweaksOf: (id) => advanced.config(id).tweaks,
+    setTweaks: (id, tweaks) => void advanced.setConfig(id, { tweaks: [...tweaks] })
+  }
+  let optimizeSeq = 0
+  const optimize = new OptimizeService({
+    filePath: path.join(dataDir, OPTIMIZE_FILE),
+    safeMode,
+    settings: safeMode ? memoryGameSettings(realOptimizeSettings) : realOptimizeSettings,
+    // Safe mode does not run powercfg: a Balanced PC that has High performance installed.
+    powerPlans: async () => (safeMode ? SAFE_MODE_POWER_PLANS.map((p) => ({ ...p })) : listPowerPlans()),
+    startup,
+    doctorChecks: () => doctor.systemChecks(),
+    helperConnected: () => helper.isConnected(),
+    recorder: journal,
+    journalEntries: () => journal.entries(),
+    undoEntry: (id) => restoreService.undoOne(id),
+    now: () => new Date(),
+    newId: () => `${Date.now().toString(36)}-${(optimizeSeq++).toString(36)}`,
+    log: (line) => helperLog.info(line),
+    changed: () => controller.notifyChanged()
+  })
+  // optimize: end
+
   const toolsHandlers = createToolsHandlers(tools) // tools: handlers (wrapped below to tell the notification centre)
   const handlers: IpcHandlers = {
     ...toolsHandlers, // tools: handlers
@@ -2647,6 +2684,7 @@ export async function startApp(): Promise<void> {
     ...createScreenHandlers({ resolution, color: colorService }), // screen: handlers
     ...createProfilesHandlers(profiles), // profiles: handlers
     ...createOldappHandlers(oldApp), // oldapp: handlers
+    ...createOptimizeHandlers(optimize), // optimize: handlers
     ...createDepsHandlers(depsService), // deps: handlers
     ...createVoiceFxHandlers(voiceFxService), // voicefx: handlers
     ...createRecapHandlers(recapService), // recap: handlers
@@ -3155,6 +3193,7 @@ export async function startApp(): Promise<void> {
     restoreService.register(mixerOwner(mixerService as MixerService)) // mixer
     restoreService.register(devWatch.owner()) // devwatch
     restoreService.register(profileOwner(profiles)) // profiles: History's Undo puts back one step
+    restoreService.register(optimizeOwner(optimize)) // optimize: the game boost settings an Optimize run changed
   }
   // scenes: a scene left on by a crash is left now (its display and colour steps were already put back above)
   try {

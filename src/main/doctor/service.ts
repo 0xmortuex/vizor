@@ -21,7 +21,7 @@ import {
   stagedRestoreExists,
   type BackupEnvelope
 } from './backup'
-import { buildReport, probe, type DataFileProbe, type DoctorSnapshot, type FpsCaptureFacts, type MicEngineFacts, type ZapretFacts } from './checks'
+import { buildReport, probe, systemRows /* optimize */, type DataFileProbe, type DoctorSnapshot, type FpsCaptureFacts, type MicEngineFacts, type ZapretFacts } from './checks'
 import { DATA_FILES, inspectDataFile } from './data-files'
 import { buildDiagnostics, LOG_TAIL_LINES, tailLines, type DiagnosticsEnv } from './diagnostics'
 import { createRedactor, type Redactor } from './redact'
@@ -145,6 +145,15 @@ export class DoctorService {
     )
     return { appVersion: this.deps.appVersion, safeMode: this.deps.safeMode, helper, hotkeys, cable, micEngine, zapret, legacy, fpsCapture, dataFiles, powerPlan, gameMode, freeSpace }
   }
+
+  // optimize: begin
+  /** Only the power plan, Game Mode and disk space rows (what "Optimize my PC" links to). Reads only. */
+  async systemChecks(): Promise<DoctorCheck[]> {
+    const r = this.deps.readers
+    const [powerPlan, gameMode, freeSpace] = await Promise.all([probe(() => r.powerPlan()), probe(() => r.gameMode()), probe(() => r.freeSpace())])
+    return systemRows({ powerPlan, gameMode, freeSpace })
+  }
+  // optimize: end
 
   async run(): Promise<DoctorReport> {
     const now = this.deps.now()

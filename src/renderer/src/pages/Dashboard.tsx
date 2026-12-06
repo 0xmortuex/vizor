@@ -16,6 +16,7 @@ import { BottleneckLine } from '../components/BottleneckCard' // bottleneck
 import { WhatsNewCard } from './updates/WhatsNewCard' // whatsnew
 import { RecapCard } from './RecapCard' // recap
 import { OldAppCard } from './oldapp/OldAppCard' // oldapp
+import { OptimizeCard } from './OptimizeCard' // optimize
 import { pretty } from '../format'
 import { requestNetfixOpen } from './netfix/netfix-open' // netfix
 import { DriverTile } from './driver/DriverCard' // driver
@@ -80,6 +81,7 @@ export function Dashboard(): ReactNode {
         </div>
       )}
 
+      <OptimizeCard /> {/* optimize: "Optimize my PC" */}
       {/* quick: the strip */}
       <Level min="advanced"><QuickStrip /></Level>
       <Level min="advanced"><ScenesPanel /></Level> {/* scenes */}
