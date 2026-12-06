@@ -99,9 +99,29 @@ shown until the person presses Save or Show.
 
 | Level | Shows |
 | --- | --- |
-| Basic | The library tiles (saved, then built-in) with a live preview, show, make default, copy code, duplicate, rename, delete; the paste field, which decodes into a preview with a name field and "Save to my crosshairs". |
-| Advanced | Adds the designer, "Open in the designer", copying the designer's code and saving it as a file, plus the existing native-format helpers and settings. |
+| Basic | "Make your own" (below). The library tiles (saved, then built-in) with a live preview, show, make default, copy code, duplicate, rename, delete; the paste field, which decodes into a preview with a name field and "Save to my crosshairs". |
+| Advanced | Replaces "Make your own" with the designer. Adds the designer, "Open in the designer", copying the designer's code and saving it as a file, plus the existing native-format helpers and settings. |
 | Debug | Adds the decoded code as JSON and each tile's id. |
 
-Tests: `tests/crosshair-xhaircode.test.ts`, `tests/crosshair-codes.test.ts`,
+### Make your own (Basic)
+
+`pages/crosshair/BasicMaker.tsx`, logic in `src/shared/crosshair-basic.ts`. A shape (dot, cross, cross
+with gap, circle, T), a size, a thickness (not for the dot, whose size is its side) and a colour (six
+swatches plus the theme's accent), with a live preview, a name, "Save to my crosshairs" and "Show on
+screen".
+
+- `basicSpec(choice)` returns an ordinary `CrosshairSpec`, built from `DEFAULT_CROSSHAIR_SPEC` (outline
+  on, opacity 1, scale 1). There is no second format: it is saved with `crosshair:save`, shown with
+  `crosshair:preview`, and shares as a normal `VIZOR-XH1-` code. Out-of-range values raise; nothing is
+  clamped silently (the UI keeps the size in range when the shape changes, with `clampBasicSize`).
+- Sizes (pixels): dot 1-12, the others 2-20 (arm length, or the circle's radius). Thickness 1-6. The open
+  cross and the T get a gap of about two thirds of the size.
+- Every change becomes the page's current design, so a design on screen follows the edits, and switching
+  to Advanced opens it in the designer.
+- The card is Basic only; Advanced has the designer instead. In the search it is a feature listed while
+  the level is Basic.
+
+Tests: `tests/crosshair-basic.test.ts` (every shape at both size and thickness extremes, with every
+swatch and every theme's accent: a valid spec that round-trips through a share code and fits the preview),
+`tests/crosshair-xhaircode.test.ts`, `tests/crosshair-codes.test.ts`,
 `tests/crosshair-ipc-store.test.ts`.

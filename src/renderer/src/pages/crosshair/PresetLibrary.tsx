@@ -36,6 +36,7 @@ export function PresetLibrary({
 }): ReactNode {
   const t = useT()
   const { data, run } = useApp()
+  const { allows } = useLevel() // xhairbasic
   const [undo, setUndo] = useState<UserCrosshair | null>(null)
   const [renaming, setRenaming] = useState<UserCrosshair | null>(null)
   const [renameText, setRenameText] = useState('')
@@ -93,7 +94,7 @@ export function PresetLibrary({
         <h3 className="xh-h">{t('crosshair.yourCrosshairs')}</h3>
         {data.crosshairs.length === 0 ? (
           <p className="muted small" style={{ margin: 0 }}>
-            {t('crosshair.lib.none')}
+            {t(allows('advanced') ? 'crosshair.lib.none' : 'crosshair.basic.libNone') /* xhairbasic */}
           </p>
         ) : null}
         <ul className="xh-list" aria-label={t('crosshair.yourCrosshairs')}>

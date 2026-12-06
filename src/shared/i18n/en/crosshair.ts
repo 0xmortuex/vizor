@@ -406,6 +406,29 @@ export const crosshair = {
   'xc.designerShare': 'The design in the designer ("{name}"):',
   'xc.copyHint': 'To share a crosshair from your library, use the copy button on its tile.',
   'xc.searchTitle': 'Crosshair share codes',
-  'xc.kw': 'share code, import, paste, export, copy code, crosshair code, VIZOR-XH1'
+  'xc.kw': 'share code, import, paste, export, copy code, crosshair code, VIZOR-XH1',
   // xhaircode: end
+  // xhairbasic: begin (pages/crosshair/BasicMaker.tsx)
+  'basic.title': 'Make your own',
+  'basic.intro': 'Pick a shape, a size and a colour. Save it to your crosshairs to use it with the hotkey or for a game.',
+  'basic.shape': 'Shape',
+  'basic.shape.dot': 'Dot',
+  'basic.shape.cross': 'Cross',
+  'basic.shape.gap-cross': 'Cross with gap',
+  'basic.shape.ring': 'Circle',
+  'basic.shape.t-shape': 'T',
+  'basic.size': 'Size',
+  'basic.thickness': 'Thickness',
+  'basic.colour': 'Colour',
+  'basic.accent': 'Theme colour',
+  'basic.previewAria': 'Preview of your crosshair ({shape}), zoomed {zoom} times',
+  'basic.name': 'Name',
+  'basic.save': 'Save to my crosshairs',
+  'basic.show': 'Show on screen',
+  'basic.hide': 'Hide from the screen',
+  'basic.more': 'Outline, opacity, rotation and your own pixel grid are in the designer, in Advanced. A crosshair made here opens there like any other.',
+  'basic.libNone': 'None yet. Make one above with "Make your own" and press "Save to my crosshairs", or paste a share code below.',
+  'basic.searchTitle': 'Make your own crosshair',
+  'basic.kw': 'make, create, custom, own crosshair, design, shape, size, thickness, colour, color, dot, circle'
+  // xhairbasic: end
 } as const satisfies AreaCatalog

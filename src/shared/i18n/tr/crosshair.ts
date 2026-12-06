@@ -407,6 +407,29 @@ export const crosshair = {
   'xc.designerShare': 'Tasarımcıdaki tasarım ("{name}"):',
   'xc.copyHint': 'Kitaplığınızdaki bir nişangahı paylaşmak için kutucuğundaki kopyalama düğmesini kullanın.',
   'xc.searchTitle': 'Nişangah paylaşım kodları',
-  'xc.kw': 'paylaşım kodu, içe aktar, yapıştır, dışa aktar, kodu kopyala, nişangah kodu, VIZOR-XH1'
+  'xc.kw': 'paylaşım kodu, içe aktar, yapıştır, dışa aktar, kodu kopyala, nişangah kodu, VIZOR-XH1',
   // xhaircode: end
+  // xhairbasic: begin (pages/crosshair/BasicMaker.tsx)
+  'basic.title': 'Kendinizinkini yapın',
+  'basic.intro': 'Bir şekil, boyut ve renk seçin. Kısayol tuşuyla ya da bir oyun için kullanmak üzere nişangahlarınıza kaydedin.',
+  'basic.shape': 'Şekil',
+  'basic.shape.dot': 'Nokta',
+  'basic.shape.cross': 'Artı',
+  'basic.shape.gap-cross': 'Boşluklu artı',
+  'basic.shape.ring': 'Daire',
+  'basic.shape.t-shape': 'T',
+  'basic.size': 'Boyut',
+  'basic.thickness': 'Kalınlık',
+  'basic.colour': 'Renk',
+  'basic.accent': 'Tema rengi',
+  'basic.previewAria': 'Nişangahınızın önizlemesi ({shape}), {zoom} kat büyütülmüş',
+  'basic.name': 'Ad',
+  'basic.save': 'Nişangahlarıma kaydet',
+  'basic.show': 'Ekranda göster',
+  'basic.hide': 'Ekrandan gizle',
+  'basic.more': 'Dış çizgi, opaklık, döndürme ve kendi piksel ızgaranız Gelişmiş düzeydeki tasarımcıdadır. Burada yaptığınız bir nişangah orada diğerleri gibi açılır.',
+  'basic.libNone': 'Henüz yok. Yukarıdaki "Kendinizinkini yapın" ile bir tane yapıp "Nişangahlarıma kaydet"e basın ya da aşağıya bir paylaşım kodu yapıştırın.',
+  'basic.searchTitle': 'Kendi nişangahınızı yapın',
+  'basic.kw': 'yap, oluştur, özel, kendi nişangahım, tasarla, şekil, boyut, kalınlık, renk, nokta, daire'
+  // xhairbasic: end
 } satisfies AreaTranslation<typeof en>

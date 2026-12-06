@@ -1,4 +1,4 @@
-import { Level } from '../levels'
+import { Level, useLevel } from '../levels'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Eye, EyeOff, Gamepad2, Info, TriangleAlert } from 'lucide-react'
 import { crosshairName, DEFAULT_CROSSHAIR_SPEC, findCrosshair } from '../../../shared/crosshair-presets'
@@ -14,6 +14,7 @@ import { Designer } from './crosshair/Designer'
 import { PresetLibrary } from './crosshair/PresetLibrary'
 import { NativeHelpers } from './crosshair/NativeHelpers'
 import { CrosshairSettings } from './crosshair/CrosshairSettings'
+import { BasicMaker } from './crosshair/BasicMaker' // xhairbasic
 
 interface DesignerState {
   spec: CrosshairSpec
@@ -28,6 +29,7 @@ let remembered: DesignerState | null = null
 export function CrosshairPage(): ReactNode {
   const t = useT()
   const { data, status, run } = useApp()
+  const { allows } = useLevel() // xhairbasic
   const [state, setState] = useState<DesignerState>(() => remembered ?? { spec: DEFAULT_CROSSHAIR_SPEC, name: t('crosshair.myCrosshair'), editingId: null })
   const [loadedNote, setLoadedNote] = useState<string | null>(null)
   useEffect(() => {
@@ -122,6 +124,17 @@ export function CrosshairPage(): ReactNode {
             </p>
           </div>
         </Card>
+
+        {/* xhairbasic: begin. Basic makes its own from a few choices; Advanced has the full designer instead */}
+        {!allows('advanced') && (
+          <BasicMaker
+            newId={newId}
+            previewOnScreen={previewing}
+            onDraft={(spec, name) => setState({ spec, name, editingId: null })}
+            onSaved={(id, name) => setState((s) => ({ ...s, name, editingId: id }))}
+          />
+        )}
+        {/* xhairbasic: end */}
 
         {/* xhaircode: the detailed editor is Advanced; Basic picks from the library and pastes codes */}
         <Level min="advanced"><Designer
