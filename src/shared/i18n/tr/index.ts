@@ -36,6 +36,7 @@ import { assist } from './assist'
 import { deps } from './deps'
 import { updates } from './updates' // whatsnew
 import { ui } from './ui'
+import { recap } from './recap' // recap
 
 export const tr = {
   common,
@@ -72,5 +73,6 @@ export const tr = {
   assist,
   deps,
   updates, // whatsnew
-  ui
+  ui,
+  recap // recap
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

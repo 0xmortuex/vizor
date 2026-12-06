@@ -133,7 +133,7 @@ export function rankSumPValue(a: readonly number[], b: readonly number[]): numbe
 export const METRIC_IDS = ['avgFps', 'low1Fps', 'spikesPerHour', 'lagPerHour', 'throttleShare'] as const
 export type MetricId = (typeof METRIC_IDS)[number]
 
-interface MetricDef {
+export interface MetricDef { // recap: exported
   id: MetricId
   higherIsBetter: boolean
   /** A difference smaller than this (in the metric's unit) is never worth mentioning. */
@@ -352,7 +352,8 @@ export interface RegressionInput {
   lagIncidentsMax: number
 }
 
-function usableSession(s: SessionRecord): boolean {
+/** recap: exported so the game recap counts sessions the same way. */
+export function usableSession(s: SessionRecord): boolean {
   return !s.clockWarning && s.durationMs >= MIN_SESSION_MS && s.summary !== null && s.summary.frames > 0
 }
 
@@ -379,7 +380,8 @@ function modeLimit(sessions: readonly SessionRecord[], t: Translate): string | n
   return t('insights.reg.limit', { label, count: bestN, total: n })
 }
 
-function evaluateMetric(def: MetricDef, before: readonly SessionRecord[], after: readonly SessionRecord[], lagCounted: boolean, tests: number, t: Translate): MetricResult {
+/** recap: exported so the game recap compares boost on/off with the same rules. */
+export function evaluateMetric(def: MetricDef, before: readonly SessionRecord[], after: readonly SessionRecord[], lagCounted: boolean, tests: number, t: Translate): MetricResult {
   const pick = (list: readonly SessionRecord[]): number[] => {
     const out: number[] = []
     for (const s of list) {
@@ -424,7 +426,8 @@ function evaluateMetric(def: MetricDef, before: readonly SessionRecord[], after:
   return { ...base, delta, deltaRel: rel, p, confidence, direction: confidence === 'noise' ? 'same' : worse ? 'worse' : 'better' }
 }
 
-function enough(a: readonly SessionRecord[], b: readonly SessionRecord[], def: MetricDef, lagCounted: boolean): boolean {
+/** recap: exported (see evaluateMetric). */
+export function enough(a: readonly SessionRecord[], b: readonly SessionRecord[], def: MetricDef, lagCounted: boolean): boolean {
   const n = (l: readonly SessionRecord[]): number => l.filter((s) => metricValue(s, def.id, lagCounted) !== null).length
   return n(a) >= MIN_PER_SIDE && n(b) >= MIN_PER_SIDE
 }
@@ -438,7 +441,8 @@ const OVERALL_LABEL: Record<Overall, Confidence> = {
   'not-enough': 'not-enough'
 }
 
-function overallOf(metrics: readonly MetricResult[], t: Translate): { overall: Overall; label: string } {
+/** recap: exported (see evaluateMetric). */
+export function overallOf(metrics: readonly MetricResult[], t: Translate): { overall: Overall; label: string } {
   const live = metrics.filter((m) => m.confidence !== 'not-enough')
   if (live.length === 0) return { overall: 'not-enough', label: confidenceLabel('not-enough', t) }
   const solid = live.filter((m) => m.confidence === 'likely' || m.confidence === 'strong')

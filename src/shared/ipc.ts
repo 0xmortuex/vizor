@@ -618,7 +618,25 @@ export const DEPS_INVOKE_CHANNELS = ['deps:status', 'deps:download', 'deps:cance
 export type DepsChannel = (typeof DEPS_INVOKE_CHANNELS)[number]
 // deps: end (types)
 
-export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap { // blackbox (conductor, nl, battery)
+// recap: begin (types)
+import type { RecapSettings, RecapSnapshot } from './recap'
+
+export interface RecapInvokeMap {
+  /** The recaps per game and the newest one not dismissed. */
+  'recap:get': { args: []; result: RecapSnapshot }
+  /** Hide one recap from the Dashboard (game id, session id); it stays in the game's list. */
+  'recap:dismiss': { args: [string, string]; result: RecapSnapshot }
+  /** The Windows notification after each game on or off. */
+  'recap:setSettings': { args: [RecapSettings]; result: RecapSnapshot }
+  /** recap.json could not be read: move it aside (never deleted) and start empty. */
+  'recap:resetBroken': { args: []; result: RecapSnapshot }
+}
+
+export const RECAP_INVOKE_CHANNELS = ['recap:get', 'recap:dismiss', 'recap:setSettings', 'recap:resetBroken'] as const satisfies readonly (keyof RecapInvokeMap)[]
+export type RecapChannel = (typeof RECAP_INVOKE_CHANNELS)[number]
+// recap: end (types)
+
+export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap { // blackbox (conductor, nl, battery; recap)
   'app:info': { args: []; result: AppInfo }
   /** The language the app is shown in now (the setting, or the Windows display language when there is none). */
   'i18n:get': { args: []; result: Language }
@@ -1093,6 +1111,7 @@ export const INVOKE_CHANNELS = [
   ...DEPS_INVOKE_CHANNELS, // deps: registered here
   ...SCREEN_INVOKE_CHANNELS, // screen: registered here
   ...VOICEFX_INVOKE_CHANNELS, // voicefx: registered here
+  ...RECAP_INVOKE_CHANNELS, // recap: registered here
   ...NL_INVOKE_CHANNELS, // nlcontrol: registered here
   // sounds: begin
   'sounds:get',
@@ -1275,7 +1294,8 @@ export interface EventMap {
   'screen:color': ScreenColorState, // screen: event (eye protection and the picture filter changed, also from the hotkey)
   'voicefx:state': VoiceFxSnapshot, // voicefx: event
   /** About ten a second while the voice changer runs and its tab is open. */
-  'voicefx:level': VoiceFxLevel // voicefx: event
+  'voicefx:level': VoiceFxLevel, // voicefx: event
+  'recap:snapshot': RecapSnapshot // recap: event
 }
 
 export type EventChannel = keyof EventMap
@@ -1319,7 +1339,8 @@ export const EVENT_CHANNELS = [
   'updates:state', // whatsnew: event
   'screen:color', // screen: event
   'voicefx:state', // voicefx: event
-  'voicefx:level' // voicefx: event
+  'voicefx:level', // voicefx: event
+  'recap:snapshot' // recap: event
 ] as const satisfies readonly EventChannel[]
 
 /** What the preload puts on window.gcc. */

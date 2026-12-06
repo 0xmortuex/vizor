@@ -34,6 +34,7 @@ import { assist } from './assist'
 import { deps } from './deps'
 import { updates } from './updates' // whatsnew
 import { ui } from './ui'
+import { recap } from './recap' // recap
 
 export const en = {
   common,
@@ -70,5 +71,6 @@ export const en = {
   assist,
   deps,
   updates, // whatsnew
-  ui
+  ui,
+  recap // recap
 } as const

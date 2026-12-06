@@ -14,6 +14,7 @@ import { QuickStrip } from '../components/QuickStrip' // quick: the strip
 import { ScenesPanel } from '../components/ScenesPanel' // scenes
 import { BottleneckLine } from '../components/BottleneckCard' // bottleneck
 import { WhatsNewCard } from './updates/WhatsNewCard' // whatsnew
+import { RecapCard } from './RecapCard' // recap
 import { pretty } from '../format'
 import { useI18n } from '../i18n'
 import type { Translate } from '../../../shared/i18n'
@@ -84,6 +85,9 @@ export function Dashboard(): ReactNode {
         <Tile label={t('shell.nav.boost')} value={status.boost.active ? t('dashboard.boost.active') : t('dashboard.boost.idle')} icon={Rocket} onClick={() => go('boost')} />
         <Tile label={t('shell.nav.doctor')} value={t('ui.search.act.doctor')} icon={Wrench} onClick={() => go('doctor')} />
       </TileGrid>
+      {/* recap: begin */}
+      <RecapCard />
+      {/* recap: end */}
       <div className="grid cols-3">
         <Card searchId="p.play.dashboard.shell.nav.bypass" title={t('shell.nav.bypass')} icon={ShieldCheck} actions={<BypassBadge s={b} />}>
           <div className="stack">
