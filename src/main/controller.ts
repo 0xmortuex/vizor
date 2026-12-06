@@ -821,7 +821,7 @@ export class AppController {
         for (const id of heldIds) await movable[id]()
         try {
           const toast = await this.d.profiles?.gameAppeared?.(game)
-          if (toast) this.d.ui.notify(toast.title, toast.body, () => this.d.ui.navigate('games', game.id))
+          if (toast) this.d.ui.notify(toast.title, toast.body, this.opens('profile', game.id))
         } catch (err) {
           this.reportError(t('profiles.ctrl.start', { game: game.name, error: msg(err) }))
         }
