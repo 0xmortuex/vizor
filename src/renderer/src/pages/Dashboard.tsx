@@ -1,7 +1,7 @@
 import { Level } from '../levels'
 import { Tile, TileGrid } from '../components/ds'
 import type { ReactNode } from 'react'
-import { Activity, Gamepad2, Gauge, History, Library, Rocket, ShieldCheck, SunMedium, TriangleAlert, Wrench } from 'lucide-react'
+import { Activity, Gamepad2, Gauge, History, Library, LifeBuoy, Rocket, ShieldCheck, SunMedium, TriangleAlert, Wrench } from 'lucide-react' // netfix: LifeBuoy
 import { formatDuration } from '../../../shared/sessions-logic'
 import { invoke } from '../api'
 import { useApp, useNow } from '../state'
@@ -16,6 +16,7 @@ import { BottleneckLine } from '../components/BottleneckCard' // bottleneck
 import { WhatsNewCard } from './updates/WhatsNewCard' // whatsnew
 import { RecapCard } from './RecapCard' // recap
 import { pretty } from '../format'
+import { requestNetfixOpen } from './netfix/netfix-open' // netfix
 import { useI18n } from '../i18n'
 import type { Translate } from '../../../shared/i18n'
 
@@ -80,10 +81,22 @@ export function Dashboard(): ReactNode {
       <Level min="advanced"><QuickStrip /></Level>
       <Level min="advanced"><ScenesPanel /></Level> {/* scenes */}
 
-      <TileGrid columns={3}>
+      <TileGrid columns={4 /* netfix: was 3 */}>
         <Tile label={t('shell.nav.games')} value={data.games.length} icon={Gamepad2} onClick={() => go('games')} />
         <Tile label={t('shell.nav.boost')} value={status.boost.active ? t('dashboard.boost.active') : t('dashboard.boost.idle')} icon={Rocket} onClick={() => go('boost')} />
         <Tile label={t('shell.nav.doctor')} value={t('ui.search.act.doctor')} icon={Wrench} onClick={() => go('doctor')} />
+        {/* netfix: begin */}
+        <Tile
+          label={t('netfix.dashboard.label')}
+          value={t('netfix.dashboard.value')}
+          icon={LifeBuoy}
+          ariaLabel={t('netfix.dashboard.aria')}
+          onClick={() => {
+            requestNetfixOpen()
+            go('network')
+          }}
+        />
+        {/* netfix: end */}
       </TileGrid>
       {/* recap: begin */}
       <RecapCard />

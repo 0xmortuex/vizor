@@ -48,6 +48,7 @@ import { voiceFxIpcArgSchemas } from './voicefx/ipc-schemas' // voicefx: import
 import { sboIpcArgSchemas } from './sboverlay/ipc-schemas' // sboverlay: import
 import { depsIpcArgSchemas } from './deps/ipc-schemas' // deps: import
 import { recapIpcArgSchemas } from './recap/ipc-schemas' // recap: import
+import { netfixIpcArgSchemas } from './netfix/ipc-schemas' // netfix: import
 // netq: begin
 import { netqGameServerSchema, netqSettingsSchema, netqTargetInputSchema } from '../shared/netq'
 // netq: end
@@ -191,6 +192,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...sboIpcArgSchemas, // sboverlay: registered here
   ...depsIpcArgSchemas, // deps: registered here
   ...recapIpcArgSchemas, // recap: registered here
+  ...netfixIpcArgSchemas, // netfix: registered here
   // netq: begin
   'netq:get': none,
   'netq:subscribe': z.tuple([z.boolean()]),

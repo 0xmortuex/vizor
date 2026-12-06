@@ -18,6 +18,7 @@ import './netq/netq.css'
 import { IspReportTab } from './netq/IspReport'
 // isp: end (imports)
 import { WifiTab } from './netq/Wifi' // wifi
+import { NetFixCard } from './netfix/NetFix' // netfix
 import { MAX_TARGETS, MAX_TARGET_LABEL, msText, newPingTarget, pctText } from './network-logic'
 
 /** Public DNS presets. Product names stay as they are; `null` is the provider's own (DHCP) setting, worded per language. */
@@ -270,6 +271,7 @@ export function NetworkPage(): ReactNode {
   return (
     <div className="page">
       <PageHead title={t('network.title')} sub={t(`network.sub.${tab}`)} />
+      <NetFixCard /> {/* netfix */}
       <div className="netq-tabs">
         <Segmented<NetTab>
           label={t('network.viewAria')}

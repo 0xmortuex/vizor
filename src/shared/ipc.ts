@@ -692,7 +692,19 @@ export const DEVWATCH_INVOKE_CHANNELS = ['devwatch:get', 'devwatch:refresh', 'de
 export type DevwatchChannel = (typeof DEVWATCH_INVOKE_CHANNELS)[number]
 // devwatch: end (types)
 
-export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap { // all feature maps
+// netfix: begin (types)
+import type { NetfixProbeReport, NetfixTarget } from './netfix'
+
+export interface NetfixInvokeMap {
+  /** "Fix my connection": read-only probes for Discord, Roblox, a game or everything. Changes nothing. */
+  'netfix:check': { args: [NetfixTarget]; result: NetfixProbeReport }
+}
+
+export const NETFIX_INVOKE_CHANNELS = ['netfix:check'] as const satisfies readonly (keyof NetfixInvokeMap)[]
+export type NetfixChannel = (typeof NETFIX_INVOKE_CHANNELS)[number]
+// netfix: end (types)
+
+export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, NetfixInvokeMap /* netfix */ { // all feature maps
   'app:info': { args: []; result: AppInfo }
   /** The language the app is shown in now (the setting, or the Windows display language when there is none). */
   'i18n:get': { args: []; result: Language }
@@ -1174,6 +1186,7 @@ export const INVOKE_CHANNELS = [
   ...VOICEFX_INVOKE_CHANNELS, // voicefx: registered here
   ...RECAP_INVOKE_CHANNELS, // recap: registered here
   ...SBO_INVOKE_CHANNELS, // sboverlay: registered here
+  ...NETFIX_INVOKE_CHANNELS, // netfix: registered here
   ...NL_INVOKE_CHANNELS, // nlcontrol: registered here
   ...DEVWATCH_INVOKE_CHANNELS, // devwatch: registered here
   // sounds: begin

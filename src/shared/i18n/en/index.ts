@@ -33,6 +33,7 @@ import { runcard } from './runcard'
 import { assist } from './assist'
 import { deps } from './deps'
 import { updates } from './updates' // whatsnew
+import { netfix } from './netfix' // netfix
 import { ui } from './ui'
 import { recap } from './recap' // recap
 import { devwatch } from './devwatch' // devwatch
@@ -76,5 +77,6 @@ export const en = {
   ui,
   recap, // recap
   devwatch, // devwatch
-  sboverlay // sboverlay
+  sboverlay, // sboverlay
+  netfix // netfix
 } as const
