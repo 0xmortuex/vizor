@@ -59,6 +59,9 @@ export interface DoctorReaders {
   acDrivers?(): Promise<DriverScanResult>
   acGames?(): GateGameRow[]
   // acgate: end
+  // devwatch: begin (audio device disconnects; optional so a test without it still builds)
+  devwatch?(): DoctorCheck
+  // devwatch: end
   // blackbox: begin (the PC Black Box row; optional so a test without it still builds)
   blackbox?(): BlackBoxFacts
   // blackbox: end
@@ -177,6 +180,13 @@ export class DoctorService {
       for (const c of rows) report.counts[c.status] += 1
     }
     // acgate: end
+    // devwatch: begin (read-only: counts from the Windows device log)
+    if (r.devwatch) {
+      const d = r.devwatch()
+      report.checks.push(d)
+      report.counts[d.status] += 1
+    }
+    // devwatch: end
     // blackbox: begin (read-only)
     if (r.blackbox) {
       const b = blackBoxCheck(r.blackbox())

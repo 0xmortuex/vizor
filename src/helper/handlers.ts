@@ -42,6 +42,10 @@ import { NtfsFormatError } from '../main/tools/mft/ntfs'
 // zapret: begin
 import type { BypassAutostart } from '../main/zapret/autostart'
 // zapret: end
+// devwatch: begin
+import { isUsbInstanceId } from '../shared/devwatch'
+import { buildUsbPowerSetScript, parseUsbPowerSetOutput } from '../main/devwatch/usb-power'
+// devwatch: end
 
 /** A live capture that is still silent after this long gets the trace-session check. */
 const NO_OUTPUT_CHECK_MS = 8000
@@ -136,6 +140,10 @@ export interface HandlerContext {
   /** Opens a drive's raw volume for reading, by drive letter. Tests replace it with a volume built in memory. */
   openVolume?: (letter: string) => Promise<Pick<fs.promises.FileHandle, 'read' | 'close'>>
   // diskindex: end
+  // devwatch: begin
+  /** Runs the usbpower.set script (tests replace it; the real one is runPowerShell). */
+  usbPowerRun?: (script: string) => Promise<string>
+  // devwatch: end
   // zapret: begin
   /** Registers/removes the logon task. Absent in tests that do not exercise it. */
   autostart?: Pick<BypassAutostart, 'enable' | 'disable'>
@@ -217,6 +225,10 @@ export class HelperHandlers {
       case 'space.cancel':
         return { cancelled: this.spaceCancel(cmd.job) }
       // diskindex: end
+      // devwatch: begin
+      case 'usbpower.set':
+        return this.usbPowerSet(cmd.instanceId, cmd.allowPowerOff)
+      // devwatch: end
     }
   }
 
@@ -287,6 +299,20 @@ export class HelperHandlers {
   }
   // diskindex: end
 
+
+  // devwatch: begin
+  /**
+   * Sets "allow the computer to turn off this device to save power" of ONE present USB device node and reads it back.
+   * The id was schema-checked by the server; it is checked again here, and the script refuses a device that is not
+   * connected, not USB, or has no such setting. Nothing else can be changed through this command.
+   */
+  private async usbPowerSet(instanceId: string, allowPowerOff: boolean): Promise<HelperResults['usbpower.set']> {
+    if (!isUsbInstanceId(instanceId)) throw new Error('usbpower.set: not the instance id of a USB device')
+    const result = parseUsbPowerSetOutput(await (this.ctx.usbPowerRun ?? runPowerShell)(buildUsbPowerSetScript(instanceId, allowPowerOff)))
+    this.ctx.log?.(`usbpower.set ${instanceId}: allow power off ${result.before} -> ${result.after}`)
+    return result
+  }
+  // devwatch: end
 
   // zapret: begin
   private requireAutostart(): Pick<BypassAutostart, 'enable' | 'disable'> {

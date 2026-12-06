@@ -617,7 +617,29 @@ export const DEPS_INVOKE_CHANNELS = ['deps:status', 'deps:download', 'deps:cance
 export type DepsChannel = (typeof DEPS_INVOKE_CHANNELS)[number]
 // deps: end (types)
 
-export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap { // blackbox (conductor, nl, battery)
+// devwatch: begin (types)
+import type { ApplyFixResult, DevWatchSnapshot, UsbPowerPlan } from './devwatch'
+
+export interface DevwatchInvokeMap {
+  /** Audio devices that dropped (counted from the Windows event log), raw events and the power-saving fixes. Reads only. */
+  'devwatch:get': { args: []; result: DevWatchSnapshot }
+  /** Read the event log now. Reads only. */
+  'devwatch:refresh': { args: []; result: DevWatchSnapshot }
+  /** What 'turn off USB power saving' would change for this device, read now. Changes nothing. */
+  'devwatch:planFix': { args: [deviceId: string]; result: UsbPowerPlan }
+  /** Apply the plan the page showed (admin helper; one change at a time, journal first, read back after). */
+  'devwatch:applyFix': { args: [planId: string]; result: ApplyFixResult }
+  /** Put the setting back for every device of one fix. */
+  'devwatch:undoFix': { args: [fixId: string]; result: DevWatchSnapshot }
+  /** devwatch.json could not be read: move it aside (never deleted) and start counting again. */
+  'devwatch:resetBroken': { args: []; result: DevWatchSnapshot }
+}
+
+export const DEVWATCH_INVOKE_CHANNELS = ['devwatch:get', 'devwatch:refresh', 'devwatch:planFix', 'devwatch:applyFix', 'devwatch:undoFix', 'devwatch:resetBroken'] as const satisfies readonly (keyof DevwatchInvokeMap)[]
+export type DevwatchChannel = (typeof DEVWATCH_INVOKE_CHANNELS)[number]
+// devwatch: end (types)
+
+export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, DevwatchInvokeMap { // blackbox (conductor, nl, battery, devwatch)
   'app:info': { args: []; result: AppInfo }
   /** The language the app is shown in now (the setting, or the Windows display language when there is none). */
   'i18n:get': { args: []; result: Language }
@@ -1080,6 +1102,7 @@ export const INVOKE_CHANNELS = [
   ...SCREEN_INVOKE_CHANNELS, // screen: registered here
   ...VOICEFX_INVOKE_CHANNELS, // voicefx: registered here
   ...NL_INVOKE_CHANNELS, // nlcontrol: registered here
+  ...DEVWATCH_INVOKE_CHANNELS, // devwatch: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',

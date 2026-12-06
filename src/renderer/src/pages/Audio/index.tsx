@@ -20,6 +20,7 @@ import { GamePresetsCard, TestMicCard } from './MicTools'
 import { MixerTab } from './MixerTab' // mixer
 import { RoutingTab } from './Routing'
 import { VoiceFxTab } from './VoiceFx' // voicefx
+import { DevWatchNotice } from '../DevWatch/DevWatchPanel' // devwatch
 
 /**
  * Audio: your microphone and your soundboard in one place. The microphone engine (micboost) and the
@@ -88,6 +89,7 @@ export function AudioPage(): ReactNode {
 
       <AudioStrip mic={snap} sounds={ss} run={run} />
       <MicSystemNotice snap={snap} run={run} />
+      <DevWatchNotice run={run} /> {/* devwatch: a USB audio device that keeps disconnecting */}
 
       {!hideGuide && (
         <div style={{ marginBottom: 16 }}>

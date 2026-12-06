@@ -14,6 +14,9 @@ import { priorityLevels } from '../boost/executor'
 // boost2: begin
 import { POWER_SETTINGS, powerSettingKeySchema } from '../../shared/boost2'
 // boost2: end
+// devwatch: begin
+import { usbInstanceIdSchema } from '../../shared/devwatch'
+// devwatch: end
 
 /** Lines longer than this close the connection. */
 export const MAX_LINE_BYTES = 64 * 1024
@@ -52,8 +55,11 @@ export const helperCommandSchema = z.discriminatedUnion('type', [
   // zapret: end
   // diskindex: begin (read-only: the helper reads one drive's NTFS file table and sends the per-folder totals back as events)
   z.object({ type: z.literal('space.mft'), job: jobSchema, drive: z.string().regex(/^[A-Za-z]$/) }).strict(),
-  z.object({ type: z.literal('space.cancel'), job: jobSchema }).strict()
+  z.object({ type: z.literal('space.cancel'), job: jobSchema }).strict(),
   // diskindex: end
+  // devwatch: begin (one setting of one USB device: "allow the computer to turn off this device to save power". The id must be a USB device instance id; the helper checks it again and only runs buildUsbPowerSetScript)
+  z.object({ type: z.literal('usbpower.set'), instanceId: usbInstanceIdSchema, allowPowerOff: z.boolean() }).strict()
+  // devwatch: end
 ])
 export type HelperCommand = z.infer<typeof helperCommandSchema>
 export type HelperCommandType = HelperCommand['type']
@@ -99,6 +105,10 @@ export interface HelperResults {
   'space.mft': { records: number; files: number; dirs: number; elapsedMs: number }
   'space.cancel': { cancelled: boolean }
   // diskindex: end
+  // devwatch: begin
+  /** The setting before and as read back after. */
+  'usbpower.set': { before: boolean; after: boolean }
+  // devwatch: end
 }
 
 /** Frames of one swap chain of one process, newest last. */

@@ -40,6 +40,7 @@ import { doctorIpcArgSchemas } from './doctor/ipc-schemas' // doctor: import
 import { restoreIpcArgSchemas } from './restore/ipc-schemas' // restore: import
 import { nlIpcArgSchemas } from './nlcontrol/ipc-schemas' // nlcontrol: import
 import { blackboxIpcArgSchemas } from './blackbox/ipc-schemas' // blackbox: import
+import { devwatchIpcArgSchemas } from './devwatch/ipc-schemas' // devwatch: import
 import { saferunIpcArgSchemas } from './saferun/ipc-schemas' // saferun: import
 import { batteryIpcArgSchemas } from './battery/ipc-schemas' // battery: import
 import { screenIpcArgSchemas } from './screen/ipc-schemas' // screen: import
@@ -178,6 +179,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...restoreIpcArgSchemas, // restore: registered here
   ...nlIpcArgSchemas, // nlcontrol: registered here
   ...blackboxIpcArgSchemas, // blackbox: registered here
+  ...devwatchIpcArgSchemas, // devwatch: registered here
   ...saferunIpcArgSchemas, // saferun: registered here
   ...batteryIpcArgSchemas, // battery: registered here
   ...screenIpcArgSchemas, // screen: registered here

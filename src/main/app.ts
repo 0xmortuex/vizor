@@ -277,6 +277,15 @@ import { blackBoxDiagnosticsLines } from './blackbox/doctor'
 import { createBlackboxHandlers } from './blackbox/handlers'
 import { BlackBoxService } from './blackbox/service'
 // blackbox: end
+// devwatch: begin (audio device watcher: USB disconnects from the Windows device log, and the USB power-saving fix)
+import { DEVWATCH_FILE } from '../shared/devwatch'
+import { realRemovalSource } from './devwatch/events'
+import { fixturePowerBackend, fixtureRemovalSource, FIXTURE_MEDIA } from './devwatch/fixture'
+import { createDevwatchHandlers } from './devwatch/handlers'
+import { readMediaDevices } from './devwatch/media'
+import { DevWatchService } from './devwatch/service'
+import { realUsbPowerBackend } from './devwatch/usb-power'
+// devwatch: end
 // saferun: begin
 import { SAFERUN_DIR, SAFERUN_FILE } from '../shared/saferun'
 import { createSaferunHandlers } from './saferun/handlers'
@@ -1528,6 +1537,24 @@ export async function startApp(): Promise<void> {
     }
   })
   // scenes: end
+  // devwatch: begin (read-only once a minute; the power-saving fix only on a click, through the admin helper, journal first)
+  // Safe mode: a made-up headset and an in-memory setting; the real log, WMI and the helper are never touched.
+  let devwatchSeq = 0
+  const devWatch = new DevWatchService({
+    filePath: path.join(dataDir, DEVWATCH_FILE),
+    safeMode,
+    now: () => new Date(),
+    removals: safeMode ? fixtureRemovalSource(() => new Date()) : realRemovalSource(),
+    media: safeMode ? () => Promise.resolve(FIXTURE_MEDIA) : readMediaDevices,
+    power: safeMode
+      ? fixturePowerBackend()
+      : realUsbPowerBackend((instanceId, allowPowerOff) => helper.request({ type: 'usbpower.set', instanceId, allowPowerOff }, 60_000)),
+    recorder: journal,
+    newId: () => `dw-${Date.now().toString(36)}-${(devwatchSeq++).toString(36)}`,
+    log: (line) => helperLog.info(line)
+  })
+  devWatch.start()
+  // devwatch: end
   // doctor: begin
   // Read-only checks, backup/restore of the app's own data files and a masked diagnostics report.
   // GCC_DOCTOR_DIR (safe mode only) replaces the file dialogs: reports and backups are written to / read from that folder.
@@ -1630,6 +1657,7 @@ export async function startApp(): Promise<void> {
         store.get().games.map((g) => gameGateRow(g.name, acgate.profileForGame(g), g, controller.configuredFeatures(g), mainT)),
       // acgate: end
       blackbox: () => blackbox.facts(), // blackbox
+      devwatch: () => devWatch.doctorCheck(), // devwatch
       freeSpace: () => {
         const drive = process.env['SystemDrive']
         if (!drive) throw new Error(t('main.err.noSystemDrive'))
@@ -2367,6 +2395,7 @@ export async function startApp(): Promise<void> {
     ...createRestoreHandlers(restoreService, journal, doctor), // restore: handlers
     ...createNlHandlers(nlControl), // nlcontrol: handlers
     ...createBlackboxHandlers(blackbox), // blackbox: handlers
+    ...createDevwatchHandlers(devWatch), // devwatch: handlers
     ...createNetqHandlers(netq, wifiShield), // netq: handlers
     ...createSaferunHandlers(saferun), // saferun: handlers
     ...createIspHandlers(isp), // isp: handlers
@@ -2866,6 +2895,7 @@ export async function startApp(): Promise<void> {
     })
     restoreService.register(micOwner({ restorePoint: () => (audioHub as AudioHub).microphoneRestorePoint(), undoGamePreset: () => (audioHub as AudioHub).undoGamePreset() }))
     restoreService.register(mixerOwner(mixerService as MixerService)) // mixer
+    restoreService.register(devWatch.owner()) // devwatch
   }
   // scenes: a scene left on by a crash is left now (its display and colour steps were already put back above)
   try {

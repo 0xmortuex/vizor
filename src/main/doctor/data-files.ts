@@ -58,6 +58,7 @@ import { DISPLAY_FILE, DISPLAY_FILE_VERSION, displayFileSchema, NOTIFICATIONS_FI
 // extras: end
 
 import { NL_FILE, NL_FILE_VERSION, nlFileSchema } from '../../shared/nlcontrol' // nlcontrol
+import { DEVWATCH_FILE, DEVWATCH_FILE_VERSION, devWatchFileSchema, isFixInEffect } from '../../shared/devwatch' // devwatch
 import { t } from '../i18n'
 
 export type DataFileInspection =
@@ -493,6 +494,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // blackbox: end
+  // devwatch: begin
+  {
+    name: DEVWATCH_FILE,
+    get label(): string {
+      return t('devwatch.files.label')
+    },
+    required: false,
+    currentVersion: DEVWATCH_FILE_VERSION,
+    describe(_v, raw) {
+      const d = devWatchFileSchema.parse(raw)
+      return [t('devwatch.files.devices', { count: Object.keys(d.devices).length }), t('devwatch.files.fixesOn', { count: d.fixes.filter(isFixInEffect).length })]
+    }
+  },
+  // devwatch: end
   // health: begin
   {
     name: HEALTH_FILE,

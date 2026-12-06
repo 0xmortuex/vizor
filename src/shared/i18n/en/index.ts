@@ -33,6 +33,7 @@ import { runcard } from './runcard'
 import { assist } from './assist'
 import { deps } from './deps'
 import { ui } from './ui'
+import { devwatch } from './devwatch' // devwatch
 
 export const en = {
   common,
@@ -68,5 +69,6 @@ export const en = {
   runcard,
   assist,
   deps,
-  ui
+  ui,
+  devwatch // devwatch
 } as const
