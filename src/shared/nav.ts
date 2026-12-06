@@ -80,7 +80,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     icon: 'group-performance',
     pages: [
       { id: 'boost', icon: 'boost', min: 'basic' },
-      { id: 'network', icon: 'network', min: 'advanced' },
+      { id: 'network', icon: 'network', min: 'basic' }, // netbasic: Basic shows Fix my connection, the status and the DNS in use,
       { id: 'bypass', icon: 'bypass', min: 'basic' }
     ]
   },

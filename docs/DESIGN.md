@@ -36,7 +36,7 @@ The person picks the layout in Settings › Theme and look or in the wizard. It 
 | Group | Pages (level) |
 | --- | --- |
 | Play | Dashboard (basic), Games (basic), Library (advanced) |
-| Performance | Game boost (basic), Network (advanced), Bypass (basic) |
+| Performance | Game boost (basic), Network (basic), Bypass (basic) |
 | Display | Screen (basic), Overlay (basic), Crosshair (basic), Gamma light (advanced) |
 | Sound | Audio (basic) |
 | Devices & health | Battery (basic), Doctor (basic), Tools (advanced), Sessions (advanced) |

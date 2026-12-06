@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { canonicalPage, firstPageOf, groupOf, NAV_FOOTER_PAGE, NAV_GROUP_IDS, NAV_GROUPS, NAV_PAGES, PAGE_ALIASES, PAGE_IDS, visibleNav, type PageId } from '../src/shared/nav'
 import { i18nFor } from '../src/shared/i18n'
 
-const ADVANCED_ONLY = ['library', 'network', 'gamma', 'tools', 'sessions']
+const ADVANCED_ONLY = ['library', 'gamma', 'tools', 'sessions']
 
 describe('placement', () => {
   it('places every page id exactly once (aliases open their page instead)', () => {
@@ -68,8 +68,8 @@ describe('levels', () => {
   })
 
   it('Basic still lists the page being shown when it was opened from the search', () => {
-    expect(ids('basic', 'network')).toContain('network')
-    expect(ids('basic', 'network')).not.toContain('tools')
+    expect(ids('basic', 'tools')).toContain('tools')
+    expect(ids('basic', 'tools')).not.toContain('sessions')
   })
 
   it('no group is empty in Basic', () => {
@@ -80,5 +80,10 @@ describe('levels', () => {
     expect(firstPageOf('play', 'basic', 'dashboard')).toBe('dashboard')
     expect(firstPageOf('performance', 'basic', 'dashboard')).toBe('boost')
     expect(firstPageOf('health', 'basic', 'dashboard')).toBe('battery')
+  })
+
+  it('Basic lists Network in Performance, between Game boost and Bypass (netbasic)', () => {
+    const perf = visibleNav('basic', 'dashboard').find((g) => g.id === 'performance')
+    expect(perf?.pages.map((p) => p.id)).toEqual(['boost', 'network', 'bypass'])
   })
 })

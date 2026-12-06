@@ -1,0 +1,29 @@
+/* The Network page in Basic (NetBasic.tsx). Theme variables only. */
+.netbasic-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.netbasic-ms {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text);
+}
+.netbasic-using {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.netbasic-raw {
+  max-height: 320px;
+  overflow: auto;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  white-space: pre;
+}
