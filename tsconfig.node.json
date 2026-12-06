@@ -16,5 +16,5 @@
     "resolveJsonModule": true,
     "noEmit": true
   },
-  "include": ["src/main/**/*", "src/preload/**/*", "src/shared/**/*", "src/helper/**/*", "tests/**/*", "electron.vite.config.ts", "vitest.config.ts"]
+  "include": ["src/main/**/*", "src/preload/**/*", "src/shared/**/*", "src/helper/**/*", "tests/**/*", "electron.vite.config.ts", "vitest.config.ts", "electron-builder.config.ts", "scripts/signing.mts"]
 }

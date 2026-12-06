@@ -206,6 +206,7 @@ describe('UpdatesService', () => {
       emit: (s) => emitted.push(s),
       log: { info: (l) => logs.push(`info ${l}`), error: (l) => logs.push(`error ${l}`) },
       quit: () => quits++,
+      readSigning: async () => ({ build: { state: 'unsigned', status: 'NotSigned', subject: null, error: null }, publisherNames: [], configFound: true, configError: null, verification: 'off' }), // signing
       ...over
     })
 

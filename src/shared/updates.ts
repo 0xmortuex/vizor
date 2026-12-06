@@ -9,6 +9,7 @@
  *   newer version than the one that ran last.
  */
 import { z } from 'zod'
+import type { UpdateSigningInfo } from './update-signing' // signing
 
 export const UPDATES_FILE = 'updates.json'
 export const UPDATES_FILE_VERSION = 1
@@ -97,6 +98,12 @@ export interface UpdatesSnapshot {
   loadError: string | null
   /** Where the updater looks, for Debug: "github.com/<owner>/<repo>". */
   feed: string
+  // signing: begin
+  /** Debug: is this build signed, and is the publisher of an update verified? Null until read (or when reading failed). */
+  signing: UpdateSigningInfo | null
+  /** Why the signing state could not be read, or null. */
+  signingError: string | null
+  // signing: end
 }
 
 // ---- versions

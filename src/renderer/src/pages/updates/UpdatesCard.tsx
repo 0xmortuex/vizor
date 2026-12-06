@@ -1,6 +1,7 @@
 /**
  * Settings › Updates. Basic: the state, "Check for updates", "Restart to install" and "See all changes".
- * Advanced: automatic checking and the channel. Debug: the updater's state, last check, feed and raw error.
+ * Advanced: automatic checking and the channel. Debug: the updater's state, last check, feed and raw error,
+ * and whether this build is signed and the publisher of an update is checked (SigningDebug).
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { Download, History, RefreshCw, RotateCw } from 'lucide-react'
@@ -12,6 +13,7 @@ import { useI18n } from '../../i18n'
 import { Level } from '../../levels'
 import { useApp } from '../../state'
 import { ChangelogBody, CHANGELOG } from './ChangelogEntry'
+import { SigningDebugRows } from './SigningDebug' // signing
 import { takeChangelogRequest, useUpdates } from './useUpdates'
 import './updates.css'
 
@@ -129,6 +131,8 @@ export function UpdatesCard(): ReactNode {
                 <dd className="mono">{s.lastError ? `${s.lastError.kind} / ${s.lastError.code ?? '-'}` : t('updates.debug.none')}</dd>
                 <dt>{t('updates.debug.errorRaw')}</dt>
                 <dd className="mono updates-raw">{s.lastError ? `${when(s.lastError.at)}: ${s.lastError.message}` : t('updates.debug.none')}</dd>
+                {/* signing */}
+                <SigningDebugRows s={s} />
               </dl>
             </Level>
           </>

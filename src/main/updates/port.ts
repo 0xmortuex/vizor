@@ -6,7 +6,8 @@
  * - autoDownload off: the service starts the download itself, after the check.
  * - autoInstallOnAppQuit off: nothing is installed unless the person clicked "Restart to install".
  * - The installer's SHA-512 from latest.yml is checked by electron-updater before `ready`. A publisher
- *   signature is checked only when app-update.yml names a publisher (a signed build).
+ *   signature is checked only when app-update.yml names a publisher, which electron-builder writes only for
+ *   a signed build (scripts/signing.mts, docs/CODE-SIGNING.md). Settings › Updates › Debug shows which.
  */
 import { NsisUpdater } from 'electron-updater'
 import { UPDATE_FEED } from '../../shared/updates'
@@ -41,6 +42,14 @@ export function createElectronUpdaterPort(log: { info: (line: string) => void; e
     debug: (m: string) => log.info(`updates: ${m}`)
   }
   u.setFeedURL({ provider: UPDATE_FEED.provider, owner: UPDATE_FEED.owner, repo: UPDATE_FEED.repo })
+  // signing: the publisher check of a download (only called when app-update.yml names a publisher), logged.
+  const verifyPublisher = u.verifyUpdateCodeSignature
+  u.verifyUpdateCodeSignature = async (publisherNames, file) => {
+    const refusal = await verifyPublisher(publisherNames, file)
+    if (refusal === null) log.info(`updates: the download is signed by the required publisher (${publisherNames.join(' | ')})`)
+    else log.error(`updates: the download is NOT signed by the required publisher (${publisherNames.join(' | ')}); it is refused`)
+    return refusal
+  }
   // electron-updater also emits every failure as an 'error' event; without a listener EventEmitter would throw.
   // The same error rejects the check or download promise, which the service records and shows.
   u.on('error', (err: Error) => log.error(`updates: error event: ${err.message}`))
