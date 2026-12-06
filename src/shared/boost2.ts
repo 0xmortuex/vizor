@@ -313,6 +313,13 @@ export const gameAdvancedConfigSchema = z
   .strict()
 export type GameAdvancedConfig = z.infer<typeof gameAdvancedConfigSchema>
 
+/** Games list data; reading this never queries Windows or applies a tweak. */
+export interface GamesBoostOverview {
+  configs: Record<string, GameAdvancedConfig>
+  session: { gameId: string; errors: string[] } | null
+  loadError: string | null
+}
+
 export function defaultGameConfig(): GameAdvancedConfig {
   return { tweaks: [], backgroundApps: [], auto: false, exePath: null }
 }

@@ -2575,6 +2575,7 @@ export async function startApp(): Promise<void> {
     // sounds: end
     // boost2: begin
     'boost2:state': (id) => advanced.snapshot(id),
+    'boost2:overview': () => advanced.gamesOverview(),
     'boost2:setConfig': async (id, patch) => {
       advanced.setConfig(id, patch)
       return advanced.snapshot(id)

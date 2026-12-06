@@ -6,7 +6,7 @@ import path from 'node:path'
 import { VOICEFX_ENGINE_EXE, type VoiceFxEngineLocation } from '../../shared/voicefx'
 
 /** The build of vizor-voice-engine.exe this tab was written and tested against (scripts/stage-voice-engine.mjs checks it). */
-export const KNOWN_VOICE_ENGINE_SHA256 = 'DC0DAA4E08906256E66C02A384A3BF66B5A64634FD9071962BED08725FAABD42'
+export const KNOWN_VOICE_ENGINE_SHA256 = '595D3F892B4BEAAA2B9FB8D7F8A4AAFDE50AA628AD4B1C05ED26E82632A4947A'
 
 /** Where the engine project builds the exe on the owner's PC. */
 export const VOICE_ENGINE_DIST = path.win32.join('C:\\Claude code free', 'vizor-voice-engine', 'dist', VOICEFX_ENGINE_EXE)

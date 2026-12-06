@@ -299,6 +299,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   // voice: end
   // boost2: begin
   'boost2:state': z.tuple([idSchema]),
+  'boost2:overview': none,
   'boost2:setConfig': z.tuple([idSchema, configPatchSchema]),
   'boost2:preview': z.tuple([idSchema]),
   'boost2:apply': z.tuple([idSchema]),

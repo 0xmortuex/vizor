@@ -9,7 +9,7 @@ import { VoiceFxService, type VoiceFxDeps } from '../src/main/voicefx/service'
 import { MicService } from '../src/main/mic/service'
 import { validateIpcArgs } from '../src/main/ipc-validation'
 import { dataFileSpec, inspectDataFile } from '../src/main/doctor/data-files'
-import { addPhrase, createDefaultVoiceFxFile, resolveVoiceFxOutput, VOICEFX_FILE, VOICEFX_MAX_PHRASES, voiceFxHasCable, type VoiceFxSnapshot } from '../src/shared/voicefx'
+import { voicesForLanguage, addPhrase, createDefaultVoiceFxFile, resolveVoiceFxOutput, VOICEFX_FILE, VOICEFX_MAX_PHRASES, voiceFxHasCable, type VoiceFxSnapshot } from '../src/shared/voicefx'
 import { AUDIO_TABS, resolveAudioPage } from '../src/shared/audio-hub'
 import { FAKE_ENGINE, FAST, tempDir, waitFor } from './fixtures/mic-helpers'
 
@@ -55,6 +55,13 @@ describe('voicefx line protocol', () => {
     expect(parseVoiceFxLine('{"event":"spoken","id":4,"error":"no device"}')).toEqual({ ok: true, event: { event: 'spoken', id: 4, error: 'no device' } })
   })
 
+  it('retains voice language metadata and rejects malformed language tags', () => {
+    const result = parseVoiceFxLine(JSON.stringify({ event: 'voices', voices: [{ name: 'Tolga', engine: 'winrt', language: 'tr-TR' }] }))
+    expect(result).toEqual({ ok: true, event: { event: 'voices', voices: [{ name: 'Tolga', engine: 'winrt', language: 'tr-TR' }] } })
+    expect(parseVoiceFxLine(JSON.stringify({ event: 'voices', voices: [{ name: 'Tolga', engine: 'winrt', language: 3 }] })).ok).toBe(false)
+    expect(parseVoiceFxLine(JSON.stringify({ event: 'voices', voices: [{ name: 'Tolga', engine: 'winrt', language: '<bad>' }] })).ok).toBe(false)
+  })
+
   it('turns bad lines into problems, never exceptions', () => {
     for (const line of ['', 'not json', '[1]', '{"x":1}', '{"event":"state"}', '{"event":"voices","voices":[{"name":"x","engine":"other"}]}', '{"event":"nope"}', '{"event":"hello","version":"1"}']) {
       const r = parseVoiceFxLine(line)
@@ -75,6 +82,13 @@ describe('where the engine is looked for', () => {
 })
 
 describe('shared helpers', () => {
+  it('filters voices by their Windows language without assuming unknown voices are English', () => {
+    const voices = [{ name: 'Tolga', engine: 'winrt', language: 'tr-TR' }, { name: 'Zira', engine: 'sapi', language: 'en-US' }, { name: 'Legacy', engine: 'sapi' }] as const
+    expect(voicesForLanguage(voices, 'tr').map((v) => v.name)).toEqual(['Tolga'])
+    expect(voicesForLanguage(voices, 'en').map((v) => v.name)).toEqual(['Zira'])
+    expect(voicesForLanguage(voices, 'all')).toHaveLength(3)
+  })
+
   it('defaults to the cable output and keeps a chosen one', () => {
     expect(resolveVoiceFxOutput(null, ['Speakers', 'CABLE Input (VB-Audio Virtual C'])).toBe('CABLE Input (VB-Audio Virtual C')
     expect(resolveVoiceFxOutput('Speakers', ['Speakers', 'CABLE Input (VB-Audio Virtual C'])).toBe('Speakers')

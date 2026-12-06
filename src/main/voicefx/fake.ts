@@ -29,8 +29,8 @@ export interface FakeVoiceFxOptions {
 export const FAKE_INPUTS = ['Microsoft Sound Mapper - Input', 'Microphone (Fake USB Mic)']
 export const FAKE_OUTPUTS = ['Microsoft Sound Mapper - Output', 'Speakers (Fake)', 'CABLE Input (VB-Audio Virtual C']
 export const FAKE_VOICES = [
-  { name: 'Microsoft Zira Desktop', engine: 'sapi' },
-  { name: 'Microsoft Tolga', engine: 'winrt' }
+  { name: 'Microsoft Zira Desktop', engine: 'sapi', language: 'en-US' },
+  { name: 'Microsoft Tolga', engine: 'winrt', language: 'tr-TR' }
 ] as const
 
 let nextPid = 900000

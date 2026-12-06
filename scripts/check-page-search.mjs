@@ -38,7 +38,9 @@ try {
     const def = entries[0]
     await win.locator('.nav-item').filter({ hasText: new RegExp(`^${titles[def.page]}$`) }).click()
     const tab = def.audioTab ?? def.tab
-    if (tab) {
+    if (tab && def.page === 'games') {
+      await win.locator('.game-row-select').first().click()
+    } else if (tab) {
       let label
       if (def.page === 'screen') label = tabs.screen[tab === 'resolution' ? 'res.title' : 'filter.title']
       else if (def.page === 'doctor') label = tabs.doctor[`page.${tab}`]

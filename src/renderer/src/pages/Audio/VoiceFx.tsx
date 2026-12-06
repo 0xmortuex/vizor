@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Keyboard, MessageSquareText, Mic, Power, RefreshCw, SlidersHorizontal, Square, Volume2, X } from 'lucide-react'
-import { VOICEFX_MAX_PHRASE_CHARS, VOICEFX_MAX_TEXT_CHARS, voiceFxHasCable, type VoiceFxPatch, type VoiceFxSnapshot } from '../../../../shared/voicefx'
+import { VOICEFX_MAX_PHRASE_CHARS, VOICEFX_MAX_TEXT_CHARS, voiceFxHasCable, voicesForLanguage, type VoiceFxLanguage, type VoiceFxPatch, type VoiceFxSnapshot } from '../../../../shared/voicefx'
 import { errorMessage, invoke, on } from '../../api'
 import { DependencyCard } from '../../components/DependencyCard' // deps: VB-Cable setup lives there, not here
 import { AsyncButton, Badge, Button, Card, Field, HotkeyInput, Notice, Spinner, SwitchRow } from '../../components/ui'
@@ -112,8 +112,10 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
   const [text, setText] = useState('')
   const [newPhrase, setNewPhrase] = useState('')
   const [enginePath, setEnginePath] = useState(f.enginePath ?? '')
+  const [languageFilter, setVoiceLanguage] = useState<VoiceFxLanguage | null>(null)
   const textId = useId()
   const voiceId = useId()
+  const languageId = useId()
   const rateId = useId()
   const phraseId = useId()
   const engineId = useId()
@@ -124,8 +126,18 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
   const cableMissing = devices !== null && !voiceFxHasCable(devices.outputs)
   const blockedByMic = micRunning && !snap.running
   const voices = snap.voices
+  const savedLanguage = voices?.find((voice) => voice.name === f.ttsVoice)?.language?.split('-')[0]?.toLowerCase()
+  const voiceLanguage = languageFilter ?? (savedLanguage === 'en' || savedLanguage === 'tr' ? savedLanguage : 'all')
+  const filteredVoices = voicesForLanguage(voices ?? [], voiceLanguage)
+  const languageReady = voiceLanguage === 'all' || filteredVoices.some((voice) => voice.name === f.ttsVoice)
+  const changeVoiceLanguage = (language: VoiceFxLanguage): void => {
+    setVoiceLanguage(language)
+    if (language === 'all') return
+    const available = voicesForLanguage(voices ?? [], language)
+    if (!available.some((voice) => voice.name === f.ttsVoice) && available[0]) void save({ ttsVoice: available[0].name })
+  }
   const savedVoiceMissing = f.ttsVoice !== null && voices !== null && !voices.some((v) => v.name === f.ttsVoice)
-  const speak = (words: string): Promise<boolean> => take(t('audio.vfx.run.speak'), () => invoke('voicefx:speak', words))
+  const speak = (words: string): Promise<boolean> => take(t('audio.vfx.run.speak'), () => languageReady ? invoke('voicefx:speak', words) : Promise.reject(new Error(t('audio.vfx.tts.chooseVoice'))))
 
   return (
     <div className="stack" style={{ gap: 16 }}>
@@ -299,6 +311,11 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
             <textarea id={textId} className="input" rows={4} maxLength={VOICEFX_MAX_TEXT_CHARS} value={text} onChange={(e) => setText(e.target.value)} />
           </Field>
           <div className="grid cols-2">
+            <Field label={t('audio.vfx.tts.language')} htmlFor={languageId} searchId="audio.ttsLanguage">
+              <select id={languageId} className="input" value={voiceLanguage} disabled={voices === null} onChange={(event) => changeVoiceLanguage(event.target.value as VoiceFxLanguage)}>
+                {(['all', 'en', 'tr'] as const).map((language) => <option key={language} value={language}>{t(`audio.vfx.tts.lang.${language}`)}</option>)}
+              </select>
+            </Field>
             <Field searchId="p.sound.audio.voicefx.audio.vfx.tts.voice" label={t('audio.vfx.tts.voice')} htmlFor={voiceId}>
               <div className="row" style={{ gap: 8 }}>
                 <select id={voiceId} className="input" style={{ flex: 1 }} value={f.ttsVoice ?? ''} disabled={voices === null} onChange={(e) => void save({ ttsVoice: e.target.value })}>
@@ -306,11 +323,11 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
                     <option value={f.ttsVoice ?? ''}>{t('audio.vfx.tts.voicesLoading')}</option>
                   ) : (
                     <>
-                      {f.ttsVoice === null && <option value="">{t('audio.vfx.tts.voiceDefault')}</option>}
+                      {(f.ttsVoice === null || !languageReady) && <option value={f.ttsVoice ?? ''}>{voiceLanguage === 'all' ? t('audio.vfx.tts.voiceDefault') : t('audio.vfx.tts.chooseVoice')}</option>}
                       {savedVoiceMissing && f.ttsVoice !== null && <option value={f.ttsVoice}>{t('audio.vfx.tts.voiceMissing', { voice: f.ttsVoice })}</option>}
-                      {voices.map((v) => (
+                      {filteredVoices.map((v) => (
                         <option key={v.name} value={v.name}>
-                          {v.name}
+                          {v.language ? t('audio.vfx.tts.voiceLabel', { voice: v.name, language: v.language }) : v.name}
                         </option>
                       ))}
                     </>
@@ -323,9 +340,15 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
               <input id={rateId} type="range" min={-10} max={10} step={1} value={f.ttsRate} aria-valuetext={fmt.number(f.ttsRate)} onChange={(e) => void save({ ttsRate: Number(e.target.value) })} />
             </Field>
           </div>
+          {voices !== null && voiceLanguage !== 'all' && filteredVoices.length === 0 && (
+            <Notice tone="warn">
+              {t('audio.vfx.tts.noLanguageVoice', { language: t(`audio.vfx.tts.lang.${voiceLanguage}`) })}
+              <div className="btn-row"><AsyncButton onRun={() => run(t('audio.vfx.tts.addVoices'), () => invoke('library:openSettingsPage', 'ms-settings:speech'))}>{t('audio.vfx.tts.addVoices')}</AsyncButton></div>
+            </Notice>
+          )}
           <SwitchRow searchId="p.sound.audio.voicefx.audio.vfx.tts.hear" title={t('audio.vfx.tts.hear')} checked={f.ttsHear} onChange={(v) => void save({ ttsHear: v })} />
           <div className="btn-row">
-            <AsyncButton variant="primary" icon={Volume2} disabled={text.trim() === '' || snap.running || noEngine || busy} onRun={() => speak(text.trim())}>
+            <AsyncButton variant="primary" icon={Volume2} disabled={text.trim() === '' || snap.running || noEngine || busy || !languageReady} onRun={() => speak(text.trim())}>
               {t('audio.vfx.tts.speak')}
             </AsyncButton>
             <AsyncButton icon={Square} disabled={!snap.speaking} onRun={() => take(t('audio.vfx.run.stopSpeaking'), () => invoke('voicefx:stopSpeaking'))}>
@@ -351,7 +374,7 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
             <div className="vfx-phrases">
               {f.phrases.map((p) => (
                 <span key={p} className="vfx-phrase">
-                  <Button size="small" disabled={snap.running || noEngine || busy} onClick={() => void speak(p)}>
+                  <Button size="small" disabled={snap.running || noEngine || busy || !languageReady} onClick={() => void speak(p)}>
                     {p}
                   </Button>
                   <Button

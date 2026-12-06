@@ -2,6 +2,7 @@
 import { registerSearch } from './registry'
 
 registerSearch([
+  {"kind":"setting","id":"audio.ttsLanguage","page":"audio","anchor":"audio.ttsLanguage","title":"audio.vfx.tts.language","crumbs":["audio.vfx.tts.title"],"keywords":"audio.vfx.tts.lang.tr","min":"basic","audioTab":"voicefx"},
   {"kind":"setting","id":"p.sound.microphone.mic.sound.title","page":"audio","anchor":"p.sound.microphone.mic.sound.title","title":"mic.sound.title","crumbs":[],"keywords":"mic.sound.title","min":"basic","audioTab":"microphone"},
   {"kind":"setting","id":"p.sound.microphone.mic.sound.steady","page":"audio","anchor":"p.sound.microphone.mic.sound.steady","title":"mic.sound.steady","crumbs":["mic.sound.title"],"keywords":"mic.sound.steady","min":"basic","audioTab":"microphone"},
   {"kind":"setting","id":"p.sound.microphone.mic.sound.gate","page":"audio","anchor":"p.sound.microphone.mic.sound.gate","title":"mic.sound.gate","crumbs":["mic.sound.title"],"keywords":"mic.sound.gate","min":"basic","audioTab":"microphone"},

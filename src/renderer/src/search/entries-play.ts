@@ -10,7 +10,8 @@ registerSearch([
   {"kind":"setting","id":"p.play.dashboard.dashboard.games.title","page":"dashboard","anchor":"p.play.dashboard.dashboard.games.title","title":"dashboard.games.title","crumbs":[],"keywords":"dashboard.games.title","min":"basic"},
   {"kind":"setting","id":"p.play.dashboard.dashboard.helper.title","page":"dashboard","anchor":"p.play.dashboard.dashboard.helper.title","title":"dashboard.helper.title","crumbs":[],"keywords":"dashboard.helper.title","min":"advanced"},
   {"kind":"setting","id":"p.play.dashboard.dashboard.sessions.title","page":"dashboard","anchor":"p.play.dashboard.dashboard.sessions.title","title":"dashboard.sessions.title","crumbs":[],"keywords":"dashboard.sessions.title","min":"advanced"},
-  {"kind":"setting","id":"p.play.games.games.bypassWhenStarts","page":"games","anchor":"p.play.games.games.bypassWhenStarts","title":"games.bypassWhenStarts","crumbs":[],"keywords":"games.bypassWhenStarts","min":"basic"},
-  {"kind":"setting","id":"p.play.games.games.gammaWhilePlaying","page":"games","anchor":"p.play.games.games.gammaWhilePlaying","title":"games.gammaWhilePlaying","crumbs":[],"keywords":"games.gammaWhilePlaying","min":"basic"},
+  {"kind":"setting","id":"p.play.games.games.bypassWhenStarts","page":"games","anchor":"p.play.games.games.bypassWhenStarts","title":"games.bypassWhenStarts","crumbs":[],"keywords":"games.bypassWhenStarts","min":"basic","tab":"options"},
+  {"kind":"setting","id":"p.play.games.games.gammaWhilePlaying","page":"games","anchor":"p.play.games.games.gammaWhilePlaying","title":"games.gammaWhilePlaying","crumbs":[],"keywords":"games.gammaWhilePlaying","min":"advanced","tab":"options"},
+  {"kind":"setting","id":"games.boostPreset","page":"games","anchor":"games.boostPreset","title":"games.rows.preset","crumbs":[],"keywords":"games.rows.fineTune","min":"basic","tab":"options"},
   {"kind":"setting","id":"library.catalog","page":"library","anchor":"library.catalog","title":"library.header","crumbs":[],"keywords":"library.header","min":"basic"}
 ])

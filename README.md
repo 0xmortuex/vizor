@@ -56,7 +56,9 @@ Press **Ctrl+K** to search pages, settings, features and your games. A setting r
 
 **Dashboard** shows readiness and common actions. Advanced adds connection graphs, recent sessions and additional status cards.
 
-**Games** connects an executable to its profile: boost behavior, bypass, overlay, crosshair and other per-game choices. **Library** detects installed games and presents available presets, their evidence and their limitations. A game without a matching preset can still have a basic profile.
+**Games** lists games in full-width rows. Boost applies the chosen Safe, Competitive or custom tweak selection immediately while the game runs; otherwise the button explains why it is disabled. Expand a row for presets, tweak switches, bypass and overlay. Crosshair and automatic boosting live under More options. Bypass, overlay and crosshair selections take effect at the next game start. **Library** detects installed games and presents available presets, their evidence and their limitations. A game without a matching preset can still have a basic profile.
+
+![Games rows in Warm Stone](docs/screenshots/games-rows-warm-stone.png)
 
 ![Library](docs/screenshots/library-advanced-warm-stone.png)
 
@@ -95,7 +97,7 @@ Microphone presets and device choices come first. Additional processing controls
 
 For calls and games, select the virtual cable's output as the receiving application's microphone. Routing help explains which end to choose. Use the microphone test to check the route.
 
-The Voice changer section includes effects, devices, text-to-speech and saved phrases. It uses a separate voice engine and reports engine availability or conflicts on the page.
+The Voice changer section includes effects, devices, text-to-speech and saved phrases. Speak can filter installed voices by English or Turkish; selecting Turkish chooses a Turkish voice such as Microsoft Tolga. If a language has no installed voice, the page links to Windows Speech settings. It uses a separate voice engine and reports engine availability or conflicts on the page.
 
 ![Audio](docs/screenshots/audio-basic-warm-stone.png)
 

@@ -4,6 +4,14 @@ import type { audio as en } from '../en/audio'
 
 // "Hear yourself", "Send your voice to" and "Routing and devices" use the same words as the mic area.
 export const audio = {
+  "vfx.tts.language": "Dil",
+  "vfx.tts.lang.all": "Tüm diller",
+  "vfx.tts.lang.en": "İngilizce",
+  "vfx.tts.lang.tr": "Türkçe",
+  "vfx.tts.voiceLabel": "{voice} · {language}",
+  "vfx.tts.chooseVoice": "Bu dil için bir ses seçin",
+  "vfx.tts.noLanguageVoice": "{language} sesi bulunamadı. Windows Konuşma ayarlarından ekleyin, ardından sesleri yeniden yükleyin.",
+  "vfx.tts.addVoices": "Windows seslerini ekleyin",
   // pages/Audio/index.tsx
   'page.title': 'Ses',
   'page.loadError': 'Ses sayfası yüklenemedi',

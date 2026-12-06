@@ -159,6 +159,14 @@ export class AdvancedBoostService {
     return this.configStore.get().games[gameId] ?? defaultGameConfig()
   }
 
+  gamesOverview(): import('../../shared/boost2').GamesBoostOverview {
+    return {
+      configs: Object.fromEntries(this.d.games().map((game) => [game.id, this.config(game.id)])),
+      session: this.session?.items.length ? { gameId: this.session.gameId, errors: this.session.errors } : null,
+      loadError: this.configStore.loadError
+    }
+  }
+
   setConfig(gameId: string, patch: ConfigPatch): GameAdvancedConfig {
     if (!this.d.games().some((g) => g.id === gameId)) throw new Error(`game "${gameId}" does not exist`)
     const allow = new Set(BACKGROUND_ALLOW_LIST)

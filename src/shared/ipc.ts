@@ -892,6 +892,7 @@ export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMa
   // boost2: begin
   /** Advanced boost for one game: the switches, current and applied values, info rows. Reads only. */
   'boost2:state': { args: [string]; result: Boost2Snapshot }
+  'boost2:overview': { args: []; result: import('./boost2').GamesBoostOverview }
   /** Change the switches (a preset, a tweak list, the ticked background apps, auto-apply). */
   'boost2:setConfig': { args: [string, ConfigPatch]; result: Boost2Snapshot }
   /** Exactly what would change right now. Changes nothing. */
@@ -1161,6 +1162,7 @@ export const INVOKE_CHANNELS = [
   // lag: end
   // boost2: begin
   'boost2:state',
+  'boost2:overview',
   'boost2:setConfig',
   'boost2:preview',
   'boost2:apply',

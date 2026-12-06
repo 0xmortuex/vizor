@@ -2,6 +2,14 @@
 import type { AreaCatalog } from '../types'
 
 export const audio = {
+  "vfx.tts.language": "Language",
+  "vfx.tts.lang.all": "All languages",
+  "vfx.tts.lang.en": "English",
+  "vfx.tts.lang.tr": "Turkish",
+  "vfx.tts.voiceLabel": "{voice} · {language}",
+  "vfx.tts.chooseVoice": "Choose a voice for this language",
+  "vfx.tts.noLanguageVoice": "No {language} voice is available. Add it in Windows Speech settings, then reload voices.",
+  "vfx.tts.addVoices": "Add Windows voices",
   // pages/Audio/index.tsx
   'page.title': 'Audio',
   'page.loadError': 'The Audio page could not load',

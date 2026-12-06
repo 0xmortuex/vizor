@@ -39,6 +39,26 @@ function service(over: { running?: boolean } = {}): AdvancedBoostService {
 
 const ALL: TweakId[] = [...(PRESETS[2]?.tweaks ?? []), 'bg.trimWorkingSet', 'timer.resolution']
 
+describe('Games list boost summary', () => {
+  it('reads configuration without querying or changing Windows', () => {
+    const svc = service()
+    sys.failOn = () => true
+    expect(svc.gamesOverview()).toEqual({ configs: { shooter: { tweaks: [], backgroundApps: [], auto: false, exePath: null } }, session: null, loadError: null })
+    svc.setConfig(GAME.id, { preset: 'competitive', auto: true })
+    expect(svc.gamesOverview().configs.shooter).toMatchObject({ tweaks: PRESETS.find((p) => p.id === 'competitive')?.tweaks, auto: true })
+    expect(sys.log).toEqual([])
+  })
+
+  it('tracks the owning game through apply and restore', async () => {
+    const svc = service()
+    svc.setConfig(GAME.id, { tweaks: ['power.minProcessor'] })
+    await svc.apply(GAME.id)
+    expect(svc.gamesOverview().session).toEqual({ gameId: GAME.id, errors: [] })
+    await svc.restoreNow()
+    expect(svc.gamesOverview().session).toBeNull()
+  })
+})
+
 async function planAll(): Promise<ReturnType<typeof buildAdvancedPlan>> {
   sys.hybrid = { hybrid: true, reliable: true, pCoreIds: [256, 258], pCores: 2, eCores: 2, note: '' }
   const cfg: GameAdvancedConfig = { tweaks: ALL, backgroundApps: ['chrome.exe', 'spotify.exe'], auto: false, exePath: null }

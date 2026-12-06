@@ -94,6 +94,14 @@ export interface VoiceFxVoice {
   name: string
   /** sapi = the classic Windows voices, winrt = the newer ones. */
   engine: 'sapi' | 'winrt'
+  /** BCP-47 tag reported by Windows. Older engine builds may omit it. */
+  language?: string
+}
+
+export type VoiceFxLanguage = 'all' | 'en' | 'tr'
+
+export function voicesForLanguage(voices: readonly VoiceFxVoice[], language: VoiceFxLanguage): VoiceFxVoice[] {
+  return voices.filter((voice) => language === 'all' || voice.language?.split('-')[0]?.toLowerCase() === language)
 }
 
 export interface VoiceFxDevices {

@@ -99,7 +99,11 @@ export function parseVoiceFxLine(rawLine: string): ParsedVoiceFxLine {
         if (!isRecord(v) || typeof v['name'] !== 'string' || v['name'] === '' || (v['engine'] !== 'sapi' && v['engine'] !== 'winrt')) {
           return bad('a voice needs a "name" and an "engine" of sapi or winrt', line)
         }
-        voices.push({ name: v['name'], engine: v['engine'] })
+        const language = v['language']
+        if (language !== undefined && (typeof language !== 'string' || !/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/.test(language) || language.length > 80)) {
+          return bad('a voice language must be a BCP-47 language tag', line)
+        }
+        voices.push({ name: v['name'], engine: v['engine'], ...(typeof language === 'string' ? { language } : {}) })
       }
       return { ok: true, event: { event: 'voices', ...id, voices } }
     }
