@@ -11,6 +11,7 @@ import { SettingRow } from '../components/ds'
 import { useApp } from '../state'
 import { AsyncButton, Button, Card, Field, HotkeyInput, Notice, PageHead, Segmented, Switch, SwitchRow } from '../components/ui'
 import { QuickHotkeys } from '../components/QuickHotkeys' // quick: hotkeys
+import { HotkeysCard } from './HotkeysCard' // hotkeys
 import { VoicePanel } from '../components/VoicePanel' // voice
 import { HelperBadge } from '../components/status'
 import { BlackBoxSettingsCard } from '../components/BlackBoxSettings' // blackbox
@@ -173,8 +174,10 @@ export function SettingsPage(): ReactNode {
           </div>
         </Card>
 
+        <HotkeysCard /> {/* hotkeys: every Vizor hotkey in one list, with its conflicts */}
+
         {/* voice: begin */}
-        <Level min="advanced"><VoicePanel /></Level>
+        <Level min="advanced"><div className="span-all" data-search-id="hotkeys.voice.key"><VoicePanel /></div></Level> {/* hotkeys: anchor for the push-to-listen key */}
         {/* voice: end */}
 
         {/* netq: begin */}

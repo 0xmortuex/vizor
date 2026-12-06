@@ -723,8 +723,12 @@ export const PROFILES_INVOKE_CHANNELS = ['profiles:get', 'profiles:set', 'profil
 export type ProfilesChannel = (typeof PROFILES_INVOKE_CHANNELS)[number]
 
 // profiles: end (types)
+// hotkeys: begin (types)
+import type { HotkeyOverview } from './hotkey-registry'
+// hotkeys: end (types)
 
 export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, NetfixInvokeMap /* netfix */, ProfilesInvokeMap { // all feature maps
+  'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'app:info': { args: []; result: AppInfo }
   /** The language the app is shown in now (the setting, or the Windows display language when there is none). */
   'i18n:get': { args: []; result: Language }
@@ -1210,6 +1214,7 @@ export const INVOKE_CHANNELS = [
   ...NL_INVOKE_CHANNELS, // nlcontrol: registered here
   ...DEVWATCH_INVOKE_CHANNELS, // devwatch: registered here
   ...PROFILES_INVOKE_CHANNELS, // profiles: registered here
+  'hotkeys:overview', // hotkeys
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',

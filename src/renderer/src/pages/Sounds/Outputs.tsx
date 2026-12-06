@@ -253,7 +253,7 @@ export function SoundHotkeysCard({ snap, save }: { snap: SoundsSnapshot; save: (
     <Card title={t('sounds.hk.title')} icon={Keyboard}>
       <SwitchRow title={t('sounds.hk.on')} desc={t('sounds.hk.onDesc')} checked={s.hotkeysEnabled} onChange={(hotkeysEnabled) => save({ hotkeysEnabled })} />
       <SwitchRow title={t('sounds.hk.always')} desc={t('sounds.hk.alwaysDesc')} checked={s.hotkeysAlways} onChange={(hotkeysAlways) => save({ hotkeysAlways })} />
-      <Field label={t('sounds.hk.stopAll')}>
+      <Field label={t('sounds.hk.stopAll')} searchId="hotkeys.sounds.stopAll">
         <div className="row" style={{ gap: 8 }}>
           <div style={{ flex: 1 }}>
             <HotkeyInput value={s.stopAllHotkey ?? t('sounds.board.none')} label={t('sounds.hk.stopAll')} onChange={(stopAllHotkey) => save({ stopAllHotkey })} />
