@@ -207,7 +207,10 @@ try {
   check(liveMinutes >= 1, `the live monitor wrote a measured minute to isp-evidence.json (${liveMinutes})`)
   await win.locator('.segmented button', { hasText: 'ISP report' }).first().click()
   await win.waitForSelector('.isp-chart', { timeout: 10000 })
-  const banner = await win.locator('.notice').first().innerText()
+  // the safe-mode notice now comes first on the tab: read the summary notice itself
+  const summary = win.locator('.notice', { hasText: 'problem minutes seen' }).first()
+  await summary.waitFor({ timeout: 10000 })
+  const banner = await summary.innerText()
   check(new RegExp(`${seededProblems} problem minutes seen`).test(banner), `the summary counts the seeded problem minutes (${banner.replace(/\s+/g, ' ').slice(0, 90)})`)
   const bars = await win.locator('.isp-bar-col').count()
   check(bars === 7, `the chart has one bar per day with data (6 seeded days and today) (${bars})`)

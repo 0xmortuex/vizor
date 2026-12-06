@@ -21,6 +21,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { stopDevApp } from './lib/probe-stop.mjs'
+import { setLevel } from './lib/probe-ui.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argValue = (name) => {
@@ -78,7 +79,7 @@ try {
     env.GCC_SAFERUN_FEATURE = 'ready'
   }
   delete env.ELECTRON_RENDERER_URL
-  const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   devPid = child.pid
   console.log('started dev app, PID', devPid, 'port', port, 'data folder', dataDir)
   let log = ''
@@ -113,7 +114,8 @@ try {
     console.log('saved', path.relative(root, file))
   }
 
-  if ((await page.locator('nav [data-nav="tools"]').count()) === 0) await page.getByRole('button', { name: 'More tools' }).click()
+  // Tools is an Advanced page: switch the level in the sidebar footer when it is not listed
+  if ((await page.locator('nav [data-nav="tools"]').count()) === 0) await setLevel(page, 'advanced')
   await page.locator('nav [data-nav="tools"]').click()
   await page.getByText('Safe Run', { exact: true }).first().click()
   await page.getByText('Windows Sandbox on this PC').waitFor({ timeout: 30000 })

@@ -19,6 +19,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { _electron as electron } from 'playwright-core'
 import { endPidIfUnder } from './lib/probe-stop.mjs'
+import { openDetails } from './lib/probe-ui.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argValue = (name) => {
@@ -327,12 +328,15 @@ try {
   }
   check(bad !== null && /does not check out|too short|wrong length/.test(bad), 'a damaged share code is refused with a sentence', String(bad).slice(0, 100))
 
+  // the theme cards are folded under Settings › Theme and look › Theme since the redesign
   await win.locator('nav .nav-item', { hasText: 'Settings' }).first().click()
+  await openDetails(win, /^Theme$/)
   await win.getByRole('button', { name: 'Light', exact: true }).click()
   await sleep(500)
   await nav('Crosshair')
   await shot('designer-light', win.locator('section[aria-label="Designer"]'))
   await win.locator('nav .nav-item', { hasText: 'Settings' }).first().click()
+  await openDetails(win, /^Theme$/)
   await win.getByRole('button', { name: 'Dark', exact: true }).click()
 } finally {
   for (const p of standIns) if (isAlive(p)) stopPid(p)

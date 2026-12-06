@@ -1,6 +1,6 @@
 // Drives the Advanced boost section in a real window and takes docs/screenshots/boost2-*.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1 and a throwaway
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a throwaway
 //    data folder. In safe mode every system change is only logged, so nothing on this PC is changed;
 //    the reads (power plan, registry values, CPU layout) are real.
 //  - Starts ONE dummy "game": a copy of PING.EXE named DemoBoostGame.exe in a temp folder, which the
@@ -17,6 +17,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
+import { goPage, setLevel } from './lib/probe-ui.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argValue = (name) => {
@@ -82,7 +83,7 @@ console.log('started dummy game, PID', dummy.pid)
 
 const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
-const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
 const pid = child.pid
 console.log('started dev app, PID', pid, 'data folder', dataDir)
 let log = ''
@@ -117,7 +118,7 @@ function listOurProcesses() {
   // Every process whose live command line holds the unique throwaway data folder of THIS run.
   const r = spawnSync(
     'powershell.exe',
-    ['-NoProfile', '-NonInteractive', '-Command', "@(Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, ExecutablePath, CommandLine) | ConvertTo-Json -Compress"],
+    ['-NoProfile', '-NonInteractive', '-Command', "@(Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, ExecutablePath, @{n='CommandLine';e={$_.CommandLine -replace '\\p{Cc}',' '}}) | ConvertTo-Json -Compress"],
     { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
   )
   const rows = JSON.parse((r.stdout || '[]').trim() || '[]')
@@ -194,16 +195,18 @@ try {
     console.log('saved', path.relative(root, file))
   }
 
-  await page.locator('nav .nav-item', { hasText: 'Boost' }).first().click()
-  const section = page.getByRole('table', { name: 'Advanced boost tweaks' })
+  // the recorded-runs and read-only tables are Debug parts of the page: switch the level first
+  await setLevel(page, 'debug')
+  await goPage(page, 'boost')
+  const section = page.getByRole('list', { name: 'Advanced boost tweaks' })
   await section.waitFor({ timeout: 30000 })
   // the game is detected by the process watcher every 2 s
   await page.getByText('is not running, so there is nothing to apply').waitFor({ state: 'detached', timeout: 30000 })
-  const rows = await section.locator('tbody tr').count()
-  check(rows === 11, `the table lists all 11 tweaks (saw ${rows})`)
-  const labels = await section.locator('.badge-text').allInnerTexts()
+  const rows = await section.locator('li.tweak-item').count()
+  check(rows === 11, `the list shows all 11 tweaks (saw ${rows})`)
+  const labels = (await section.locator('.ds-chip').allTextContents()).map((l) => l.trim()) // textContent: the chips are styled in capitals
   check(['Proven for most systems', 'Situational', 'Unproven, mostly placebo'].every((l) => labels.includes(l)), 'all three evidence labels are shown')
-  await shot('advanced', page.locator('.card', { hasText: 'Advanced boost for' }))
+  await shot('advanced', page.locator('.card', { hasText: 'Advanced boost for' }).first())
 
   // presets and preview
   await page.getByRole('button', { name: 'Competitive', exact: true }).click()
@@ -214,20 +217,20 @@ try {
   const previewText = await page.getByLabel('Advanced boost preview').innerText()
   console.log('preview:', previewText.replace(/\s+/g, ' ').slice(0, 600))
   check(/Will change|would change nothing/.test(previewText), 'the preview says what will change')
-  await shot('preview', page.locator('.card', { hasText: 'Advanced boost for' }))
+  await shot('preview', page.locator('.card', { hasText: 'Advanced boost for' }).first())
 
   // apply (safe mode: logged, not done) then restore
   await page.getByRole('button', { name: 'Apply now' }).last().click()
-  await page.getByText(/Applied now to|Left on for/).waitFor({ timeout: 30000 })
+  await page.getByText(/Applied now to|Left on for/).first().waitFor({ timeout: 30000 })
   const sessionFile = path.join(dataDir, 'boost2-session.json')
   check(fs.existsSync(sessionFile), 'the restore record boost2-session.json was written')
   const rec = JSON.parse(fs.readFileSync(sessionFile, 'utf8'))
   console.log('restore record items:', rec.items.length, rec.items.map((i) => `${i.tweak}:${i.status}`).join(', '))
-  await shot('applied', page.locator('.card', { hasText: 'Advanced boost for' }))
+  await shot('applied', page.locator('.card', { hasText: 'Advanced boost for' }).first())
   await page.getByRole('button', { name: 'Restore everything now' }).click()
   await page.getByText(/Nothing is applied/).or(page.getByText(/Last restore/)).first().waitFor({ timeout: 30000 })
   check(!fs.existsSync(sessionFile), 'the restore record is gone after "Restore everything now"')
-  await shot('restored', page.locator('.card', { hasText: 'Advanced boost for' }))
+  await shot('restored', page.locator('.card', { hasText: 'Advanced boost for' }).first())
 
   await shot('info', page.locator('.card', { hasText: 'Read-only information' }))
 

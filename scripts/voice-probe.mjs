@@ -1,7 +1,7 @@
 /* global window, document */
 // Drives the Voice commands card in a real window and takes docs/screenshots/voice-*.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1, GCC_VOICE_FAKE=1
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, GCC_VOICE_FAKE=1
 //    (a pretend recogniser: the microphone is NEVER opened) and a throwaway data folder, attaches over
 //    the DevTools protocol and clicks inside the page only. No OS-level input.
 //  - Checks: off by default, turn on, push window shows the "Listening" mark, a confident phrase runs and
@@ -17,6 +17,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { stopDevApp } from './lib/probe-stop.mjs'
+import { openDetails, setLevel } from './lib/probe-ui.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argValue = (name) => {
@@ -76,7 +77,7 @@ fs.writeFileSync(
 
 const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_VOICE_FAKE: '1', GCC_DATA_DIR: dataDir }
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
-const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
 const pid = child.pid
 console.log('started dev app, PID', pid, 'data folder', dataDir)
 let log = ''
@@ -131,6 +132,8 @@ try {
   const invoke = (channel, ...args) => page.evaluate(([c, a]) => window.gcc.invoke(c, ...a), [channel, args])
   const logText = async () => (await card.getByRole('list', { name: 'Heard' }).innerText().catch(() => '')).replace(/\s+/g, ' ')
 
+  // the Voice commands card is an Advanced part of Settings: switch the level in the sidebar footer first
+  await setLevel(page, 'advanced')
   await page.locator('nav .nav-item', { hasText: 'Settings' }).first().click()
   await card.waitFor({ timeout: 15000 })
 
@@ -196,11 +199,13 @@ try {
   check(!/trombone|mute|boost|ping/.test(saved), 'voice.json holds settings only, nothing that was heard')
 
   // 9. light theme ----------------------------------------------------------------------------------------
+  await openDetails(page, /^Theme$/) // the theme cards are folded under Settings › Theme and look since the redesign
   await page.getByRole('button', { name: 'Light', exact: true }).click()
   await sleep(500)
   await sw.click()
   await sleep(500)
   await shot('light')
+  await openDetails(page, /^Theme$/) // the theme cards are folded under Settings › Theme and look since the redesign
   await page.getByRole('button', { name: 'Dark', exact: true }).click()
 
   check(pageErrors.length === 0, `no uncaught page errors (${pageErrors.join(' | ')})`)

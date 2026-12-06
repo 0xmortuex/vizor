@@ -1,12 +1,12 @@
 // Drives the Doctor page in a real window and takes docs/screenshots/doctor-*.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1, a throwaway
-//    data folder and GCC_DOCTOR_DIR (safe mode only): the Save/Open dialogs are replaced by files in a
-//    throwaway folder, so backups and reports are written and read there and no native dialog opens.
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, a throwaway
+//    data folder and GCC_DOCTOR_DIR (safe mode only): the Save dialog is replaced by a file in a
+//    throwaway folder, so the diagnostics report is written there and no native dialog opens.
+//  - The old Doctor backup / restore flow (.gcc-backup.json) is not driven here any more: the
+//    "Back up my settings" card replaced it and scripts/g-backup-screenshots.mjs covers it.
 //  - The checks read this PC (read-only): audio endpoints, power plan, Game Mode, disk space, tasks.
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
-//  - Starts the app twice on the same throwaway data folder to prove that a staged restore is applied
-//    at the next start with .bak copies.
 //  - Does NOT build the app and does not touch dist\ (the installed copy).
 //  - Closes what it started by its exact PID (and that process's own children).
 //
@@ -17,6 +17,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
+import { openDetails, setLevel } from './lib/probe-ui.mjs'
 import { stopLikeTaskkill } from './lib/probe-stop.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -45,7 +46,7 @@ let log = ''
 let browser = null
 
 function startApp() {
-  child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   console.log('started dev app, PID', child.pid, 'data folder', dataDir)
   child.stdout.on('data', (d) => (log += d))
   child.stderr.on('data', (d) => (log += d))
@@ -84,19 +85,11 @@ async function connect() {
 }
 
 const today = new Date().toISOString().slice(0, 10)
-const backupFile = path.join(docDir, `vizor-${today}.vizor-backup.json`)
-const restoreFile = path.join(docDir, 'restore.vizor-backup.json')
 const diagFile = path.join(docDir, `vizor-diagnostics-${today}.txt`)
-const toolsFile = path.join(dataDir, 'tools.json')
-const entry = { at: 1760000000000, categories: ['user-temp-old'], removedCount: 3, removedBytes: 1000, trashedCount: 3, permanentCount: 0, skippedCount: 0 }
-const changed = JSON.stringify({ version: 1, cleanLog: [entry] }, null, 2)
-const original = JSON.stringify({ version: 1, cleanLog: [] }, null, 2)
-
-fs.writeFileSync(path.join(dataDir, 'tools.json'), original)
 
 try {
   startApp()
-  let page = await connect()
+  const page = await connect()
   const pageErrors = []
   page.on('pageerror', (e) => pageErrors.push(e.message))
   const shot = async (name, locator) => {
@@ -106,91 +99,28 @@ try {
     else await page.screenshot({ path: file })
     console.log('saved', path.relative(root, file))
   }
-  const toastText = async () => {
-    await page.locator('.toast').first().waitFor({ timeout: 15000 })
-    return (await page.locator('.toast').first().innerText()).trim()
-  }
-  const clearToasts = async () => {
-    for (const b of await page.locator('.toast button[aria-label="Dismiss"]').all()) await b.click().catch(() => undefined)
-  }
-
+  // the Health panel on the same page uses .doctor-row too (with .health-row); the Doctor's own checks do not
+  const CHECK_ROW = '.doctor-row:not(.health-row)'
   // ---- 1. the checks ---------------------------------------------------------
   await page.locator('nav .nav-item', { hasText: 'Doctor' }).first().click()
-  await page.waitForSelector('.doctor-row', { timeout: 60000 })
-  const rows = await page.locator('.doctor-row').count()
-  check(rows >= 15, `the Doctor lists ${rows} checks`)
-  const badges = await page.locator('.doctor-row .badge').allInnerTexts()
+  await page.locator('.doctor-summary', { hasText: 'passed' }).waitFor({ timeout: 60000 })
+  // every check is listed at Advanced (Basic hides the passing ones): the rows match the summary's counts
+  const rows = await page.locator(CHECK_ROW).count()
+  const summary = (await page.locator('.doctor-summary', { hasText: 'passed' }).innerText()).replace(/\s+/g, ' ')
+  const total = [/(\d+) passed/, /(\d+) to look at/, /(\d+) failed/].reduce((n, re) => n + Number(re.exec(summary)?.[1] ?? NaN), 0)
+  check(rows === total && rows > 0, `the Doctor lists all ${rows} checks of the summary (${summary.trim()})`)
+  const badges = await page.locator(`${CHECK_ROW} .badge`).allInnerTexts()
   check(badges.every((b) => /^(PASS|WARN|FAIL)$/.test(b.trim())), 'every row shows PASS, WARN or FAIL as text')
-  const helperRow = await page.locator('.doctor-row', { hasText: 'Admin helper' }).first().innerText()
+  const helperRow = await page.locator(CHECK_ROW, { hasText: 'Admin helper' }).first().innerText()
   check(/WARN/.test(helperRow) && /Safe mode/i.test(helperRow), 'in safe mode the helper row is a WARN that says safe mode')
   check((await page.locator('.doctor-todo').count()) > 0, 'rows that are not PASS say what to do')
-  const dataRows = await page.locator('.doctor-row', { hasText: 'data.json' }).first().innerText()
+  const dataRows = await page.locator(CHECK_ROW, { hasText: 'data.json' }).first().innerText()
   check(/PASS/.test(dataRows) && /version 3/.test(dataRows), 'data.json is readable and its version is shown')
   await shot('checks', page.locator('main.content'))
 
-  // ---- 2. backup -------------------------------------------------------------
-  await page.getByRole('button', { name: 'Back up now' }).click()
-  await page.getByText('Backup saved').waitFor({ timeout: 15000 })
-  check(fs.existsSync(backupFile), `the backup file was written (${path.basename(backupFile)})`)
-  const env1 = JSON.parse(fs.readFileSync(backupFile, 'utf8'))
-  check(env1.format === 'gcc-backup' && /^[0-9a-f]{64}$/.test(env1.hash), 'the backup has its format and a SHA-256 hash')
-  check(env1.files.some((f) => f.name === 'data.json'), 'the backup holds data.json')
-  check(!env1.files.some((f) => /session|restore-staged/.test(f.name)), 'no session or staging file is in the backup')
-  await shot('backup-saved', page.locator('section', { hasText: 'Back up and restore settings' }).first())
-
-  // ---- 3. restore preview, cancel, then stage ----------------------------------
-  fs.writeFileSync(toolsFile, changed)
-  fs.copyFileSync(backupFile, restoreFile)
-
-  await page.getByRole('button', { name: 'Restore from a backup' }).click()
-  await page.getByRole('dialog').waitFor({ timeout: 15000 })
-  const dialogText = await page.getByRole('dialog').innerText()
-  check(/tools.json/.test(dialogText) && /Will be replaced/.test(dialogText), 'the preview says tools.json will be replaced')
-  check(/Same as now/.test(dialogText), 'the preview says which files are the same')
-  await shot('restore-preview', page.getByRole('dialog'))
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
-  await sleep(300)
-  check(fs.readFileSync(toolsFile, 'utf8') === changed, 'cancelling the preview changed nothing')
-  check(!fs.existsSync(path.join(dataDir, 'restore-staged')), 'cancelling staged nothing')
-
-  await page.getByRole('button', { name: 'Restore from a backup' }).click()
-  await page.getByRole('dialog').waitFor({ timeout: 15000 })
-  await page.getByRole('button', { name: 'Restore and restart' }).click()
-  await page.getByText('Restore is ready').waitFor({ timeout: 15000 })
-  check(fs.existsSync(path.join(dataDir, 'restore-staged', 'tools.json')), 'the restore is staged')
-  check(fs.readFileSync(toolsFile, 'utf8') === changed, 'the live file is not touched until the next start')
-  await page.getByText('A restore is waiting for the next start').waitFor({ timeout: 15000 })
-  await shot('restore-staged', page.locator('main.content'))
-
-  // cancel the staged restore from the page
-  await page.getByRole('button', { name: 'Cancel it' }).click()
-  await sleep(800)
-  check(!fs.existsSync(path.join(dataDir, 'restore-staged')), 'the staged restore can be cancelled')
-
-  // stage it again and let the next start apply it
-  await page.getByRole('button', { name: 'Restore from a backup' }).click()
-  await page.getByRole('dialog').waitFor({ timeout: 15000 })
-  await page.getByRole('button', { name: 'Restore and restart' }).click()
-  await page.getByText('Restore is ready').waitFor({ timeout: 15000 })
-
-  // ---- 4. refusals --------------------------------------------------------------
-  await sleep(500)
-  await clearToasts()
-  const newer = { ...env1, version: 99 }
-  fs.writeFileSync(restoreFile, JSON.stringify(newer))
-  await page.getByRole('button', { name: 'Restore from a backup' }).click()
-  const newerToast = await toastText()
-  check(/newer/i.test(newerToast), `a newer backup is refused: "${newerToast.slice(0, 120)}"`)
-  await clearToasts()
-  const edited = JSON.parse(JSON.stringify(env1))
-  edited.files[0].content = edited.files[0].content.replace('"version"', '"versiom"')
-  fs.writeFileSync(restoreFile, JSON.stringify(edited))
-  await page.getByRole('button', { name: 'Restore from a backup' }).click()
-  const editedToast = await toastText()
-  check(/changed|edited|damaged/i.test(editedToast), `an edited backup is refused: "${editedToast.slice(0, 120)}"`)
-  await clearToasts()
-
-  // ---- 5. diagnostics ------------------------------------------------------------
+  // ---- 2. diagnostics ------------------------------------------------------------
+  // the diagnostics report card is a Debug part of the Doctor page
+  await setLevel(page, 'debug')
   fs.appendFileSync(path.join(dataDir, 'helper.log'), `\n12:00:00 [probe] opened ${os.homedir()}\\Documents\\x.txt as ${os.userInfo().username}\n12:00:01 [probe] token=${'ab12cd34'.repeat(8)}\n`)
   await page.getByRole('button', { name: 'Save a diagnostics report' }).click()
   await page.getByText('Report saved').waitFor({ timeout: 30000 })
@@ -208,35 +138,19 @@ try {
   check(diag.includes('%USERPROFILE%'), 'paths under the profile are shown as %USERPROFILE%')
   await shot('diagnostics-saved', page.locator('section', { hasText: 'Diagnostics report' }).first())
 
-  // ---- 6. light theme ---------------------------------------------------------------
+  // ---- 3. light theme ---------------------------------------------------------------
   await page.locator('nav .nav-item', { hasText: 'Settings' }).first().click()
+  await openDetails(page, /^Theme$/) // the theme cards are folded under Settings › Theme and look since the redesign
   await page.getByRole('button', { name: 'Light', exact: true }).click()
   await sleep(500)
   await page.locator('nav .nav-item', { hasText: 'Doctor' }).first().click()
-  await page.waitForSelector('.doctor-row', { timeout: 30000 })
+  await page.locator('.doctor-summary', { hasText: 'passed' }).waitFor({ timeout: 30000 })
   await shot('checks-light', page.locator('main.content'))
   await page.locator('nav .nav-item', { hasText: 'Settings' }).first().click()
+  await openDetails(page, /^Theme$/) // the theme cards are folded under Settings › Theme and look since the redesign
   await page.getByRole('button', { name: 'Dark', exact: true }).click()
   check(pageErrors.length === 0, `no uncaught page errors (${pageErrors.join('; ')})`)
 
-  // ---- 7. the next start applies the staged restore ------------------------------------
-  await browser.close()
-  browser = null
-  stopApp()
-  await sleep(3000)
-  check(fs.existsSync(path.join(dataDir, 'restore-staged')), 'the staged restore is still waiting after the app closed')
-  check(fs.readFileSync(toolsFile, 'utf8') === changed, 'tools.json is still the changed one before the start')
-  log = ''
-  startApp()
-  page = await connect()
-  await page.locator('nav .nav-item', { hasText: 'Doctor' }).first().click()
-  await page.waitForSelector('.doctor-row', { timeout: 60000 })
-  check(!fs.existsSync(path.join(dataDir, 'restore-staged')), 'the staged folder is gone after the start')
-  check(JSON.parse(fs.readFileSync(toolsFile, 'utf8')).cleanLog.length === 0, 'tools.json is the backed-up one again')
-  check(fs.existsSync(path.join(dataDir, 'tools.json.bak')) && fs.readFileSync(path.join(dataDir, 'tools.json.bak'), 'utf8') === changed, 'the replaced file was kept as tools.json.bak')
-  const helperLog = fs.readFileSync(path.join(dataDir, 'helper.log'), 'utf8')
-  check(/restore: replaced tools.json/.test(helperLog), 'the restore is written to the helper log')
-  check((await page.locator('text=A restore is waiting').count()) === 0, 'the page no longer says a restore is waiting')
 } catch (e) {
   console.error('--- app log (tail) ---\n' + log.slice(-3000))
   throw e

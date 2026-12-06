@@ -1,6 +1,6 @@
 // Drives plain-sentence control in Quick find (Ctrl+K) in a real window with an in-memory PC (GCC_NLCONTROL_FAKE=1, safe mode).
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1, a throwaway data
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, a throwaway data
 //    folder, GCC_DOCTOR_DIR (the Save dialog becomes a file in a throwaway folder) and GCC_RESTORE_FIXTURE=1
 //    (a made-up history whose owners work on an in-memory table). Nothing on this PC is changed.
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
@@ -15,6 +15,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { stopLikeTaskkill } from './lib/probe-stop.mjs'
+import { openDetails } from './lib/probe-ui.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argValue = (name) => {
@@ -46,7 +47,7 @@ let log = ''
 let browser = null
 
 function startApp() {
-  child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   console.log('started dev app, PID', child.pid, 'data folder', dataDir)
   child.stdout.on('data', (d) => (log += d))
   child.stderr.on('data', (d) => (log += d))
@@ -91,18 +92,24 @@ try {
   const shot = async (name) => {
     await sleep(400)
     const file = path.join(outDir, `nlcontrol-${name}.png`)
-    await page.locator('.palette').screenshot({ path: file })
+    await page.getByRole('region', { name: 'Search results' }).screenshot({ path: file })
     console.log('saved', path.relative(root, file))
   }
   const journalOnDisk = () => JSON.parse(fs.readFileSync(path.join(dataDir, 'journal.json'), 'utf8'))
+  // the header search (it replaced the Ctrl+K quick find) turns a typed sentence into a plan to confirm
+  const search = page.getByRole('combobox', { name: 'Search settings, features and games' })
   const ask = async (text) => {
     await page.keyboard.press('Control+k')
-    const input = page.locator('.palette input')
-    await input.waitFor({ timeout: 10000 })
-    await input.fill(text)
-    await page.locator('.palette li', { hasText: 'Do this:' }).first().click()
+    await search.fill(text)
+    await page.getByRole('option', { name: /^Do this:/ }).first().click()
   }
-  const close = async () => { await page.keyboard.press('Escape') }
+  // Esc in the search box first clears the plan, then closes the results
+  const close = async () => {
+    await page.keyboard.press('Control+k')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await page.getByRole('region', { name: 'Search results' }).waitFor({ state: 'detached', timeout: 5000 })
+  }
 
   // 1. a question for an unclear sentence, nothing changes
   await ask('get my PC ready')
@@ -142,7 +149,9 @@ try {
   check(journalOnDisk().entries.length === before, 'a blocked step changed nothing')
 
   // 5. light theme
+  // the theme cards are folded under Settings › Theme and look › Theme since the redesign
   await page.locator('nav .nav-item', { hasText: 'Settings' }).first().click()
+  await openDetails(page, /^Theme$/)
   await page.getByRole('button', { name: 'Light', exact: true }).click()
   await sleep(500)
   await ask('set my display to 144 Hz for Apex')
@@ -150,6 +159,7 @@ try {
   await shot('preview-light')
   await close()
   await page.locator('nav .nav-item', { hasText: 'Settings' }).first().click()
+  await openDetails(page, /^Theme$/)
   await page.getByRole('button', { name: 'Dark', exact: true }).click()
   check(pageErrors.length === 0, `no uncaught page errors (${pageErrors.join("; ")})`)
 } catch (e) {

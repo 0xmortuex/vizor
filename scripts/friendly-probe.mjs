@@ -1,11 +1,12 @@
 // Drives the friendly layer in a real window and takes docs/screenshots/friendly-*.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1 and a throwaway
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a throwaway
 //    data folder, attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
-//  - Run 1 is a NEW install (empty data folder): Simple mode, "More tools", the Ready check, the Set up
-//    card, the quick find (Ctrl+K), glossary terms and the switch to Advanced.
-//  - Run 2 is an EXISTING install (scripts/demo-data.json, which has no interface mode): it must stay
-//    Advanced with every page in the sidebar and no Set up card.
+//  - Run 1 is a NEW install (empty data folder): Basic (the Advanced pages out of the sidebar, reachable
+//    from the header search), the Ready check, the header search (Ctrl+K), glossary terms and the detail
+//    level switch in the sidebar footer (docs/DESIGN.md).
+//  - Run 2 is an EXISTING install (scripts/demo-data.json, which has no level): it must stay Advanced with
+//    every page in the sidebar, and safe mode never puts it through the setup wizard.
 //  - Does NOT build the app and does not touch dist\ (the installed copy).
 //  - Stops only what it started: the processes below its own PID, each re-read (path and command line)
 //    before it is stopped, by PID, never by name.
@@ -39,7 +40,7 @@ let browser = null
 
 function startApp(dataDir) {
   const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
-  child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   console.log('started dev app, PID', child.pid, 'data folder', dataDir)
   child.stdout.on('data', (d) => (log += d))
   child.stderr.on('data', (d) => (log += d))
@@ -49,7 +50,7 @@ function startApp(dataDir) {
 function processTable() {
   const r = spawnSync(
     'powershell.exe',
-    ['-NoProfile', '-NonInteractive', '-Command', 'Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,ExecutablePath,CommandLine | ConvertTo-Json -Compress'],
+    ['-NoProfile', '-NonInteractive', '-Command', "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,ExecutablePath,@{n='CommandLine';e={$_.CommandLine -replace '\\p{Cc}',' '}} | ConvertTo-Json -Compress"],
     { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
   )
   const parsed = JSON.parse(r.stdout)
@@ -130,7 +131,26 @@ const shot = async (page, name) => {
 }
 
 const navIds = (page) => page.locator('nav [data-nav]').evaluateAll((els) => els.map((e) => e.getAttribute('data-nav')))
-const MORE = ['library', 'bypass', 'network', 'crosshair', 'gamma', 'tools', 'sessions']
+// The pages Basic leaves out of the sidebar, read from the navigation model (src/shared/nav.ts).
+const ADVANCED_PAGES = [...fs.readFileSync(path.join(root, 'src', 'shared', 'nav.ts'), 'utf8').matchAll(/\{ id: '([a-z]+)', icon: '[a-z-]+', min: 'advanced' \}/g)].map((m) => m[1])
+const BASIC_PAGES = ['dashboard', 'games', 'boost', 'bypass', 'screen', 'overlay', 'crosshair', 'audio', 'battery', 'doctor', 'settings']
+if (ADVANCED_PAGES.length < 3) throw new Error(`could not read the Advanced pages from src/shared/nav.ts (${ADVANCED_PAGES.join(', ')})`)
+const searchBox = (page) => page.getByRole('combobox', { name: 'Search settings, features and games' })
+/** Ctrl+K and a query; returns the result ids in the order shown (e.g. "page:network"). */
+async function search(page, query) {
+  await page.keyboard.press('Control+K')
+  await searchBox(page).fill(query)
+  await page.getByRole('region', { name: 'Search results' }).waitFor({ timeout: 5000 })
+  await page.locator('[role="option"]').first().waitFor({ timeout: 5000 })
+  return page.locator('[role="option"]').evaluateAll((els) => els.map((e) => e.id.replace(/^.*?-(?=(page|setting|feature|game|fc|nl):)/, '')))
+}
+/** Arrow keys down to a result, then Enter. */
+async function chooseWithKeys(page, ids, want) {
+  const at = ids.indexOf(want)
+  if (at < 0) throw new Error(`no result ${want} in ${ids.join(', ')}`)
+  for (let i = 0; i < at; i++) await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+}
 
 const dirs = []
 try {
@@ -143,10 +163,9 @@ try {
   page.on('pageerror', (e) => pageErrors.push(e.message))
 
   let ids = await navIds(page)
-  check(MORE.every((m) => !ids.includes(m)), 'Simple: the seven tool pages are not in the sidebar list')
-  for (const m of ['dashboard', 'games', 'boost', 'overlay', 'microphone', 'doctor', 'settings']) check(ids.includes(m), `Simple: ${m} is in the sidebar`)
-  const more = page.getByRole('button', { name: 'More tools' })
-  check((await more.getAttribute('aria-expanded')) === 'false', 'More tools starts collapsed')
+  check(ADVANCED_PAGES.every((m) => !ids.includes(m)), `Basic: the Advanced pages (${ADVANCED_PAGES.join(', ')}) are not in the sidebar`)
+  for (const m of BASIC_PAGES) check(ids.includes(m), `Basic: ${m} is in the sidebar`)
+  check((await page.getByRole('group', { name: 'Detail level' }).getByRole('button', { name: 'Basic', exact: true }).getAttribute('aria-pressed')) === 'true', 'a new install starts at Basic')
 
   const ready = page.locator('.ready-card')
   await ready.waitFor({ timeout: 20000 })
@@ -156,43 +175,32 @@ try {
   // Safe mode switches the helper and the hotkeys off on purpose, so there is nothing to fix there.
   check(state !== 'attention', 'in safe mode the Ready check does not ask for attention')
   console.log('Ready check:', state, (await ready.innerText()).replace(/\s+/g, ' ').trim())
+  check((await page.locator('.setup-card, .setup-step').count()) === 0, 'the old Set up card is gone (the setup wizard replaced it)')
+  await shot(page, 'dashboard-basic')
 
-  const steps = page.locator('.setup-step')
-  await steps.first().waitFor({ timeout: 20000 })
-  check((await steps.count()) === 3, 'the Set up card has three steps')
-  await shot(page, 'dashboard-simple')
-
-  // skip one step
-  await steps.first().getByRole('button', { name: 'Skip' }).click()
-  await page.locator('.setup-step[data-state="skipped"]').waitFor({ timeout: 10000 })
-  check((await page.locator('.setup-step[data-state="skipped"]').count()) === 1, 'a skipped step is marked skipped')
-
-  // More tools expands and the pages are reachable
-  await more.click()
-  ids = await navIds(page)
-  check(MORE.every((m) => ids.includes(m)), 'More tools lists every tool page once opened')
-  await page.locator('nav [data-nav="network"]').click()
+  // a page Basic leaves out is reached from the header search, and listed while it is open
+  let res = await search(page, 'network')
+  check(res.includes('page:network'), 'the header search finds the Network page in Basic')
+  await chooseWithKeys(page, res, 'page:network')
   await page.waitForSelector('h1:has-text("Network")', { timeout: 10000 })
-  check((await more.getAttribute('aria-expanded')) === 'true', 'More tools stays open while a page inside it is shown')
-  await shot(page, 'more-tools')
+  check((await page.locator('nav [data-nav="network"][aria-current="page"]').count()) === 1, 'while it is open, Network is listed in its group and highlighted')
+  await shot(page, 'hidden-page')
+  await page.locator('nav [data-nav="dashboard"]').click()
+  await page.waitForSelector('h1:has-text("Dashboard")', { timeout: 10000 })
+  check(!(await navIds(page)).includes('network'), 'once left, Network is out of the Basic sidebar again')
 
-  // quick find
-  await page.keyboard.press('Control+K')
-  const palette = page.getByRole('dialog', { name: 'Quick find' })
-  await palette.waitFor({ timeout: 5000 })
-  await palette.getByRole('combobox').fill('crosshair')
-  check((await palette.getByRole('option').first().innerText()).includes('Crosshair'), 'Ctrl+K: "crosshair" finds the Crosshair page first')
-  await shot(page, 'quick-find')
-  await page.keyboard.press('Enter')
+  // header search (it replaced the Ctrl+K quick find)
+  res = await search(page, 'crosshair')
+  check(res.filter((r) => r.startsWith('page:'))[0] === 'page:crosshair', 'Ctrl+K: "crosshair" lists the Crosshair page first among the pages')
+  await shot(page, 'search')
+  await chooseWithKeys(page, res, 'page:crosshair')
   await page.waitForSelector('h1:has-text("Crosshair")', { timeout: 10000 })
-  check(true, 'Enter opens the page from the quick find')
-  await page.keyboard.press('Control+K')
-  await palette.waitFor({ timeout: 5000 })
-  await palette.getByRole('combobox').fill('dns')
-  check((await palette.getByRole('option').first().innerText()).includes('Network'), 'a keyword ("dns") finds the Network page')
+  check(true, 'arrow keys and Enter open the page from the search')
+  res = await search(page, 'dns')
+  check(res.includes('page:network'), 'a keyword ("dns") finds the Network page')
   await page.keyboard.press('Escape')
-  await palette.waitFor({ state: 'detached', timeout: 5000 })
-  check(true, 'Esc closes the quick find')
+  await page.getByRole('region', { name: 'Search results' }).waitFor({ state: 'detached', timeout: 5000 })
+  check(true, 'Esc closes the search results')
 
   // glossary term
   await page.locator('nav [data-nav="overlay"]').click()
@@ -204,27 +212,24 @@ try {
   await shot(page, 'glossary')
   await page.keyboard.press('Escape')
 
-  // Settings: switch to Advanced
-  await page.locator('nav [data-nav="settings"]').click()
-  await page.waitForSelector('h1:has-text("Settings")', { timeout: 10000 })
-  await page.getByRole('group', { name: 'Interface mode' }).getByRole('button', { name: 'Advanced' }).click()
+  // the detail level switch in the sidebar footer: Advanced lists every page
+  const levels = page.getByRole('group', { name: 'Detail level' })
+  await levels.getByRole('button', { name: 'Advanced', exact: true }).click()
   await page.locator('nav [data-nav="library"]').waitFor({ timeout: 10000 })
   ids = await navIds(page)
-  check(ids.length >= 15 && (await page.getByRole('button', { name: 'More tools' }).count()) === 0, 'Advanced: every page is in the list and More tools is gone')
-  await shot(page, 'settings-mode')
-  await page.getByRole('group', { name: 'Interface mode' }).getByRole('button', { name: 'Simple' }).click()
-  await page.getByRole('button', { name: 'More tools' }).waitFor({ timeout: 10000 })
+  check(ADVANCED_PAGES.every((m) => ids.includes(m)) && ids.length >= 16, `Advanced: every page is in the sidebar (${ids.length})`)
+  check(JSON.parse(fs.readFileSync(path.join(dir1, 'data.json'), 'utf8')).settings.uiLevel === 'advanced', 'the level is saved in data.json')
+  await shot(page, 'level-advanced')
+  await levels.getByRole('button', { name: 'Basic', exact: true }).click()
+  await page.locator('nav [data-nav="library"]').waitFor({ state: 'detached', timeout: 10000 })
 
-  // the setup state and the mode are remembered across a restart
+  // the level is remembered across a restart
   check(pageErrors.length === 0, `no page errors (${pageErrors.join(' | ')})`)
   await stopApp()
   startApp(dir1)
   page = await connect()
-  await page.locator('nav [data-nav="dashboard"]').click()
-  await page.locator('.setup-step').first().waitFor({ timeout: 20000 })
-  check((await page.locator('.setup-step[data-state="skipped"]').count()) === 1, 'the skipped step is remembered after a restart')
   ids = await navIds(page)
-  check(!ids.includes('library'), 'Simple mode is remembered after a restart')
+  check(!ids.includes('library'), 'Basic is remembered after a restart')
   await stopApp()
 
   // ---- run 2: an existing install -------------------------------------------
@@ -234,10 +239,9 @@ try {
   startApp(dir2)
   page = await connect()
   ids = await navIds(page)
-  check(ids.length >= 15 && MORE.every((m) => ids.includes(m)), 'an existing install keeps every page in the sidebar (Advanced)')
-  check((await page.getByRole('button', { name: 'More tools' }).count()) === 0, 'an existing install has no More tools group')
+  check(ids.length >= 16 && ADVANCED_PAGES.every((m) => ids.includes(m)), 'an existing install (data.json without a level) keeps every page in the sidebar (Advanced)')
   await page.locator('.ready-card').waitFor({ timeout: 20000 })
-  check((await page.locator('.setup-card').count()) === 0, 'an existing install does not get the Set up card')
+  check((await page.locator('.wizard').count()) === 0, 'an existing install is not put through the setup wizard')
   await shot(page, 'dashboard-advanced')
   await stopApp()
   console.log('ALL CHECKS PASSED')
@@ -246,5 +250,5 @@ try {
   process.exitCode = 1
 } finally {
   await stopApp().catch((e) => console.error('cleanup:', e))
-  for (const d of dirs) fs.rmSync(d, { recursive: true, force: true })
+  for (const d of dirs) fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 })
 }

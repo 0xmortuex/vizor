@@ -1,7 +1,7 @@
 /* global document */
 // Drives the Game Conductor run sheet in a real window and takes docs/screenshots/conductor-*.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1 and a
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a
 //    throwaway data folder. The owner's %APPDATA%\game-control-center is never touched.
 //  - The "game" is a stand-in: a copy of node.exe named gccconductorprobe1.exe (a name no real
 //    program has) in a throwaway folder, started by this script and ended by exact PID after its
@@ -17,6 +17,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { endPidIfUnder, stopLikeTaskkill } from './lib/probe-stop.mjs'
+import { openDetails, openGameRow } from './lib/probe-ui.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argValue = (name) => {
@@ -80,7 +81,7 @@ async function launch() {
   const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
   delete env.ELECTRON_RENDERER_URL
   const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
-  const child = spawn(process.execPath, [cli, 'dev', ...(process.env.CONDUCTOR_VITE_CONFIG ? ['-c', process.env.CONDUCTOR_VITE_CONFIG] : []), '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', ...(process.env.CONDUCTOR_VITE_CONFIG ? ['-c', process.env.CONDUCTOR_VITE_CONFIG] : []), '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   appPids.add(child.pid)
   console.log('started dev app, PID', child.pid, 'data folder', dataDir)
   let log = ''
@@ -130,7 +131,10 @@ try {
 
   await page.locator('nav .nav-item', { hasText: 'Games' }).first().click()
   await sleep(500)
-  await page.locator('summary', { hasText: 'Run sheet' }).first().click()
+  // the Games page lists collapsed rows: open the game, then More, then Run sheet (an Advanced part)
+  const row = await openGameRow(page, 'Conductor Probe')
+  await openDetails(row, 'More')
+  await openDetails(row, 'Run sheet')
   const sheet = page.getByTestId('runsheet')
   await sheet.waitFor({ timeout: 10000 })
   const rows = await sheet.locator('[data-testid^="rs-before:"]').count()

@@ -1,7 +1,7 @@
 // Drives the flight recorder additions in a real window: ranked causes with confidence and evidence,
 // the Black Box perf.hitch line, "Export this incident" and "What else happened around then".
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1, GCC_LAG_FIXTURE=1
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, GCC_LAG_FIXTURE=1
 //    (scripted readings), a throwaway data folder, a throwaway PCBB_DIR and GCC_DOCTOR_DIR (the save
 //    dialog is replaced by that folder in safe mode). The real PCBlackBox folder is never used.
 //  - The "game" is a stand-in: a copy of node.exe named gccflightprobe1.exe, started by this script and
@@ -72,7 +72,7 @@ function stopStandIn(pid) {
 try {
   const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_LAG_FIXTURE: '1', PCBB_DIR: pcbbDir, GCC_DOCTOR_DIR: exportDir }
   delete env.ELECTRON_RENDERER_URL
-  const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   devPid = child.pid
   console.log('started dev app, PID', devPid, 'data folder', dataDir)
   let log = ''
@@ -114,7 +114,9 @@ try {
   await page.locator('nav .nav-item', { hasText: 'Sessions' }).first().click()
   await page.waitForSelector('.sessions-row', { timeout: 30000 })
   const saved = JSON.parse(fs.readFileSync(path.join(dataDir, 'sessions.json'), 'utf8'))
-  check(saved.version === 4, 'sessions.json is still version 4')
+  // the file version this build writes (src/shared/sessions.ts), read from the source so a later bump does not break the probe
+  const sessionsVersion = Number(/SESSIONS_FILE_VERSION = (\d+)/.exec(fs.readFileSync(path.join(root, 'src', 'shared', 'sessions.ts'), 'utf8'))?.[1])
+  check(saved.version === sessionsVersion, `sessions.json is at the current version (${saved.version}, expected ${sessionsVersion})`)
   const inc = saved.sessions[0].incidents
   check(Array.isArray(inc) && inc.length >= 2, `the session record holds the incidents (${inc?.length})`)
   const top = inc[0].causes[0]

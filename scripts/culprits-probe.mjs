@@ -2,7 +2,7 @@
 // Drives the Culprits card on the Sessions page in a real window and takes
 // docs/screenshots/culprits-{dark,light}.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1 and a
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a
 //    throwaway data folder. sessions.json is written by this script (no game is started): eight
 //    sessions with twelve lag events (Windows Update, a browser, a disk stall, one unexplained,
 //    one from a helper this app starts, one with an odd program name).
@@ -128,7 +128,7 @@ async function run(label, sessions, port, body) {
   try {
     const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_DOCTOR_DIR: exportDir }
     delete env.ELECTRON_RENDERER_URL
-    const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+    const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
     devPid = child.pid
     console.log(`[${label}] started dev app, PID`, devPid, 'port', port, 'data folder', dataDir)
     let log = ''

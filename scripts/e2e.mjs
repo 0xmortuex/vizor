@@ -1,7 +1,10 @@
 /* global document, window, MutationObserver -- used inside page.evaluate callbacks, which run in the app page */
-// End-to-end walk of the whole app: every page and every tab, in Simple and in Advanced mode.
+// End-to-end walk of the whole app: every page and every tab, at each detail level (docs/DESIGN.md):
+// Basic (a new data folder), Advanced (the demo data) and Debug (the demo data, Debug switched on with the
+// switch in the sidebar footer).
 //
-//  - Starts ONE safe-mode dev app at a time (electron-vite dev, GCC_SAFE_MODE=1) against a throwaway
+//  - Starts ONE safe-mode app at a time from the build (`pnpm build:app` first; electron-vite preview
+//    --skipBuild, GCC_SAFE_MODE=1) against a throwaway
 //    data folder, the fake mic engine and the existing fixtures (tools, zapret, library, netq, doctor,
 //    frames). Nothing real is changed: no registry, display, audio, helper or hotkey.
 //  - Drives the page over the DevTools protocol only (page clicks and CDP key events: no OS-level input).
@@ -12,15 +15,19 @@
 //   heading   the page renders an <h1>
 //   console   no console error and no unhandled rejection or exception while the view was shown
 //   toast     no red error toast appeared
-//   nav       the sidebar item of the page is highlighted (aria-current)
-//   find      Ctrl+K, the page name, Enter opens that page (also the pages hidden in Simple mode)
+//   nav       the sidebar item of the page is highlighted (aria-current); a page the level leaves out of the
+//             sidebar is opened from the header search and must then be listed in its group
+//   find      Ctrl+K focuses the header search, the page name, arrow keys to its "Pages" result, Enter opens it
 //   keys      Tab moves focus inside the app and Escape leaves nothing open
 //   sizes     no sideways scroll at 980x640, 1280x720 and 1920x1080
 // Plus, per run: every dialog that opens without a side effect closes on Escape and returns focus,
 // and a leak check: after visiting every page twice, the number of live intervals and of window/document
 // listeners does not grow from the first to the second round.
 //
-// Run: node scripts/e2e.mjs [--port 9395] [--only simple|advanced] [--keep-going]
+// The page list comes from the navigation model (src/shared/nav.ts) and the English names from
+// src/shared/i18n/en/shell.ts, so a page added there is walked without editing this file.
+//
+// Run: pnpm build:app && node scripts/e2e.mjs [--port 9395] [--only basic|advanced|debug]
 // Exit code 0 only when every check passed.
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -29,6 +36,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { stopDevApp } from './lib/probe-stop.mjs'
+import { setLevel } from './lib/probe-ui.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argValue = (name) => {
@@ -40,13 +48,23 @@ const only = argValue('--only')
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
 // The segmented groups that SWITCH A VIEW of the page (the others change a setting, and are not clicked).
-const TAB_GROUPS = ['Audio sections', 'Tool', 'Network view', 'Zapret sections']
+const TAB_GROUPS = ['Audio sections', 'Tool', 'Network view', 'Zapret sections', 'Screen']
 const TAB_SELECTOR = TAB_GROUPS.map((g) => `main [role="group"][aria-label="${g}"] button`).join(', ')
 const SIZES = [
   { w: 980, h: 640 },
   { w: 1280, h: 720 },
   { w: 1920, h: 1080 }
 ]
+
+// ---- the pages, from the navigation model ---------------------------------------------------------
+const navSource = fs.readFileSync(path.join(root, 'src', 'shared', 'nav.ts'), 'utf8')
+const shellEn = fs.readFileSync(path.join(root, 'src', 'shared', 'i18n', 'en', 'shell.ts'), 'utf8')
+const NAV_ALL = [...navSource.matchAll(/\{ id: '([a-z]+)', icon: '[a-z-]+', min: '(basic|advanced)' \}/g)].map((m) => {
+  const name = new RegExp(`'nav\\.${m[1]}': '([^']+)'`).exec(shellEn)
+  if (!name) throw new Error(`no English name for page ${m[1]} in shell.ts`)
+  return { id: m[1], min: m[2], label: name[1] }
+})
+if (NAV_ALL.length < 10 || !NAV_ALL.some((p) => p.id === 'settings')) throw new Error(`could not read the pages from src/shared/nav.ts (found ${NAV_ALL.length})`)
 
 // ---- throwaway environment ----------------------------------------------------------------------
 const made = []
@@ -60,7 +78,9 @@ function makeEnvironment(kind) {
   const dataDir = mkdtemp(`gcc-e2e-${kind}-`)
   const fx = path.join(dataDir, 'fixture')
   fs.mkdirSync(fx, { recursive: true })
-  if (kind === 'advanced') fs.copyFileSync(path.join(root, 'scripts', 'demo-data.json'), path.join(dataDir, 'data.json'))
+  // Basic: no data.json, so the app writes a new one (Basic is the default for new installs).
+  // Advanced and Debug: the demo data, which has no level fields and so counts as an older install (Advanced).
+  if (kind !== 'basic') fs.copyFileSync(path.join(root, 'scripts', 'demo-data.json'), path.join(dataDir, 'data.json'))
   // The fake mic engine: no audio device is opened and micboost.exe is never started.
   const fakeEngine = path.join(root, 'tests', 'fixtures', 'fake-mic-engine.mjs')
   fs.writeFileSync(
@@ -112,7 +132,7 @@ let running = null // { child, dataDir, browser }
 let log = ''
 
 function startApp(envInfo) {
-  const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env: envInfo.env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env: envInfo.env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   log = ''
   child.stdout.on('data', (d) => (log += d))
   child.stderr.on('data', (d) => (log += d))
@@ -229,35 +249,49 @@ async function overflowAt(page) {
   })
 }
 
+const searchBox = (page) => page.getByRole('combobox', { name: 'Search settings, features and games' })
+
+/** Ctrl+K, the page's name, the arrow keys down to its result in the "Pages" group, Enter. */
+async function searchOpensPage(page, label, id) {
+  await page.keyboard.press('Control+K')
+  const box = searchBox(page)
+  await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'combobox', null, { timeout: 5000 })
+  await box.fill(label)
+  const target = page.locator(`[role="option"][id$="-page:${id}"]`)
+  await target.waitFor({ timeout: 5000 })
+  const ids = await page.locator('[role="option"]').evaluateAll((els) => els.map((e) => e.id))
+  const at = ids.findIndex((x) => x.endsWith(`-page:${id}`))
+  for (let i = 0; i < at; i++) await page.keyboard.press('ArrowDown')
+  // the active result is set by React after the key events: wait for it rather than reading it once
+  const reached = await page
+    .waitForFunction((want) => document.activeElement?.getAttribute('aria-activedescendant')?.endsWith(want) === true, `-page:${id}`, { timeout: 3000 })
+    .then(() => true, () => false)
+  if (!reached) throw new Error(`the arrow keys did not reach the page result (active: ${await box.getAttribute('aria-activedescendant')})`)
+  await page.keyboard.press('Enter')
+  await page.waitForSelector(`nav [data-nav="${id}"][aria-current="page"]`, { timeout: 5000 })
+}
+
 async function goToPage(page, id) {
-  // Simple mode keeps tool pages behind "More tools"; open it when the item is not listed.
+  // A page the level leaves out of the sidebar is reached from the header search (docs/DESIGN.md).
   if ((await page.locator(`nav [data-nav="${id}"]`).count()) === 0) {
-    await page.getByRole('button', { name: 'More tools' }).click()
-    await page.locator(`nav [data-nav="${id}"]`).waitFor({ timeout: 5000 })
-  }
-  await page.locator(`nav [data-nav="${id}"]`).click()
+    const p = NAV_ALL.find((x) => x.id === id)
+    if (!p) throw new Error(`page ${id} is not in the navigation model`)
+    await searchOpensPage(page, p.label, id)
+  } else await page.locator(`nav [data-nav="${id}"]`).first().click()
   await page.waitForSelector('main h1', { timeout: 15000 })
 }
 
 async function quickFindReaches(page, label, id) {
   // From a different page, so a stale highlight cannot pass the check.
-  await page.keyboard.press('Control+K')
-  const palette = page.getByRole('dialog', { name: 'Quick find' })
-  await palette.waitFor({ timeout: 5000 })
-  await palette.getByRole('combobox').fill(label)
-  const first = palette.getByRole('option').first()
-  await first.waitFor({ timeout: 5000 })
-  await page.keyboard.press('Enter')
-  await palette.waitFor({ state: 'detached', timeout: 5000 })
-  await page.waitForSelector(`nav [data-nav="${id}"][aria-current="page"]`, { timeout: 5000 })
+  await searchOpensPage(page, label, id)
 }
 
 async function walk(page, run, pageErrors, navList) {
   const errorsSince = (mark) => pageErrors.slice(mark)
   const pageIds = navList.map((n) => n.id)
   for (const { id, label } of navList) {
-    // start every view from a different page so navigation really happens
-    const other = pageIds.find((p) => p !== id && p !== 'settings') ?? 'dashboard'
+    // start every view from a different page (one the sidebar lists) so navigation really happens
+    const other = pageIds.find((p) => p !== id && p !== 'settings' && NAV_ALL.find((x) => x.id === p)?.min === 'basic') ?? 'dashboard'
     await goToPage(page, other)
     await goToPage(page, id)
     await sleep(300)
@@ -342,10 +376,13 @@ async function dialogs(page, run) {
   // Each dialog below opens without a side effect. Escape must close it and focus must come back.
   const cases = [
     {
-      name: 'Quick find',
+      // the header search is not a dialog: its results panel must close on Escape and focus go back
+      name: 'Search',
       open: async () => {
+        await page.locator('nav [data-nav="dashboard"]').first().focus()
         await page.keyboard.press('Control+K')
-        return page.getByRole('dialog', { name: 'Quick find' })
+        await searchBox(page).fill('a')
+        return page.getByRole('region', { name: 'Search results' })
       }
     },
     {
@@ -356,10 +393,12 @@ async function dialogs(page, run) {
       }
     },
     {
-      name: 'Tour',
+      // closing it marks the wizard as skipped in the throwaway guide.json, nothing else
+      name: 'Setup wizard',
       open: async () => {
-        await page.getByRole('button', { name: 'Show the getting-started tour' }).click()
-        return page.getByRole('dialog').first()
+        await goToPage(page, 'settings')
+        await page.getByRole('button', { name: 'Open the setup wizard' }).click()
+        return page.locator('.wizard[role="dialog"]')
       }
     },
     {
@@ -383,7 +422,7 @@ async function dialogs(page, run) {
       await sleep(150)
       const back = await page.evaluate(() => {
         const e = document.activeElement
-        return e !== null && e !== document.body && !e.closest('[role="dialog"]')
+        return e !== null && e !== document.body && !e.closest('[role="dialog"]') && e.getAttribute('role') !== 'combobox'
       })
       row.keys = back ? 'ok' : 'FAIL'
       if (!back) fail(run, row.view, 'focus did not return to a control outside the dialog after Escape')
@@ -448,15 +487,16 @@ async function oneRun(kind) {
   })
   await installProbes(page)
   await page.locator('main h1').first().waitFor({ timeout: 30000 })
-  // The page list as this mode shows it; in Simple mode the rest sits behind "More tools".
-  const visible = await page.locator('nav [data-nav]').evaluateAll((els) => els.map((e) => ({ id: e.getAttribute('data-nav'), label: (e.querySelector('span')?.textContent ?? '').trim() })))
-  let navList = visible
-  if (kind === 'simple') {
-    await page.getByRole('button', { name: 'More tools' }).click()
-    navList = await page.locator('nav [data-nav]').evaluateAll((els) => els.map((e) => ({ id: e.getAttribute('data-nav'), label: (e.querySelector('span')?.textContent ?? '').trim() })))
-    if (navList.length <= visible.length) fail(kind, 'sidebar', 'More tools lists no extra pages')
-  }
-  console.log(`${kind}: ${navList.length} pages: ${navList.map((n) => n.id).join(', ')}`)
+  if (kind === 'debug') await setLevel(page, 'debug')
+  // The sidebar at this level: Basic leaves out the Advanced pages; Advanced and Debug list every page.
+  const visible = await page.locator('nav [data-nav]').evaluateAll((els) => els.map((e) => e.getAttribute('data-nav')))
+  const expected = NAV_ALL.filter((p) => kind !== 'basic' || p.min === 'basic').map((p) => p.id)
+  const missing = expected.filter((id) => !visible.includes(id))
+  const extra = visible.filter((id) => !expected.includes(id))
+  if (missing.length > 0 || extra.length > 0) fail(kind, 'sidebar', `the sidebar does not match the navigation model at this level (missing: ${missing.join(', ') || '-'}; extra: ${extra.join(', ') || '-'})`)
+  // Every page is walked at every level; the hidden ones are opened from the search.
+  const navList = NAV_ALL.map((p) => ({ id: p.id, label: p.label }))
+  console.log(`${kind}: sidebar ${visible.length} pages (${visible.join(', ')}); walking all ${navList.length}`)
   await walk(page, kind, pageErrors, navList)
   await dialogs(page, kind)
   await leakCheck(page, kind, navList)
@@ -465,7 +505,7 @@ async function oneRun(kind) {
 
 // ---- main --------------------------------------------------------------------------------------
 try {
-  for (const kind of ['simple', 'advanced']) {
+  for (const kind of ['basic', 'advanced', 'debug']) {
     if (only !== undefined && only !== kind) continue
     await oneRun(kind)
   }

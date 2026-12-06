@@ -1,7 +1,7 @@
 /* global document */
 // Drives the lag detective in a real window with a scripted feed and takes docs/screenshots/lag-*.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1, GCC_LAG_FIXTURE=1
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, GCC_LAG_FIXTURE=1
 //    (scripted readings instead of Windows counters: a disk stall, a ping spike, an FPS drop and a
 //    long frame with nothing readable moving) and a throwaway data folder.
 //  - The "game" is a stand-in: a copy of node.exe named gcclagprobe1.exe (a name no real program has),
@@ -73,7 +73,7 @@ function stopStandIn(pid) {
 try {
   const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_LAG_FIXTURE: '1' }
   delete env.ELECTRON_RENDERER_URL
-  const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   devPid = child.pid
   console.log('started dev app, PID', devPid, 'data folder', dataDir)
   let log = ''

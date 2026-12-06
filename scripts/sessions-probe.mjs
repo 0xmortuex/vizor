@@ -2,7 +2,7 @@
 // Drives the Sessions page and the quick-action strip in a real window and takes
 // docs/screenshots/sessions-*.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1 and a
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a
 //    throwaway data folder. Safe mode: no gamma, boost, helper or global hotkey is really changed.
 //  - The "games" are stand-ins: copies of node.exe named gccsessionprobe1.exe / ...2.exe (names
 //    no real program has), started by this script and stopped by their exact PID.
@@ -19,7 +19,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
-import { stopLikeTaskkill } from './lib/probe-stop.mjs'
+import { endPidIfUnder, stopLikeTaskkill } from './lib/probe-stop.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argValue = (name) => {
@@ -83,7 +83,9 @@ function startStandIn(exeName) {
   return child.pid
 }
 function stopStandIn(pid) {
-  killTree(pid)
+  // a stand-in is a copy in this run's own folder: end it only when its live path is still in there
+  const r = endPidIfUnder(pid, standInDir)
+  console.log('stand-in PID', pid, r.reason)
   standIns.delete(pid)
 }
 
@@ -92,7 +94,7 @@ async function launch() {
   const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_SESSIONS_EXPORT_FILE: exportFile }
   delete env.ELECTRON_RENDERER_URL
   const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
-  const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   appPids.add(child.pid)
   console.log('started dev app, PID', child.pid, 'data folder', dataDir)
   let log = ''
@@ -230,7 +232,9 @@ try {
   check(/Probe Shooter/.test(await page.locator('.card', { hasText: 'Playing now' }).innerText()), 'a running game shows under "Playing now"')
   await sleep(2500)
   const activeFile = JSON.parse(fs.readFileSync(path.join(dataDir, 'sessions.json'), 'utf8'))
-  check(activeFile.version === 1 && activeFile.active.length === 1 && activeFile.active[0].gameId === 'probe-one', 'sessions.json already holds the running session (for crash recovery)')
+  // the file version this build writes (src/shared/sessions.ts)
+  const sessionsVersion = Number(/SESSIONS_FILE_VERSION = (\d+)/.exec(fs.readFileSync(path.join(root, 'src', 'shared', 'sessions.ts'), 'utf8'))?.[1])
+  check(activeFile.version === sessionsVersion && activeFile.active.length === 1 && activeFile.active[0].gameId === 'probe-one', 'sessions.json already holds the running session (for crash recovery)')
   check(activeFile.active[0].applied.gamma === 'light' && activeFile.active[0].applied.overlay === true, 'it recorded gamma light and the overlay as on')
   await sleep(3000)
   stopStandIn(one)
@@ -354,7 +358,7 @@ try {
   console.error(String(err?.stack ?? err))
   process.exitCode = 1
 } finally {
-  for (const p of standIns) killTree(p)
+  for (const p of [...standIns]) stopStandIn(p)
   if (app?.browser) await app.browser.close().catch(() => undefined)
   for (const p of appPids) killTree(p)
   for (const p of [...appPids, ...standIns]) if (isAlive(p)) console.log('still alive:', p)

@@ -24,7 +24,7 @@ function liveProcessInfo(pid) {
 }
 
 function listProcesses() {
-  const text = powershell('@(Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, ExecutablePath, CommandLine) | ConvertTo-Json -Compress')
+  const text = powershell("@(Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, ExecutablePath, @{n='CommandLine';e={$_.CommandLine -replace '\\p{Cc}',' '}}) | ConvertTo-Json -Compress")
   const rows = JSON.parse(text || '[]')
   return (Array.isArray(rows) ? rows : [rows]).map((o) => ({ pid: o.ProcessId, ppid: o.ParentProcessId, exe: o.ExecutablePath ?? '', cmd: o.CommandLine ?? '' }))
 }

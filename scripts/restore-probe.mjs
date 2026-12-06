@@ -1,6 +1,6 @@
 // Drives the History tab (restore points) in a real window and takes docs/screenshots/restore-*.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1, a throwaway data
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, a throwaway data
 //    folder, GCC_DOCTOR_DIR (the Save dialog becomes a file in a throwaway folder) and GCC_RESTORE_FIXTURE=1
 //    (a made-up history whose owners work on an in-memory table). Nothing on this PC is changed.
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
@@ -14,6 +14,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
+import { openDetails } from './lib/probe-ui.mjs'
 import { stopLikeTaskkill } from './lib/probe-stop.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -42,7 +43,7 @@ let log = ''
 let browser = null
 
 function startApp() {
-  child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   console.log('started dev app, PID', child.pid, 'data folder', dataDir)
   child.stdout.on('data', (d) => (log += d))
   child.stderr.on('data', (d) => (log += d))
@@ -172,6 +173,7 @@ try {
 
   // ---- 9. light theme ----------------------------------------------------------------------------------------------------
   await page.locator('nav .nav-item', { hasText: 'Settings' }).first().click()
+  await openDetails(page, /^Theme$/) // the theme cards are folded under Settings › Theme and look since the redesign
   await page.getByRole('button', { name: 'Light', exact: true }).click()
   await sleep(500)
   await page.locator('nav .nav-item', { hasText: 'Doctor' }).first().click()
@@ -179,6 +181,7 @@ try {
   await page.waitForSelector('.rh-group', { timeout: 15000 })
   await shot('timeline-light', page.locator('main.content'))
   await page.locator('nav .nav-item', { hasText: 'Settings' }).first().click()
+  await openDetails(page, /^Theme$/) // the theme cards are folded under Settings › Theme and look since the redesign
   await page.getByRole('button', { name: 'Dark', exact: true }).click()
   check(pageErrors.length === 0, `no uncaught page errors (${pageErrors.join('; ')})`)
 } catch (e) {

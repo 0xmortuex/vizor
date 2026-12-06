@@ -2,7 +2,7 @@
 // Drives the Audio page (microphone + soundboard in one place) in a safe-mode dev run and takes
 // docs/screenshots/audio-*.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1 and a throwaway
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a throwaway
 //    data folder, so no hotkey, gamma, boost or helper change reaches the system and the real
 //    %APPDATA% data is untouched.
 //  - The microphone engine is the FAKE engine (tests/fixtures/fake-mic-engine.mjs): no audio device
@@ -24,6 +24,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { stopDevApp } from './lib/probe-stop.mjs'
+import { openDetails } from './lib/probe-ui.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argValue = (name) => {
@@ -126,7 +127,7 @@ fs.writeFileSync(
 
 const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_SOUNDS_IMPORT_FOLDER: importFolder }
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
-const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
 const pid = child.pid
 console.log('started dev app, PID', pid, 'data folder', dataDir)
 let log = ''
@@ -190,9 +191,12 @@ try {
   await page.getByRole('heading', { name: 'Audio', level: 1 }).waitFor({ timeout: 15000 })
   await page.getByRole('region', { name: 'Audio status' }).waitFor()
   check(await page.getByText('How this works', { exact: true }).first().isVisible(), 'the first-visit explanation is shown')
+  await openDetails(page, 'How this works') // folded since the redesign
   check(await page.getByText('CABLE Output (VB-Audio Virtual Cable)').first().isVisible(), 'it names the device to pick as the microphone')
   const tabNames = await page.locator('.audio-tabs button').allInnerTexts()
-  check(['Microphone', 'Soundboard', 'Routing and devices', 'Hotkeys'].every((t, i) => tabNames[i] === t), `four tabs in order (${tabNames.join(', ')})`)
+  // later features added App volumes and Voice changer; the four original sections keep their order
+  const core = ['Microphone', 'Soundboard', 'Routing and devices', 'Hotkeys']
+  check(JSON.stringify(tabNames.filter((t) => core.includes(t))) === JSON.stringify(core), `the four sections are there in order (${tabNames.join(', ')})`)
   // The engine is idle until the page opens it: device lists appear on the Microphone tab.
   await page.waitForFunction(() => [...document.querySelectorAll('select option')].some((o) => (o.textContent ?? '').includes('Fake USB Mic')), null, { timeout: 30000 })
   await shot('microphone-idle')
@@ -280,6 +284,7 @@ try {
 
   // 8. light theme -----------------------------------------------------------------------------
   await page.locator('nav .nav-item', { hasText: 'Settings' }).first().click()
+  await openDetails(page, /^Theme$/) // the theme cards are folded under Settings › Theme and look since the redesign
   await page.getByRole('button', { name: 'Light', exact: true }).click()
   await sleep(500)
   await page.locator('nav .nav-item', { hasText: 'Audio' }).first().click()
@@ -287,6 +292,7 @@ try {
   await sleep(1200)
   await shot('light')
   await page.locator('nav .nav-item', { hasText: 'Settings' }).first().click()
+  await openDetails(page, /^Theme$/) // the theme cards are folded under Settings › Theme and look since the redesign
   await page.getByRole('button', { name: 'Dark', exact: true }).click()
 
   await page.locator('nav .nav-item', { hasText: 'Audio' }).first().click()

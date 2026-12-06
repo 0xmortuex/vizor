@@ -1,7 +1,7 @@
 /* global document, window */
 // Drives the PC Black Box in a real window and takes docs/screenshots/blackbox-*.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1, a throwaway
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, a throwaway
 //    data folder AND PCBB_DIR pointing at a throwaway folder: the owner's real
 //    %LOCALAPPDATA%\PCBlackBox is never written (the script stats it before and after and says so).
 //  - The "games" are stand-ins: copies of node.exe named gccblackboxprobe1.exe (a name no real
@@ -88,7 +88,7 @@ async function launch() {
   const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, PCBB_DIR: pcbbDir }
   delete env.ELECTRON_RENDERER_URL
   const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
-  const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   appPids.add(child.pid)
   console.log('started dev app, PID', child.pid, 'data folder', dataDir, 'black box folder', pcbbDir)
   let log = ''
@@ -184,7 +184,9 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('.bb-item').length >= 3, null, { timeout: 15000 })
   const items = await page.locator('.bb-item').allInnerTexts()
   console.log('timeline:', items.map((t) => t.replace(/\s+/g, ' ').slice(0, 90)))
-  check(/Probe Shooter ended/.test(items[0] ?? ''), 'the newest item is the game ending')
+  // the session recap (a "note") is written right after the game ends, so it may be listed above it
+  const newestEvent = items.find((t) => !/session recap/.test(t)) ?? ''
+  check(/Probe Shooter ended/.test(newestEvent), 'the newest item (after the session recap note) is the game ending')
   await shot(page, 'timeline', page.locator('.card', { hasText: 'Timeline' }).last())
   await page.getByRole('button', { name: 'Show this session' }).first().click()
   await page.waitForSelector('.sessions-detail', { timeout: 5000 })
