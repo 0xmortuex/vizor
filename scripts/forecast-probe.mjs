@@ -2,7 +2,7 @@
 // Drives the pre-game forecast (the "Before you play" row on a game card, the line under the Ready
 // check, and Quick find) in a real window and takes docs/screenshots/forecast-*.png.
 //
-//  - Starts the app the way `pnpm dev` does with GCC_SAFE_MODE=1 and a throwaway data folder. Sessions,
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a throwaway data folder. Sessions,
 //    a stored health read, a leftover journal entry and the live readings (GCC_FORECAST_FIXTURE) are
 //    written by this script; no game is started and nothing on this PC is read.
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
@@ -17,6 +17,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { stopDevApp } from './lib/probe-stop.mjs'
+import { openDetails, openGameRow } from './lib/probe-ui.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argValue = (name) => {
@@ -160,7 +161,7 @@ let browser = null
 try {
   const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_HEALTH_NO_AUTO: '1', GCC_FORECAST_FIXTURE: fixtureFile }
   delete env.ELECTRON_RENDERER_URL
-  const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   devPid = child.pid
   console.log('started dev app, PID', devPid, 'port', port, 'data folder', dataDir)
   let log = ''
@@ -191,7 +192,7 @@ try {
   const shot = async (name, locator) => {
     await sleep(400)
     const file = path.join(outDir, `forecast-${name}.png`)
-    await (locator ?? page).screenshot({ path: file })
+    await (locator ?? page).screenshot({ path: file, animations: 'disabled' })
     console.log('saved', path.relative(root, file))
   }
 
@@ -202,8 +203,13 @@ try {
   check(/fix before playing/.test(await ready1.innerText()), 'the Ready check carries the game headline')
   await shot('ready-dark', page.locator('section.ready-card'))
 
-  // 2. The game card's "Before you play" row.
+  // 2. The game's "Before you play" row (Games › the game's row › More, an Advanced part).
+  const openForecastOf = async (name) => {
+    const gameRow = await openGameRow(page, name)
+    await openDetails(gameRow, 'More')
+  }
   await page.locator('nav .nav-item', { hasText: 'Games' }).first().click()
+  await openForecastOf('Probe Shooter')
   const row = page.locator('[data-testid="forecast-probe-shooter"]')
   await row.waitFor({ timeout: 30000 })
   await row.locator('summary').click()
@@ -231,6 +237,7 @@ try {
   await page.locator('nav .nav-item', { hasText: 'Games' }).first().click()
 
   // 4. The thin-history game says so, and lists only current-state items.
+  await openForecastOf('Probe New Game')
   const thin = page.locator('[data-testid="forecast-probe-new"]')
   await thin.waitFor({ timeout: 30000 })
   await thin.locator('summary').click()
@@ -241,19 +248,24 @@ try {
   await thin.scrollIntoViewIfNeeded()
   await shot('thin-dark', thin)
 
-  // 5. Quick find shows the forecast in place.
+  // 5. The header search (it replaced Quick find) shows the forecast in place.
   await page.keyboard.press('Control+k')
-  const palette = page.locator('.palette')
+  await page.getByRole('combobox', { name: 'Search settings, features and games' }).fill('before you play')
+  const palette = page.getByRole('region', { name: 'Search results' })
   await palette.waitFor({ timeout: 10000 })
-  await palette.getByRole('combobox').fill('before you play')
   await palette.getByRole('option', { name: /Before you play: Probe Shooter/ }).click()
   await palette.getByText(/to fix before playing/).first().waitFor({ timeout: 15000 })
-  check(/fix before playing/i.test(await palette.innerText()), 'Quick find shows the forecast')
+  check(/fix before playing/i.test(await palette.innerText()), 'the header search shows the forecast')
   await shot('quickfind-dark', palette)
+  // in the search box the first Esc clears the forecast, the second closes the results
+  await page.keyboard.press('Control+k')
   await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await palette.waitFor({ state: 'detached', timeout: 5000 })
 
   // 6. Light theme.
   await page.evaluate(() => void (document.documentElement.dataset.theme = 'light'))
+  await openForecastOf('Probe Shooter')
   if (!(await row.evaluate((e) => e.open))) await row.locator('summary').click()
   await row.scrollIntoViewIfNeeded()
   await shot('card-light', row)

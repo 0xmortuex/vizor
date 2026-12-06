@@ -1,6 +1,6 @@
 // Drives the Tools page in a real window and takes docs/screenshots/tools-*.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1, a throwaway
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, a throwaway
 //    data folder and GCC_TOOLS_FIXTURE: the cleaner and the space viewer then work ONLY inside a
 //    fixture tree written in a throwaway temp folder (and delete there directly). This PC's real
 //    Temp, caches and drives are never scanned. Memory (process names and sizes) and the launcher
@@ -17,6 +17,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
+import { openDetails, setLevel } from './lib/probe-ui.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argValue = (name) => {
@@ -77,7 +78,7 @@ put('Space/Projects/app/package-lock.json', 2 * MB)
 
 const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_TOOLS_FIXTURE: fx }
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
-const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
 const pid = child.pid
 console.log('started dev app, PID', pid, 'data folder', dataDir)
 let log = ''
@@ -97,7 +98,7 @@ async function stop() {
   // its command line names this worktree folder or this run's unique debugging port. No tree kill, no names.
   const ps = spawnSync(
     'powershell.exe',
-    ['-NoProfile', '-NonInteractive', '-Command', 'Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CommandLine | ConvertTo-Json -Compress'],
+    ['-NoProfile', '-NonInteractive', '-Command', "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,@{n='CommandLine';e={$_.CommandLine -replace '\\p{Cc}',' '}} | ConvertTo-Json -Compress"],
     { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
   )
   if (ps.status !== 0) {
@@ -168,6 +169,8 @@ try {
     await sleep(300)
   }
 
+  // Tools is an Advanced page and the cleaner's "What was removed" log a Debug part: switch the level first
+  await setLevel(page, 'debug')
   await page.locator('nav .nav-item', { hasText: 'Tools' }).first().click()
   await page.waitForSelector('.tools-cat', { timeout: 30000 })
   await page.getByText('Scanning').waitFor({ state: 'detached', timeout: 60000 }).catch(() => undefined)
@@ -360,6 +363,7 @@ try {
 
   // Light theme once.
   await page.locator('nav .nav-item', { hasText: 'Settings' }).first().click()
+  await openDetails(page, /^Theme$/) // the theme cards are folded under Settings › Theme and look since the redesign
   await page.getByRole('button', { name: 'Light', exact: true }).click()
   await sleep(500)
   await page.locator('nav .nav-item', { hasText: 'Tools' }).first().click()
@@ -368,6 +372,7 @@ try {
   await page.locator('.tools-tile').first().waitFor({ timeout: 60000 })
   await shot('space-light', page.locator('main.content'))
   await page.locator('nav .nav-item', { hasText: 'Settings' }).first().click()
+  await openDetails(page, /^Theme$/) // the theme cards are folded under Settings › Theme and look since the redesign
   await page.getByRole('button', { name: 'Dark', exact: true }).click()
 
   check(pageErrors.length === 0, `no uncaught page errors (${pageErrors.join('; ')})`)

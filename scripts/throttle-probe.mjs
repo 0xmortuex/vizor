@@ -1,6 +1,6 @@
 // Drives the Throttling views in a real window and takes docs/screenshots/throttle-*.png.
 //
-//  - Starts ONE safe-mode dev app (electron-vite dev, GCC_SAFE_MODE=1, GCC_THROTTLE_FIXTURE=1)
+//  - Starts ONE safe-mode app from the build (`pnpm build:app` first; electron-vite preview --skipBuild, GCC_SAFE_MODE=1, GCC_THROTTLE_FIXTURE=1)
 //    against a throwaway data folder. The sensor readings are MADE UP by the fixture
 //    (src/main/overlay/throttle-fixture.ts): no hardware is read for the live card and nothing is
 //    ever written to a GPU, CPU or power setting. sessions.json is made up here too.
@@ -101,7 +101,10 @@ const sessions = [
   base('t-old', 'Roblox', ago(30), 20, { ...summary(null), throttle: undefined })
 ]
 // the file is oldest first; the page lists newest first
-fs.writeFileSync(path.join(dataDir, 'sessions.json'), JSON.stringify({ version: 4, sessions: [...sessions].reverse(), active: [] }, null, 2))
+// Written at the version this build reads (src/shared/sessions.ts), with the lag settings every file since
+// version 4 has: an older version would be migrated, and 4 -> 5 sets every summary's throttle to null.
+const sessionsVersion = Number(/SESSIONS_FILE_VERSION = (\d+)/.exec(fs.readFileSync(path.join(root, 'src', 'shared', 'sessions.ts'), 'utf8'))?.[1])
+fs.writeFileSync(path.join(dataDir, 'sessions.json'), JSON.stringify({ version: sessionsVersion, sessions: [...sessions].reverse(), active: [], lag: { enabled: true, sensitivity: 'normal' } }, null, 2))
 
 let log = ''
 let pid = null
@@ -110,7 +113,7 @@ let exit = 0
 try {
   const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_THROTTLE_FIXTURE: '1' }
   delete env.ELECTRON_RENDERER_URL
-  const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   pid = child.pid
   console.log(`started dev app, PID ${pid}, data folder ${dataDir}`)
   child.stdout.on('data', (d) => (log += d))

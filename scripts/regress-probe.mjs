@@ -2,7 +2,7 @@
 // Drives the "What changed?" card on the Sessions page in a real window and takes
 // docs/screenshots/regress-*.png.
 //
-//  - Starts the app the way `pnpm dev` does with GCC_SAFE_MODE=1 and a throwaway data folder. The
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a throwaway data folder. The
 //    sessions (a driver change that coincides with a drop, a Windows build change from a Black Box
 //    line that coincides with nothing, and a second game with too few sessions) are written into
 //    that folder by this script; no game is started.
@@ -95,7 +95,7 @@ let browser = null
 try {
   const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
   delete env.ELECTRON_RENDERER_URL
-  const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   devPid = child.pid
   console.log('started dev app, PID', devPid, 'port', port, 'data folder', dataDir)
   let log = ''

@@ -1,6 +1,6 @@
 // Drives the Auto-tune card in a real window and takes docs/screenshots/tune-*.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1 and a throwaway
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a throwaway
 //    data folder. In safe mode every system change is only logged, so nothing on this PC is changed;
 //    the reads (power plan, registry values, CPU layout) are real.
 //  - Starts ONE dummy "game": a copy of PING.EXE named DemoTuneGame.exe in a temp folder, which the
@@ -21,6 +21,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
+import { setLevel } from './lib/probe-ui.mjs'
 import { endPidIfExe, stopDevApp } from './lib/probe-stop.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -106,7 +107,7 @@ console.log('started dummy game, PID', dummy.pid)
 
 const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
 const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
-const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
 const pid = child.pid
 console.log('started dev app (electron-vite), PID', pid, 'data folder', dataDir)
 let log = ''
@@ -161,6 +162,8 @@ try {
     console.log('saved', path.relative(root, file))
   }
 
+  // the card's log ("What it did and why") is a Debug part of the Auto-tune card
+  await setLevel(page, 'debug')
   await page.locator('nav .nav-item', { hasText: 'Boost' }).first().click()
   const card = page.getByRole('region', { name: 'Auto-tune for Demo Shooter' })
   await card.waitFor({ timeout: 60000 })
@@ -176,7 +179,8 @@ try {
   check(/Dropped: No clear difference/.test(tableText), 'a dropped tweak shows its reason')
   check(/Testing: 2 sessions on \(76 blocks\), 3 off \(123 blocks\)/.test(tableText.replace(/\s+/g, ' ')), 'a tweak under test shows sessions and blocks collected')
   console.log('state badge:', (await card.locator('.badge-text').allInnerTexts()).join(' | '))
-  check(/Learning 2\/7 tweaks/.test(await card.innerText()), 'the state reads "Learning 2/7 tweaks" (the one that cannot be tested on this PC is not counted)')
+  // textContent, not innerText: the state chip (.ds-chip) is styled in capitals
+  check(/Learning 2\/7 tweaks/.test(await card.textContent()), 'the state reads "Learning 2/7 tweaks" (the one that cannot be tested on this PC is not counted)')
   const notice = await card.getByText(/This session is not a trial/).first().innerText()
   console.log('current session notice:', notice.replace(/\s+/g, ' '))
   console.log('card text:', (await card.innerText()).replace(/\s+/g, ' ').slice(0, 1500))
@@ -199,7 +203,7 @@ try {
   // overrides
   await card.getByRole('button', { name: /^Always keep Processor minimum state 100% off$/ }).click()
   await card.getByText('Off (your choice).').waitFor({ timeout: 10000 })
-  check(/Learning|Done/.test(await card.innerText()), 'a hand decision is shown as the owner\'s')
+  check(/Learning|Done/.test(await card.textContent()), 'a hand decision is shown as the owner\'s')
   await card.getByRole('button', { name: /^Always keep Processor minimum state 100% off$/ }).click()
   await card.getByText(/^Keeping: \+8\.4%/).first().waitFor({ timeout: 10000 })
 

@@ -1,6 +1,6 @@
 // Drives the Audio page's App volumes tab in a real window and takes docs/screenshots/mixer-*.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1 and a
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a
 //    throwaway data folder (a long unique name). Windows' audio is replaced by a JSON file
 //    (GCC_MIXER_FAKE): NO real volume or mute on this PC is read-changed or changed in the first
 //    runs. The last run uses Windows itself READ-ONLY (safe mode refuses every change) to prove the
@@ -19,6 +19,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
+import { openDetails } from './lib/probe-ui.mjs'
 import { endPidIfUnder, stopDevApp } from './lib/probe-stop.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -99,7 +100,7 @@ async function launch(extraEnv) {
   const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_MIXER_POLL_MS: '1000', ...extraEnv }
   delete env.ELECTRON_RENDERER_URL
   if (!extraEnv.GCC_MIXER_FAKE) delete env.GCC_MIXER_FAKE
-  const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   console.log('started dev app, PID', child.pid, 'data folder', dataDir)
   let log = ''
   child.stdout.on('data', (d) => (log += d))
@@ -239,11 +240,13 @@ try {
 
   // light theme screenshot
   await page.locator('nav .nav-item', { hasText: 'Settings' }).first().click()
+  await openDetails(page, /^Theme$/) // the theme cards are folded under Settings › Theme and look since the redesign
   await page.getByRole('button', { name: 'Light', exact: true }).click()
   await sleep(400)
   await openMixer(page)
   await shot(page, 'light')
   await page.locator('nav .nav-item', { hasText: 'Settings' }).first().click()
+  await openDetails(page, /^Theme$/) // the theme cards are folded under Settings › Theme and look since the redesign
   await page.getByRole('button', { name: 'Dark', exact: true }).click()
   check(pageErrors.length === 0, `no uncaught page errors (${pageErrors.join(' | ')})`)
 

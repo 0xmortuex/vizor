@@ -1,7 +1,7 @@
 /* global document */
 // Drives the Play Diary on the Sessions page in a real window and takes docs/screenshots/diary-*.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1 and a
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a
 //    throwaway data folder. sessions.json and diary.json are written by this script (no game is
 //    started); the diary's start facts are seeded the way a session start would have written them.
 //  - The Markdown save dialog is replaced in safe mode by GCC_DIARY_EXPORT_FILE.
@@ -126,7 +126,7 @@ let browser = null
 try {
   const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_DIARY_EXPORT_FILE: exportFile }
   delete env.ELECTRON_RENDERER_URL
-  const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   devPid = child.pid
   console.log('started dev app, PID', devPid, 'port', port, 'data folder', dataDir)
   let log = ''

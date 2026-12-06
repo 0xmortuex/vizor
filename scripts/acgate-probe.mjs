@@ -2,7 +2,7 @@
 // the Anti-cheat section of a game (Games), the Library detail card and the Doctor's
 // "Game readiness" rows (the risky-driver scan; read-only on this PC).
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1 and a throwaway data folder.
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a throwaway data folder.
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
 //  - Does NOT build the app and does not touch dist\ (the installed copy).
 //  - Stops only what it started: the processes below its own dev-server PID, each one's live
@@ -15,6 +15,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
+import { openDetails, openGameRow } from './lib/probe-ui.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argValue = (name) => {
@@ -86,7 +87,7 @@ async function launch() {
   const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
   delete env.ELECTRON_RENDERER_URL
   const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
-  const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`, `--gcc-probe-marker=${work}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`, `--gcc-probe-marker=${work}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   cliPid = child.pid ?? null
   console.log('started dev app, PID', cliPid, 'throwaway folder', work)
   child.stdout.on('data', (d) => (log += d))
@@ -136,7 +137,10 @@ try {
 
   // ---- Games: the game's Anti-cheat section ------------------------------------------------------
   await gotoPage(page, 'Games')
-  await page.locator('summary', { hasText: 'Anti-cheat' }).first().click()
+  // the Games page lists collapsed rows: open the game, then More, then Anti-cheat
+  const row = await openGameRow(page, 'Probe Raiders')
+  await openDetails(row, 'More')
+  await openDetails(row, 'Anti-cheat')
   const panel = page.locator('[data-testid="ac-panel"]').first()
   await panel.waitFor({ timeout: 15000 })
   const text = await panel.innerText()
@@ -155,7 +159,7 @@ try {
   await sleep(800)
   saved = JSON.parse(fs.readFileSync(path.join(dataDir, 'data.json'), 'utf8'))
   check(saved.games[0].stopBypassBeforeGame === true, 'and the stop-the-bypass option')
-  await shot(page, 'game', page.locator('.card', { hasText: 'Probe Raiders' }).first())
+  await shot(page, 'game', row)
 
   // ---- Library: the detail card ------------------------------------------------------------------
   await gotoPage(page, 'Library')

@@ -3,7 +3,7 @@
 // the Startup tab (Tools), the per-game refresh rate (Games), the frame-time graph (Overlay),
 // the frame summary (Sessions + CSV), the game-readiness rows (Doctor) and the notification bell.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1 and a throwaway
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a throwaway
 //    data folder. Safe mode: the Startup tab lists a MADE-UP set and keeps changes in memory (the real
 //    registry is not read or written), and the display refresh rate is an in-memory fake (Windows is
 //    never asked to change the display). GCC_FRAMES_FIXTURE=1 feeds made-up frames to the graph.
@@ -22,6 +22,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
+import { openDetails, openGameRow } from './lib/probe-ui.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argValue = (name) => {
@@ -137,7 +138,7 @@ async function launch() {
   const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_SESSIONS_EXPORT_FILE: exportFile, GCC_FRAMES_FIXTURE: '1' }
   delete env.ELECTRON_RENDERER_URL
   const cli = path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js')
-  const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`, `--gcc-probe-marker=${work}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`, `--gcc-probe-marker=${work}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   cliPid = child.pid ?? null
   console.log('started dev app, PID', cliPid, 'throwaway folder', work)
   child.stdout.on('data', (d) => (log += d))
@@ -215,7 +216,10 @@ try {
 
   // ---- Games: refresh rate ----------------------------------------------------------------------
   await gotoPage(page, 'Games')
-  await page.locator('summary', { hasText: 'Display refresh rate' }).first().click()
+  // the Games page lists collapsed rows: open the game, then More, then the refresh rate (Advanced)
+  const gameRow = await openGameRow(page, 'Probe Shooter')
+  await openDetails(gameRow, 'More')
+  await openDetails(gameRow, 'Display refresh rate')
   const select = page.locator('#gd-extras-one')
   await select.waitFor({ timeout: 10000 })
   const options = await select.locator('option').allInnerTexts()
@@ -225,7 +229,7 @@ try {
   await sleep(800)
   const displayFile = JSON.parse(fs.readFileSync(path.join(dataDir, 'display.json'), 'utf8'))
   check(displayFile.version === 1 && displayFile.perGame['extras-one'] === 144 && displayFile.active === null, 'display.json keeps the choice and nothing is changed while the game is not running')
-  await shot(page, 'display', page.locator('.card', { hasText: 'Probe Shooter' }).first())
+  await shot(page, 'display', gameRow)
 
   // ---- Overlay: the frame-time graph ------------------------------------------------------------
   await gotoPage(page, 'Overlay')

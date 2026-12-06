@@ -5,7 +5,7 @@
 //  - The stub is a small HTTP server this script starts on a random localhost port. It answers
 //    GET /api/tags and POST /api/chat and records every request, so the probe can prove what was
 //    (and was not) sent. No real model and no network are used.
-//  - Starts the app the way `pnpm dev` does with GCC_SAFE_MODE=1, a throwaway data folder,
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, a throwaway data folder,
 //    GCC_TOOLS_FIXTURE (the space viewer and cleaner then work only inside the fixture),
 //    GCC_COACH_OLLAMA_URL (the stub) and GCC_STORAGE_GAMES (two game folders inside the fixture).
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
@@ -125,7 +125,7 @@ let browser = null
 try {
   const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_TOOLS_FIXTURE: fx, GCC_COACH_OLLAMA_URL: `http://127.0.0.1:${stubPort}`, GCC_STORAGE_GAMES: gamesEnv }
   delete env.ELECTRON_RENDERER_URL
-  const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   devPid = child.pid
   console.log('started dev app, PID', devPid, 'port', port, 'stub Ollama port', stubPort, 'data folder', dataDir)
   let log = ''

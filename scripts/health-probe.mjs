@@ -1,7 +1,7 @@
 /* global document */
 // Drives the Doctor's "Hardware health" part in a real window and takes docs/screenshots/health-*.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1, a throwaway
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1, a throwaway
 //    data folder, a throwaway Black Box folder (PCBB_DIR) and no automatic read at start.
 //  - Phase 1 injects canned Windows output through GCC_HEALTH_FIXTURE (honoured in safe mode only):
 //    a warning drive, hardware errors, a laptop battery and a nearly full game drive. health.json is
@@ -80,7 +80,7 @@ let currentData = ''
 
 function startApp(env) {
   currentData = env.GCC_DATA_DIR
-  child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   console.log('started dev app, PID', child.pid)
   child.stdout.on('data', (d) => (log += d))
   child.stderr.on('data', (d) => (log += d))

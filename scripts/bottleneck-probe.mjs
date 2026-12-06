@@ -1,6 +1,6 @@
 // Drives the Bottleneck coach cards in a real window and takes docs/screenshots/bottleneck-*.png.
 //
-//  - Starts ONE safe-mode dev app (electron-vite dev, GCC_SAFE_MODE=1) against a throwaway data
+//  - Starts ONE safe-mode app from the build (`pnpm build:app` first; electron-vite preview --skipBuild, GCC_SAFE_MODE=1) against a throwaway data
 //    folder. The sessions.json in it is made up here (synthetic verdicts); no game is started.
 //  - Clicks inside the page over the DevTools protocol only. No OS-level input. Does not build.
 //  - Ends only the process it started, by its exact PID, after scripts/lib/probe-stop.mjs
@@ -91,7 +91,7 @@ let exit = 0
 try {
   const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
   delete env.ELECTRON_RENDERER_URL
-  const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   pid = child.pid
   console.log(`started dev app, PID ${pid}, data folder ${dataDir}`)
   child.stdout.on('data', (d) => (log += d))

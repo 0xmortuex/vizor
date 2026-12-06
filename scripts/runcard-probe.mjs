@@ -2,7 +2,7 @@
 // Drives Run Card (Share this run) and Friend exchange in a real window and takes
 // docs/screenshots/runcard-*.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1 and a
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a
 //    throwaway data folder. The sessions are written into that folder by this script (no game is
 //    started), and the "friend's" card is made by this script with its own hash code, so the
 //    probe also checks the card format from outside the app's code.
@@ -132,7 +132,7 @@ let browser = null
 try {
   const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, GCC_RUNCARD_SAVE_FILE: saveFile, GCC_RUNCARD_OPEN_FILE: friendFile, GCC_RUNCARD_CLIPBOARD_FILE: clipboardFile }
   delete env.ELECTRON_RENDERER_URL
-  const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   devPid = child.pid
   console.log('started dev app, PID', devPid, 'port', port, 'data folder', dataDir)
   let log = ''
@@ -210,7 +210,9 @@ try {
   check(true, 'Copy as code reports the code is on the clipboard')
   await shot('share-saved', dlg)
   const code = fs.readFileSync(clipboardFile, 'utf8')
-  check(typeof code === 'string' && code.startsWith('GCC-RC1-') && code.length < 8192, `a code was made (${code.length} characters)`)
+  // the prefix this build writes (src/shared/runcard.ts; it was GCC-RC1- before the rename)
+  const codePrefix = /RUNCARD_CODE_PREFIX = '([^']+)'/.exec(fs.readFileSync(path.join(root, 'src', 'shared', 'runcard.ts'), 'utf8'))?.[1]
+  check(typeof code === 'string' && codePrefix !== undefined && code.startsWith(codePrefix) && code.length < 8192, `a code was made (${code.length} characters)`)
   await dlg.getByRole('button', { name: 'Close' }).click()
 
   // ---- friend exchange: open a file ------------------------------------------------------------------

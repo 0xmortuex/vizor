@@ -2,7 +2,7 @@
 // Drives Scenes (Dashboard panel + the Scene choice on a game's card) in a real window and takes
 // docs/screenshots/scenes-*.png.
 //
-//  - Starts the app the way `pnpm dev` does (electron-vite dev) with GCC_SAFE_MODE=1 and a
+//  - Starts the app from the build (`pnpm build:app` first, then electron-vite preview --skipBuild) with GCC_SAFE_MODE=1 and a
 //    throwaway data folder: the display, the screen colours and the journal are in memory / in that
 //    folder, so nothing on this PC is touched. No game is started.
 //  - Attaches over the DevTools protocol and clicks inside the page only. No OS-level input.
@@ -17,6 +17,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { stopDevApp } from './lib/probe-stop.mjs'
+import { openDetails, openGameRow } from './lib/probe-ui.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argValue = (name) => {
@@ -59,7 +60,7 @@ let browser = null
 try {
   const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
   delete env.ELECTRON_RENDERER_URL
-  const child = spawn(process.execPath, [cli, 'dev', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const child = spawn(process.execPath, [cli, 'preview', '--skipBuild', '--', `--remote-debugging-port=${port}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
   devPid = child.pid
   console.log('started dev app, PID', devPid, 'port', port, 'data folder', dataDir)
   let log = ''
@@ -147,8 +148,10 @@ ${log.slice(-1500)}`, { cause: err })
   // ---- game card ------------------------------------------------------------------------------------
   await page.locator('nav .nav-item', { hasText: 'Games' }).first().click()
   await page.getByText('Probe Shooter').first().waitFor({ timeout: 15000 })
-  const gameRow = page.locator('details.xh-gamerow', { hasText: 'Scene' }).first()
-  await gameRow.locator('summary').click()
+  // the Games page lists collapsed rows: open the game, then More, then its Scene section (Advanced)
+  const shooterRow = await openGameRow(page, 'Probe Shooter')
+  await openDetails(shooterRow, 'More')
+  const gameRow = await openDetails(shooterRow, 'Scene')
   await gameRow.getByLabel('Scene for this game').selectOption({ label: 'Competitive' })
   await sleep(500)
   check(readJson('scenes.json').bindings['probe-shooter']?.sceneId === saved.scenes[0].id && readJson('scenes.json').bindings['probe-shooter'].auto === false, 'the scene is bound to the game and is NOT automatic')
