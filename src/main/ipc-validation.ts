@@ -45,6 +45,7 @@ import { batteryIpcArgSchemas } from './battery/ipc-schemas' // battery: import
 import { screenIpcArgSchemas } from './screen/ipc-schemas' // screen: import
 import { voiceFxIpcArgSchemas } from './voicefx/ipc-schemas' // voicefx: import
 import { depsIpcArgSchemas } from './deps/ipc-schemas' // deps: import
+import { recapIpcArgSchemas } from './recap/ipc-schemas' // recap: import
 // netq: begin
 import { netqGameServerSchema, netqSettingsSchema, netqTargetInputSchema } from '../shared/netq'
 // netq: end
@@ -183,6 +184,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...screenIpcArgSchemas, // screen: registered here
   ...voiceFxIpcArgSchemas, // voicefx: registered here
   ...depsIpcArgSchemas, // deps: registered here
+  ...recapIpcArgSchemas, // recap: registered here
   // netq: begin
   'netq:get': none,
   'netq:subscribe': z.tuple([z.boolean()]),

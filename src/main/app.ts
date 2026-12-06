@@ -174,6 +174,12 @@ import { WindowsRecogniser } from './voice/recogniser'
 import { VOICEFX_FILE } from '../shared/voicefx'
 import { VoiceFxService } from './voicefx/service'
 import { createVoiceFxHandlers } from './voicefx/handlers'
+// recap: begin (imports)
+import { RECAP_FILE } from '../shared/recap'
+import { RecapService } from './recap/service'
+import { sessionHooksWithRecap } from './recap/hooks'
+import { createRecapHandlers } from './recap/handlers'
+// recap: end (imports)
 // voicefx: end
 import { GuideService } from './guide/service' // guide: import
 import { HEARTBEAT_MS, SessionsService } from './sessions/service'
@@ -979,6 +985,26 @@ export async function startApp(): Promise<void> {
     }
   }
   // diary: end
+  // recap: begin (game recap after each game: own file recap.json; reads the session history and the ping monitor, measures nothing itself)
+  const recapService = new RecapService({
+    filePath: path.join(dataDir, RECAP_FILE),
+    now: () => Date.now(),
+    history: () => sessionsService.snapshot().sessions,
+    emit: (snapshot) => send(mainWindow, 'recap:snapshot', snapshot),
+    notify: (title, body) => {
+      recordNotice('info', title, body)
+      if (safeMode) {
+        // Safe mode shows nothing outside the app window.
+        console.log(`[safe mode] notification: ${title} - ${body}`)
+        return
+      }
+      const n = new Notification({ title, body, icon: iconPath })
+      n.on('click', () => trayActions.openPage('dashboard'))
+      n.show()
+    }
+  })
+  const recapSessionHooks = sessionHooksWithRecap(diarySessionHooks, sessionsService, recapService, (m) => controller.reportError(m))
+  // recap: end
   // conductor: begin (what a person switched off or moved per game, and the last run)
   const conductorService = new ConductorService(path.join(dataDir, CONDUCTOR_FILE), () => new Set(store.get().games.map((g) => g.id)))
   // conductor: end
@@ -1023,7 +1049,7 @@ export async function startApp(): Promise<void> {
     readDns,
     fpsTarget: fpsTargetProbe,
     crosshair: crosshairService,
-    sessions: diarySessionHooks, // sessions: history (blackbox: listening; diary: start facts)
+    sessions: recapSessionHooks, // sessions: history (blackbox: listening; diary: start facts; recap: the recap after each game)
     advanced: quickTest.wrapHooks(tune.wrapHooks(advanced, () => store.get().games)), // boost2: advanced boost (tune: Auto-tune decides the start of the games it tunes; quick: a game exit ends a Quick test first)
     frames, // extras: frame summary
     display, // extras: display refresh rate
@@ -1923,6 +1949,9 @@ export async function startApp(): Promise<void> {
   })
   netq.monitor.on('update', () => wifiShield.observe())
   // wifi: end
+  // recap: begin (the recap reads the same monitor's samples while a game runs; no second ping loop)
+  netq.monitor.on('update', () => recapService.observePing(netq.monitor.data()))
+  // recap: end
   // forecast: begin (pre-game forecast: composes results the app already keeps; read only, cached for a minute)
   interface ForecastFixture {
     runningPrograms?: string[] | null
@@ -2374,6 +2403,7 @@ export async function startApp(): Promise<void> {
     ...createScreenHandlers({ resolution, color: colorService }), // screen: handlers
     ...createDepsHandlers(depsService), // deps: handlers
     ...createVoiceFxHandlers(voiceFxService), // voicefx: handlers
+    ...createRecapHandlers(recapService), // recap: handlers
     'i18n:get': () => mainLanguage(),
     'app:info': () => ({ appName: APP_NAME, version: app.getVersion(), safeMode, dataDir, isDev: !app.isPackaged }),
     'window:minimize': () => mainWindow?.minimize(),

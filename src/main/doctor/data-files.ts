@@ -58,6 +58,7 @@ import { DISPLAY_FILE, DISPLAY_FILE_VERSION, displayFileSchema, NOTIFICATIONS_FI
 // extras: end
 
 import { NL_FILE, NL_FILE_VERSION, nlFileSchema } from '../../shared/nlcontrol' // nlcontrol
+import { RECAP_FILE, RECAP_FILE_VERSION, recapFileSchema } from '../../shared/recap' // recap
 import { t } from '../i18n'
 
 export type DataFileInspection =
@@ -91,6 +92,21 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // nlcontrol: end
+  // recap: begin
+  {
+    name: RECAP_FILE,
+    get label(): string {
+      return t('recap.files.label')
+    },
+    required: false,
+    currentVersion: RECAP_FILE_VERSION,
+    describe(_v, raw) {
+      const d = recapFileSchema.parse(raw)
+      const count = Object.values(d.games).reduce((n, list) => n + list.length, 0)
+      return [t('recap.files.count', { count }), t('doctor.files.n.game', { count: Object.keys(d.games).length }), d.settings.notify ? t('recap.files.notifyOn') : t('recap.files.notifyOff')]
+    }
+  },
+  // recap: end
   {
     name: DATA_FILE,
     get label(): string {
