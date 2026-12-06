@@ -1,3 +1,5 @@
+import { Level } from '../levels'
+import { Level } from '../levels'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AudioLines, FileInput, Mic, RefreshCw, SlidersHorizontal, Power } from 'lucide-react'
 import {
@@ -295,7 +297,7 @@ export function MicPanel({ snap, run }: { snap: MicSnapshot; run: <T>(label: str
       </div>
 
       <div className="grid cols-2">
-        <Card title={t('mic.sound.title')} icon={SlidersHorizontal} actions={<Badge tone={customPending ? 'accent' : 'default'}>{micPresetLabel(preset, t)}</Badge>}>
+        <Card searchId="p.sound.microphone.mic.sound.title" title={t('mic.sound.title')} icon={SlidersHorizontal} actions={<Badge tone={customPending ? 'accent' : 'default'}>{micPresetLabel(preset, t)}</Badge>}>
           <div className="stack">
             <div className="field">
               <span className="label">{t('mic.sound.preset')}</span>
@@ -317,11 +319,11 @@ export function MicPanel({ snap, run }: { snap: MicSnapshot; run: <T>(label: str
             <MicSlider k="drive" label={t('mic.sound.drive')} hint={t('mic.sound.driveHint')} value={s.drive} onChange={slider} />
             <MicSlider k="clarity" label={t('mic.sound.clarity')} value={s.clarity} onChange={slider} />
             <MicSlider k="denoise" label={t('mic.sound.denoise')} value={s.denoise} onChange={slider} />
-            <SwitchRow title={t('mic.sound.steady')} desc={t('mic.sound.steadyDesc')} checked={s.auto_level} onChange={(v) => change({ auto_level: v })} />
-            <SwitchRow title={t('mic.sound.gate')} desc={t('mic.sound.gateDesc')} checked={s.gate} onChange={(v) => change({ gate: v })} />
+            <SwitchRow searchId="p.sound.microphone.mic.sound.steady" title={t('mic.sound.steady')} desc={t('mic.sound.steadyDesc')} checked={s.auto_level} onChange={(v) => change({ auto_level: v })} />
+            <SwitchRow searchId="p.sound.microphone.mic.sound.gate" title={t('mic.sound.gate')} desc={t('mic.sound.gateDesc')} checked={s.gate} onChange={(v) => change({ gate: v })} />
             {s.gate && <MicSlider k="gate_threshold" label={t('mic.sound.gateThreshold')} value={s.gate_threshold} onChange={slider} />}
-            <SwitchRow title={t('mic.sound.callSafe')} desc={t('mic.sound.callSafeDesc')} checked={s.call_safe} onChange={(v) => change({ call_safe: v })} />
-            <details className="mic-advanced">
+            <SwitchRow searchId="p.sound.microphone.mic.sound.callSafe" title={t('mic.sound.callSafe')} desc={t('mic.sound.callSafeDesc')} checked={s.call_safe} onChange={(v) => change({ call_safe: v })} />
+            <Level min="advanced"><details className="mic-advanced">
               <summary>{t('mic.sound.advanced')}</summary>
               <div className="stack" style={{ marginTop: 12 }}>
                 {s.auto_level && <MicSlider k="gain" label={t('mic.sound.fixedGain')} hint={t('mic.sound.fixedGainHint')} value={s.gain} onChange={slider} />}
@@ -335,13 +337,13 @@ export function MicPanel({ snap, run }: { snap: MicSnapshot; run: <T>(label: str
                 <MicSlider k="max_boost" label={t('mic.sound.maxBoost')} value={s.max_boost} onChange={slider} />
                 <MicSlider k="level_speed" label={t('mic.sound.levelSpeed')} hint={t('mic.sound.levelSpeedHint')} value={s.level_speed} onChange={slider} />
               </div>
-            </details>
+            </details></Level>
           </div>
         </Card>
 
         <div className="stack">
-          <MicLive running={status.running} />
-          <Card
+          <Level min="debug"><MicLive running={status.running} /></Level>
+          <Card searchId="p.sound.microphone.mic.devices.title"
             title={t('mic.devices.title')}
             icon={Mic}
             actions={
@@ -361,7 +363,7 @@ export function MicPanel({ snap, run }: { snap: MicSnapshot; run: <T>(label: str
                 onChange={(v) => change({ output_name: v })}
                 hint={t('mic.devices.sendToHint')}
               />
-              <SwitchRow
+              <SwitchRow searchId="p.sound.microphone.mic.devices.hear"
                 title={t('mic.devices.hear')}
                 desc={t('mic.devices.hearDesc')}
                 checked={status.monitoring}
@@ -378,14 +380,14 @@ export function MicPanel({ snap, run }: { snap: MicSnapshot; run: <T>(label: str
       </div>
 
       <div className="grid cols-2" style={{ marginTop: 16 }}>
-        <Card title={t('mic.startup.title')} icon={Power}>
+        <Card searchId="p.sound.microphone.mic.startup.title" min="advanced" title={t('mic.startup.title')} icon={Power}>
           <div className="stack tight">
-            <SwitchRow
+            <SwitchRow searchId="p.sound.microphone.mic.startup.processing"
               title={t('mic.startup.processing')}
               checked={app.startProcessing}
               onChange={(v) => void run(t('mic.run.save'), () => invoke('mic:saveApp', { startProcessing: v }))}
             />
-            <SwitchRow
+            <SwitchRow searchId="p.sound.microphone.mic.startup.minimised"
               title={t('mic.startup.minimised')}
               desc={t('mic.startup.minimisedDesc')}
               checked={app.startMinimised}
@@ -393,9 +395,9 @@ export function MicPanel({ snap, run }: { snap: MicSnapshot; run: <T>(label: str
             />
           </div>
         </Card>
-        <Card title={t('mic.import.title')} icon={FileInput}>
+        <Card searchId="p.sound.microphone.mic.import.title" min="advanced" title={t('mic.import.title')} icon={FileInput}>
           <div className="stack">
-            <Field label={t('mic.import.file')} htmlFor={importId} hint={t('mic.import.fileHint')}>
+            <Field searchId="p.sound.microphone.mic.import.file" label={t('mic.import.file')} htmlFor={importId} hint={t('mic.import.fileHint')}>
               <div className="row">
                 <input id={importId} className="input" style={{ flex: 1 }} value={importPath} placeholder="C:\Users\...\mic-boost\settings.json" onChange={(e) => setImportPath(e.target.value)} />
                 <Button
@@ -429,7 +431,7 @@ export function MicPanel({ snap, run }: { snap: MicSnapshot; run: <T>(label: str
               </Notice>
             )}
             {snap.extraKeys.length > 0 && <p className="small muted">{t('mic.import.unknownKeys', { keys: snap.extraKeys.join(', ') })}</p>}
-            <Field label={t('mic.import.engine')} htmlFor={engineId} hint={status.engine.path ? t('mic.import.engineUsing', { path: status.engine.path }) : t('mic.import.engineEmpty')}>
+            <Field searchId="p.sound.microphone.mic.import.engine" label={t('mic.import.engine')} htmlFor={engineId} hint={status.engine.path ? t('mic.import.engineUsing', { path: status.engine.path }) : t('mic.import.engineEmpty')}>
               <div className="row">
                 <input id={engineId} className="input" style={{ flex: 1 }} value={enginePath} placeholder="micboost-engine.exe" onChange={(e) => setEnginePath(e.target.value)} />
                 <Button size="small" onClick={() => void run(t('mic.run.chooseFile'), () => invoke('mic:browse', 'engine')).then((p) => p && setEnginePath(p))}>

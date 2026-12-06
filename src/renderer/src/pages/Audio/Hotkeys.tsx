@@ -41,9 +41,9 @@ export function HotkeysTab({ sounds, onSounds, run }: { sounds: SoundsSnapshot; 
     <div className="stack" style={{ gap: 16 }}>
       <SoundHotkeysCard snap={sounds} save={save} />
 
-      <Card title={t('audio.hotkeys.micTitle')} icon={Mic}>
+      <Card searchId="p.sound.audio.hotkeys.audio.hotkeys.micTitle" title={t('audio.hotkeys.micTitle')} icon={Mic}>
         {quick.error && <Notice tone="danger">{t('audio.hotkeys.quickError', { error: quick.error })}</Notice>}
-        <Field label={t('audio.hotkeys.micField')} hint={t('audio.hotkeys.micHint')}>
+        <Field searchId="p.sound.audio.hotkeys.audio.hotkeys.micField" label={t('audio.hotkeys.micField')} hint={t('audio.hotkeys.micHint')}>
           <div className="row" style={{ gap: 8 }}>
             <div style={{ flex: 1 }}>
               <HotkeyInput
@@ -68,13 +68,13 @@ export function HotkeysTab({ sounds, onSounds, run }: { sounds: SoundsSnapshot; 
       </Card>
 
       {file.categories.length > 0 && (
-        <Card title={t('audio.hotkeys.categoryTitle')} icon={Keyboard}>
+        <Card searchId="p.sound.audio.hotkeys.audio.hotkeys.categoryTitle" title={t('audio.hotkeys.categoryTitle')} icon={Keyboard}>
           <div className="audio-keylist">
             {file.categories.map((c) => (
               <div key={c.id} className="stack tight" style={{ padding: '6px 0' }}>
                 <strong>{c.name}</strong>
                 <div className="grid cols-2">
-                  <Field label={t('audio.hotkeys.playNext')}>
+                  <Field searchId="p.sound.audio.hotkeys.audio.hotkeys.playNext" label={t('audio.hotkeys.playNext')}>
                     <div className="row" style={{ gap: 6 }}>
                       <div style={{ flex: 1 }}>
                         <HotkeyInput value={c.nextHotkey ?? t('audio.hotkeys.none')} label={t('audio.hotkeys.playNextInput', { name: c.name })} onChange={(a) => setCategory(c.id, { nextHotkey: a })} />
@@ -84,7 +84,7 @@ export function HotkeysTab({ sounds, onSounds, run }: { sounds: SoundsSnapshot; 
                       </Button>
                     </div>
                   </Field>
-                  <Field label={t('audio.hotkeys.playRandom')}>
+                  <Field searchId="p.sound.audio.hotkeys.audio.hotkeys.playRandom" label={t('audio.hotkeys.playRandom')}>
                     <div className="row" style={{ gap: 6 }}>
                       <div style={{ flex: 1 }}>
                         <HotkeyInput value={c.randomHotkey ?? t('audio.hotkeys.none')} label={t('audio.hotkeys.playRandomInput', { name: c.name })} onChange={(a) => setCategory(c.id, { randomHotkey: a })} />
@@ -108,7 +108,7 @@ export function HotkeysTab({ sounds, onSounds, run }: { sounds: SoundsSnapshot; 
         </Card>
       )}
 
-      <Card title={t('audio.hotkeys.perSoundTitle')} icon={Keyboard}>
+      <Card searchId="p.sound.audio.hotkeys.audio.hotkeys.perSoundTitle" title={t('audio.hotkeys.perSoundTitle')} icon={Keyboard}>
         <div className="row" style={{ gap: 12, flexWrap: 'wrap', marginBottom: 8 }}>
           <div className="lib-search" style={{ flex: '1 1 180px', maxWidth: 320 }}>
             <Search size={16} aria-hidden="true" />

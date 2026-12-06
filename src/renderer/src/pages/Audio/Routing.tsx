@@ -42,7 +42,7 @@ export function RoutingTab({ mic, sounds, onSounds, run }: { mic: MicSnapshot; s
 
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <Card
+      <Card searchId="p.sound.audio.routing.audio.routing.title"
         title={t('audio.routing.title')}
         icon={Cable}
         actions={
@@ -119,7 +119,7 @@ export function RoutingTab({ mic, sounds, onSounds, run }: { mic: MicSnapshot; s
       </Card>
 
       <div className="grid cols-2">
-        <Card
+        <Card searchId="p.sound.audio.routing.audio.routing.devicesTitle"
           title={t('audio.routing.devicesTitle')}
           icon={Mic}
           actions={
@@ -139,7 +139,7 @@ export function RoutingTab({ mic, sounds, onSounds, run }: { mic: MicSnapshot; s
               onChange={(v) => setMic({ output_name: v })}
               hint={t('audio.routing.sendToHint')}
             />
-            <SwitchRow
+            <SwitchRow searchId="p.sound.audio.routing.audio.routing.hearYourself"
               title={t('audio.routing.hearYourself')}
               desc={t('audio.routing.hearYourselfDesc')}
               checked={status.monitoring}

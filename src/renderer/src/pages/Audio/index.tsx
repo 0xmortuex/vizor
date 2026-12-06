@@ -1,3 +1,5 @@
+import { Level } from '../../levels'
+import { Level, useLevel } from '../../levels'
 import { useState, type ReactNode } from 'react'
 import { CircleHelp, X } from 'lucide-react'
 import { AUDIO_TABS, type AudioTab } from '../../../../shared/audio-hub'
@@ -28,6 +30,7 @@ import { VoiceFxTab } from './VoiceFx' // voicefx
 export function AudioPage(): ReactNode {
   const { run, audioTab, setAudioTab } = useApp()
   const t = useT()
+  const { allows } = useLevel()
   const mic = useMicSnapshot()
   const sounds = useSounds()
   const [hideGuide, setHideGuide] = useState(guideDismissed())
@@ -124,7 +127,7 @@ export function AudioPage(): ReactNode {
       )}
 
       <div className="audio-tabs">
-        <Segmented<AudioTab> label={t('audio.page.sections')} value={audioTab} onChange={setAudioTab} options={AUDIO_TABS.map((id) => ({ value: id, label: t(`audio.tab.${id}`) }))} />
+        <Segmented<AudioTab> label={t('audio.page.sections')} value={audioTab} onChange={setAudioTab} options={AUDIO_TABS.filter((id) => allows('advanced') || !['routing', 'hotkeys'].includes(id) || id === audioTab).map((id) => ({ value: id, label: t(`audio.tab.${id}`) }))} />
       </div>
 
       {audioTab === 'microphone' && (
@@ -132,7 +135,7 @@ export function AudioPage(): ReactNode {
           <MicPanel snap={snap} run={run} />
           <div className="grid cols-2">
             <TestMicCard snap={snap} run={run} />
-            <GamePresetsCard snap={snap} run={run} />
+            <Level min="advanced"><GamePresetsCard snap={snap} run={run} /></Level>
           </div>
         </div>
       )}

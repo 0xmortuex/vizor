@@ -253,7 +253,7 @@ export function MixerTab({ run }: { run: Run }): ReactNode {
       )}
 
       {snap.supported && (
-        <Card
+        <Card searchId="p.sound.audio.mixertab.audio.mixer.appsTitle"
           title={t('audio.mixer.appsTitle')}
           icon={Volume2}
           actions={
@@ -296,7 +296,7 @@ export function MixerTab({ run }: { run: Run }): ReactNode {
         </Card>
       )}
 
-      <Card title={t('audio.mixer.ruleTitle')} icon={Gamepad2}>
+      <Card searchId="p.sound.audio.mixertab.audio.mixer.ruleTitle" title={t('audio.mixer.ruleTitle')} icon={Gamepad2}>
         <p className="small muted" style={{ marginTop: 0 }}>
           {t('audio.mixer.ruleIntro')}
         </p>
