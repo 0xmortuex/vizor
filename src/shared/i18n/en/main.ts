@@ -272,6 +272,13 @@ export const main = {
   'helper.noAnswer': 'helper did not answer "{command}" in time',
   'helper.timeout':
     'No helper connected to the app within {seconds} s. The app asked Windows to start the scheduled task "{task}", but nothing reached the app\'s pipe. Likely causes: the task did not run (check Task Scheduler for its "Last Run Result"), the helper exited while starting (for example the Zapret folder changed since setup, or security software blocked it), or it could not open the pipe. The helper writes what happened to its log: {log} (Settings > Open helper log).',
+  'helper.timeoutStarting':
+    'Windows started the helper (the scheduled task "{task}" is still running), but after {seconds} s it had not reached the app\'s pipe: it is still starting. This happens when the PC is very busy. The app has stopped waiting, so this helper exits once it has started. Use "Start helper" again when the PC is less busy. Helper log: {log}',
+  'helper.timeoutLowPriority':
+    'The task was set up with Task Scheduler priority {priority} (below normal), which a busy PC delays the most. Run "Set up admin helper" in Settings once more: the new setup starts the helper at normal priority.',
+  'helper.timeoutEnded':
+    'No helper connected to the app within {seconds} s. The scheduled task "{task}" is now "{state}" and its last run ended with result {result}: the helper exited before it reached the app\'s pipe. The helper writes why to its log: {log} (Settings > Open helper log).',
+  'helper.timeoutNoState': 'Reading the task\'s state from Task Scheduler also failed: {error}',
   'helper.safeModeStatus': 'Safe mode: the admin helper is disabled and nothing on the system is changed.',
   'helper.safeMode': 'Safe mode: the admin helper is disabled.',
   'helper.notSetUp': 'The admin helper is not set up yet. Open Settings and run "Set up admin helper" once.',

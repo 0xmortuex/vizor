@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { BypassManager } from '../src/main/bypass/manager'
 import { HelperConnection, HelperUnavailableError } from '../src/main/helper/connection'
 import { PingMonitor } from '../src/main/network/monitor'
@@ -6,6 +6,7 @@ import type { HelperCommand, HelperResults } from '../src/main/helper/protocol'
 import type { HelperClient } from '../src/main/helper/client'
 import type { HelperListener } from '../src/main/helper/host'
 import type { HelperSession } from '../src/main/helper/session'
+import type { HelperTaskState } from '../src/main/helper/setup'
 import type { Scheduler } from '../src/main/processes/watcher'
 import { legacyDefaultData } from './legacy-data'
 
@@ -106,7 +107,15 @@ class FakeClient {
   }
 }
 
-function connection(opts: { installed: boolean; elevated?: boolean; neverConnects?: boolean; safeMode?: boolean; timeoutMs?: number }) {
+function connection(opts: {
+  installed: boolean
+  elevated?: boolean
+  neverConnects?: boolean
+  safeMode?: boolean
+  timeoutMs?: number
+  taskState?: () => Promise<HelperTaskState>
+  helper?: Promise<HelperClient>
+}) {
   const calls: string[] = []
   const client = new FakeClient(opts.elevated ?? true)
   const c = new HelperConnection({
@@ -115,7 +124,7 @@ function connection(opts: { installed: boolean; elevated?: boolean; neverConnect
     listen: async (pipe: string, token: string): Promise<HelperListener> => {
       calls.push(`listen ${pipe.length > 0 ? 'pipe' : ''} ${token.length}`)
       return {
-        helper: opts.neverConnects ? new Promise<HelperClient>(() => undefined) : Promise.resolve(client as unknown as HelperClient),
+        helper: opts.helper ?? (opts.neverConnects ? new Promise<HelperClient>(() => undefined) : Promise.resolve(client as unknown as HelperClient)),
         close: async () => {
           calls.push('closeListener')
         }
@@ -129,6 +138,7 @@ function connection(opts: { installed: boolean; elevated?: boolean; neverConnect
       calls.push('runTask')
     },
     connectTimeoutMs: opts.timeoutMs ?? 5000,
+    ...(opts.taskState ? { taskState: opts.taskState } : {}),
     logPath: 'C:/data/helper.log'
   })
   return { c, calls, client }
@@ -173,6 +183,83 @@ describe('HelperConnection', () => {
     // the stale session file and the pipe are cleaned up
     expect(calls).toContain('removeSession')
     expect(calls).toContain('closeListener')
+  })
+
+  const timeoutError = (c: HelperConnection): Promise<Error | null> =>
+    c.ensure().then(
+      () => null,
+      (e: unknown) => e as Error
+    )
+
+  it('names a helper that Windows started but that is still starting (busy PC), and a below-normal task priority', async () => {
+    const { c } = connection({
+      installed: true,
+      neverConnects: true,
+      timeoutMs: 30,
+      taskState: async () => ({ state: 'Running', lastResult: 0x41301, priority: 7 })
+    })
+    const err = await timeoutError(c)
+    expect(err).toBeInstanceOf(HelperUnavailableError)
+    expect(err?.message).toMatch(/still starting/)
+    expect(err?.message).toMatch(/very busy/)
+    expect(err?.message).toMatch(/priority 7 \(below normal\)/)
+    expect(err?.message).toMatch(/Set up admin helper/)
+    expect(err?.message).toContain('C:/data/helper.log')
+    expect(err?.message).not.toMatch(/Likely causes/)
+    expect(c.status.message).toBe(err?.message)
+  })
+
+  it('does not ask to set up again when a still-starting task already runs at normal priority', async () => {
+    const { c } = connection({
+      installed: true,
+      neverConnects: true,
+      timeoutMs: 30,
+      taskState: async () => ({ state: 'Running', lastResult: 0x41301, priority: 4 })
+    })
+    const err = await timeoutError(c)
+    expect(err?.message).toMatch(/still starting/)
+    expect(err?.message).not.toMatch(/priority/)
+  })
+
+  it('names the result code when the task run already ended', async () => {
+    const { c } = connection({ installed: true, neverConnects: true, timeoutMs: 30, taskState: async () => ({ state: 'Ready', lastResult: 1, priority: 4 }) })
+    const err = await timeoutError(c)
+    expect(err?.message).toMatch(/is now "Ready" and its last run ended with result 1 \(0x1\)/)
+    expect(err?.message).toMatch(/exited before it reached/)
+    expect(err?.message).toContain('C:/data/helper.log')
+  })
+
+  it('says so when the task state cannot be read, on top of the general text', async () => {
+    const { c } = connection({
+      installed: true,
+      neverConnects: true,
+      timeoutMs: 30,
+      taskState: async () => {
+        throw new Error('Get-ScheduledTask: access denied')
+      }
+    })
+    const err = await timeoutError(c)
+    expect(err?.message).toMatch(/Likely causes/)
+    expect(err?.message).toMatch(/Reading the task's state from Task Scheduler also failed: Get-ScheduledTask: access denied/)
+  })
+
+  it('tells a helper that connects only after the timeout to exit', async () => {
+    let connectLate: (client: HelperClient) => void = () => undefined
+    const late = new FakeClient(true)
+    const { c } = connection({
+      installed: true,
+      timeoutMs: 30,
+      helper: new Promise<HelperClient>((resolve) => {
+        connectLate = resolve
+      }),
+      taskState: async () => {
+        connectLate(late as unknown as HelperClient) // arrives while the task state is being read
+        return { state: 'Running', lastResult: 0x41301, priority: 4 }
+      }
+    })
+    await expect(c.ensure()).rejects.toThrow(/still starting/)
+    await vi.waitFor(() => expect(late.open).toBe(false))
+    expect(c.isConnected()).toBe(false)
   })
 
   it('reports a pipe that could not be created', async () => {

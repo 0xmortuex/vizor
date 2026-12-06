@@ -42,6 +42,8 @@ export interface RunHelperDeps {
   presentMon?: HandlerContext['presentMon']
   log?: HelperLog
   connectTimeoutMs?: number
+  /** When this process was created (ms since epoch), or null if unknown. Electron's process.getCreationTime by default. */
+  processCreatedAt?: () => number | null
   // zapret: begin
   /** Stored bypass profiles (the logon mode and the autostart command read them from data.json). */
   loadProfiles?: (dataDir: string) => BypassProfile[]
@@ -50,6 +52,17 @@ export interface RunHelperDeps {
   /** Replaces the real logon-task registration (tests). */
   autostart?: HandlerContext['autostart']
   // zapret: end
+}
+
+function electronProcessCreatedAt(): number | null {
+  // Only Electron adds getCreationTime; plain Node (tests) has no such function.
+  const get = (process as { getCreationTime?: () => number | null }).getCreationTime
+  return typeof get === 'function' ? get.call(process) : null
+}
+
+/** How long Windows took to get this process to its first line of JavaScript (a busy PC can take longer than the app waits). */
+export function startupDelayText(createdAt: number | null, now: number): string {
+  return createdAt === null ? 'process creation time unknown' : `${Math.max(0, Math.round(now - createdAt))} ms after the process was created`
 }
 
 async function whoamiElevated(): Promise<boolean> {
@@ -121,7 +134,7 @@ export async function runHelper(argv: readonly string[], exit: (code: number) =>
   const args = parseHelperArgs(argv)
   const log = deps.log ?? new HelperLog(path.join(args.dataDir, HELPER_LOG_FILE), 'helper')
   log.info(
-    `helper starting: data-dir=${args.dataDir} ${args.winwsSha256 === null ? 'no winws pinned' : `zapret-dir=${args.zapretDir} winws-sha256=${args.winwsSha256.slice(0, 12)}...`} (${argv.length} arguments)`
+    `helper starting (${startupDelayText((deps.processCreatedAt ?? electronProcessCreatedAt)(), Date.now())}): data-dir=${args.dataDir} ${args.winwsSha256 === null ? 'no winws pinned' : `zapret-dir=${args.zapretDir} winws-sha256=${args.winwsSha256.slice(0, 12)}...`} (${argv.length} arguments)`
   )
   // zapret: begin
   const startBypass = parseStartBypass(argv)
