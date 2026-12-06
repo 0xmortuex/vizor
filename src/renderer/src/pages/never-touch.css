@@ -1,0 +1,76 @@
+/* The Never touch list (pages/NeverTouchCard.tsx) and its actions in Optimize and the Library. Theme variables only. */
+.nevertouch-h {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.nevertouch-list,
+.nevertouch-chips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nevertouch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nevertouch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+}
+
+.nevertouch-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nevertouch-name {
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.nevertouch-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0;
+}
+
+.nevertouch-chip {
+  padding: 2px 8px;
+  border: 1px solid var(--edge-card);
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+
+.nevertouch-debug ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* The small "Never suggest this" / "Never close this" action under a row. */
+.nevertouch-action {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.nevertouch-app .nevertouch-action {
+  margin: 0 0 4px 26px;
+}

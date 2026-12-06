@@ -14,6 +14,7 @@ import type { BoostConfig, PowerPlanChoice } from '../../shared/schemas'
 import type { PowerPlan } from '../../shared/types'
 import { choosePlan } from '../power/powercfg'
 import { t } from '../i18n'
+import { exeOfPath, matchProgram, matchStartup, type NeverTouchEntry } from '../../shared/never-touch' // nevertouch
 
 export interface GameLike {
   id: string
@@ -34,6 +35,8 @@ export interface PlanInput {
   helperConnected: boolean
   problems: readonly string[]
   safeMode: boolean
+  /** nevertouch: the owner's never-touch list; its start-up entries are never offered. Absent: none. */
+  neverTouch?: readonly NeverTouchEntry[]
 }
 
 /** What safe mode shows instead of running powercfg: a Balanced PC that has High performance installed. */
@@ -59,11 +62,14 @@ export const powerTarget = (gameId: string): string => `optimize powerPlan ${gam
 export const presetTarget = (gameId: string): string => `optimize boostPreset ${gameId}`
 
 /** What turning on a game's basic boost also does, in plain words; empty when it only switches the plan. */
-function boostAlso(b: BoostConfig): string | null {
+function boostAlso(b: BoostConfig, neverTouch: readonly NeverTouchEntry[]): string | null {
   if (b.enabled) return null
   const parts: string[] = []
-  if (b.closeApps.length > 0) parts.push(t('optimize.plan.alsoClose', { names: b.closeApps.join(', ') }))
-  if (b.suspendApps.length > 0) parts.push(t('optimize.plan.alsoSuspend', { names: b.suspendApps.join(', ') }))
+  // nevertouch: the boost leaves programs on the never-touch list alone, so they are not named here
+  const closes = b.closeApps.filter((n) => !matchProgram(neverTouch, n))
+  const pauses = b.suspendApps.filter((n) => !matchProgram(neverTouch, n))
+  if (closes.length > 0) parts.push(t('optimize.plan.alsoClose', { names: closes.join(', ') }))
+  if (pauses.length > 0) parts.push(t('optimize.plan.alsoSuspend', { names: pauses.join(', ') }))
   if (b.raisePriority) parts.push(t('optimize.plan.alsoPriority'))
   return parts.length > 0 ? t('optimize.plan.alsoBoost', { parts: parts.join('; ') }) : null
 }
@@ -77,11 +83,20 @@ export function buildOptimizePlan(i: PlanInput): OptimizePlan {
   const items: OptimizePlanItem[] = []
   const skipped: OptimizeSkip[] = []
   const problems = [...i.problems]
+  const neverTouch = i.neverTouch ?? []
 
   // ---- start-up apps ----
   if (i.startup) {
     for (const e of i.startup.entries) {
       if (e.impact !== 'high' || !e.enabled || e.isSelf) continue
+      // nevertouch: begin
+      const hit = matchStartup(neverTouch, e)
+      if (hit) {
+        const match = hit.by === 'startupId' ? t('nevertouch.match.startupId', { id: e.id }) : t('nevertouch.match.exe', { exe: exeOfPath(e.path) ?? '' })
+        skipped.push({ kind: 'startup', subject: e.name, reason: t('nevertouch.skipReason'), match })
+        continue
+      }
+      // nevertouch: end
       if (!e.canChange) {
         skipped.push({ kind: 'startup', subject: e.name, reason: e.readOnlyReason ?? t('optimize.skip.startupReadOnly') })
         continue
@@ -95,6 +110,7 @@ export function buildOptimizePlan(i: PlanInput): OptimizePlan {
         needsHelper: false,
         doctor: null,
         note: e.impactNote,
+        startup: { id: e.id, name: e.name, path: e.path }, // nevertouch
         target: `startup ${e.id}`,
         before: 'on',
         after: 'off'
@@ -123,7 +139,7 @@ export function buildOptimizePlan(i: PlanInput): OptimizePlan {
         recommended: true,
         needsHelper: !i.helperConnected,
         doctor: powerCheck ? powerCheck.detail : null,
-        note: boostAlso(g.boost),
+        note: boostAlso(g.boost, neverTouch),
         target: powerTarget(g.id),
         before: powerState(g.boost.enabled, g.boost.powerPlan),
         after: powerState(true, powerPlan)
@@ -147,7 +163,7 @@ export function buildOptimizePlan(i: PlanInput): OptimizePlan {
       recommended: true,
       needsHelper: presetNeedsHelper && !i.helperConnected,
       doctor: modeCheck ? modeCheck.detail : null,
-      note: boostAlso(g.boost),
+      note: boostAlso(g.boost, neverTouch),
       target: presetTarget(g.id),
       before: presetState(g.boost.enabled, now),
       after: presetState(true, SAFE_TWEAKS)

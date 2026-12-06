@@ -7,7 +7,7 @@
  * (src/main/optimize/); this card only shows and asks.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { History, Sparkles, Trash2, Undo2, Wrench } from 'lucide-react'
+import { EyeOff, History, Sparkles, Trash2, Undo2, Wrench } from 'lucide-react'
 import { PRESETS } from '../../../shared/boost2'
 import { APPLY_ORDER, runCounts, undoQueue, type OptimizeKind, type OptimizePlan, type OptimizePlanItem, type OptimizeRun, type OptimizeState, type RunItem } from '../../../shared/optimize'
 import type { Translate } from '../../../shared/i18n'
@@ -21,6 +21,8 @@ import { requestDoctorHistory } from '../restore-nav'
 import { StatusChip } from '../components/ds'
 import { AsyncButton, Badge, Button, Card, CheckRow, Notice } from '../components/ui'
 import './optimize.css'
+import { entryForStartup } from '../../../shared/never-touch' // nevertouch
+import { NeverTouchLink, useNeverTouch } from './NeverTouchCard' // nevertouch
 
 function itemTitle(t: Translate, kind: OptimizeKind, subject: string): string {
   if (kind === 'startup') return t('optimize.item.startup', { name: subject })
@@ -99,7 +101,7 @@ function CleanerSuggestion({ diskNote }: { diskNote: string | null }): ReactNode
   )
 }
 
-function PlanItemRow({ item, checked, onChange, reasonFor }: { item: OptimizePlanItem; checked: boolean; onChange: (v: boolean) => void; reasonFor: (i: OptimizePlanItem) => string }): ReactNode {
+function PlanItemRow({ item, checked, onChange, reasonFor, onNeverSuggest }: { item: OptimizePlanItem; checked: boolean; onChange: (v: boolean) => void; reasonFor: (i: OptimizePlanItem) => string; onNeverSuggest: (i: OptimizePlanItem) => void }): ReactNode {
   const { t } = useI18n()
   return (
     <li className="optimize-item">
@@ -120,6 +122,15 @@ function PlanItemRow({ item, checked, onChange, reasonFor }: { item: OptimizePla
           </>
         }
       />
+      {/* nevertouch: begin */}
+      {item.startup && (
+        <div className="nevertouch-action">
+          <Button size="small" variant="ghost" icon={EyeOff} aria-label={t('nevertouch.neverSuggestAria', { name: item.subject })} onClick={() => onNeverSuggest(item)}>
+            {t('nevertouch.neverSuggest')}
+          </Button>
+        </div>
+      )}
+      {/* nevertouch: end */}
       <Level min="advanced">
         <BeforeAfter target={item.target} before={item.before} after={item.after} />
       </Level>
@@ -127,10 +138,19 @@ function PlanItemRow({ item, checked, onChange, reasonFor }: { item: OptimizePla
   )
 }
 
-function PlanView({ plan, lastRun, onCancel, onApplied }: { plan: OptimizePlan; lastRun: OptimizeRun | null; onCancel: () => void; onApplied: (s: OptimizeState) => void }): ReactNode {
+function PlanView({ plan, lastRun, onCancel, onApplied, onReplanned }: { plan: OptimizePlan; lastRun: OptimizeRun | null; onCancel: () => void; onApplied: (s: OptimizeState) => void; onReplanned: (p: OptimizePlan) => void }): ReactNode {
   const { t, fmt } = useI18n()
   const { run, go } = useApp()
-  const [ticked, setTicked] = useState<Set<string>>(() => new Set(plan.items.filter((i) => i.recommended).map((i) => i.id)))
+  const neverTouch = useNeverTouch() // nevertouch
+  const [tickedAll, setTicked] = useState<Set<string>>(() => new Set(plan.items.filter((i) => i.recommended).map((i) => i.id)))
+  // nevertouch: a new plan (after "Never suggest this") keeps the ticks of the items it still has
+  const ticked = useMemo(() => new Set([...tickedAll].filter((id) => plan.items.some((i) => i.id === id))), [tickedAll, plan])
+  const neverSuggest = async (item: OptimizePlanItem): Promise<void> => {
+    if (!item.startup) return
+    if (!(await neverTouch.add(entryForStartup(item.startup, new Date().toISOString())))) return
+    const p = await run(t('optimize.making'), () => invoke('optimize:plan'))
+    if (p) onReplanned(p)
+  }
   const safeTweaks = useMemo(() => fmt.list((PRESETS.find((p) => p.id === 'safe')?.tweaks ?? []).map((id) => t(`tune.tweak.${id}.title`))), [fmt, t])
   const reasonFor = (i: OptimizePlanItem): string =>
     i.kind === 'startup' ? (i.note ?? '') : i.kind === 'powerPlan' ? t('optimize.why.powerPlan') : t('optimize.why.boostPreset', { tweaks: safeTweaks })
@@ -184,7 +204,7 @@ function PlanView({ plan, lastRun, onCancel, onApplied }: { plan: OptimizePlan; 
           <h4 className="optimize-h">{t(`optimize.group.${g.kind}`)}</h4>
           <ul className="optimize-items">
             {g.items.map((i) => (
-              <PlanItemRow key={i.id} item={i} checked={ticked.has(i.id)} onChange={(v) => toggle(i.id, v)} reasonFor={reasonFor} />
+              <PlanItemRow key={i.id} item={i} checked={ticked.has(i.id)} onChange={(v) => toggle(i.id, v)} reasonFor={reasonFor} onNeverSuggest={(x) => void neverSuggest(x)} />
             ))}
           </ul>
         </section>
@@ -200,12 +220,21 @@ function PlanView({ plan, lastRun, onCancel, onApplied }: { plan: OptimizePlan; 
               {plan.skipped.map((s) => (
                 <li key={`${s.kind}:${s.subject}`}>
                   <strong>{itemTitle(t, s.kind, s.subject)}</strong>: {s.reason}
+                  {s.match && (
+                    <Level min="debug">
+                      {' '}
+                      <span className="mono">{s.match}</span>
+                    </Level>
+                  )}
                 </li>
               ))}
             </ul>
           </section>
         )}
       </Level>
+      <div>
+        <NeverTouchLink /> {/* nevertouch */}
+      </div>
       <CleanerSuggestion diskNote={plan.diskNote} />
       <Level min="debug">
         <p className="optimize-p small mono">{t('optimize.debug.plan', { id: plan.id, when: plan.at })}</p>
@@ -349,6 +378,7 @@ export function OptimizeCard(): ReactNode {
           plan={plan}
           lastRun={lastRun}
           onCancel={() => setPlan(null)}
+          onReplanned={setPlan}
           onApplied={(s) => {
             setState(s)
             setPlan(null)
@@ -364,6 +394,7 @@ export function OptimizeCard(): ReactNode {
             <AsyncButton variant="primary" icon={Sparkles} className="optimize-go" onRun={makePlan} disabled={state === null || state.busy}>
               {t('optimize.button')}
             </AsyncButton>
+            <NeverTouchLink /> {/* nevertouch */}
           </div>
           {lastRun && undoable > 0 && (
             <p className="optimize-p small">

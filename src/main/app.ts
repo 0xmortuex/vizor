@@ -163,6 +163,7 @@ import { OptimizeService, memoryGameSettings, optimizeOwner, type GameSettings }
 import { createOptimizeHandlers } from './optimize/handlers'
 import { SAFE_MODE_POWER_PLANS } from './optimize/plan'
 import { OPTIMIZE_FILE } from '../shared/optimize'
+import { neverTouchOf } from '../shared/never-touch' // nevertouch
 // optimize: end (imports)
 // backup: begin (imports)
 import { SettingsBackupService } from './settings-backup/service'
@@ -2717,7 +2718,8 @@ export async function startApp(): Promise<void> {
     now: () => new Date(),
     newId: () => `${Date.now().toString(36)}-${(optimizeSeq++).toString(36)}`,
     log: (line) => helperLog.info(line),
-    changed: () => controller.notifyChanged()
+    changed: () => controller.notifyChanged(),
+    neverTouch: () => neverTouchOf(store.get().settings) // nevertouch
   })
   // optimize: end
 

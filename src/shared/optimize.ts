@@ -38,6 +38,8 @@ export interface OptimizePlanItem {
   doctor: string | null
   /** A plain extra sentence: the start-up page's note, or what else turning the boost on does. */
   note: string | null
+  /** nevertouch: the start-up entry a `startup` item is about (for "Never suggest this"). */
+  startup?: { id: string; name: string; path: string | null }
   /** Technical detail (Advanced): what is changed, and its value before and after. */
   target: string
   before: string
@@ -48,6 +50,8 @@ export interface OptimizeSkip {
   kind: OptimizeKind
   subject: string
   reason: string
+  /** nevertouch: how it matched the never-touch list (Debug). */
+  match?: string
 }
 
 export interface OptimizePlan {

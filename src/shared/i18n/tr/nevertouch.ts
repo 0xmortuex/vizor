@@ -1,0 +1,43 @@
+/** Turkish texts of the "nevertouch" area: exactly the keys of ../en/nevertouch.ts. Style guide and glossary: docs/I18N.md. */
+import type { AreaTranslation } from '../types'
+import type { nevertouch as en } from '../en/nevertouch'
+
+export const nevertouch = {
+  title: 'Asla dokunma',
+  intro: 'Vizor\'un dokunmadığı programlar. Bilgisayarımı iyileştir bunları oturum açılışında kapatmayı asla önermez; oyun hızlandırma da bir oyunun hızlandırma listeleri veya hazır ayarı ne derse desin bunları asla kapatmaz ve duraklatmaz.',
+  empty: 'Henüz bir şey yok. Bilgisayarımı iyileştir\'deki "Bunu asla önerme" düğmesini veya Kitaplık\'taki bir oyunun hızlandırma önerilerinde "Bunu asla kapatma" düğmesini kullanın.',
+  'kw.card': 'asla dokunma, dokunma, hariç tut, hariç, yoksay, izin listesi, kapatma, asla kapatma, duraklatma, açık kalsın, başlangıç, never touch, exclude',
+  link: 'Vizor\'un dokunmadığı uygulamalar ({count})',
+  'kind.startup': 'Başlangıç kaydı',
+  'kind.program': 'Program',
+  added: '{when} eklendi',
+  remove: 'Kaldır',
+  removeAria: '{name} programını asla dokunma listesinden kaldırın',
+  removing: 'Asla dokunma listesinden kaldırılıyor',
+  removed: '{name} artık asla dokunma listesinde değil.',
+  adding: 'Asla dokunma listesine ekleniyor',
+  addedToast: '{name} artık asla dokunma listesinde.',
+  onList: 'Asla dokunma listenizde',
+  neverSuggest: 'Bunu asla önerme',
+  neverSuggestAria: '{name} için kapatmayı asla önermeyin',
+  neverClose: 'Bunu asla kapatma',
+  neverCloseAria: '{name} asla kapatılmasın',
+  neverPause: 'Bunu asla duraklatma',
+  neverPauseAria: '{name} asla duraklatılmasın',
+  close: 'Kapat',
+  full: 'Asla dokunma listesi dolu ({max} program). Önce birini kaldırın.',
+  noEntry: '{n} numaralı bir asla dokunma kaydı yok.',
+  skipReason: 'Asla dokunma listenizde.',
+  'match.startupId': '{id} başlangıç kimliğiyle eşleşti.',
+  'match.exe': '{exe} program adıyla eşleşti.',
+  'boost.leftClose': '{name} asla dokunma listenizde olduğu için kapatılmayacak.',
+  'boost.leftSuspend': '{name} asla dokunma listenizde olduğu için duraklatılmayacak.',
+  'always.title': 'Vizor\'un her zaman dokunmadıkları',
+  'always.intro': 'Oyun hızlandırma bunları asla kapatmaz ve duraklatmaz; listeden de kaldırılamazlar: Windows\'un kendisi, Vizor ve onun ses, mikrofon ve görüntü motorları, Bypass ve hile önleyici programlar.',
+  'always.antiCheat': 'Adı şununla başlayan hile önleyici programlar: {list}',
+  'debug.title': 'Eşleştirme nasıl çalışır',
+  'debug.exe': 'Çalışan bir program, büyük/küçük harf ve ".exe" dikkate alınmadan aynı program adına sahip kayıtla eşleşir.',
+  'debug.startup': 'Bir başlangıç kaydı, aynı başlangıç kimliğine sahip kayıtla veya başlattığı programla aynı program adına sahip kayıtla eşleşir.',
+  'debug.shared': 'Ortak bir yardımcıyı ({list}) başlatan başlangıç kaydı yalnızca başlangıç kimliğiyle eşleşir; böylece listedeki bir uygulama, aynı yardımcıyı kullanan diğer uygulamaları gizlemez.',
+  'debug.entry': 'program: {exe} · başlangıç kimliği: {id}'
+} as const satisfies AreaTranslation<typeof en>

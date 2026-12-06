@@ -48,6 +48,7 @@ import { hotkeys } from './hotkeys' // hotkeys
 import { optimize } from './optimize' // optimize
 import { backup } from './backup' // backup
 import { launch } from './launch' // launch
+import { nevertouch } from './nevertouch' // nevertouch
 
 export const tr = {
   common,
@@ -96,5 +97,6 @@ export const tr = {
   hotkeys, // hotkeys
   optimize, // optimize
   backup, // backup
-  launch // launch
+  launch, // launch
+  nevertouch, // nevertouch
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }
