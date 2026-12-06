@@ -11,7 +11,7 @@ import { AsyncButton, Button, Card, Modal, Notice, Segmented, Switch } from '../
 import { useI18n } from '../../i18n'
 import { Level } from '../../levels'
 import { useApp } from '../../state'
-import { ChangelogBody, CHANGELOG } from './ChangelogEntry'
+import { ChangelogBody, changelogIn } from './ChangelogEntry'
 import { takeChangelogRequest, useUpdates } from './useUpdates'
 import './updates.css'
 
@@ -41,7 +41,7 @@ function StatusLine({ s }: { s: UpdatesSnapshot }): ReactNode {
 
 export function UpdatesCard(): ReactNode {
   const { run, info } = useApp()
-  const { t, fmt } = useI18n()
+  const { t, fmt, lang } = useI18n()
   const { snapshot: s, error, set } = useUpdates()
   const [showChanges, setShowChanges] = useState(false)
   useEffect(() => {
@@ -141,8 +141,8 @@ export function UpdatesCard(): ReactNode {
           footer={<Button onClick={() => setShowChanges(false)}>{t('updates.changes.close')}</Button>}
         >
           <div className="changelog-scroll" tabIndex={0} aria-label={t('updates.changes.title')}>
-            {CHANGELOG.length === 0 && <p className="muted">{t('updates.changes.empty')}</p>}
-            {CHANGELOG.map((e) => (
+            {changelogIn(lang).length === 0 && <p className="muted">{t('updates.changes.empty')}</p>}
+            {changelogIn(lang).map((e) => (
               <section key={e.version} className="changelog-entry">
                 <h3>{e.date ? t('updates.changes.versionDate', { version: e.version, date: fmt.date(new Date(`${e.date}T12:00:00`), { year: 'numeric', month: 'long', day: 'numeric' }) }) : t('updates.changes.version', { version: e.version })}</h3>
                 <ChangelogBody entry={e} headingLevel={4} />

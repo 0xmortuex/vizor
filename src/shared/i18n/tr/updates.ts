@@ -61,6 +61,7 @@ export const updates = {
   'changes.version': 'Sürüm {version}',
   'changes.versionDate': 'Sürüm {version}, {date}',
   'changes.empty': 'Bu sürümle birlikte gelen sürüm notu yok.',
+  'changes.englishOnly': 'Bu sürümün notları yalnızca İngilizce.',
 
   'whatsNew.title': 'Vizor {version} sürümündeki yenilikler',
   'whatsNew.dismiss': 'Kapat',

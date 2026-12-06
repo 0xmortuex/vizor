@@ -60,6 +60,7 @@ export const updates = {
   'changes.version': 'Version {version}',
   'changes.versionDate': 'Version {version}, {date}',
   'changes.empty': 'No release notes are bundled with this version.',
+  'changes.englishOnly': 'The notes for this version are only available in English.',
 
   'whatsNew.title': "What's new in Vizor {version}",
   'whatsNew.dismiss': 'Dismiss',

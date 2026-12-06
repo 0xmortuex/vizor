@@ -41,6 +41,10 @@
   color: var(--text);
 }
 
+.changelog-english-only {
+  margin-bottom: 10px;
+}
+
 .changelog-body h3,
 .changelog-body h4 {
   margin: 12px 0 4px;

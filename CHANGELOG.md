@@ -2,6 +2,32 @@
 
 Every release has one `## <version> - <date>` entry, newest first. The app shows the entry of the
 version it runs once on the Dashboard ("What's new") and all entries in Settings › Updates.
+CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
+next version may be written before the version in package.json is raised; it gets its date at release.
+
+## 2.4.37
+
+Eight new features, and Vizor can now update itself.
+
+### Updates
+- Vizor looks for a new version when it starts and downloads it in the background. Nothing is installed until you click Restart to install. You can turn automatic checking off in Settings › Updates.
+- After an update, the Dashboard shows what's new in that version once. See all changes lists every version.
+- Release notes are now in Turkish too.
+
+### Games
+- When I play this game: on the Games page, pick a resolution, picture look, eye protection, crosshair and boost for each game. Vizor switches them on when the game starts and puts everything back when it closes, even after a crash. In Advanced you can add a microphone preset.
+- Last game recap: when a game closes, the Dashboard shows play time, average FPS, 1% low and ping. If boost was on, it also tells you whether boost actually helped compared with your recent games without it.
+
+### Network
+- Fix my connection: tell Vizor what isn't working (Discord, Roblox, a game or everything). It checks your internet, DNS and the servers involved, finds the likely cause and offers one fix, then tests again. Nothing changes until you press the fix button.
+
+### Sound
+- Voice presets in the voice changer: Natural, Robot, Radio, Deep, Chipmunk and Echo / Cave. Preview each one in your headphones; the preview is never sent to your call.
+- Soundboard overlay in game: hold a key (Ctrl+Shift+S by default, off until you switch it on) to show your soundboard pads over the game, then click a pad or press its number. Works in borderless and windowed games, not in exclusive fullscreen.
+- Audio device disconnects: Vizor counts how often your USB headset or another audio device drops out. If it happens more than twice a day, it offers to turn off USB power saving for that device. You can undo it in Doctor › History.
+
+### Crosshair
+- Share codes: paste a crosshair code from a friend, check the preview, give it a name and save it to your library. The designer is now in Advanced; in Basic you pick from your saved crosshairs.
 
 ## 2.4.36 - 2026-12-06
 

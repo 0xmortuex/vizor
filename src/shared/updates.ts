@@ -6,7 +6,8 @@
  *   electron-updater in src/main/updates/. A found update is downloaded in the background and only
  *   installed when the person clicks "Restart to install". Safe mode never contacts the network.
  * - "What's new" shows the CHANGELOG.md entry of the running version once, after the app starts on a
- *   newer version than the one that ran last.
+ *   newer version than the one that ran last. In Turkish the notes come from CHANGELOG.tr.md; a version
+ *   missing there is shown in English with a visible note (`localizeChangelog`).
  */
 import { z } from 'zod'
 
@@ -192,19 +193,19 @@ export interface ChangelogEntry {
 }
 
 /**
- * CHANGELOG.md: one `## <version>` heading per release (newest first), optionally followed by " - <date>".
- * Text before the first entry is ignored. A heading that is not a version is an error, so a typo cannot hide
- * an entry.
+ * CHANGELOG.md (or CHANGELOG.tr.md): one `## <version>` heading per release (newest first), optionally
+ * followed by " - <date>". Text before the first entry is ignored. A heading that is not a version is an
+ * error, so a typo cannot hide an entry. `file` names the file in those errors.
  */
-export function parseChangelog(text: string): ChangelogEntry[] {
+export function parseChangelog(text: string, file = 'CHANGELOG.md'): ChangelogEntry[] {
   const entries: ChangelogEntry[] = []
   let current: ChangelogEntry | null = null
   for (const raw of text.split(/\r?\n/)) {
     const h = /^##\s+(.+?)\s*$/.exec(raw)
     if (h && !raw.startsWith('###')) {
       const m = /^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?:\s+[-–—]\s+(\d{4}-\d{2}-\d{2}))?$/.exec(h[1] as string)
-      if (!m) throw new Error(`CHANGELOG.md: "${raw}" is not a "## <version> - <date>" heading`)
-      if (entries.some((e) => e.version === m[1])) throw new Error(`CHANGELOG.md: version ${m[1]} is listed twice`)
+      if (!m) throw new Error(`${file}: "${raw}" is not a "## <version> - <date>" heading`)
+      if (entries.some((e) => e.version === m[1])) throw new Error(`${file}: version ${m[1]} is listed twice`)
       current = { version: m[1] as string, date: m[2] ?? null, lines: [] }
       entries.push(current)
       continue
@@ -216,6 +217,24 @@ export function parseChangelog(text: string): ChangelogEntry[] {
     while (e.lines.length > 0 && (e.lines[e.lines.length - 1] as string).trim() === '') e.lines.pop()
   }
   return entries
+}
+
+export interface LocalizedChangelogEntry extends ChangelogEntry {
+  /** True when this is the English entry because the language's file has none for this version. */
+  englishOnly: boolean
+}
+
+/**
+ * The notes in one language: every version of the English file (it decides which versions exist), each
+ * taken from `translated` when that file has the version and from English otherwise, marked `englishOnly`
+ * so the page can say so. `translated` is null for English itself.
+ */
+export function localizeChangelog(english: readonly ChangelogEntry[], translated: readonly ChangelogEntry[] | null): LocalizedChangelogEntry[] {
+  return english.map((e) => {
+    const t = translated?.find((x) => x.version === e.version)
+    if (t) return { ...t, englishOnly: false }
+    return { ...e, englishOnly: translated !== null }
+  })
 }
 
 /** A changelog entry as blocks the renderer draws: sub-headings, bullet lists and paragraphs. */

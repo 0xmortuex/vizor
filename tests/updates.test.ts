@@ -11,6 +11,7 @@ import {
   classifyUpdateError,
   compareVersions,
   createDefaultUpdatesFile,
+  localizeChangelog,
   parseChangelog,
   pendingWhatsNew,
   plainInline,
@@ -18,6 +19,7 @@ import {
   UPDATE_FEED,
   UPDATES_FILE,
   updatesFileSchema,
+  type ChangelogEntry,
   type UpdatesSnapshot
 } from '../src/shared/updates'
 
@@ -84,22 +86,52 @@ describe('update errors', () => {
   })
 })
 
-describe('CHANGELOG.md', () => {
+describe('CHANGELOG.md and CHANGELOG.tr.md', () => {
   const text = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')
+  const trText = fs.readFileSync(path.join(ROOT, 'CHANGELOG.tr.md'), 'utf8')
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { version: string }
+  const files = [
+    { name: 'CHANGELOG.md', entries: parseChangelog(text) },
+    { name: 'CHANGELOG.tr.md', entries: parseChangelog(trText, 'CHANGELOG.tr.md') }
+  ]
 
-  it('parses, and has an entry for the version in package.json with a date', () => {
-    const entries = parseChangelog(text)
+  it.each(files)('$name has a dated entry for the version in package.json; only the next version may be written ahead of it', ({ name, entries }) => {
     const current = entries.find((e) => e.version === pkg.version)
-    expect(current, `CHANGELOG.md needs a "## ${pkg.version} - <date>" entry`).toBeDefined()
+    expect(current, `${name} needs a "## ${pkg.version} - <date>" entry`).toBeDefined()
     expect(current?.date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     expect(current?.lines.length).toBeGreaterThan(0)
     expect(entries.find((e) => e.version === '2.4.36')).toBeDefined()
+    // The next release's notes are written on the branch before package.json is raised (that is a release
+    // step), so at most one entry, the first, may be newer than package.json. It gets its date at release.
+    const ahead = entries.filter((e) => compareVersions(e.version, pkg.version) > 0)
+    expect(ahead.length, `${name}: only one entry may be ahead of package.json ${pkg.version}`).toBeLessThanOrEqual(1)
+    if (ahead.length === 1) expect(entries[1]?.version).toBe(pkg.version)
+    for (const e of entries) expect(e.lines.length, `${name} ${e.version} is empty`).toBeGreaterThan(0)
   })
 
-  it('lists the newest version first', () => {
-    const entries = parseChangelog(text)
+  it.each(files)('$name lists the newest version first', ({ entries }) => {
     for (let i = 1; i < entries.length; i++) expect(compareVersions((entries[i - 1] as { version: string }).version, (entries[i] as { version: string }).version)).toBeGreaterThan(0)
+  })
+
+  it('both files have the same versions, dates and shape (sub-headings, bullets, paragraphs per entry)', () => {
+    const [en, tr] = files.map((f) => f.entries) as [ChangelogEntry[], ChangelogEntry[]]
+    expect(tr.map((e) => [e.version, e.date])).toEqual(en.map((e) => [e.version, e.date]))
+    const shape = (e: ChangelogEntry): string[] => changelogBlocks(e.lines).map((b) => (b.kind === 'list' ? `list:${b.items.length}` : b.kind))
+    for (const e of en) expect(shape(tr.find((x) => x.version === e.version) as ChangelogEntry), `CHANGELOG.tr.md ${e.version}`).toEqual(shape(e))
+  })
+
+  it('shows the notes in the UI language and marks only a version missing in Turkish as English-only', () => {
+    const en = parseChangelog('## 1.0.1 - 2026-02-01\n- new\n## 1.0.0 - 2026-01-01\n- old\n')
+    const tr = parseChangelog('## 1.0.0 - 2026-01-01\n- eski\n', 'CHANGELOG.tr.md')
+    expect(localizeChangelog(en, null).map((e) => [e.version, e.lines, e.englishOnly])).toEqual([
+      ['1.0.1', ['- new'], false],
+      ['1.0.0', ['- old'], false]
+    ])
+    expect(localizeChangelog(en, tr).map((e) => [e.version, e.lines, e.englishOnly])).toEqual([
+      ['1.0.1', ['- new'], true],
+      ['1.0.0', ['- eski'], false]
+    ])
+    expect(() => parseChangelog('## Sürüm 1\n', 'CHANGELOG.tr.md')).toThrow(/^CHANGELOG\.tr\.md: /)
   })
 
   it('refuses a heading that is not a version, and a version listed twice', () => {

@@ -11,11 +11,11 @@ import './updates.css'
 
 export function WhatsNewCard(): ReactNode {
   const { run, go } = useApp()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { snapshot, set } = useUpdates()
   const version = snapshot?.whatsNew ?? null
   if (!version) return null
-  const entry = changelogFor(version)
+  const entry = changelogFor(version, lang)
   const dismiss = (): Promise<unknown> => run(t('updates.whatsNew.dismissRun'), async () => set(await invoke('updates:dismissWhatsNew')))
   return (
     <div className="whatsnew-wrap">
