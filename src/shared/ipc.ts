@@ -1466,6 +1466,8 @@ export interface EventMap {
   'network:samples': NetworkTargetData[]
   'overlay:metrics': OverlayMetrics
   'overlay:settings': AppData['settings']['overlay']
+  /** To the overlay window: the theme, font and style its card follows. */
+  'overlay:look': Pick<AppData['settings'], 'theme' | 'themeContrast' | 'uiFont' | 'uiStyle'>, // ovtheme
   /** To the crosshair window: what to draw (null = nothing). */
   'crosshair:spec': { spec: CrosshairSpec | null }
   /** Main asks the window to open a page, e.g. the boost preview after a tray click. */
@@ -1517,6 +1519,7 @@ export const EVENT_CHANNELS = [
   'network:samples',
   'overlay:metrics',
   'overlay:settings',
+  'overlay:look', // ovtheme
   'crosshair:spec',
   'navigate',
   // mic: begin

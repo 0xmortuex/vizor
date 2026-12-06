@@ -5,7 +5,8 @@ import type { OverlayPosition } from '../../../shared/schemas'
 import type { OverlayMetrics } from '../../../shared/types'
 import { invoke, on } from '../api'
 import { useApp, useNow } from '../state'
-import { AsyncButton, Card, Field, HotkeyInput, Notice, PageHead, SwitchRow } from '../components/ui'
+import { AsyncButton, Card, Field, HotkeyInput, Notice, PageHead, Segmented, SwitchRow } from '../components/ui'
+import { overlayCardLook, overlayLookOf, type OverlayColorMode } from '../../../shared/overlay-look' // ovtheme
 import { Term } from '../components/Term'
 import { nodeMark, OverlayCard, overlayNotes, withNodes } from '../overlay-view'
 import { useI18n } from '../i18n'
@@ -61,10 +62,23 @@ export function OverlayPage(): ReactNode {
               <div className="field">
                 <span className="label">{t('overlay.page.preview')}</span>
                 <div style={{ opacity: o.opacity, padding: 14, borderRadius: 12, background: 'repeating-linear-gradient(45deg, #2a2f45 0 12px, #20243a 12px 24px)' }}>
-                  <OverlayCard settings={o} metrics={metrics} now={now} />
+                  <OverlayCard settings={o} metrics={metrics} now={now} look={overlayCardLook(overlayLookOf(data.settings), o.colors ?? 'theme')} />
                 </div>
               </div>
             </div>
+            {/* ovtheme: begin */}
+            <Field searchId="ovtheme.colors" label={t('overlay.page.colors')} hint={t('overlay.page.colorsHint')}>
+              <Segmented<OverlayColorMode>
+                label={t('overlay.page.colors')}
+                value={o.colors ?? 'theme'}
+                options={[
+                  { value: 'theme', label: t('overlay.page.colorsTheme') },
+                  { value: 'classic', label: t('overlay.page.colorsClassic') }
+                ]}
+                onChange={(colors) => save({ colors })}
+              />
+            </Field>
+            {/* ovtheme: end */}
             <Field label={t('overlay.page.opacity', { value: fmt.percent(Math.round(o.opacity * 100)) })} htmlFor="ov-opacity">
               <input id="ov-opacity" type="range" min={30} max={100} step={5} value={Math.round(o.opacity * 100)} onChange={(e) => save({ opacity: Number(e.target.value) / 100 })} />
             </Field>

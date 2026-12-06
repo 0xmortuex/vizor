@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { crosshairSettingsSchema, gameCrosshairSchema, userCrosshairSchema } from './crosshair-schema'
 import { LANGUAGES } from './i18n/types'
 import { THEME_CONTRASTS, THEME_IDS, UI_FONT_IDS, UI_SIZE_IDS, UI_STYLES } from './themes'
+import { OVERLAY_COLOR_MODES } from './overlay-look' // ovtheme
 import { UI_LEVELS } from './levels'
 import { NAV_LAYOUTS } from './nav'
 
@@ -150,7 +151,9 @@ export const settingsSchema = z.object({
     showPing: z.boolean(),
     showCpu: z.boolean(),
     showGpu: z.boolean(),
-    showClock: z.boolean()
+    showClock: z.boolean(),
+    /** ovtheme: the card's colours, 'theme' (absent, the default) or the fixed 'classic' look (src/shared/overlay-look.ts). */
+    colors: z.enum(OVERLAY_COLOR_MODES).optional()
   }),
   gamma: z.object({
     hotkey: acceleratorSchema,
