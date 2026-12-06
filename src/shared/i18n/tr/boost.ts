@@ -3,6 +3,12 @@ import type { AreaTranslation } from '../types'
 import type { boost as en } from '../en/boost'
 
 export const boost = {
+  "sum.close": "{count} uygulamayı kapatın: {names}",
+  "sum.suspend": "{count} uygulamayı duraklatın: {names}",
+  "sum.relaunch": "Kapatılan uygulamaları sonrasında yeniden açın",
+  "sum.priority": "Oyunun önceliğini yükseltin",
+  "sum.power": "{plan} güç planını kullanın",
+  "sum.nothing": "Değişiklik seçilmedi. Başlamak için Önerilen kurulumu inceleyin.",
   "hero.recommendedHint": "Bu oyun için güvenli bir başlangıç ayarını inceleyin.",
   'picker.listRun': 'İşlemleri listele',
   'picker.done': 'Bitti',

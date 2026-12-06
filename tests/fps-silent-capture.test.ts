@@ -115,13 +115,13 @@ describe('the helper looks at the trace sessions when PresentMon stays silent', 
   }
 
   it('live capture: after the wait it logs the process, the ETW sessions that mention PresentMon and other PresentMon programs', async () => {
-    const out = ['Data Collector Set   Type   Status', '-----', 'NT Kernel Logger   Trace   Running', 'GameControlCenter   Trace   Running', 'PresentMon_old   Trace   Running', 'The command completed successfully.'].join('\r\n')
+    const out = ['Data Collector Set   Type   Status', '-----', 'NT Kernel Logger   Trace   Running', 'Vizor   Trace   Running', 'PresentMon_old   Trace   Running', 'The command completed successfully.'].join('\r\n')
     const t = make(() => Promise.resolve(out), [{ name: 'PresentMon-1.10.exe', pid: 600 }])
     await t.h.handle({ type: 'fps.start', pid: 4242 })
     await settle(150)
     const all = t.logs().join('\n')
     expect(all).toMatch(/no output from PresentMon yet: process running \(PID 5176\)/)
-    expect(all).toMatch(/ETW trace sessions \(logman query -ets\): 3 running; mentioning PresentMon\/GameControlCenter: GameControlCenter {3}Trace {3}Running \| PresentMon_old/)
+    expect(all).toMatch(/ETW trace sessions \(logman query -ets\): 3 running; mentioning PresentMon\/Vizor: Vizor {3}Trace {3}Running \| PresentMon_old/)
     expect(all).toMatch(/other PresentMon programs running: PresentMon-1\.10\.exe \(PID 600\)/)
     t.h.stopFps()
     await settle()

@@ -25,7 +25,7 @@ describe('counter paths', () => {
 
   it('strips the instance number from a program name', () => {
     expect(processBaseName('svchost#12')).toBe('svchost')
-    expect(processBaseName('Game Control Center')).toBe('Game Control Center')
+    expect(processBaseName('Vizor')).toBe('Vizor')
   })
 })
 

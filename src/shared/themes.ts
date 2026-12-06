@@ -12,7 +12,7 @@
  * (readable()); tests/themes.test.ts checks every Vizor theme again.
  */
 
-export const THEME_IDS = ['dark', 'light', 'nvidia', 'ocean', 'purple', 'red', 'amber', 'oled', 'teal', 'pink', 'gold', 'light-green', 'light-blue', 'light-purple'] as const
+export const THEME_IDS = ['warm-stone', 'dark', 'light', 'nvidia', 'ocean', 'purple', 'red', 'amber', 'oled', 'teal', 'pink', 'gold', 'light-green', 'light-blue', 'light-purple'] as const
 export type ThemeId = (typeof THEME_IDS)[number]
 
 /** Vizor's colour roles that GCC uses. BG: page, PANEL: card, PANEL2: wells and inputs, RAISE: raised surface. */
@@ -41,9 +41,15 @@ interface VizorTheme {
   tint: number
   /** Colours set directly instead of derived (OLED black). */
   over?: Partial<BasePalette>
+  /** Keep a deliberately medium-tone palette; adjust text instead of darkening it. */
+  preserveSurfaces?: boolean
 }
 
 const VIZOR: Record<Exclude<ThemeId, 'dark' | 'light'>, VizorTheme> = {
+  'warm-stone': {
+    dark: true, acc: '#e1caa2', accHi: '#ead9ba', accTxt: '#332a1e', tint: 0, preserveSurfaces: true,
+    over: { BG: '#514c44', PANEL: '#615b50', PANEL2: '#464139', RAISE: '#696256', BORDER: '#948a78', TRACK: '#bcb2a0', FG: '#faf7f0', MUTED: '#e5dfd3', DIM: '#d2c8b7' }
+  },
   nvidia: { dark: true, acc: '#76b900', accHi: '#87cc10', accTxt: '#0b1100', tint: 0.03 },
   ocean: { dark: true, acc: '#4d9cff', accHi: '#6aafff', accTxt: '#03101f', tint: 0.06 },
   purple: { dark: true, acc: '#a97bff', accHi: '#bb95ff', accTxt: '#12061f', tint: 0.06 },
@@ -166,11 +172,11 @@ export function vizorPalette(id: VizorId, mode: ThemeContrast = 'dark-cards'): B
   const th = VIZOR[id]
   const base = th.dark ? DARK : LIGHT
   const tinted = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, mix(v, th.acc, th.tint)])) as unknown as BasePalette
-  const accSoft = th.dark ? 0.16 : 0.1
+  const accSoft = th.preserveSurfaces ? 0.06 : th.dark ? 0.16 : 0.1
   const st = th.dark ? STATUS.dark : STATUS.light
   const vizorSurfaces = { ...tinted, ...th.over }
   const p =
-    mode === 'dark-cards' && th.dark
+    mode === 'dark-cards' && th.dark && !th.preserveSurfaces
       ? darkenedUntilReadable(vizorSurfaces, [
           { color: th.acc, alpha: accSoft },
           { color: vizorSurfaces.MUTED, alpha: 0 },
@@ -183,7 +189,8 @@ export function vizorPalette(id: VizorId, mode: ThemeContrast = 'dark-cards'): B
   const tintedBy = (alpha: number) => (c: string): string[] => [...surfaces, over(c, alpha, p.PANEL), over(c, alpha, p.RAISE)]
   const status = Object.fromEntries(
     (['ok', 'warn', 'danger'] as const).map((k) => {
-      const [color, alpha] = st[k]
+      const [color, baseAlpha] = st[k]
+      const alpha = th.preserveSurfaces ? 0.06 : baseAlpha
       return [k, { color: readable(color, tintedBy(alpha), th.dark), alpha }]
     })
   ) as Record<'ok' | 'warn' | 'danger', { color: string; alpha: number }>

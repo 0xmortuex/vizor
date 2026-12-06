@@ -221,7 +221,7 @@ export class DoctorService {
     const { text } = buildBackup({ files, appVersion: this.deps.appVersion, now })
     const target = await this.deps.pickSavePath({
       title: t('doctor.service.saveBackupTitle'),
-      defaultName: `game-control-center-${dayStamp(now)}.gcc-backup.json`,
+      defaultName: `vizor-${dayStamp(now)}.vizor-backup.json`,
       filterName: t('doctor.service.backupFilter'),
       extensions: ['json']
     })
@@ -307,7 +307,7 @@ export class DoctorService {
     })
     const target = await this.deps.pickSavePath({
       title: t('doctor.service.saveDiagTitle'),
-      defaultName: `game-control-center-diagnostics-${dayStamp(now)}.txt`,
+      defaultName: `vizor-diagnostics-${dayStamp(now)}.txt`,
       filterName: t('doctor.service.textFilter'),
       extensions: ['txt']
     })
@@ -333,7 +333,7 @@ export class DoctorService {
     const text = `${head.join('\r\n')}\r\n${body}\r\n`
     const target = await this.deps.pickSavePath({
       title: t('doctor.service.saveHistoryTitle'),
-      defaultName: `game-control-center-history-${dayStamp(now)}.txt`,
+      defaultName: `vizor-history-${dayStamp(now)}.txt`,
       filterName: t('doctor.service.textFilter'),
       extensions: ['txt']
     })

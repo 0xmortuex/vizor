@@ -1,7 +1,8 @@
-appId: com.fadiraad.gamecontrolcenter
-productName: Game Control Center
+appId: com.fadiraad.vizor
+productName: Vizor
 directories:
-  output: dist
+  # Keep the owner's running legacy build in dist/win-unpacked untouched.
+  output: dist/vizor
   buildResources: resources
 files:
   - out/**

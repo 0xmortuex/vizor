@@ -34,6 +34,7 @@ export const PROTECTED_EXES: ReadonlySet<string> = new Set(
     'msmpeng.exe',
     'securityhealthservice.exe',
     'winws.exe',
+    'vizor.exe',
     'game control center.exe',
     'electron.exe'
   ].map((s) => s.toLowerCase())

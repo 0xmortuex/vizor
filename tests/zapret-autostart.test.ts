@@ -23,7 +23,7 @@ import { BYPASS_TASK_NAME } from '../src/shared/zapret'
 
 const SID = 'S-1-5-21-2195970716-2979504007-4125265674-1001'
 const launch: AutostartLaunch = {
-  exePath: 'C:\\Program Files\\Game Control Center\\Game Control Center.exe',
+  exePath: 'C:\\Program Files\\Vizor\\Vizor.exe',
   appPath: null,
   dataDir: 'C:\\Users\\me\\AppData\\Roaming\\game-control-center',
   zapretDir: 'C:\\Users\\me\\AppData\\Roaming\\game-control-center\\zapret',
@@ -51,11 +51,11 @@ describe('helper command pair', () => {
 describe('the logon task', () => {
   it('runs the app exe in helper mode with the fixed --start-bypass argument, at logon, highest level', () => {
     const xml = buildBypassTaskXml(launch, 'roblox', SID)
-    expect(xml).toContain('<URI>\\Game Control Center Bypass</URI>')
+    expect(xml).toContain('<URI>\\Vizor Bypass</URI>')
     expect(xml).toMatch(/<LogonTrigger>[\s\S]*<UserId>S-1-5-21[\d-]+<\/UserId>[\s\S]*<\/LogonTrigger>/)
     expect(xml).toContain('<RunLevel>HighestAvailable</RunLevel>')
     expect(xml).toContain('<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>')
-    expect(xml).toContain('<Command>C:\\Program Files\\Game Control Center\\Game Control Center.exe</Command>')
+    expect(xml).toContain('<Command>C:\\Program Files\\Vizor\\Vizor.exe</Command>')
     const parsed = parseAutostartTaskXml(xml)
     expect(parsed.profileId).toBe('roblox')
     expect(parsed.hasLogonTrigger).toBe(true)
@@ -63,7 +63,7 @@ describe('the logon task', () => {
     expect(parsed.arguments).toBe(
       `--admin-helper --data-dir=${launch.dataDir} --zapret-dir=${launch.zapretDir} --winws-sha256=${launch.winwsSha256} --start-bypass=roblox`
     )
-    expect(BYPASS_TASK_NAME).toBe('Game Control Center Bypass')
+    expect(BYPASS_TASK_NAME).toBe('Vizor Bypass')
   })
 
   it('has one action only and no way to run a different program', () => {
@@ -129,10 +129,10 @@ describe('BypassAutostart with a fake command runner', () => {
 
   it('enable: reads the SID, writes the XML (UTF-16 with BOM), registers it, removes the file, verifies', async () => {
     const t = make()
-    await expect(t.auto.enable('roblox')).resolves.toEqual({ taskName: 'Game Control Center Bypass', profileId: 'roblox' })
+    await expect(t.auto.enable('roblox')).resolves.toEqual({ taskName: 'Vizor Bypass', profileId: 'roblox' })
     expect(t.calls.map((c) => `${c.file} ${c.args[0]}`)).toEqual(['whoami.exe /user', 'schtasks.exe /create', 'schtasks.exe /query'])
     const create = t.calls[1] as Call
-    expect(create.args).toEqual(['/create', '/tn', 'Game Control Center Bypass', '/xml', 'C:\\Windows\\Temp\\gcc-bypass-task-0123456789abcdef.xml', '/f'])
+    expect(create.args).toEqual(['/create', '/tn', 'Vizor Bypass', '/xml', 'C:\\Windows\\Temp\\gcc-bypass-task-0123456789abcdef.xml', '/f'])
     const data = t.files.get(create.args[4] as string) as Buffer
     expect([...data.subarray(0, 2)]).toEqual([0xff, 0xfe])
     expect(data.subarray(2).toString('utf16le')).toContain('--start-bypass=roblox')
@@ -163,7 +163,7 @@ describe('BypassAutostart with a fake command runner', () => {
     const t = make({ taskExists: true })
     await expect(t.auto.disable()).resolves.toEqual({ removed: true })
     expect(t.calls.map((c) => `${c.file} ${c.args[0]}`)).toEqual(['schtasks.exe /query', 'schtasks.exe /delete', 'schtasks.exe /query'])
-    expect(t.calls[1]?.args).toEqual(['/delete', '/tn', 'Game Control Center Bypass', '/f'])
+    expect(t.calls[1]?.args).toEqual(['/delete', '/tn', 'Vizor Bypass', '/f'])
   })
 
   it('disable on a missing task is not an error and deletes nothing', async () => {

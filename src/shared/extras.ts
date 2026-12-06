@@ -51,7 +51,7 @@ export interface StartupEntry {
   impact: StartupImpact
   /** A plain sentence; says "rough guide, not measured" for known apps and that nothing is known otherwise. */
   impactNote: string
-  /** This is Game Control Center's own entry. */
+  /** This is Vizor's own entry. */
   isSelf: boolean
 }
 

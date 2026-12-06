@@ -71,7 +71,7 @@ describe('building and reading a backup', () => {
 
   it('refuses a file that is not a backup', () => {
     expect(refusal(() => parseBackup('not json at all'))).toMatch(/not JSON|not a backup/i)
-    expect(refusal(() => parseBackup(JSON.stringify({ hello: 1 })))).toMatch(/not a Game Control Center backup/i)
+    expect(refusal(() => parseBackup(JSON.stringify({ hello: 1 })))).toMatch(/not a Vizor backup/i)
   })
 
   it('refuses a backup written by a newer app version', () => {

@@ -222,7 +222,7 @@ export function RunCardsPanel({ sessions }: { sessions: readonly SessionRecord[]
         {t('runcard.list.intro')}
       </p>
       <Field label={t('runcard.list.paste')} htmlFor="rc-paste">
-        <textarea id="rc-paste" className="input mono" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="GCC-RC1-..." spellCheck={false} />
+        <textarea id="rc-paste" className="input mono" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('runcard.list.codePlaceholder')} spellCheck={false} />
       </Field>
       <div className="btn-row" style={{ marginTop: 8 }}>
         <AsyncButton variant="primary" disabled={text.trim() === ''} onRun={importText}>

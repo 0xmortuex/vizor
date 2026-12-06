@@ -73,13 +73,13 @@ const OTHER_TASKS = `
   <Actions Context="Author"><Exec><Command>D:\\autostart\\notes.bat</Command></Exec></Actions>
 </Task>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><URI>\\Game Control Center Helper</URI></RegistrationInfo>
-  <Actions Context="Author"><Exec><Command>C:\\Program Files\\Game Control Center\\Game Control Center.exe</Command><Arguments>--admin-helper --data-dir=C:\\Users\\me\\AppData\\Roaming\\game-control-center --zapret-dir=C:\\zapret-v72.10 --winws-sha256=${'a'.repeat(64)}</Arguments></Exec></Actions>
+  <RegistrationInfo><URI>\\Vizor Helper</URI></RegistrationInfo>
+  <Actions Context="Author"><Exec><Command>C:\\Program Files\\Vizor\\Vizor.exe</Command><Arguments>--admin-helper --data-dir=C:\\Users\\me\\AppData\\Roaming\\game-control-center --zapret-dir=C:\\zapret-v72.10 --winws-sha256=${'a'.repeat(64)}</Arguments></Exec></Actions>
 </Task>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><URI>\\Game Control Center Bypass</URI></RegistrationInfo>
+  <RegistrationInfo><URI>\\Vizor Bypass</URI></RegistrationInfo>
   <Triggers><LogonTrigger><Enabled>true</Enabled></LogonTrigger></Triggers>
-  <Actions Context="Author"><Exec><Command>C:\\Program Files\\Game Control Center\\Game Control Center.exe</Command><Arguments>--admin-helper --data-dir=C:\\d --zapret-dir=C:\\zapret-v72.10 --winws-sha256=${'a'.repeat(64)} --start-bypass=roblox</Arguments></Exec></Actions>
+  <Actions Context="Author"><Exec><Command>C:\\Program Files\\Vizor\\Vizor.exe</Command><Arguments>--admin-helper --data-dir=C:\\d --zapret-dir=C:\\zapret-v72.10 --winws-sha256=${'a'.repeat(64)} --start-bypass=roblox</Arguments></Exec></Actions>
 </Task>`
 
 /** The owner's roblox.bat with its duplicate-run guard. */
@@ -180,7 +180,7 @@ describe('detectLegacy with fixtures', () => {
     runKeys: async () => parseRegQuery(['HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', '    OneDrive    REG_SZ    C:\\od.exe', '    ZapretStart    REG_SZ    "C:\\zapret-v72.10\\roblox.bat"'].join('\r\n'), 'HKCU'),
     winwsProcesses: async () => [
       { pid: 5120, parentPid: 900, parentName: 'cmd.exe', parentCommandLine: 'cmd.exe /c "C:\\zapret-v72.10\\roblox.bat"', commandLine: 'winws.exe --wf-tcp=443 --filter-tcp=443', path: 'C:\\zapret-v72.10\\binaries\\windows-x86_64\\winws.exe' },
-      { pid: 6000, parentPid: 800, parentName: 'Game Control Center.exe', parentCommandLine: '"C:\\Program Files\\Game Control Center\\Game Control Center.exe" --admin-helper --data-dir=C:\\d', commandLine: 'winws.exe --wf-tcp=443', path: null }
+      { pid: 6000, parentPid: 800, parentName: 'Vizor.exe', parentCommandLine: '"C:\\Program Files\\Vizor\\Vizor.exe" --admin-helper --data-dir=C:\\d', commandLine: 'winws.exe --wf-tcp=443', path: null }
     ]
   }
 
@@ -206,8 +206,8 @@ describe('detectLegacy with fixtures', () => {
     const names = r.items.map((i) => i.name)
     expect(names).not.toContain('Microsoft\\Windows\\Defrag\\ScheduledDefrag')
     expect(names).not.toContain('Backup notes')
-    expect(names).not.toContain('Game Control Center Helper')
-    expect(names).not.toContain('Game Control Center Bypass')
+    expect(names).not.toContain('Vizor Helper')
+    expect(names).not.toContain('Vizor Bypass')
     expect(names).not.toContain('notes.txt')
     expect(names).not.toContain('Discord.lnk')
     expect(names).not.toContain('OneDrive')
@@ -261,7 +261,7 @@ describe('detectLegacy with fixtures', () => {
   })
 
   it('marks the app\'s own task as its own and offers no delete command for it', async () => {
-    const own = `<Task><RegistrationInfo><URI>\\Game Control Center Bypass</URI></RegistrationInfo>
+    const own = `<Task><RegistrationInfo><URI>\\Vizor Bypass</URI></RegistrationInfo>
       <Actions><Exec><Command>C:\\App\\gcc.exe</Command><Arguments>--run C:\\zapret\\binaries\\windows-x86_64\\winws.exe</Arguments></Exec></Actions></Task>`
     const r = await detectLegacy({ ...emptyProbe, tasksXml: async () => own }, { autostartRegistered: true, now })
     expect(r.items).toHaveLength(1)

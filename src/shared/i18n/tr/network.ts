@@ -296,7 +296,7 @@ export const network = {
   'wifi.rec.busy': 'Kanalınız oldukça yoğun: üzerinde {count} başka ağ var ve {overlapping} ağ çakışıyor. Modeminizin ayarlarından daha az kullanılan bir kanal seçin. Kalabalık genel bir nedendir: tek tek sıçramaların zamanıyla eşleştirilmedi.',
   'wifi.rec.busy24': "Kanalınız oldukça yoğun: üzerinde {count} başka ağ var ve {overlapping} ağ çakışıyor. Modeminizin ayarlarından daha az kullanılan bir kanal seçin (2.4 GHz'te yalnızca 1, 6 ve 11 birbiriyle çakışmaz) ya da modeminiz sunuyorsa 5 GHz ağını kullanın. Kalabalık genel bir nedendir: tek tek sıçramaların zamanıyla eşleştirilmedi.",
   'wifi.rec.band': '2.4 GHz bandındasınız; bu bant daha yavaştır ve evdeki birçok cihazla paylaşılır. Modeminizin 5 GHz ağı varsa oynarken ona bağlanın.',
-  'wifi.rec.power': 'Windows güç planı Wi-Fi bağdaştırıcısının güç tasarrufu yapmasına izin veriyor (prize takılıyken: {ac}, pilde: {dc}). Windows güç planı gelişmiş ayarlarında, "Kablosuz Bağdaştırıcı Ayarları" > "Güç Tasarrufu Modu" altında En Yüksek Performans, telsizin kısa süreli uykuya geçmesini önler. Game Control Center bunu sizin yerinize değiştirmez.',
+  'wifi.rec.power': 'Windows güç planı Wi-Fi bağdaştırıcısının güç tasarrufu yapmasına izin veriyor (prize takılıyken: {ac}, pilde: {dc}). Windows güç planı gelişmiş ayarlarında, "Kablosuz Bağdaştırıcı Ayarları" > "Güç Tasarrufu Modu" altında En Yüksek Performans, telsizin kısa süreli uykuya geçmesini önler. Vizor bunu sizin yerinize değiştirmez.',
   'wifi.sum.link': 'Ağ {ssid}, erişim noktası {bssid}, {band} GHz kanal {channel}, sinyal {signal} (yaklaşık {dbm} dBm), bağlantı {rx}/{tx} Mbps (alma/gönderme).',
   'wifi.sum.crowding': 'Kanal kalabalığı: {level} (puan {score}).',
   'wifi.sum.level.low': 'düşük',

@@ -544,7 +544,7 @@ export class HelperHandlers {
       stale.push(own.name)
     }
     if (stale.length === 0) {
-      log('helper: session sweep: no leftover GameControlCenter trace session')
+      log('helper: session sweep: no leftover Vizor trace session')
       return 0
     }
     log(`helper: session sweep: ending ${Math.min(stale.length, MAX_SWEEP_STOPS)} of ${stale.length} leftover trace session(s): ${stale.slice(0, MAX_SWEEP_STOPS).join(', ')}`)
@@ -631,11 +631,11 @@ export class HelperHandlers {
       const out = await this.logman(['query', '-ets'])
       const lines = out.split(/\r?\n/).map((l) => l.trim()).filter((l) => l !== '')
       const sessions = lines.filter((l) => /\bRunning\s*$/i.test(l))
-      const mine = lines.filter((l) => /presentmon|gamecontrolcenter/i.test(l))
+      const mine = lines.filter((l) => /presentmon|vizor|gamecontrolcenter/i.test(l))
       log(
         mine.length === 0
-          ? `helper: ETW trace sessions (logman query -ets): ${sessions.length} running, none mentions PresentMon or GameControlCenter`
-          : `helper: ETW trace sessions (logman query -ets): ${sessions.length} running; mentioning PresentMon/GameControlCenter: ${mine.slice(0, 8).map((l) => l.slice(0, 120)).join(' | ')}`
+          ? `helper: ETW trace sessions (logman query -ets): ${sessions.length} running, none mentions PresentMon or Vizor`
+          : `helper: ETW trace sessions (logman query -ets): ${sessions.length} running; mentioning PresentMon/Vizor: ${mine.slice(0, 8).map((l) => l.slice(0, 120)).join(' | ')}`
       )
     } catch (err) {
       log(`helper: could not list the ETW trace sessions: ${describeLogmanFailure(err)}`)

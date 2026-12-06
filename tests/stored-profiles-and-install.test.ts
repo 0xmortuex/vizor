@@ -70,7 +70,7 @@ describe('the profiles the helper reads at logon', () => {
 describe('the helper launch spec the install button uses', () => {
   const ctx = (zapretDir: string, over: Partial<InstallContext> = {}): InstallContext => ({
     isPackaged: true,
-    execPath: 'C:\\Apps\\GCC\\Game Control Center.exe',
+    execPath: 'C:\\Apps\\GCC\\Vizor.exe',
     appPath: 'C:\\Dev\\gcc',
     dataDir: 'C:\\Users\\x\\AppData\\Roaming\\game-control-center',
     zapretDir,
@@ -82,7 +82,7 @@ describe('the helper launch spec the install button uses', () => {
   it('sets up without Zapret: no winws.exe in the folder means no pin, and the task carries no Zapret arguments', () => {
     const zapret = tmp() // empty, like a fresh install's own (not yet imported) copy
     const spec = helperLaunchSpec(ctx(zapret))
-    expect(spec).toMatchObject({ zapretDir: null, winwsSha256: null, exePath: 'C:\\Apps\\GCC\\Game Control Center.exe' })
+    expect(spec).toMatchObject({ zapretDir: null, winwsSha256: null, exePath: 'C:\\Apps\\GCC\\Vizor.exe' })
     const args = buildHelperArguments(spec)
     expect(args).toContain('--admin-helper')
     expect(args).not.toContain('--zapret-dir')
@@ -123,7 +123,7 @@ describe('the helper launch spec the install button uses', () => {
     const spec = helperLaunchSpec(ctx(zapret))
     expect(spec.winwsSha256).toBe(crypto.createHash('sha256').update('pretend winws').digest('hex'))
     expect(spec.zapretDir).toBe(zapret)
-    expect(spec.exePath).toBe('C:\\Apps\\GCC\\Game Control Center.exe')
+    expect(spec.exePath).toBe('C:\\Apps\\GCC\\Vizor.exe')
   })
 
   it('a packaged app passes no appPath; a dev run passes its folder', () => {

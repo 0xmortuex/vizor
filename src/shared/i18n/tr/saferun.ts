@@ -103,7 +103,7 @@ export const saferun = {
   'feature.step2':
     'Listede "Windows Korumalı Alanı" (Windows Sandbox) seçeneğini işaretleyin. (Bilgisayarın BIOS/UEFI ayarlarında sanallaştırmanın da açık olması gerekir; çoğu oyun bilgisayarında zaten açıktır.)',
   'feature.step3': 'Tamam\'a tıklayın, Windows\'un işini bitirmesini bekleyin ve bilgisayarı yeniden başlatın.',
-  'feature.step4': 'Buraya dönüp "Yeniden denetle" düğmesine tıklayın. Game Control Center hiçbir Windows özelliğini sizin yerinize açmaz ve hiçbir zaman yönetici hakları istemez.',
+  'feature.step4': 'Buraya dönüp "Yeniden denetle" düğmesine tıklayın. Vizor hiçbir Windows özelliğini sizin yerinize açmaz ve hiçbir zaman yönetici hakları istemez.',
   'feature.notWindows': 'Windows Sandbox yalnızca Windows\'ta bulunur.',
   'feature.ready': 'Windows Sandbox açık; bir dosya içinde denenebilir.',
   'feature.edition': 'Bu Windows kopyası ({edition}) Windows Sandbox içermiyor. Windows Pro, Enterprise ve Education sürümleriyle gelir.',
@@ -111,7 +111,7 @@ export const saferun = {
   'feature.noEditionId': 'Windows sürümü kayıt defterinden okunamadı (yanıtta EditionID yok).',
   'feature.editionError': 'Windows sürümü okunamadı: {error}',
 
-  'err.interrupted': 'Bu deneme sürerken Game Control Center kapatıldı.',
+  'err.interrupted': 'Bu deneme sürerken Vizor kapatıldı.',
   'err.notPlainFile': 'Bu düz bir dosya değil (bir klasör ya da kısayol). Program dosyasının kendisini seçin.',
   'err.emptyFile': 'Dosya boş.',
   'err.tooBig': 'Dosya {size} MB; Güvenli Çalıştır en fazla {max} MB boyutundaki dosyaları kabul eder.',
@@ -198,7 +198,7 @@ export const saferun = {
   'report.files': '{count} dosya',
   'report.noteNoData': 'Korumalı alandan hiçbir şey gelmedi. Başlamamış olabilir ya da bir şey kaydedemeden kapatılmış olabilir.',
   'report.noteClosedEarly': 'Korumalı alan, kaydedici işini bitirmeden kapatıldı; son anlar eksik olabilir.',
-  'report.noteTimeLimit': 'Korumalı alan zamanında kendiliğinden bitmedi, bu yüzden Game Control Center onu kapattı. O andan sonraki olaylar bu raporda yok.',
+  'report.noteTimeLimit': 'Korumalı alan zamanında kendiliğinden bitmedi, bu yüzden Vizor onu kapattı. O andan sonraki olaylar bu raporda yok.',
   'report.noteCancelled': 'Bu denemeyi bitmeden durdurdunuz; gösterilenler eksiktir.',
   'report.noteInternetOff':
     'İnternet kapalıydı. Dosyanın yalnızca çevrimiçiyken yapacağı şeyler (ikinci bir parça indirmek, dışarıya haber vermek) gerçekleşemedi; bunlar yalnızca girişim olarak görünür.',
@@ -213,7 +213,7 @@ export const saferun = {
   'report.headlineQuietFor': '{seconds} saniye içinde yakından bakılması gereken bir şey görülmedi.',
   'report.headlineQuiet': 'Yakından bakılması gereken bir şey görülmedi.',
   'report.headlineNotable': 'Yakından bakmaya değer {count} şey var. Aşağıda işaretli bölümler ne olduklarını söylüyor.',
-  'export.title': 'Güvenli Çalıştır raporu (Game Control Center)',
+  'export.title': 'Güvenli Çalıştır raporu (Vizor)',
   'export.file': 'Dosya: {name}',
   'export.signature': 'İmza: {signature}',
   'export.run': 'Deneme: {at}',

@@ -1,6 +1,6 @@
+import { Level } from '../levels'
 import { sessionsOverview } from '../../../shared/sessions-overview'
 import { Tile, TileGrid } from '../components/ds'
-import { Level } from '../levels'
 import { useMemo, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { appliedParts, appliedShort, durationText, filterSessions, gameTotals, longestSession, type SessionFilter } from '../../../shared/sessions-logic'

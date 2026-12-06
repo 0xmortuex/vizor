@@ -217,14 +217,14 @@ describe('Zapret', () => {
         deleteCommands: '',
         items: [
           { kind: 'scheduled-task', name: 'Zapret Roblox Bypass', detail: 'x', reason: 'r', deleteCommand: null, advice: 'a', ownedByApp: false },
-          { kind: 'scheduled-task', name: 'Game Control Center Bypass', detail: 'x', reason: 'r', deleteCommand: null, advice: 'a', ownedByApp: true }
+          { kind: 'scheduled-task', name: 'Vizor Bypass', detail: 'x', reason: 'r', deleteCommand: null, advice: 'a', ownedByApp: true }
         ]
       }
     }
     const c = byId(runChecks(s), 'legacy-starters')
     expect(c.status).toBe('warn')
     expect(c.detail).toContain('Zapret Roblox Bypass')
-    expect(c.detail).not.toContain('Game Control Center Bypass')
+    expect(c.detail).not.toContain('Vizor Bypass')
     expect(c.detail).toContain('twice')
   })
   it('a scan that could not run completely is a warning with the reason', () => {

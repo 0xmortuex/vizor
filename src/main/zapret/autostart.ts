@@ -56,7 +56,7 @@ export function buildBypassTaskXml(launch: AutostartLaunch, profileId: string, u
     '<?xml version="1.0" encoding="UTF-16"?>',
     '<Task version="1.3" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">',
     '  <RegistrationInfo>',
-    `    <Description>${xmlEscape('Starts the Game Control Center bypass (winws) at sign-in with the profile chosen in the app.')}</Description>`,
+    `    <Description>${xmlEscape('Starts the Vizor bypass (winws) at sign-in with the profile chosen in the app.')}</Description>`,
     `    <URI>\\${xmlEscape(BYPASS_TASK_NAME)}</URI>`,
     '  </RegistrationInfo>',
     '  <Triggers>',

@@ -73,7 +73,7 @@ function harness(opts: { autostartXml?: string | null } = {}): Harness {
     probe: { tasksXml: async () => '', readTextFile: async () => null, startupItems: async () => [], runKeys: async () => [], winwsProcesses: async () => [] },
     helperRequest: (async (cmd: HelperCommand) => {
       requests.push(cmd)
-      return cmd.type === 'bypass.autostart.disable' ? { removed: true } : { taskName: 'Game Control Center Bypass', profileId: (cmd as { profileId: string }).profileId }
+      return cmd.type === 'bypass.autostart.disable' ? { removed: true } : { taskName: 'Vizor Bypass', profileId: (cmd as { profileId: string }).profileId }
     }) as ZapretServiceDeps['helperRequest'],
     helperTask: {
       installed: async () => helperTask.installed,

@@ -236,7 +236,7 @@ export const crosshair = {
   'lib.deleteItem': 'Delete {name}',
   'lib.share': 'Share and import',
   'lib.importField': 'Import a share code or a pasted crosshair file',
-  'lib.importHint': 'A code looks like GCC-XH1-... . It is checked before anything is used.',
+  'lib.importHint': 'A code looks like VIZOR-XH1-... . It is checked before anything is used.',
   'lib.files':
     'Files are plain JSON ("gcc-crosshair" format). Export the design that is open in the designer, or load a file someone sent you. Both ask where in a normal Windows dialog.',
   'lib.safeMode': 'File dialogs are off in safe mode.',
@@ -289,7 +289,7 @@ export const crosshair = {
 
   // ---- VALORANT import (src/shared/crosshair-native.ts) ----
   'val.err.empty': 'The code is empty. Paste a VALORANT crosshair profile code (it looks like 0;P;c;5;h;0;...).',
-  'val.err.gcc': 'That is a Game Control Center share code, not a VALORANT profile code. Use "Import a share code" instead.',
+  'val.err.gcc': 'That is a Vizor share code, not a VALORANT profile code. Use "Import a share code" instead.',
   'val.err.notCode':
     'This does not look like a VALORANT crosshair profile code. It should have several parts separated by semicolons, like 0;P;c;5;h;0;0l;4;0o;2.',
   'val.err.noFields': 'No known VALORANT crosshair fields were found in this text, so nothing was imported. Check that the whole code was copied.',
@@ -363,11 +363,11 @@ export const crosshair = {
 
   // ---- share codes and files (src/shared/crosshair-codes.ts) ----
   'code.missingChar': 'The code has a character count that no crosshair code can have; a character is missing. Copy it again.',
-  'code.empty': 'The code is empty. Paste a code that starts with GCC-XH1-.',
-  'code.notGcc': 'That is not a Game Control Center crosshair code. It should look like GCC-XH1- followed by letters and digits.',
-  'code.otherKind': '"GCC-{kind}" is not a crosshair code (crosshair codes start with GCC-XH1-).',
+  'code.empty': 'The code is empty. Paste a code that starts with VIZOR-XH1-.',
+  'code.notGcc': 'That is not a Vizor crosshair code. It should look like VIZOR-XH1- followed by letters and digits.',
+  'code.otherKind': '"VIZOR-{kind}" is not a crosshair code (crosshair codes start with VIZOR-XH1-).',
   'code.newer': 'This code is format version {version}, made by a newer version of the app. This version reads version 1 only.',
-  'code.badChars': 'The code contains characters that cannot be in a crosshair code (only letters, digits, - and _ are allowed after GCC-XH1-).',
+  'code.badChars': 'The code contains characters that cannot be in a crosshair code (only letters, digits, - and _ are allowed after VIZOR-XH1-).',
   'code.tooShort': 'The code is too short: it was probably cut off when it was copied.',
   'code.checksum': 'The code does not check out: a character is wrong or missing. Copy it again from where it was made.',
   'code.unknownStyle': 'The code names a crosshair style ({style}) this version does not know.',
@@ -375,7 +375,7 @@ export const crosshair = {
   'code.outOfRange': 'The code is intact but holds a value outside what this version allows ({detail}).',
   'code.invalid': 'invalid',
   'file.notJson': 'The file is not valid JSON ({detail}).',
-  'file.notGcc': 'The file is not a Game Control Center crosshair file (its "format" is not "gcc-crosshair").',
+  'file.notGcc': 'The file is not a Vizor crosshair file (its "format" is not "gcc-crosshair").',
   'file.invalid': 'The crosshair file is not valid: {detail}.',
   'file.rejected': 'rejected',
   importedName: 'Imported crosshair',

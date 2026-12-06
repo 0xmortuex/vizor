@@ -168,7 +168,7 @@ describe('IspService', () => {
       pickSavePath: async () => null,
       identity: { userName: 'Someone', homeDir: 'C:\\Users\\Someone', computerName: 'SOMEONE-PC' },
       gameNames: () => [],
-      appName: 'Game Control Center',
+      appName: 'Vizor',
       appVersion: '1.0.0',
       now: () => clock.now,
       reportError: (m) => errors.push(m),

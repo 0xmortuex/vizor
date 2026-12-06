@@ -3,6 +3,7 @@ import type { AreaTranslation } from '../types'
 import type { runcard as en } from '../en/runcard'
 
 export const runcard = {
+  'list.codePlaceholder': 'VIZOR-RC1-...',
   unnamedGame: 'Adsız oyun',
   'applied.boost': 'Oyun hızlandırma',
   'applied.crosshair': 'Nişangah',
@@ -127,7 +128,7 @@ export const runcard = {
   'cmp.theirCardValue': '{game}, {date}, {min}',
   'cmp.theirHardware': 'Onların donanımı',
   'cmp.madeWith': 'Oluşturulduğu sürüm',
-  'cmp.madeWithValue': 'Game Control Center {version}, {date}',
+  'cmp.madeWithValue': 'Vizor {version}, {date}',
   'cmp.noRuns': 'Karşılaştırmak için kare verisi olan bir oturumunuz yok',
   'cmp.noRunsBody': 'Oyun içi gösterge ya da FPS yakalama ayarlıyken bir oyun oynayın, sonra geri gelin.',
   'cmp.noSameGame': 'Aynı oyunun oturumu yok',
@@ -154,7 +155,7 @@ export const runcard = {
   'list.importedText': 'Yalnızca bu bilgisayarda tutulur ve hiçbir ayarınızı değiştirmez.',
   'list.refused': 'Bu kart kabul edilmedi',
   'list.title': 'Arkadaş değişimi: Performans kartları',
-  'list.intro': 'Bir Performans kartı kodu yapıştırın (GCC-RC1- ile başlar) ya da bir arkadaşınızın gönderdiği kart dosyasını açın ve kendi oturumlarınızdan biriyle karşılaştırın. Hesap yok, yükleme yok: kartlar yalnızca sizin kopyaladığınız dosya ya da metin olarak taşınır.',
+  'list.intro': 'Bir Performans kartı kodu yapıştırın (VIZOR-RC1- ile başlar) ya da bir arkadaşınızın gönderdiği kart dosyasını açın ve kendi oturumlarınızdan biriyle karşılaştırın. Hesap yok, yükleme yok: kartlar yalnızca sizin kopyaladığınız dosya ya da metin olarak taşınır.',
   'list.paste': 'Bir kod ya da kart dosyasının metnini yapıştırın',
   'list.read': 'Bu kartı oku',
   'list.openFile': 'Bir kart dosyası aç',
@@ -176,7 +177,7 @@ export const runcard = {
   'err.make': 'Kart oluşturulamadı: {detail}',
   'err.tooLargeFile': 'Bu, bir Performans kartının olabileceğinden büyük ({kb} KB üzeri); bu yüzden okunmadı.',
   'err.notJson': 'Bu JSON değil; bu yüzden bir Performans kartı değil ({detail}).',
-  'err.notCard': 'Bu bir Game Control Center Performans kartı değil.',
+  'err.notCard': 'Bu bir Vizor Performans kartı değil.',
   'err.noVersion': 'Kartın sürüm numarası yok.',
   'err.newer': 'Bu kart daha yeni bir uygulamayla oluşturulmuş (kart biçimi {version}; bu uygulama {known} biçimini okur). Okumak için uygulamayı güncelleyin.',
   'err.unknownVersion': '{version} Performans kartı biçimi bu uygulamanın bildiği bir biçim değil.',
@@ -188,7 +189,7 @@ export const runcard = {
   'err.codeTooBig': 'Bu kart kod için çok büyük ({n} karakter; sınır {max}). Bunun yerine dosya olarak kaydedin ya da bazı alanları kapatın.',
   'err.codeEmpty': 'Kod boş. {prefix} ile başlayan bir kod yapıştırın.',
   'err.codeTooLong': 'Bu kod {n} karakter uzunluğunda; bir Performans kartı kodu asla {max} karakteri geçmez. Okunmadı.',
-  'err.notCode': 'Bu bir Game Control Center Performans kartı kodu değil. {prefix} ile başlamalı.',
+  'err.notCode': 'Bu bir Vizor Performans kartı kodu değil. {prefix} ile başlamalı.',
   'err.otherCode': '"{code}" bir Performans kartı kodu değil (Performans kartı kodları {prefix} ile başlar).',
   'err.codeNewer': 'Bu kod {version} biçim sürümünde, daha yeni bir uygulamayla oluşturulmuş. Bu uygulama yalnızca 1. sürümü okur.',
   'err.codeChars': 'Kodda bir Performans kartı kodunda bulunamayacak karakterler var ({prefix} sonrasında yalnızca harf, rakam, - ve _ olabilir).',

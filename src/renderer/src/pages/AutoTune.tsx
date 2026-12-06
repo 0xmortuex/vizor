@@ -1,3 +1,4 @@
+import { Level, useLevel } from '../levels'
 /**
  * The Auto-tune card of the Boost page: the per-game switch, what is being learned, what was kept
  * and dropped (always with sample sizes), the plain log and the buttons. Every number comes from the
@@ -13,7 +14,6 @@ import { useI18n } from '../i18n'
 import type { Formatter } from '../../../shared/i18n'
 import { AsyncButton, Badge, Button, Card, Modal, Notice, Segmented, Switch } from '../components/ui'
 import { useSnapshot } from './Boost2'
-import { Level, useLevel } from '../levels'
 import { SettingRow, StatusChip } from '../components/ds'
 
 // The labels are the catalog keys tune.card.state.<state>.

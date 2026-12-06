@@ -390,7 +390,7 @@ export const tune = {
   'svc.tune.saveFailed': 'Otomatik ayar {game} oturumunu kaydedemedi: {error}',
   'log.modeFast': 'Hızlı mod: Güvenli hazır ayarın tamamı tek bir deneme olarak hiçbir şeye karşı test edilir.',
   'log.modeSingle': 'Her seferinde bir ince ayar: her ince ayar tek başına test edilir.',
-  'log.enabled': '{game} için otomatik ayar açık. Oyun bir sonraki açılışından itibaren GCC, oyun oturumları arasında ince ayarları sırayla açıp kapatır ve ölçer.',
+  'log.enabled': '{game} için otomatik ayar açık. Oyun bir sonraki açılışından itibaren Vizor, oyun oturumları arasında ince ayarları sırayla açıp kapatır ve ölçer.',
   'log.disabled': '{game} için otomatik ayar kapalı. Öğrendikleri bu listede tutulur, ama hiçbir şey uygulanmaz.',
   'log.reset': '{game} için öğrenilen ayarlar sıfırlandı. Testler bir sonraki oyun oturumundan itibaren yeni bir sırayla yeniden başlar.',
   'log.overrideAuto': '{unit}: kararı yeniden ölçümlere bıraktınız.',
@@ -558,7 +558,7 @@ export const tune = {
   'card.save': 'Otomatik ayarı kaydet',
   'card.title': '{game} için otomatik ayar',
   'card.intro':
-    'Hangi ince ayarların işe yaradığını tahmin etmek yerine, GCC\'nin bunu bu oyunda ölçmesine izin verin. Bu açıkken, normal oyun oturumlarınız arasında bir ince ayarı sırayla açıp kapatır ve yalnızca açıkça işe yarayanı tutar. Oyun çalışmıyorken hiçbir şeyi değiştirmez ve güvenlik özelliklerine hiçbir zaman dokunmaz.',
+    'Hangi ince ayarların işe yaradığını tahmin etmek yerine, Vizor\'nin bunu bu oyunda ölçmesine izin verin. Bu açıkken, normal oyun oturumlarınız arasında bir ince ayarı sırayla açıp kapatır ve yalnızca açıkça işe yarayanı tutar. Oyun çalışmıyorken hiçbir şeyi değiştirmez ve güvenlik özelliklerine hiçbir zaman dokunmaz.',
   'card.switch': '{game} için otomatik ayar',
   'card.switchDesc':
     'Varsayılan olarak kapalı ve yalnızca açtığınız oyunlar için çalışır. Açıkken, bu oyun başladığında gelişmiş hızlandırmanın neyi uygulayacağına o karar verir (yukarıdaki karttaki kendi listenize dokunulmaz).',

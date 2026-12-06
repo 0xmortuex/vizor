@@ -1,5 +1,4 @@
 import { Level } from '../levels'
-import { Level } from '../levels'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { FileDown, Plus, Save, ScrollText, ShieldCheck, Trash } from 'lucide-react'
 import type { BypassProfile } from '../../../shared/schemas'

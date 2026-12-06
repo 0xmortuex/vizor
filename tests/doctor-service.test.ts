@@ -68,7 +68,7 @@ function harness(over: Partial<DoctorServiceDeps> = {}, r: DoctorReaders = reade
     appVersion: '9.9.9',
     now: () => new Date('2026-10-13T10:00:00Z'),
     readers: r,
-    env: { appName: 'Game Control Center', electron: '44', node: '24', os: 'Windows_NT 10', arch: 'x64' },
+    env: { appName: 'Vizor', electron: '44', node: '24', os: 'Windows_NT 10', arch: 'x64' },
     identity: { userName: 'Fadi', homeDir: 'C:\\Users\\Fadi', computerName: 'FADI-PC' },
     logFiles: [path.join(dataDir, 'helper.log'), path.join(dataDir, 'helper.log.1')],
     pickSavePath: () => Promise.resolve(saveTo.value),
@@ -108,7 +108,7 @@ describe('run', () => {
 describe('backup export', () => {
   it('writes one hash-protected file with the existing data files and lists the absent ones', async () => {
     const h = harness()
-    h.saveTo.value = path.join(out, 'b.gcc-backup.json')
+    h.saveTo.value = path.join(out, 'b.vizor-backup.json')
     const r = await h.svc.exportBackup()
     expect(r?.files.sort()).toEqual(['data.json', 'mic.json'])
     expect(r?.absent.sort()).toEqual(['autotune.json', 'battery.json', 'blackbox.json', 'boost-compare.json', 'boost2.json', 'bypass-extra.json', 'coach.json', 'conductor.json', 'diary.json', 'display.json', 'guide.json', 'health.json', 'isp-evidence.json', 'journal.json', 'mixer.json', 'netq.json', 'nlcontrol.json', 'notifications.json', 'quick.json', 'runcards.json', 'saferun.json', 'scenes.json', 'screen-color.json', 'screen.json', 'sessions.json', 'sounds.json', 'startup.json', 'storage-history.json', 'tools.json', 'voice.json', 'voicefx.json'])
@@ -136,7 +136,7 @@ describe('backup export', () => {
 describe('restore', () => {
   async function makeBackup(): Promise<string> {
     const h = harness()
-    h.saveTo.value = path.join(out, 'b.gcc-backup.json')
+    h.saveTo.value = path.join(out, 'b.vizor-backup.json')
     await h.svc.exportBackup()
     return h.saveTo.value
   }

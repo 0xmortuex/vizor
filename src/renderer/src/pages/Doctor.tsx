@@ -118,7 +118,7 @@ export function DoctorPage(): ReactNode {
   const [diag, setDiag] = useState<DiagnosticsResult | null>(null)
   const busy = useRef(false)
   // restore: the History tab (restore points); Settings can ask for it
-  const [initialView] = useState(() => takeDoctorTabRequest() ?? 'checks')
+  const [initialView] = useState<'checks' | 'history'>(() => takeDoctorTabRequest() ?? 'checks')
   const [view, setView] = useSearchTab<'checks' | 'history'>('doctor', ['checks', 'history'], initialView)
   // restore: end
 

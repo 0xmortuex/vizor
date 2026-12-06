@@ -78,14 +78,14 @@ const report: DoctorReport = {
 describe('the report text', () => {
   const text = buildDiagnostics({
     report,
-    env: { appName: 'Game Control Center', electron: '44.0.0', node: '24.0.0', os: 'Windows_NT 10.0.26300', arch: 'x64' },
+    env: { appName: 'Vizor', electron: '44.0.0', node: '24.0.0', os: 'Windows_NT 10.0.26300', arch: 'x64' },
     log: { lines: ['12:00 token=abc123secret ok', 'C:\\Users\\Fadi\\x started'], lineLimit: 200, source: 'helper.log' },
     now: new Date('2026-10-13T10:05:00Z'),
     redact
   })
 
   it('has versions, check results and the log tail', () => {
-    expect(text).toContain('Game Control Center diagnostics')
+    expect(text).toContain('Vizor diagnostics')
     expect(text).toContain('App version: 0.1.0')
     expect(text).toContain('Electron: 44.0.0')
     expect(text).toContain('[PASS] Free space')

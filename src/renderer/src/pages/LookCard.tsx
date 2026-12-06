@@ -1,3 +1,4 @@
+import { Level } from '../levels'
 /**
  * Settings: theme, navigation layout, font, size and style of the main window (ported from Vizor's look
  * options). The theme and layout pickers are also used by the setup wizard.
@@ -13,7 +14,6 @@ import { useT } from '../i18n'
 import { useApp } from '../state'
 import { Card, Segmented } from '../components/ui'
 import { SettingRow } from '../components/ds'
-import { Level } from '../levels'
 
 /** A small picture of the theme (Vizor's ThemeCard): sidebar with a selected item, a panel, a slider and a button. */
 function ThemePreview({ id, mode }: { id: ThemeId; mode: ThemeContrast | undefined }): ReactNode {

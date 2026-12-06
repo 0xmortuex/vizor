@@ -274,7 +274,7 @@ describe('the other owners', () => {
       registry,
       now: () => new Date('2026-10-14T20:00:00.000Z'),
       newId: () => `c-${c++}`,
-      self: { names: ['Game Control Center'], exePath: 'C:\\x\\gcc.exe' },
+      self: { names: ['Vizor'], exePath: 'C:\\x\\gcc.exe' },
       log: () => undefined,
       recorder: journal
     })

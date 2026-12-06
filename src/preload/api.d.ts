@@ -1,8 +1,9 @@
-import type { GccApi } from '../shared/ipc'
+import type { VizorApi } from '../shared/ipc'
 
 declare global {
   interface Window {
-    gcc: GccApi
+    vizor: VizorApi
+    gcc: VizorApi
   }
 }
 

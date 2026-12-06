@@ -158,7 +158,7 @@ try {
   // ---- 7. the text report is masked ------------------------------------------------------------------------------------
   await page.getByRole('button', { name: 'Save the history as text' }).click()
   await page.getByText('History saved').waitFor({ timeout: 15000 })
-  const files = fs.readdirSync(docDir).filter((f) => f.startsWith('game-control-center-history-'))
+  const files = fs.readdirSync(docDir).filter((f) => f.startsWith('vizor-history-'))
   check(files.length === 1, `the history report was written (${files.join(', ')})`)
   const report = fs.readFileSync(path.join(docDir, files[0]), 'utf8')
   check(/Arc Raiders/.test(report) && /\[restored\]/.test(report), 'the report lists the entries')

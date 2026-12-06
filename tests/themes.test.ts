@@ -125,7 +125,7 @@ describe('the two contrast variants', () => {
     for (const id of VIZOR_IDS) {
       const pale = vizorPalette(id, 'pale-text')
       const dark = vizorPalette(id, 'dark-cards')
-      if (id.startsWith('light-')) {
+      if (id.startsWith('light-') || id === 'warm-stone') {
         expect(dark).toEqual(pale)
         continue
       }
@@ -137,6 +137,12 @@ describe('the two contrast variants', () => {
 })
 
 describe('every Vizor theme meets WCAG AA', () => {
+  it('keeps Warm Stone at the chosen medium brightness in both contrast modes', () => {
+    for (const mode of THEME_CONTRASTS) {
+      expect(themeWindowBackground('warm-stone', mode)).toBe('#514c44')
+      expect(themeVars('warm-stone', mode)['--panel']).toBe('#615b50')
+    }
+  })
   for (const [id, mode] of VIZOR_IDS.flatMap((i) => THEME_CONTRASTS.map((m) => [i, m] as const))) {
     it(`${id} (${mode})`, () => {
       const { text, nonText } = contrastPairs(id, mode)

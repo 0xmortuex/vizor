@@ -1,7 +1,7 @@
 /**
  * Keeps one Start menu shortcut for the installed/unpacked app, carrying the app's
  * AppUserModelID. With it, Windows groups the running window with the shortcut, so
- * "Pin to taskbar" pins Game Control Center (name, icon, this exe) instead of a bare
+ * "Pin to taskbar" pins Vizor (name, icon, this exe) instead of a bare
  * "Electron". Only the packaged app does this: a development run must never leave a
  * shortcut to node_modules\electron\dist\electron.exe behind.
  */

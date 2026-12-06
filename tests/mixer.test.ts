@@ -293,7 +293,7 @@ describe('Restore my volumes, protection and honesty', () => {
     b.add('game-control-center.exe', 1, false, 6)
     const svc = make(b)
     await expect(svc.setApp('audiodg.exe', { volume: 10 })).rejects.toThrow(/system process/)
-    await expect(svc.setApp('game-control-center.exe', { volume: 10 })).rejects.toThrow(/Game Control Center itself/)
+    await expect(svc.setApp('game-control-center.exe', { volume: 10 })).rejects.toThrow(/Vizor itself/)
     await expect(svc.setApp('', { volume: 10 })).rejects.toThrow()
     expect(() => svc.saveRule('g', [{ app: 'svchost.exe', volume: 5 }])).toThrow(/system process/)
     expect(b.sets).toEqual([])

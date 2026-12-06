@@ -191,3 +191,13 @@ nothing is rendered) and `searchId`.
 4. Check the page in at least one light theme, one dark theme, HUD, and Large size.
 5. Run `pnpm typecheck`, `pnpm lint` and `pnpm test`. Screenshots:
    `node scripts/foundation-screenshots.mjs`, after `pnpm build:app`.
+
+## Integrated page redesign
+
+Warm Stone (`warm-stone`) is the default for new profiles. Existing profiles keep their saved theme. Its medium-tone surfaces remain fixed in both contrast modes; text and notice tint strength adapt to meet the same contrast checks. The shared approved Visor V geometry lives in `src/shared/brand.ts`; `pnpm icons` generates the app, tray and SVG assets.
+
+Each group registers controls in `search/entries-{play,perf,display,sound,devices,settings}.ts`. Search can select the Screen, Network, Tools and Doctor sections as well as Audio tabs, and opens native details before focusing a control. Card, Field and SwitchRow now accept a detail level and search anchor.
+
+Basic emphasizes everyday actions. Advanced adds tuning and histories; Debug adds logs and raw values. Screen separates resolution controls from picture controls, background-app selection opens in a dialog, Doctor puts failing checks first, and Settings puts language/detail level/setup before the helper controls.
+
+`pnpm screenshots` builds and runs `scripts/redesign-screenshots.mjs` against temporary data and a fixture game library. It captures Basic and Advanced in Warm Stone, a light theme and large HUD, plus the Audio sections, navigation, search and wizard. It never uses the installed profile.

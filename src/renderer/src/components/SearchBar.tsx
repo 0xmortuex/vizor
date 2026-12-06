@@ -1,3 +1,4 @@
+import { useLevel } from '../levels'
 /**
  * The search in the header (it replaces the old Ctrl+K quick find). Always visible; Ctrl+K focuses it.
  * It finds settings (with a "Page › Card" breadcrumb), features, pages and the person's games, grouped in that
@@ -17,7 +18,6 @@ import { flattenResults, keywordList, searchChoice, searchResults, searchTag, ty
 import type { DetailLevel } from '../../../shared/levels'
 import { invoke } from '../api'
 import { useI18n } from '../i18n'
-import { useLevel } from '../levels'
 import { useApp } from '../state'
 import { registeredSearch, revealAnchor, type SearchContext } from '../search'
 import { requestSearchTab } from '../search/tabs'

@@ -1,4 +1,3 @@
-import { Level } from '../../levels'
 import { Level, useLevel } from '../../levels'
 import { useState, type ReactNode } from 'react'
 import { CircleHelp, X } from 'lucide-react'
@@ -34,6 +33,7 @@ export function AudioPage(): ReactNode {
   const mic = useMicSnapshot()
   const sounds = useSounds()
   const [hideGuide, setHideGuide] = useState(guideDismissed())
+  const [guideOpen, setGuideOpen] = useState(false)
   const [soundpad, setSoundpad] = useState(false)
 
   if (mic.loadError) {
@@ -77,6 +77,7 @@ export function AudioPage(): ReactNode {
               onClick={() => {
                 showGuideAgain()
                 setHideGuide(false)
+                setGuideOpen(true)
               }}
             >
               {t('audio.page.howItWorks')}
@@ -90,7 +91,7 @@ export function AudioPage(): ReactNode {
 
       {!hideGuide && (
         <div style={{ marginBottom: 16 }}>
-          <AudioGuide run={run} onDismissed={() => setHideGuide(true)} />
+          <details className="audio-help" open={guideOpen} onToggle={(event) => setGuideOpen(event.currentTarget.open)}><summary>{t('audio.page.howItWorks')}</summary><AudioGuide run={run} onDismissed={() => setHideGuide(true)} /></details>
         </div>
       )}
 
@@ -156,9 +157,9 @@ export function AudioPage(): ReactNode {
           {soundpad ? <SoundpadPanel run={run} /> : <Soundboard snap={ss} onSnapshot={sounds.setSnap} run={run} />}
         </div>
       )}
-      {audioTab === 'mixer' && <MixerTab run={run} />}
+      {audioTab === 'mixer' && <div data-search-id="audio.mixer"><MixerTab run={run} /></div>}
       {audioTab === 'routing' && <RoutingTab mic={snap} sounds={ss} onSounds={sounds.setSnap} run={run} />}
-      {audioTab === 'hotkeys' && <HotkeysTab sounds={ss} onSounds={sounds.setSnap} run={run} />}
+      {audioTab === 'hotkeys' && <div data-search-id="audio.hotkeys"><HotkeysTab sounds={ss} onSounds={sounds.setSnap} run={run} /></div>}
       {audioTab === 'voicefx' && <VoiceFxTab run={run} micRunning={snap.status.running} />}
     </div>
   )

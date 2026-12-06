@@ -1,3 +1,4 @@
+import { Level } from '../levels'
 /**
  * The Advanced section of the Boost page: honest tweaks (each with its evidence label), presets, the
  * restore state, and the A/B Compare panel. All numbers come from the main process; this file only
@@ -24,7 +25,6 @@ import { useI18n, useT } from '../i18n'
 import type { Formatter, Translate } from '../../../shared/i18n'
 import { AsyncButton, Badge, Button, Card, CheckRow, Modal, Notice, Segmented, Switch } from '../components/ui'
 import { SectionHeader, SettingRow, StatusChip, type ChipTone } from '../components/ds'
-import { Level } from '../levels'
 import { orderBackgroundApps } from './boost-logic'
 import './boost.css'
 import { advancedBanner, alreadyOnHint, GUIDE_TARGETS, showAlreadyOnHint } from './guide-logic'
@@ -109,7 +109,7 @@ export function useAdvancedModel(gameId: string): AdvancedModel {
   }
 }
 
-function PlanList({ plan }: { plan: AdvancedPlan }): ReactNode {
+export function PlanList({ plan }: { plan: AdvancedPlan }): ReactNode {
   const t = useT()
   return (
     <div className="plan-section" id={GUIDE_TARGETS.plan} tabIndex={-1} aria-label={t('tune.ui.planAria')}>

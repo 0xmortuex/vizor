@@ -388,7 +388,7 @@ export const tune = {
   'svc.tune.saveFailed': 'Auto-tune could not save a session of {game}: {error}',
   'log.modeFast': 'Fast mode: the whole Safe preset is tested against nothing, as one trial.',
   'log.modeSingle': 'One tweak at a time: each tweak is tested on its own.',
-  'log.enabled': 'Auto-tune is on for {game}. From the next time the game starts, GCC alternates tweaks on and off between play sessions and measures them.',
+  'log.enabled': 'Auto-tune is on for {game}. From the next time the game starts, Vizor alternates tweaks on and off between play sessions and measures them.',
   'log.disabled': 'Auto-tune is off for {game}. What it learned is kept in this list but nothing is applied by it.',
   'log.reset': 'Learned settings for {game} were reset. Testing starts again from the next play session, in a new order.',
   'log.overrideAuto': '{unit}: you handed the decision back to the measurements.',
@@ -559,7 +559,7 @@ export const tune = {
   'card.save': 'Save Auto-tune',
   'card.title': 'Auto-tune for {game}',
   'card.intro':
-    'Instead of guessing which tweaks help, let GCC measure it on this game. When this is on, it alternates one tweak on and off between your normal play sessions and keeps only what clearly helps. It changes nothing while the game is not running and never touches security features.',
+    'Instead of guessing which tweaks help, let Vizor measure it on this game. When this is on, it alternates one tweak on and off between your normal play sessions and keeps only what clearly helps. It changes nothing while the game is not running and never touches security features.',
   'card.switch': 'Auto-tune {game}',
   'card.switchDesc':
     'Off by default, and only for games you turn it on for. While it is on, it decides what the advanced boost applies when this game starts (your own list in the card above is left alone).',

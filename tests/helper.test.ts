@@ -431,7 +431,7 @@ describe('helper log', () => {
 
 describe('first-run setup command builder', () => {
   const spec: HelperLaunchSpec = {
-    exePath: 'C:\\Program Files\\Game Control Center\\Game Control Center.exe',
+    exePath: 'C:\\Program Files\\Vizor\\Vizor.exe',
     appPath: null,
     dataDir: 'C:\\Users\\Owner\\AppData\\Roaming\\game-control-center',
     zapretDir: 'C:\\zapret-v72.10',
@@ -466,7 +466,7 @@ describe('first-run setup command builder', () => {
     expect(HELPER_TASK_PRIORITY).toBe(4)
     expect(xml).toContain('<Priority>4</Priority>')
     expect(xml).not.toContain('<Triggers>')
-    expect(xml).toContain('<Command>C:\\Program Files\\Game Control Center\\Game Control Center.exe</Command>')
+    expect(xml).toContain('<Command>C:\\Program Files\\Vizor\\Vizor.exe</Command>')
     expect(xml).toContain('--admin-helper')
     expect(() => buildHelperTaskXml(spec, 'S-1-5-18')).toThrow(/SID/)
     expect(() => buildHelperTaskXml({ ...spec, winwsSha256: 'nope' }, sid)).toThrow(/hash/)

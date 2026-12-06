@@ -156,7 +156,7 @@ describe('ranking and ties', () => {
 
 describe('own processes', () => {
   it('leaves out programs this app starts and counts them as unexplained', () => {
-    for (const nm of ['winws', 'Game Control Center.exe', 'powershell', 'typeperf', 'PresentMon-2.0']) expect(isOwnProcess(nm)).toBe(true)
+    for (const nm of ['winws', 'Vizor.exe', 'powershell', 'typeperf', 'PresentMon-2.0']) expect(isOwnProcess(nm)).toBe(true)
     expect(isOwnProcess('chrome')).toBe(false)
     const list = five((i) => [incident({ suspect: { name: i < 2 ? 'winws' : 'chrome', what: 'cpu' } })])
     const b = buildLeaderboard(EN, list, hourFromIso)

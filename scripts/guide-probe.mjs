@@ -184,7 +184,7 @@ try {
 
   const dialog = page.getByRole('dialog')
   await dialog.waitFor({ timeout: 30000 })
-  check((await dialog.getByRole('heading', { level: 2 }).innerText()) === 'Welcome to Game Control Center', 'the tour opens by itself on the first start, at its first step')
+  check((await dialog.getByRole('heading', { level: 2 }).innerText()) === 'Welcome to Vizor', 'the tour opens by itself on the first start, at its first step')
   await shot('tour-welcome')
 
   // Tab stays inside the dialog (both directions)
@@ -229,7 +229,7 @@ try {
   await page.locator('nav .nav-item', { hasText: 'Settings' }).click()
   await page.getByRole('button', { name: 'Show the tour again' }).click()
   await dialog.waitFor({ timeout: 5000 })
-  check((await dialog.getByRole('heading', { level: 2 }).innerText()) === 'Welcome to Game Control Center', 'Settings > Show the tour again starts it from the first step')
+  check((await dialog.getByRole('heading', { level: 2 }).innerText()) === 'Welcome to Vizor', 'Settings > Show the tour again starts it from the first step')
   await shot('settings-card', page.locator('.card', { hasText: 'Getting started' }))
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'detached', timeout: 5000 })

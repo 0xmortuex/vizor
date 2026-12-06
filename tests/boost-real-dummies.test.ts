@@ -92,6 +92,7 @@ describe('real boost operations on dummy processes', () => {
   it('full boost + restore cycle on dummies: priority up and back, suspend/resume, close', async () => {
     const game = spawnPing()
     const gamePid = await waitSpawn(game)
+    const originalPriority = priorityLevelFromValue(os.getPriority(gamePid))
     const toSuspend = spawnTicker()
     const suspendPid = await waitSpawn(toSuspend)
     const toClose = spawnPing()
@@ -142,7 +143,7 @@ describe('real boost operations on dummy processes', () => {
 
     const result = await restoreBoost(session, ops)
     expect(result.errors).toEqual([])
-    expect(priorityLevelFromValue(os.getPriority(gamePid))).toBe('normal')
+    expect(priorityLevelFromValue(os.getPriority(gamePid))).toBe(originalPriority)
     expect(powerCalls).toEqual([])
   })
 })

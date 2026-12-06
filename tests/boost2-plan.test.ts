@@ -35,7 +35,7 @@ const PC: ProcRow[] = [
   { pid: 400, ppid: 1, name: 'MsMpEng.exe', path: null },
   { pid: 410, ppid: 1, name: 'EasyAntiCheat.exe', path: null },
   { pid: 420, ppid: 1, name: 'explorer.exe', path: 'C:\\Windows\\explorer.exe' },
-  { pid: 500, ppid: 1, name: 'Game Control Center.exe', path: 'C:\\GCC\\Game Control Center.exe' },
+  { pid: 500, ppid: 1, name: 'Vizor.exe', path: 'C:\\GCC\\Vizor.exe' },
   { pid: 600, ppid: 1, name: 'spotify.exe', path: 'C:\\Spotify\\spotify.exe' }
 ]
 
@@ -168,7 +168,7 @@ describe('background apps: the allow-list refuses protected things', () => {
   })
 
   it('refuses security, anti-cheat, Windows, this app and the game itself', () => {
-    const names = ['MsMpEng.exe', 'EasyAntiCheat.exe', 'explorer.exe', 'Game Control Center.exe', 'Shooter.exe', 'svchost.exe', 'winws.exe', 'notepad.exe']
+    const names = ['MsMpEng.exe', 'EasyAntiCheat.exe', 'explorer.exe', 'Vizor.exe', 'Shooter.exe', 'svchost.exe', 'winws.exe', 'notepad.exe']
     for (const n of names) expect(backgroundRefusal(n, 'Shooter.exe')).not.toBeNull()
     const plan = buildAdvancedPlan(GAME, cfg(['bg.ecoQos', 'bg.trimWorkingSet'], names), env())
     expect(plan.steps).toHaveLength(0)

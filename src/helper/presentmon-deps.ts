@@ -2,7 +2,7 @@
  * The real disk and Windows operations behind the PresentMon gate (see
  * src/main/overlay/presentmon-gate.ts, which holds the rules and is unit tested with fakes).
  *
- * The verified copy lives in %ProgramFiles%\GameControlCenter-helper\presentmon. Program Files
+ * The verified copy lives in %ProgramFiles%\Vizor-helper\presentmon. Program Files
  * is chosen on purpose: Windows only lets administrators create folders there, so an ordinary
  * user cannot have made the folder first (a folder created under ProgramData by a user would
  * stay owned by that user). The ACL is still set explicitly: owner Administrators, only SYSTEM
@@ -19,7 +19,7 @@ const SID_SYSTEM = '*S-1-5-18'
 const SID_ADMINISTRATORS = '*S-1-5-32-544'
 
 export function presentMonTargetDir(env: NodeJS.ProcessEnv = process.env): string {
-  return path.join(env['ProgramFiles'] ?? 'C:\\Program Files', 'GameControlCenter-helper', 'presentmon')
+  return path.join(env['ProgramFiles'] ?? 'C:\\Program Files', 'Vizor-helper', 'presentmon')
 }
 
 /** Make `dir` (and what is in it) writable only by SYSTEM and Administrators. Raises when icacls fails. */

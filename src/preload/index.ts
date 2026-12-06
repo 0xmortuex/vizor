@@ -3,12 +3,12 @@
  * Arguments are validated again in the main process; this is only the door.
  */
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
-import { EVENT_CHANNELS, INVOKE_CHANNELS, type EventChannel, type EventMap, type GccApi, type InvokeChannel } from '../shared/ipc'
+import { EVENT_CHANNELS, INVOKE_CHANNELS, type EventChannel, type EventMap, type VizorApi, type InvokeChannel } from '../shared/ipc'
 
 const invokeAllowed = new Set<string>(INVOKE_CHANNELS)
 const eventAllowed = new Set<string>(EVENT_CHANNELS)
 
-const api: GccApi = {
+const api: VizorApi = {
   invoke(channel: InvokeChannel, ...args: unknown[]) {
     if (!invokeAllowed.has(channel)) return Promise.reject(new Error(`IPC channel not allowed: ${channel}`))
     return ipcRenderer.invoke(channel, ...args)
@@ -26,6 +26,8 @@ const api: GccApi = {
     return webUtils.getPathForFile(file as File)
   }
   // sounds: end
-} as GccApi
+} as VizorApi
 
+contextBridge.exposeInMainWorld('vizor', api)
+// Existing local probes keep working after the product rename.
 contextBridge.exposeInMainWorld('gcc', api)

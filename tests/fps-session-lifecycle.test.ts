@@ -69,13 +69,13 @@ function make(opts: { noOutputMs?: number; listing?: string; pidAlive?: (pid: nu
 
 describe('session names', () => {
   it('unique names are valid PresentMon names and are told apart from foreign sessions', () => {
-    const n = uniqueSessionName('GameControlCenter', 5420, 3)
-    expect(n).toBe('GameControlCenter_5420_3')
+    const n = uniqueSessionName('Vizor', 5420, 3)
+    expect(n).toBe('Vizor_5420_3')
     expect(() => presentMonCaptureArgs(n)).not.toThrow()
     expect(parseOwnSessionName(n)).toEqual({ name: n, helperPid: 5420 })
-    expect(parseOwnSessionName('GameControlCenter')).toEqual({ name: 'GameControlCenter', helperPid: null })
-    expect(parseOwnSessionName('GameControlCenterTest_7_1')?.helperPid).toBe(7)
-    for (const foreign of ['PresentMon', 'NT Kernel Logger', 'GameControlCenterEvil', 'GameControlCenter_1', 'xGameControlCenter', 'GameControlCenter_a_b']) {
+    expect(parseOwnSessionName('Vizor')).toEqual({ name: 'Vizor', helperPid: null })
+    expect(parseOwnSessionName('VizorTest_7_1')?.helperPid).toBe(7)
+    for (const foreign of ['PresentMon', 'NT Kernel Logger', 'VizorEvil', 'Vizor_1', 'xVizor', 'Vizor_a_b']) {
       expect(parseOwnSessionName(foreign)).toBeNull()
     }
   })
@@ -87,22 +87,22 @@ describe('live capture session lifecycle', () => {
     await t.h.handle({ type: 'fps.start', pid: 4242 })
     const pid = process.pid
     expect(t.calls).toEqual([
-      'logman stop GameControlCenter -ets',
-      'logman stop GameControlCenterTest -ets',
-      `spawn GameControlCenter_${pid}_1`
+      'logman stop Vizor -ets',
+      'logman stop VizorTest -ets',
+      `spawn Vizor_${pid}_1`
     ])
     t.h.stopFps()
     await settle(50)
-    expect(t.calls.at(-1)).toBe(`logman stop GameControlCenter_${pid}_1 -ets`)
+    expect(t.calls.at(-1)).toBe(`logman stop Vizor_${pid}_1 -ets`)
     await t.h.handle({ type: 'fps.start', pid: 4242 })
     const spawns = t.calls.filter((c) => c.startsWith('spawn '))
-    expect(spawns).toEqual([`spawn GameControlCenter_${pid}_1`, `spawn GameControlCenter_${pid}_2`])
+    expect(spawns).toEqual([`spawn Vizor_${pid}_1`, `spawn Vizor_${pid}_2`])
     // The legacy names were ended once, not before every start.
-    expect(t.calls.filter((c) => c === 'logman stop GameControlCenter -ets')).toHaveLength(1)
+    expect(t.calls.filter((c) => c === 'logman stop Vizor -ets')).toHaveLength(1)
     // And the second start came after the first session was ended.
-    expect(t.calls.indexOf(`logman stop GameControlCenter_${pid}_1 -ets`)).toBeLessThan(t.calls.indexOf(`spawn GameControlCenter_${pid}_2`))
+    expect(t.calls.indexOf(`logman stop Vizor_${pid}_1 -ets`)).toBeLessThan(t.calls.indexOf(`spawn Vizor_${pid}_2`))
     await t.h.stopAllFps()
-    expect(t.calls.at(-1)).toBe(`logman stop GameControlCenter_${pid}_2 -ets`)
+    expect(t.calls.at(-1)).toBe(`logman stop Vizor_${pid}_2 -ets`)
   })
 
   it('a capture that exits on its own has its session ended too', async () => {
@@ -110,7 +110,7 @@ describe('live capture session lifecycle', () => {
     await t.h.handle({ type: 'fps.start', pid: 4242 })
     t.children[0]?.kill()
     await settle(900)
-    expect(t.calls).toContain(`logman stop GameControlCenter_${process.pid}_1 -ets`)
+    expect(t.calls).toContain(`logman stop Vizor_${process.pid}_1 -ets`)
   })
 
   it('logs logman results and does not raise when stopping a session fails', async () => {
@@ -128,7 +128,7 @@ describe('live capture session lifecycle', () => {
       }
     })
     await failing.handle({ type: 'fps.start', pid: 4242 })
-    expect(t.fpsLogs().join('\n')).toMatch(/trace session GameControlCenter: logman\.exe failed: Access is denied/)
+    expect(t.fpsLogs().join('\n')).toMatch(/trace session Vizor: logman\.exe failed: Access is denied/)
     await failing.stopAllFps()
   })
 })
@@ -137,11 +137,11 @@ describe('sweep', () => {
   const listing = [
     'Data Collector Set   Type   Status',
     'NT Kernel Logger   Trace   Running',
-    'GameControlCenter   Trace   Running',
-    'GameControlCenterTest_99999_1   Trace   Running',
-    'GameControlCenter_4000_7   Trace   Running',
-    `GameControlCenter_${process.pid}_1   Trace   Running`,
-    'GameControlCenterEvil   Trace   Running',
+    'Vizor   Trace   Running',
+    'VizorTest_99999_1   Trace   Running',
+    'Vizor_4000_7   Trace   Running',
+    `Vizor_${process.pid}_1   Trace   Running`,
+    'VizorEvil   Trace   Running',
     'PresentMon_old   Trace   Running'
   ].join('\r\n')
 
@@ -151,16 +151,16 @@ describe('sweep', () => {
     expect(n).toBe(3)
     const stops = t.calls.filter((c) => c.startsWith('logman stop '))
     expect(stops).toEqual([
-      'logman stop GameControlCenter -ets',
-      'logman stop GameControlCenterTest_99999_1 -ets',
+      'logman stop Vizor -ets',
+      'logman stop VizorTest_99999_1 -ets',
       // A session named for THIS helper's PID that this helper does not track is a leftover of an earlier helper with the same PID.
-      `logman stop GameControlCenter_${process.pid}_1 -ets`
+      `logman stop Vizor_${process.pid}_1 -ets`
     ])
     expect(t.fpsLogs().join('\n')).toMatch(/session sweep: ending 3 of 3 leftover/)
   })
 
   it('never stops a session this helper started', async () => {
-    const own = `GameControlCenter_${process.pid}_1`
+    const own = `Vizor_${process.pid}_1`
     const t = make({ pidAlive: () => false, listing: `${own}   Trace   Running` })
     await t.h.handle({ type: 'fps.start', pid: 4242 })
     // The listing shows the session the running capture owns: the sweep must not end it.
@@ -189,15 +189,15 @@ describe('a silent capture', () => {
     await t.h.handle({ type: 'fps.start', pid: 4242 })
     await settle(400)
     const spawns = t.calls.filter((c) => c.startsWith('spawn '))
-    expect(spawns).toEqual([`spawn GameControlCenter_${process.pid}_1`, `spawn GameControlCenter_${process.pid}_2`])
+    expect(spawns).toEqual([`spawn Vizor_${process.pid}_1`, `spawn Vizor_${process.pid}_2`])
     // The first session was ended before the second PresentMon was spawned.
-    expect(t.calls.indexOf(`logman stop GameControlCenter_${process.pid}_1 -ets`)).toBeLessThan(t.calls.indexOf(spawns[1] as string))
+    expect(t.calls.indexOf(`logman stop Vizor_${process.pid}_1 -ets`)).toBeLessThan(t.calls.indexOf(spawns[1] as string))
     await settle(300)
     expect(t.calls.filter((c) => c.startsWith('spawn '))).toHaveLength(2)
     const logs = t.fpsLogs().join('\n')
     expect(logs).toMatch(/received nothing for 0 s while the game runs; ending its trace session and starting once more/)
-    expect(logs).toMatch(/attempt 1; trace session GameControlCenter_\d+_1/)
-    expect(logs).toMatch(/attempt 2; trace session GameControlCenter_\d+_2/)
+    expect(logs).toMatch(/attempt 1; trace session Vizor_\d+_1/)
+    expect(logs).toMatch(/attempt 2; trace session Vizor_\d+_2/)
     expect(logs).toMatch(/second capture is silent too; not starting a third/)
     // The replaced capture did not report an exit to the app.
     expect(t.events.some((e) => e.type === 'fps.exit')).toBe(false)
@@ -230,8 +230,8 @@ describe('helper.log', () => {
     t.children[0]?.stderr.write('error: failed to start trace session: 5\n')
     await settle(60)
     expect(t.hostLog).toContain('fps: PresentMon stderr: error: failed to start trace session: 5')
-    expect(t.hostLog.some((l) => /^fps: helper: starting PresentMon-2\.6\.0-b2a706bc6ad4\.exe .*trace session GameControlCenter_\d+_1/.test(l))).toBe(true)
-    expect(t.hostLog.some((l) => /^fps: helper: trace session GameControlCenter ended \(logman stop -ets, exit code 0\)/.test(l))).toBe(true)
+    expect(t.hostLog.some((l) => /^fps: helper: starting PresentMon-2\.6\.0-b2a706bc6ad4\.exe .*trace session Vizor_\d+_1/.test(l))).toBe(true)
+    expect(t.hostLog.some((l) => /^fps: helper: trace session Vizor ended \(logman stop -ets, exit code 0\)/.test(l))).toBe(true)
     await t.h.stopAllFps()
   })
 })

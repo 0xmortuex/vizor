@@ -17,12 +17,13 @@ const en = i18nFor('en')
 const spec = (over: Partial<CrosshairSpec>): CrosshairSpec => ({ ...DEFAULT_CROSSHAIR_SPEC, ...over })
 
 describe('share codes', () => {
-  it('start with GCC-XH1- and round trip every stock preset exactly', () => {
+  it('start with VIZOR-XH1- and round trip every stock preset exactly', () => {
     for (const c of STOCK_CROSSHAIRS) {
       const code = encodeShareCode(c.spec)
-      expect(code.startsWith('GCC-XH1-')).toBe(true)
-      expect(code).toMatch(/^GCC-XH1-[A-Za-z0-9_-]+$/)
+      expect(code.startsWith('VIZOR-XH1-')).toBe(true)
+      expect(code).toMatch(/^VIZOR-XH1-[A-Za-z0-9_-]+$/)
       expect(decodeShareCode(code, en.t)).toEqual(c.spec)
+      expect(decodeShareCode(code.replace('VIZOR-', 'GCC-'), en.t)).toEqual(c.spec)
     }
   })
 
@@ -69,12 +70,12 @@ describe('share codes', () => {
   it('says what is wrong with bad input', () => {
     const good = encodeShareCode(DEFAULT_CROSSHAIR_SPEC)
     expect(failure('')).toMatch(/empty/)
-    expect(failure('hello world')).toMatch(/not a Game Control Center crosshair code/)
-    expect(failure('GCC-XH1-')).toMatch(/not a Game Control Center crosshair code|characters that cannot/)
-    expect(failure('GCC-XH1-%%%')).toMatch(/characters that cannot/)
-    expect(failure('GCC-XH2-AAAA')).toMatch(/version 2/)
-    expect(failure('GCC-QQ1-AAAA')).toMatch(/not a crosshair code/)
-    expect(failure('GCC-XH1-AAAA')).toMatch(/too short/)
+    expect(failure('hello world')).toMatch(/not a Vizor crosshair code/)
+    expect(failure('VIZOR-XH1-')).toMatch(/not a Vizor crosshair code|characters that cannot/)
+    expect(failure('VIZOR-XH1-%%%')).toMatch(/characters that cannot/)
+    expect(failure('VIZOR-XH2-AAAA')).toMatch(/version 2/)
+    expect(failure('VIZOR-QQ1-AAAA')).toMatch(/not a crosshair code/)
+    expect(failure('VIZOR-XH1-AAAA')).toMatch(/too short/)
     expect(failure(good.slice(0, good.length - 10))).toMatch(/does not check out|too short|wrong length|character/)
     // flip one character in the middle: the checksum must catch it
     const mid = SHARE_CODE_PREFIX.length + 10
@@ -94,7 +95,7 @@ describe('crosshair files', () => {
 
   it('gives clear errors for bad files', () => {
     expect(() => parseCrosshairFileText('{nope', en.t)).toThrow(/not valid JSON/)
-    expect(() => parseCrosshairFileText('{"format":"something-else"}', en.t)).toThrow(/not a Game Control Center crosshair file/)
+    expect(() => parseCrosshairFileText('{"format":"something-else"}', en.t)).toThrow(/not a Vizor crosshair file/)
     expect(() => parseCrosshairFileText(JSON.stringify({ format: 'gcc-crosshair', version: 1, name: 'x', spec: { style: 'cross' } }), en.t)).toThrow(/not valid/)
     expect(() => parseCrosshairFileText(JSON.stringify({ format: 'gcc-crosshair', version: 2, name: 'x', spec: DEFAULT_CROSSHAIR_SPEC }), en.t)).toThrow(/not valid/)
   })

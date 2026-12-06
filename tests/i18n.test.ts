@@ -163,7 +163,7 @@ describe('the main process language', () => {
     setMainLanguage('tr')
     expect(mainT('tray.quit')).toBe('Çıkış (her şeyi eski haline getirir)')
     const labels = buildTrayMenu(status, data, actions).map((i) => i.label)
-    expect(labels).toContain('Game Control Center uygulamasını aç')
+    expect(labels).toContain('Vizor uygulamasını aç')
     expect(labels).toContain('Discord profilini başlat')
     expect(bypassLabel(status, data)).toBe('Bypass: kapalı')
   })

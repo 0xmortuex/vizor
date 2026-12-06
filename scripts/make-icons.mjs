@@ -1,10 +1,18 @@
 // Generates resources/icon.png (256 px, app + installer) and resources/tray.png (32 px).
-// A rounded square with a violet-to-cyan gradient and a white "control ring".
+// The approved Visor V in Warm Stone. Geometry also drives the renderer's SVG mark.
 // Run: node scripts/make-icons.mjs
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const ts = require('typescript')
+const source = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/shared/brand.ts'), 'utf8')
+const brand = {}
+new Function('exports', ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(brand)
+const { BRAND_COLORS, BRAND_V_POINTS, BRAND_VISOR_POINTS } = brand
 
 const CRC_TABLE = new Uint32Array(256).map((_, n) => {
   let c = n
@@ -53,45 +61,39 @@ function png(size, pixel) {
   ])
 }
 
-const clamp = (v) => Math.max(0, Math.min(1, v))
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+const colors = Object.fromEntries(Object.entries(BRAND_COLORS).map(([name, hex]) => [name, rgb(hex)]))
+
+function inPolygon(x, y, points) {
+  let inside = false
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [xi, yi] = points[i]
+    const [xj, yj] = points[j]
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
+  }
+  return inside
+}
 
 function pixel(x, y, size) {
-  const s = size
-  const u = x / s
-  const v = y / s
-  // rounded square, radius 22%
-  const r = 0.22
-  const dx = Math.max(Math.abs(u - 0.5) - (0.5 - r), 0)
-  const dy = Math.max(Math.abs(v - 0.5) - (0.5 - r), 0)
-  const dist = Math.sqrt(dx * dx + dy * dy) - r
-  const aa = 1.2 / s
-  const inside = clamp(0.5 - dist / aa)
-  if (inside <= 0) return [0, 0, 0, 0]
-  // gradient violet (#6d5dfc) -> cyan (#22d3ee) along the diagonal
-  const t = clamp((u + v) / 2)
-  let R = 0x6d + (0x22 - 0x6d) * t
-  let G = 0x5d + (0xd3 - 0x5d) * t
-  let B = 0xfc + (0xee - 0xfc) * t
-  // white ring with a gap at the top and a centre dot
-  const cx = u - 0.5
-  const cy = v - 0.5
-  const rr = Math.sqrt(cx * cx + cy * cy)
-  const ringR = 0.27
-  const ringW = 0.055
-  const angle = Math.atan2(cx, -cy) // 0 = straight up
-  const gap = Math.abs(angle) < 0.42
-  const ring = gap ? 0 : clamp(0.5 - (Math.abs(rr - ringR) - ringW / 2) / aa)
-  const stem = Math.abs(cx) < 0.03 && cy < -0.08 && cy > -0.34 ? 1 : 0
-  const dot = clamp(0.5 - (rr - 0.07) / aa)
-  const white = Math.max(ring, stem, dot)
-  R = R + (255 - R) * white
-  G = G + (255 - G) * white
-  B = B + (255 - B) * white
-  return [Math.round(R), Math.round(G), Math.round(B), Math.round(255 * inside)]
+  const sum = [0, 0, 0]
+  let covered = 0
+  for (let sy = 0; sy < 4; sy++) for (let sx = 0; sx < 4; sx++) {
+    const u = ((x - 0.5 + (sx + 0.5) / 4) / size) * 64
+    const v = ((y - 0.5 + (sy + 0.5) / 4) / size) * 64
+    const dx = Math.max(Math.abs(u - 32) - 18, 0)
+    const dy = Math.max(Math.abs(v - 32) - 18, 0)
+    if (dx * dx + dy * dy > 14 * 14) continue
+    const color = inPolygon(u, v, BRAND_VISOR_POINTS) ? colors.sand : inPolygon(u, v, BRAND_V_POINTS) ? colors.ivory : colors.stone
+    for (let i = 0; i < 3; i++) sum[i] += color[i]
+    covered++
+  }
+  return [...sum.map((v) => covered ? Math.round(v / covered) : 0), Math.round(255 * covered / 16)]
 }
 
 const out = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'resources')
 fs.mkdirSync(out, { recursive: true })
-fs.writeFileSync(path.join(out, 'icon.png'), png(256, pixel))
+fs.writeFileSync(path.join(out, 'icon.png'), png(512, pixel))
 fs.writeFileSync(path.join(out, 'tray.png'), png(32, pixel))
+const points = (p) => p.map((point) => point.join(',')).join(' ')
+fs.writeFileSync(path.join(out, 'vizor-logo.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${BRAND_COLORS.stone}"/><polygon points="${points(BRAND_V_POINTS)}" fill="${BRAND_COLORS.ivory}"/><polygon points="${points(BRAND_VISOR_POINTS)}" fill="${BRAND_COLORS.sand}"/></svg>\n`)
 console.log('wrote', path.join(out, 'icon.png'), 'and tray.png')

@@ -2,6 +2,7 @@
 import type { AreaCatalog } from '../types'
 
 export const settings = {
+  'look.theme.warm-stone': 'Warm Stone',
   title: 'Settings',
   sub: '{app} {version}{dev}',
   subDev: ' (development)',

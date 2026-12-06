@@ -14,5 +14,5 @@ export interface GameChildView {
 
 /** The one-line suggestion for a library entry that is a launcher or a stub. */
 export function libraryHint(gameExe: string, childName: string): string {
-  return `${gameExe} starts ${childName}, which is the program that draws the game. GCC now follows it automatically; you can also add it to the entry.`
+  return `${gameExe} starts ${childName}, which is the program that draws the game. Vizor now follows it automatically; you can also add it to the entry.`
 }

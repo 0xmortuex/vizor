@@ -288,7 +288,7 @@ export const assist = {
   'vp.surenessHint': "Anything the recogniser is less sure about is refused with “Didn't catch that”.",
   'vp.canSay': 'What you can say',
   'vp.canSayHint':
-    "Mute / unmute mic stop and start GCC's own microphone engine (Windows' own microphone mute is not touched). Boost on needs exactly one configured game running.",
+    "Mute / unmute mic stop and start Vizor's own microphone engine (Windows' own microphone mute is not touched). Boost on needs exactly one configured game running.",
   'vp.heard': 'Heard',
   'vp.nothingHeard': 'Nothing heard yet. This list is kept in memory only and is gone when the app closes.',
   'vp.heardText': 'heard: “{text}”',

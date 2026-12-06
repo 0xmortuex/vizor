@@ -136,7 +136,7 @@ function list(items: readonly string[], max = 6): string {
 // ---- the checks ----------------------------------------------------------------------
 
 function checkApp(s: DoctorSnapshot): DoctorCheck {
-  return row('app', 'system', 'Game Control Center', 'pass', s.safeMode ? t('doctor.checks.appSafe', { version: s.appVersion }) : t('doctor.checks.app', { version: s.appVersion }))
+  return row('app', 'system', 'Vizor', 'pass', s.safeMode ? t('doctor.checks.appSafe', { version: s.appVersion }) : t('doctor.checks.app', { version: s.appVersion }))
 }
 
 function checkHelper(s: DoctorSnapshot): DoctorCheck {

@@ -153,7 +153,7 @@ export function cs2Commands(spec: CrosshairSpec, { t, fmt: f }: Lang): Cs2Result
     lines,
     notes,
     exact,
-    cfg: ['// Crosshair from Game Control Center (an approximation; see the notes in the app)', ...body].join('\n'),
+    cfg: ['// Crosshair from Vizor (an approximation; see the notes in the app)', ...body].join('\n'),
     consoleLine: body.join('; ')
   }
 }
@@ -209,7 +209,7 @@ export function parseValorantCode(text: string, lang: Lang): ValorantImport {
   const { t, fmt: f } = lang
   const trimmed = text.trim()
   if (trimmed === '') throw new ValorantCodeError(t('crosshair.val.err.empty'))
-  if (/^GCC-/i.test(trimmed)) {
+  if (/^(?:VIZOR|GCC)-/i.test(trimmed)) {
     throw new ValorantCodeError(t('crosshair.val.err.gcc'))
   }
   const tokens = trimmed.split(';').map((part) => part.trim())

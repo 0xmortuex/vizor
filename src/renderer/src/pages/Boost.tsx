@@ -1,5 +1,5 @@
+import { Level, useLevel } from '../levels'
 import { BigToggleCard } from '../components/ds'
-import { Level } from '../levels'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Eye, Plus, Rocket, Search, Undo2, X } from 'lucide-react'
 import type { BoostConfig, GameProfile } from '../../../shared/schemas'
@@ -8,9 +8,9 @@ import { invoke } from '../api'
 import { useApp } from '../state'
 import { useT } from '../i18n'
 import { AsyncButton, Badge, Button, Card, Modal, Notice, PageHead, Segmented, Spinner, SwitchRow } from '../components/ui'
-import { resolveBoostGameId } from './boost-logic'
+import { boostSummaryLines, resolveBoostGameId } from './boost-logic'
 // boost2: begin
-import { AdvancedBoost, useAdvancedModel } from './Boost2'
+import { AdvancedBoost, PlanList, useAdvancedModel } from './Boost2'
 // boost2: end
 // tune: begin
 import { AutoTuneCard } from './AutoTune'
@@ -181,6 +181,7 @@ export function PlanView({ plan }: { plan: BoostPlan }): ReactNode {
 export function BoostPage(): ReactNode {
   const { data, status, run, focusGameId } = useApp()
   const t = useT()
+  const lv = useLevel()
   const [pickedId, setGameId] = useState<string>(focusGameId ?? status.boost.pendingGameId ?? data.games[0]?.id ?? '')
   // A picked or waiting game that no longer exists must not leave the page empty while other games are there.
   const gameId = resolveBoostGameId(pickedId, data.games)
@@ -242,6 +243,25 @@ export function BoostPage(): ReactNode {
       </div>
       {/* guide: end */}
 
+      {!lv.allows('advanced') && advanced.snap.value && advanced.snap.value.config.tweaks.length > 0 && (
+        <Card title={t('tune.sec.tweaks')} searchId="boost.basicTweaks">
+          <div className="stack">
+            <ul className="small">
+              {advanced.snap.value.config.tweaks.map((id) => <li key={id}>{t(`tune.tweak.${id}.title`)}</li>)}
+            </ul>
+            <div className="btn-row">
+              <AsyncButton icon={Eye} onRun={advanced.preview}>{t('tune.ui.preview')}</AsyncButton>
+              {advanced.plan && <AsyncButton variant="primary" disabled={!advanced.snap.value.gameRunning || advanced.plan.steps.length === 0 || advanced.snap.value.session?.active} onRun={advanced.apply}>{t('tune.ui.applyNow')}</AsyncButton>}
+              {advanced.snap.value.session && <AsyncButton icon={Undo2} onRun={() => run(t('tune.ui.restoreRun'), async () => {
+                await invoke('boost2:restore')
+                await advanced.snap.reload()
+              }, t('tune.ui.restoreDone'))}>{t('tune.ui.restoreNow')}</AsyncButton>}
+            </div>
+            {advanced.plan && <PlanList plan={advanced.plan} />}
+          </div>
+        </Card>
+      )}
+
       <div className="stack" style={{ marginBottom: 16 }}>
         {pending && (
           <Notice tone="warn" title={t('boost.page.pendingTitle', { game: game.name })}>
@@ -271,6 +291,7 @@ export function BoostPage(): ReactNode {
               disabled={!bc.enabled || (!previewed.has(gameId) && !bc.auto)}
               onChange={(v) => save({ ...bc, auto: v })}
             />
+            <ul className="small muted">{boostSummaryLines(bc, t).map((line) => <li key={line}>{line}</li>)}</ul>
             <Level min="advanced"><div className="divider" />
             <AppList label={t('boost.settings.closeApps')} names={bc.closeApps} onAdd={() => setPicker('close')} onRemove={(n) => save({ ...bc, closeApps: bc.closeApps.filter((x) => x !== n) })} />
             <SwitchRow searchId="p.perf.boost.boost.settings.relaunch" title={t('boost.settings.relaunch')} checked={bc.relaunchClosed} onChange={(v) => save({ ...bc, relaunchClosed: v })} />
@@ -360,7 +381,7 @@ export function BoostPage(): ReactNode {
 
       {/* boost2: begin */}
       <div style={{ marginTop: 16 }}>
-        <Level min="advanced"><AdvancedBoost gameId={gameId} gameName={game.name} model={advanced} /></Level>
+        <Level min="advanced"><div data-search-id="boost.tuning"><AdvancedBoost gameId={gameId} gameName={game.name} model={advanced} /></div></Level>
       </div>
       {/* boost2: end */}
       {/* tune: begin */}

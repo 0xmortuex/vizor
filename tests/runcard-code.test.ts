@@ -21,9 +21,10 @@ describe('run card code and file', () => {
   it('a code round-trips to the same envelope and is short', () => {
     const e = sealCard(card(), '1.2.3', NOW)
     const code = encodeCode(e)
-    expect(code.startsWith('GCC-RC1-')).toBe(true)
+    expect(code.startsWith('VIZOR-RC1-')).toBe(true)
     expect(code.length).toBeLessThan(2000)
     expect(decodeCode(code)).toEqual(e)
+    expect(decodeCode(code.replace('VIZOR-', 'GCC-'))).toEqual(e)
   })
 
   it('tolerates whitespace and line breaks added by a chat app', () => {
@@ -63,17 +64,17 @@ describe('run card code and file', () => {
 
   it('refuses another kind of code, a newer format and junk', () => {
     expect(() => decodeCode('GCC-XH1-AAAA')).toThrow(/not a Run Card code/)
-    expect(() => decodeCode('GCC-RC2-AAAA')).toThrow(/newer app/)
-    expect(() => decodeCode('hello')).toThrow(/not a Game Control Center Run Card code/)
+    expect(() => decodeCode('VIZOR-RC2-AAAA')).toThrow(/newer app/)
+    expect(() => decodeCode('hello')).toThrow(/not a Vizor Run Card code/)
     expect(() => decodeCode('')).toThrow(/empty/)
-    expect(() => decodeCode('GCC-RC1-***')).toThrow(/cannot be in a Run Card code/)
+    expect(() => decodeCode('VIZOR-RC1-***')).toThrow(/cannot be in a Run Card code/)
   })
 
   it('refuses a card file from a newer format and files that are not cards', () => {
     const e = JSON.parse(envelopeToFileText(sealCard(card(), '1.2.3', NOW))) as Record<string, unknown>
     expect(() => parseEnvelopeText(JSON.stringify({ ...e, version: 2 }))).toThrow(/newer app/)
     expect(() => parseEnvelopeText('not json')).toThrow(/not JSON/)
-    expect(() => parseEnvelopeText('{"format":"gcc-backup"}')).toThrow(/not a Game Control Center Run Card/)
+    expect(() => parseEnvelopeText('{"format":"gcc-backup"}')).toThrow(/not a Vizor Run Card/)
     expect(() => parseEnvelopeText('[]')).toThrow(RunCardError)
   })
 })

@@ -26,8 +26,8 @@ import type { SessionRecord } from './sessions'
 
 export const RUNCARD_FORMAT = 'gcc-runcard'
 export const RUNCARD_VERSION = 1
-export const RUNCARD_FILE_SUFFIX = '.gcc-runcard.json'
-export const RUNCARD_CODE_PREFIX = 'GCC-RC1-'
+export const RUNCARD_FILE_SUFFIX = '.vizor-runcard.json'
+export const RUNCARD_CODE_PREFIX = 'VIZOR-RC1-'
 /** A code longer than this is refused when made and when read. */
 export const MAX_CODE_CHARS = 8192
 /** A card file larger than this is refused unread. */

@@ -3,6 +3,7 @@ import type { AreaTranslation } from '../types'
 import type { settings as en } from '../en/settings'
 
 export const settings = {
+  'look.theme.warm-stone': 'Sıcak Taş',
   title: 'Ayarlar',
   sub: '{app} {version}{dev}',
   subDev: ' (geliştirme sürümü)',
@@ -33,7 +34,7 @@ export const settings = {
   'helper.basic.installed': 'Kurulu. Bir özellik ihtiyaç duyduğunda kendiliğinden başlar.',
   'helper.basic.starting': 'Yardımcı başlatılıyor.',
   'helper.basic.connected': 'Yönetici haklarıyla çalışıyor. Buna ihtiyaç duyan her şey çalışır.',
-  'helper.basic.error': 'Yardımcı başlatılamadı. Yeniden denemek için Başlat'a basın ya da yeniden kurun.',
+  'helper.basic.error': 'Yardımcı başlatılamadı. Yeniden denemek için Başlat düğmesine basın ya da yeniden kurun.',
   'helper.basic.safeMode': 'Güvenli mod açık: yardımcı kapalıdır ve bu bilgisayarda hiçbir şey değiştirilmez.',
   'interface.title': 'Ayrıntı düzeyi ve kurulum',
   'more.title': 'Diğer ayarlar',

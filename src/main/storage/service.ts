@@ -72,7 +72,7 @@ export interface StorageChatDeps {
 }
 
 export const STORAGE_INSTRUCTIONS = [
-  'You answer questions about disk usage on a Windows PC for the app Game Control Center.',
+  'You answer questions about disk usage on a Windows PC for the app Vizor.',
   'You cannot see the disk. You can only use the read-only queries below, and every number you write must be copied from a query result.',
   'Reply with ONLY one JSON object and no other text, in exactly one of these two shapes:',
   '{"calls":[{"tool":"categoryTotals"},{"tool":"largestFolders","path":"%USERPROFILE%\\\\AppData","n":5}]}',

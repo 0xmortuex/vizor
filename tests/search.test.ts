@@ -119,7 +119,15 @@ describe('the registry', () => {
   describe('the seeded entries', () => {
     let defs: readonly import('../src/renderer/src/search/registry').SearchDef[] = []
     beforeAll(async () => {
-      await import('../src/renderer/src/search/entries')
+      await Promise.all([
+        import('../src/renderer/src/search/entries'),
+        import('../src/renderer/src/search/entries-play'),
+        import('../src/renderer/src/search/entries-perf'),
+        import('../src/renderer/src/search/entries-display'),
+        import('../src/renderer/src/search/entries-sound'),
+        import('../src/renderer/src/search/entries-devices'),
+        import('../src/renderer/src/search/entries-settings')
+      ])
       defs = (await import('../src/renderer/src/search/registry')).registeredSearch()
     })
 

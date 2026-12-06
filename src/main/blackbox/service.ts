@@ -1,5 +1,5 @@
 /**
- * PC Black Box service for Game Control Center: owns this app's settings (blackbox.json), the writer
+ * PC Black Box service for Vizor: owns this app's settings (blackbox.json), the writer
  * onto the shared folder, and the reads the Sessions page and Settings make. No timers, no
  * background work: everything here happens when something calls it.
  *

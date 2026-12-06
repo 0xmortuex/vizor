@@ -27,8 +27,8 @@ export const LEADERBOARD_MIN_FOR_TIME = 3
 /** ...and when one two-hour window holds at least this share of them. */
 export const LEADERBOARD_TIME_SHARE = 0.6
 
-/** Processes Game Control Center (or its helpers) starts itself: never reported as a culprit. */
-const OWN_KEYS = new Set(['game control center', 'gamecontrolcenter', 'electron', 'winws', 'goodbyedpi', 'typeperf', 'powershell', 'pwsh', 'conhost', 'cmd', 'windivert'])
+/** Processes Vizor (or its helpers) starts itself: never reported as a culprit. */
+const OWN_KEYS = new Set(['vizor', 'game control center', 'gamecontrolcenter', 'electron', 'winws', 'goodbyedpi', 'typeperf', 'powershell', 'pwsh', 'conhost', 'cmd', 'windivert'])
 
 export function isOwnProcess(name: string): boolean {
   const k = name.toLowerCase().replace(/\.exe$/, '')
@@ -266,7 +266,7 @@ export function summarySentence(t: Translate, b: Leaderboard): string {
 /** Markdown for saving. Free text goes through safeText; the main process also runs the Doctor's redactor over it. */
 export function leaderboardMarkdown(t: Translate, pct: (v: number) => string, b: Leaderboard, appVersion: string | null): string {
   const lines: string[] = [`# ${t('sessions.cul.mdTitle')}`, '']
-  if (appVersion) lines.push(`Game Control Center: ${safeText(appVersion)}`, '')
+  if (appVersion) lines.push(`Vizor: ${safeText(appVersion)}`, '')
   lines.push(summarySentence(t, b), '')
   if (!b.enough) {
     lines.push(notEnoughText(t), '')

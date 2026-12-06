@@ -288,7 +288,7 @@ export const tools = {
   'startup.undoRun': 'Undo start-up change',
   'startup.undoDone': '{name} is back as it was',
   'startup.undo': 'Undo',
-  'startup.selfTitle': 'Stop Game Control Center starting with Windows?',
+  'startup.selfTitle': 'Stop Vizor starting with Windows?',
   'startup.keep': 'Keep it',
   'startup.turnItOff': 'Turn it off',
   'startup.selfBody': 'Games are then only recognised, and bypass, boost and the overlay only start for them, after you open this app yourself. You can turn it back on here at any time.',

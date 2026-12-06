@@ -328,7 +328,7 @@ describe('wording', () => {
 
   it('the library suggestion is one line that names both programs', () => {
     expect(libraryHint('Marvel.exe', 'Marvel-Win64-Shipping.exe')).toBe(
-      'Marvel.exe starts Marvel-Win64-Shipping.exe, which is the program that draws the game. GCC now follows it automatically; you can also add it to the entry.'
+      'Marvel.exe starts Marvel-Win64-Shipping.exe, which is the program that draws the game. Vizor now follows it automatically; you can also add it to the entry.'
     )
   })
 

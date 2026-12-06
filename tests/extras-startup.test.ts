@@ -25,7 +25,7 @@ function make(registry: MemoryStartupRegistry = sampleStartupRegistry(), dir?: s
     registry,
     now: () => new Date('2026-10-14T10:00:00.000Z'),
     newId: () => `c-${n++}`,
-    self: { names: ['Game Control Center'], exePath: 'C:\\Program Files\\Game Control Center\\Game Control Center.exe' },
+    self: { names: ['Vizor'], exePath: 'C:\\Program Files\\Vizor\\Vizor.exe' },
     log: () => undefined
   })
   return { svc, registry, dir: d }
@@ -98,7 +98,7 @@ describe('the list', () => {
   it("marks the app's own entry", async () => {
     const { svc } = make()
     const self = (await svc.list()).entries.find((e) => e.isSelf)
-    expect(self?.name).toBe('Game Control Center')
+    expect(self?.name).toBe('Vizor')
   })
 
   it('the impact table is a rough guide: known apps get a level, others none', () => {
@@ -193,7 +193,7 @@ describe('turning entries on and off', () => {
     const { svc } = make(reg)
     await svc.list()
     expect(reg.writes).toHaveLength(0)
-    await svc.setEnabled('hkcu-run:Game Control Center', false)
-    expect(reg.writes[0]?.name).toBe('Game Control Center')
+    await svc.setEnabled('hkcu-run:Vizor', false)
+    expect(reg.writes[0]?.name).toBe('Vizor')
   })
 })

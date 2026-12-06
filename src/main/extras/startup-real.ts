@@ -216,7 +216,7 @@ export function sampleStartupRegistry(): MemoryStartupRegistry {
         { name: 'Discord', command: 'C:\\Users\\Player\\AppData\\Local\\Discord\\Update.exe --processStart Discord.exe' },
         { name: 'Spotify', command: '"C:\\Users\\Player\\AppData\\Roaming\\Spotify\\Spotify.exe" --autostart --minimized' },
         { name: 'MyHelperTool', command: '"C:\\Tools\\helper\\helper.exe"' },
-        { name: 'Game Control Center', command: '"C:\\Program Files\\Game Control Center\\Game Control Center.exe" --minimised' }
+        { name: 'Vizor', command: '"C:\\Program Files\\Vizor\\Vizor.exe" --minimised' }
       ],
       'hklm-run': [
         { name: 'RtkAudUService', command: '"C:\\Windows\\System32\\DriverStore\\FileRepository\\realtek\\RtkAudUService64.exe" -background' },
@@ -236,7 +236,7 @@ export function sampleStartupRegistry(): MemoryStartupRegistry {
       'C:\\Program Files (x86)\\Steam\\steam.exe': 'Valve Corporation',
       'C:\\Users\\Player\\AppData\\Local\\Discord\\Update.exe': 'Discord Inc.',
       'C:\\Users\\Player\\AppData\\Roaming\\Spotify\\Spotify.exe': 'Spotify AB',
-      'C:\\Program Files\\Game Control Center\\Game Control Center.exe': 'Fadi Raad',
+      'C:\\Program Files\\Vizor\\Vizor.exe': 'Fadi Raad',
       'C:\\Program Files\\obs-studio\\bin\\64bit\\obs64.exe': 'OBS Project'
     }
   })

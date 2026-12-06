@@ -2,6 +2,7 @@
 import type { AreaCatalog } from '../types'
 
 export const runcard = {
+  'list.codePlaceholder': 'VIZOR-RC1-...',
   // Values stored inside a card stay in English (the exchange format); these are their names on screen.
   unnamedGame: 'Unnamed game',
   'applied.boost': 'Game boost',
@@ -129,7 +130,7 @@ export const runcard = {
   'cmp.theirCardValue': '{game}, {date}, {min}',
   'cmp.theirHardware': 'Their hardware',
   'cmp.madeWith': 'Made with',
-  'cmp.madeWithValue': 'Game Control Center {version}, {date}',
+  'cmp.madeWithValue': 'Vizor {version}, {date}',
   'cmp.noRuns': 'You have no run with frame data to compare',
   'cmp.noRunsBody': 'Play a game with the overlay or FPS capture set up, then come back.',
   'cmp.noSameGame': 'No run of the same game',
@@ -156,7 +157,7 @@ export const runcard = {
   'list.importedText': 'It is kept on this PC only and does not change any of your settings.',
   'list.refused': 'This card was not accepted',
   'list.title': 'Friend exchange: Run Cards',
-  'list.intro': 'Paste a Run Card code (it starts with GCC-RC1-) or open a card file a friend sent, and compare it with one of your own runs. No account and no upload: cards only travel as the file or text you copy yourself.',
+  'list.intro': 'Paste a Run Card code (it starts with VIZOR-RC1-) or open a card file a friend sent, and compare it with one of your own runs. No account and no upload: cards only travel as the file or text you copy yourself.',
   'list.paste': 'Paste a code or the text of a card file',
   'list.read': 'Read this card',
   'list.openFile': 'Open a card file',
@@ -179,7 +180,7 @@ export const runcard = {
   'err.make': 'The card could not be made: {detail}',
   'err.tooLargeFile': 'This is larger than any Run Card can be (over {kb} KB), so it is not read.',
   'err.notJson': 'This is not JSON, so it is not a Run Card ({detail}).',
-  'err.notCard': 'This is not a Game Control Center Run Card.',
+  'err.notCard': 'This is not a Vizor Run Card.',
   'err.noVersion': 'The card has no version number.',
   'err.newer': 'This card was made by a newer app (card format {version}; this app reads format {known}). Update the app to read it.',
   'err.unknownVersion': 'Run Card format {version} is not one this app knows.',
@@ -191,7 +192,7 @@ export const runcard = {
   'err.codeTooBig': 'This card is too big for a code ({n} characters; the limit is {max}). Save it as a file instead, or switch some fields off.',
   'err.codeEmpty': 'The code is empty. Paste a code that starts with {prefix}.',
   'err.codeTooLong': 'This code is {n} characters long; a Run Card code is never over {max}. It is not read.',
-  'err.notCode': 'That is not a Game Control Center Run Card code. It should start with {prefix}.',
+  'err.notCode': 'That is not a Vizor Run Card code. It should start with {prefix}.',
   'err.otherCode': '"{code}" is not a Run Card code (Run Card codes start with {prefix}).',
   'err.codeNewer': 'This code is format version {version}, made by a newer app. This app reads version 1 only.',
   'err.codeChars': 'The code contains characters that cannot be in a Run Card code (only letters, digits, - and _ are allowed after {prefix}).',

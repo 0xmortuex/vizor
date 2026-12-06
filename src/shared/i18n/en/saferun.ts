@@ -104,7 +104,7 @@ export const saferun = {
   'feature.step2':
     'Tick "Windows Sandbox" in the list. (It also needs virtualization switched on in the PC\'s BIOS/UEFI; most gaming PCs have it on already.)',
   'feature.step3': 'Click OK, let Windows finish, then restart the PC.',
-  'feature.step4': 'Come back here and click "Check again". Game Control Center never turns a Windows feature on for you and never asks for admin rights.',
+  'feature.step4': 'Come back here and click "Check again". Vizor never turns a Windows feature on for you and never asks for admin rights.',
   'feature.notWindows': 'Windows Sandbox only exists on Windows.',
   'feature.ready': 'Windows Sandbox is turned on, so a file can be tried in it.',
   'feature.edition': 'This copy of Windows ({edition}) does not include Windows Sandbox. It comes with Windows Pro, Enterprise and Education.',
@@ -113,7 +113,7 @@ export const saferun = {
   'feature.editionError': 'The Windows edition could not be read: {error}',
 
   // the service (src/main/saferun/)
-  'err.interrupted': 'Game Control Center was closed while this run was going.',
+  'err.interrupted': 'Vizor was closed while this run was going.',
   'err.notPlainFile': 'That is not a plain file (a folder or a shortcut). Pick the program file itself.',
   'err.emptyFile': 'The file is empty.',
   'err.tooBig': 'The file is {size} MB; Safe Run takes files up to {max} MB.',
@@ -204,7 +204,7 @@ export const saferun = {
   'report.files': { one: '{count} file', other: '{count} files' },
   'report.noteNoData': 'Nothing came back from the sandbox. It may not have started, or it was closed before it could record anything.',
   'report.noteClosedEarly': 'The sandbox was closed before the recorder finished, so the last moments may be missing.',
-  'report.noteTimeLimit': 'The sandbox did not finish by itself in time, so Game Control Center closed it. Events after that point are not in this report.',
+  'report.noteTimeLimit': 'The sandbox did not finish by itself in time, so Vizor closed it. Events after that point are not in this report.',
   'report.noteCancelled': 'You stopped this run before it finished, so what is shown is partial.',
   'report.noteInternetOff':
     'Internet was off. Anything the file would only do online (download a second stage, phone home) could not happen, so it shows only as an attempt.',
@@ -228,7 +228,7 @@ export const saferun = {
     one: '{count} thing worth a closer look. The sections marked below say what.',
     other: '{count} things worth a closer look. The sections marked below say what.'
   },
-  'export.title': 'Safe Run report (Game Control Center)',
+  'export.title': 'Safe Run report (Vizor)',
   'export.file': 'File: {name}',
   'export.signature': 'Signature: {signature}',
   'export.run': 'Run: {at}',

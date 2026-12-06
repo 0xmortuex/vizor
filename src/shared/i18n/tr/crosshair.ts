@@ -237,7 +237,7 @@ export const crosshair = {
   'lib.deleteItem': '{name} nişangahını sil',
   'lib.share': 'Paylaş ve içe aktar',
   'lib.importField': 'Paylaşım kodunu veya yapıştırılan nişangah dosyasını içe aktar',
-  'lib.importHint': 'Kod GCC-XH1-... gibi görünür. Kullanılmadan önce kontrol edilir.',
+  'lib.importHint': 'Kod VIZOR-XH1-... gibi görünür. Kullanılmadan önce kontrol edilir.',
   'lib.files':
     'Dosyalar düz JSON biçimindedir ("gcc-crosshair" biçimi). Tasarımcıda açık olan tasarımı dışa aktarın ya da birinin size gönderdiği dosyayı yükleyin. İkisi de konumu normal bir Windows iletişim kutusunda sorar.',
   'lib.safeMode': 'Güvenli modda dosya iletişim kutuları kapalıdır.',
@@ -290,7 +290,7 @@ export const crosshair = {
 
   // ---- VALORANT import ----
   'val.err.empty': 'Kod boş. Bir VALORANT nişangah profil kodu yapıştırın (0;P;c;5;h;0;... gibi görünür).',
-  'val.err.gcc': 'Bu bir VALORANT profil kodu değil, Game Control Center paylaşım kodu. Bunun yerine "Paylaşım kodunu içe aktar" alanını kullanın.',
+  'val.err.gcc': 'Bu bir VALORANT profil kodu değil, Vizor paylaşım kodu. Bunun yerine "Paylaşım kodunu içe aktar" alanını kullanın.',
   'val.err.notCode':
     'Bu bir VALORANT nişangah profil koduna benzemiyor. Kod, noktalı virgülle ayrılmış birkaç parçadan oluşmalı; örneğin 0;P;c;5;h;0;0l;4;0o;2.',
   'val.err.noFields': 'Bu metinde bilinen hiçbir VALORANT nişangah alanı bulunamadı, bu yüzden hiçbir şey içe aktarılmadı. Kodun tamamının kopyalandığını kontrol edin.',
@@ -364,11 +364,11 @@ export const crosshair = {
 
   // ---- share codes and files ----
   'code.missingChar': 'Kodun karakter sayısı hiçbir nişangah kodunda olamaz; bir karakter eksik. Kodu yeniden kopyalayın.',
-  'code.empty': 'Kod boş. GCC-XH1- ile başlayan bir kod yapıştırın.',
-  'code.notGcc': 'Bu bir Game Control Center nişangah kodu değil. Kod, GCC-XH1- ve ardından gelen harf ve rakamlardan oluşmalı.',
-  'code.otherKind': '"GCC-{kind}" bir nişangah kodu değil (nişangah kodları GCC-XH1- ile başlar).',
+  'code.empty': 'Kod boş. VIZOR-XH1- ile başlayan bir kod yapıştırın.',
+  'code.notGcc': 'Bu bir Vizor nişangah kodu değil. Kod, VIZOR-XH1- ve ardından gelen harf ve rakamlardan oluşmalı.',
+  'code.otherKind': '"VIZOR-{kind}" bir nişangah kodu değil (nişangah kodları VIZOR-XH1- ile başlar).',
   'code.newer': 'Bu kod, uygulamanın daha yeni bir sürümüyle oluşturulmuş (biçim sürümü {version}). Bu sürüm yalnızca 1. biçim sürümünü okuyabilir.',
-  'code.badChars': 'Kodda nişangah kodunda bulunamayacak karakterler var (GCC-XH1- sonrasında yalnızca harf, rakam, - ve _ kullanılabilir).',
+  'code.badChars': 'Kodda nişangah kodunda bulunamayacak karakterler var (VIZOR-XH1- sonrasında yalnızca harf, rakam, - ve _ kullanılabilir).',
   'code.tooShort': 'Kod çok kısa: muhtemelen kopyalanırken kesildi.',
   'code.checksum': 'Kod doğrulanamadı: bir karakter yanlış veya eksik. Kodu oluşturulduğu yerden yeniden kopyalayın.',
   'code.unknownStyle': 'Kod, bu sürümün tanımadığı bir nişangah stili ({style}) içeriyor.',
@@ -376,7 +376,7 @@ export const crosshair = {
   'code.outOfRange': 'Kod sağlam ama bu sürümün izin verdiği aralığın dışında bir değer içeriyor ({detail}).',
   'code.invalid': 'geçersiz',
   'file.notJson': 'Dosya geçerli bir JSON değil ({detail}).',
-  'file.notGcc': 'Dosya bir Game Control Center nişangah dosyası değil ("format" değeri "gcc-crosshair" değil).',
+  'file.notGcc': 'Dosya bir Vizor nişangah dosyası değil ("format" değeri "gcc-crosshair" değil).',
   'file.invalid': 'Nişangah dosyası geçerli değil: {detail}.',
   'file.rejected': 'reddedildi',
   importedName: 'İçe aktarılan nişangah',

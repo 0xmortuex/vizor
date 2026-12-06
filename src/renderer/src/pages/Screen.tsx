@@ -1,4 +1,5 @@
 import { Level } from '../levels'
+import { useSearchTab } from '../search/tabs'
 // screen: the Screen page (from Vizor): resolution list, eye protection and the picture filter
 import { useEffect, useState, type ReactNode } from 'react'
 import { Monitor, Plus, Star, Trash2, Undo2 } from 'lucide-react'
@@ -8,7 +9,7 @@ import { invoke, on } from '../api'
 import { errorMessage } from '../errors'
 import { useT } from '../i18n'
 import { useApp } from '../state'
-import { AsyncButton, Badge, Button, Card, EmptyState, Field, Notice, PageHead, Spinner } from '../components/ui'
+import { AsyncButton, Badge, Button, Card, EmptyState, Field, Notice, PageHead, Segmented, Spinner } from '../components/ui'
 import { EyeCard, FilterCard, LooksCard, ProfilesCard, SlidersCard } from './ScreenColor'
 
 const sizeText = (s: Size): string => `${s.width} x ${s.height}`
@@ -134,6 +135,7 @@ function ResolutionCard({ state, setState }: { state: ScreenState; setState: (s:
 }
 
 export function ScreenPage(): ReactNode {
+  const [tab, setTab] = useSearchTab<'resolution' | 'picture'>('screen', ['resolution', 'picture'], 'picture')
   const t = useT()
   const { run } = useApp()
   const [state, setState] = useState<ScreenState | null>(null)
@@ -161,13 +163,14 @@ export function ScreenPage(): ReactNode {
   return (
     <div className="page">
       <PageHead title={t('screen.title')} sub={t('screen.sub')} />
+      <Segmented label={t('screen.title')} value={tab} onChange={setTab} options={[{ value: 'resolution', label: t('screen.res.title') }, { value: 'picture', label: t('screen.filter.title') }]} />
       {error && (
         <EmptyState icon={Monitor} title={t('screen.loadFailed')}>
           {error}
         </EmptyState>
       )}
       {!error && !state && <Spinner label={t('screen.loading')} />}
-      {state && (
+      {state && tab === 'resolution' && (
         <div className="stack">
           {state.problem && (
             <Notice tone="warn">
@@ -188,8 +191,8 @@ export function ScreenPage(): ReactNode {
         </div>
       )}
       {colorError && <Notice tone="danger">{t('screen.color.loadFailed', { error: colorError })}</Notice>}
-      {color && (
-        <div className="stack">
+      {color && tab === 'picture' && (
+        <div className="grid cols-2">
           {color.loadError && (
             <Notice tone="warn">
               {color.loadError}{' '}

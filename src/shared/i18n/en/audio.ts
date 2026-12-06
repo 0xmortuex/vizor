@@ -44,9 +44,9 @@ export const audio = {
   'guide.status.pass': 'OK',
   'guide.status.warn': 'Needs a look',
   'guide.status.fail': 'Problem',
-  'guide.step1': 'Your voice goes through GCC. It is cleaned up and levelled by the microphone engine.',
+  'guide.step1': 'Your voice goes through Vizor. It is cleaned up and levelled by the microphone engine.',
   'guide.step2':
-    'GCC then sends it into the virtual cable (CABLE Input). Your soundboard sounds go into the same cable, so people hear your voice and the sound together.',
+    'Vizor then sends it into the virtual cable (CABLE Input). Your soundboard sounds go into the same cable, so people hear your voice and the sound together.',
   'guide.step3': 'In Discord or your game, set the microphone to {device}',
   'guide.copyRun': 'Copy',
   'guide.copyDone': 'Copied the device name.',
@@ -118,7 +118,7 @@ export const audio = {
   'test.verdict.silent': 'Nothing heard',
   'test.title': 'Test my mic',
   'test.intro':
-    'Say a sentence in your normal voice for {seconds} seconds. GCC reads how loud you are and how noisy the room is, and tells you what to change. Nothing is recorded.',
+    'Say a sentence in your normal voice for {seconds} seconds. Vizor reads how loud you are and how noisy the room is, and tells you what to change. Nothing is recorded.',
   'test.listening': 'Listening... {left}',
   'test.offNote': 'The microphone is off; it is switched on for the test and off again.',
   'test.srListening': 'Listening to your microphone',
@@ -152,7 +152,7 @@ export const audio = {
   'gamePresets.run': 'Microphone preset for a game',
   'gamePresets.title': 'A preset per game',
   'gamePresets.intro':
-    'Pick a microphone preset for a game. It is switched on when GCC sees the game start and your own settings come back exactly when the game exits.',
+    'Pick a microphone preset for a game. It is switched on when Vizor sees the game start and your own settings come back exactly when the game exits.',
   'gamePresets.noGames': 'You have no games yet. Add a game on the Games page, then choose its preset here.',
   'gamePresets.openGames': 'Open Games',
   'gamePresets.noChange': 'No change when it starts',
@@ -249,14 +249,14 @@ export const audio = {
   'mixer.putBackProblems': '{text}. Could not put back: {problems}',
   'mixer.ruleTitle': 'A rule per game',
   'mixer.ruleIntro':
-    'Choose what happens to other apps while a game runs, for example Discord at 60% and the browser muted. It is applied when GCC sees the game start, apps that open later get it too, and every volume goes back exactly as it was when the game exits. Every change is also listed in History.',
+    'Choose what happens to other apps while a game runs, for example Discord at 60% and the browser muted. It is applied when Vizor sees the game start, apps that open later get it too, and every volume goes back exactly as it was when the game exits. Every change is also listed in History.',
   'mixer.noGames': 'You have no games yet. Add a game on the Games page, then make its rule here.',
   'mixer.saveRuleRun': 'Save the volume rule',
 
   // shared/mixer.ts
   'mixer.protected.unknown': 'Windows did not say which program this is, so it is left alone.',
   'mixer.protected.system': 'A Windows system process: never changed.',
-  'mixer.protected.self': 'This is Game Control Center itself: its own sounds are not changed here.',
+  'mixer.protected.self': 'This is Vizor itself: its own sounds are not changed here.',
   'mixer.systemSounds': 'Windows system sounds',
   'mixer.unknownProgram': 'Unknown program',
 

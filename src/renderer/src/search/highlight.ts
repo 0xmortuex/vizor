@@ -11,7 +11,7 @@ function find(anchor: string): HTMLElement | null {
 
 function show(el: HTMLElement): void {
   // A setting can live inside a folded explanation or per-game section.
-  for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+  for (let parent: HTMLElement | null = el; parent; parent = parent.parentElement) {
     if (parent instanceof HTMLDetailsElement) parent.open = true
   }
   el.scrollIntoView({ block: 'center', behavior: 'smooth' })

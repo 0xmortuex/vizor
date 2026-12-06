@@ -1,8 +1,7 @@
 /** Checks for the Settings page, in plain words, so a wrong entry is explained instead of a raw validation error. */
-import type { MessageKey, Translate } from '../../../shared/i18n'
+import type { Translate } from '../../../shared/i18n'
 import type { Settings } from '../../../shared/schemas'
 import type { HelperState } from '../../../shared/types'
-import type { ChipTone } from '../components/ds'
 import { pretty } from '../format'
 
 export const MAX_ZAPRET_DIR = 260
@@ -56,7 +55,7 @@ export function helperBasicActions(state: HelperState): readonly HelperAction[] 
 }
 
 /** The tone of the helper's status chip. */
-export function helperChipTone(state: HelperState): ChipTone {
+export function helperChipTone(state: HelperState): 'ok' | 'danger' | 'warn' | 'info' {
   switch (state) {
     case 'connected':
       return 'ok'
@@ -72,7 +71,7 @@ export function helperChipTone(state: HelperState): ChipTone {
 }
 
 /** The one plain sentence under the helper's status in Basic. */
-export function helperSummaryKey(state: HelperState): MessageKey {
+export function helperSummaryKey(state: HelperState): `settings.helper.basic.${'notInstalled' | 'installed' | 'starting' | 'connected' | 'error' | 'safeMode'}` {
   switch (state) {
     case 'not-installed':
       return 'settings.helper.basic.notInstalled'

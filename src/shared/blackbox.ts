@@ -1,5 +1,5 @@
 /**
- * PC Black Box in Game Control Center: the app's own small settings file (blackbox.json), and the
+ * PC Black Box in Vizor: the app's own small settings file (blackbox.json), and the
  * shapes the Sessions page and Settings exchange with the main process.
  *
  * The EVENTS are not here: they live in the shared per-user folder (%LOCALAPPDATA%\PCBlackBox),

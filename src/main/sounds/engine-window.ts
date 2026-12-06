@@ -90,7 +90,7 @@ export class EngineWindow implements EngineTransport {
       width: 320,
       height: 200,
       skipTaskbar: true,
-      title: 'Game Control Center sound player',
+      title: 'Vizor sound player',
       webPreferences: {
         preload: this.o.preload,
         session: this.o.session,

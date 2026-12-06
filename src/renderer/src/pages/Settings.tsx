@@ -1,4 +1,4 @@
-import { Level } from '../levels'
+import { Level, useLevel } from '../levels'
 import { useEffect, useState, type ReactNode } from 'react'
 import { FolderCog, History, KeyRound, Lock, Palette, Sparkles, Wrench } from 'lucide-react'
 import { APP_NAME } from '../../../shared/app'
@@ -7,7 +7,6 @@ import { useI18n } from '../i18n'
 import { invoke } from '../api'
 import { useGuide } from '../hooks' // guide: the help file (setup wizard)
 import { showWizard } from '../components/wizard-events'
-import { useLevel } from '../levels'
 import { SettingRow } from '../components/ds'
 import { useApp } from '../state'
 import { AsyncButton, Button, Card, Field, HotkeyInput, Notice, PageHead, Segmented, Switch, SwitchRow } from '../components/ui'
@@ -41,49 +40,10 @@ export function SettingsPage(): ReactNode {
 
   return (
     <div className="page">
-      <PageHead title={t('settings.title')} sub={lv.allows('debug') ? t('settings.sub', { app: APP_NAME, version: info.version, dev: info.isDev ? t('settings.subDev') : '', dir: info.dataDir }) : `${APP_NAME} ${info.version}`} />
+      <PageHead title={t('settings.title')} sub={lv.allows('debug') ? t('settings.sub', { app: APP_NAME, version: info.version, dev: info.isDev ? t('settings.subDev') : '' }) : `${APP_NAME} ${info.version}`} />
+      <Level min="debug"><p className="small muted">{t('settings.data.folder')}: {info.dataDir}</p></Level>
       <div className="grid cols-2">
-        <Card title={t('settings.helper.title')} icon={Wrench} className="span-all" actions={<HelperBadge h={h} />} searchId="settings.helper">
-          <div className="grid cols-2">
-            <div className="stack">
-              <p style={{ margin: 0 }}>{t(helperSummaryKey(h.state))}</p>
-              <Level min="advanced"><p>{t('settings.helper.why')}</p></Level>
-              <Level min="advanced"><p className="muted small">{t('settings.helper.safety')}</p></Level>
-              {h.message && <Notice tone={h.state === 'error' ? 'danger' : 'info'}>{h.message}</Notice>}
-              {lv.allows('debug') && h.state === 'connected' && <Notice tone="ok">{t('settings.helper.connected', { presentMon: h.presentMon ?? t('settings.helper.noPresentMon') })}</Notice>}
-            </div>
-            <div className="stack">
-              <Notice tone="warn" title={t('settings.helper.promptTitle')}>
-                {t('settings.helper.prompt', { task: `${APP_NAME} Helper` })}
-              </Notice>
-              <div className="btn-row">
-                <AsyncButton
-                  variant="primary"
-                  icon={Lock}
-                  disabled={info.safeMode}
-                  hidden={!lv.allows('advanced') && !helperBasicActions(h.state).includes('install')}
-                  onRun={() => run(t('settings.helper.setUpRun'), () => invoke('helper:install'), t('settings.helper.setUpDone'))}
-                >
-                  {h.state === 'installed' || h.state === 'connected' || h.state === 'starting' ? t('settings.helper.setUpAgain') : t('settings.helper.setUp')}
-                </AsyncButton>
-                <AsyncButton hidden={!lv.allows('advanced') && !helperBasicActions(h.state).includes('connect')} disabled={info.safeMode || h.state === 'not-installed'} onRun={() => run(t('settings.helper.testRun'), () => invoke('helper:connect'), t('settings.helper.testDone'))}>
-                  {t('settings.helper.test')}
-                </AsyncButton>
-                <AsyncButton variant="ghost" hidden={!lv.allows('debug')} disabled={info.safeMode} onRun={() => run(t('settings.helper.openLog'), () => invoke('helper:openLog'), t('settings.helper.openLogDone'))}>
-                  {t('settings.helper.openLog')}
-                </AsyncButton>
-                <AsyncButton variant="ghost" hidden={!lv.allows('advanced')} disabled={info.safeMode || h.state === 'not-installed'} onRun={() => run(t('settings.helper.removeRun'), () => invoke('helper:uninstall'), t('settings.helper.removeDone'))}>
-                  {t('settings.helper.remove')}
-                </AsyncButton>
-              </div>
-              {info.safeMode && <p className="faint small">{t('common.disabledInSafeMode')}</p>}
-            </div>
-          </div>
-        </Card>
-
-        <LookCard />
-
-        <Card searchId="p.settings.settings.settings.appearance.title" title={t('settings.appearance.title')} icon={Palette}>
+<Card searchId="p.settings.settings.settings.appearance.title" title={t('settings.appearance.title')} icon={Palette}>
           <div className="stack">
             <div className="switch-row" data-search-id="settings.language">
               <div className="text">
@@ -124,9 +84,7 @@ export function SettingsPage(): ReactNode {
             </p>
           </div>
         </Card>
-
-        {/* guide: begin (the setup wizard) */}
-        <Card title={t('ui.wizard.settings.title')} icon={Sparkles} searchId="settings.wizard">
+<Card title={t('ui.wizard.settings.title')} icon={Sparkles} searchId="settings.wizard">
           <div className="stack">
             <p className="muted small" style={{ margin: 0 }}>
               {t('ui.wizard.settings.text')}
@@ -147,6 +105,52 @@ export function SettingsPage(): ReactNode {
             </div>
           </div>
         </Card>
+<LookCard />
+<Card title={t('settings.helper.title')} icon={Wrench} className="span-all" actions={<HelperBadge h={h} />} searchId="settings.helper">
+          <div className="grid cols-2">
+            <div className="stack">
+              <p style={{ margin: 0 }}>{t(helperSummaryKey(h.state))}</p>
+              <Level min="advanced"><p>{t('settings.helper.why')}</p></Level>
+              <Level min="advanced"><p className="muted small">{t('settings.helper.safety')}</p></Level>
+              {h.message && <Notice tone={h.state === 'error' ? 'danger' : 'info'}>{h.message}</Notice>}
+              {lv.allows('debug') && h.state === 'connected' && <Notice tone="ok">{t('settings.helper.connected', { presentMon: h.presentMon ?? t('settings.helper.noPresentMon') })}</Notice>}
+            </div>
+            <div className="stack">
+              <Notice tone="warn" title={t('settings.helper.promptTitle')}>
+                {t('settings.helper.prompt', { task: `${APP_NAME} Helper` })}
+              </Notice>
+              <div className="btn-row">
+                <AsyncButton
+                  variant="primary"
+                  icon={Lock}
+                  disabled={info.safeMode}
+                  hidden={!lv.allows('advanced') && !helperBasicActions(h.state).includes('install')}
+                  onRun={() => run(t('settings.helper.setUpRun'), () => invoke('helper:install'), t('settings.helper.setUpDone'))}
+                >
+                  {h.state === 'installed' || h.state === 'connected' || h.state === 'starting' ? t('settings.helper.setUpAgain') : t('settings.helper.setUp')}
+                </AsyncButton>
+                <AsyncButton hidden={!lv.allows('advanced') && !helperBasicActions(h.state).includes('connect')} disabled={info.safeMode || h.state === 'not-installed'} onRun={() => run(t('settings.helper.testRun'), () => invoke('helper:connect'), t('settings.helper.testDone'))}>
+                  {t('settings.helper.test')}
+                </AsyncButton>
+                <AsyncButton variant="ghost" hidden={!lv.allows('debug')} disabled={info.safeMode} onRun={() => run(t('settings.helper.openLog'), () => invoke('helper:openLog'), t('settings.helper.openLogDone'))}>
+                  {t('settings.helper.openLog')}
+                </AsyncButton>
+                <AsyncButton variant="ghost" hidden={!lv.allows('advanced')} disabled={info.safeMode || h.state === 'not-installed'} onRun={() => run(t('settings.helper.removeRun'), () => invoke('helper:uninstall'), t('settings.helper.removeDone'))}>
+                  {t('settings.helper.remove')}
+                </AsyncButton>
+              </div>
+              {info.safeMode && <p className="faint small">{t('common.disabledInSafeMode')}</p>}
+            </div>
+          </div>
+        </Card>
+
+
+
+
+
+
+        {/* guide: begin (the setup wizard) */}
+
         {/* guide: end */}
 
         <Card title={t('settings.hotkeys.title')} icon={KeyRound} searchId="settings.hotkeys">

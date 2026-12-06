@@ -41,13 +41,13 @@ describe('PresentMon arguments', () => {
   it('capture arguments carry no --process_name: every program is counted, the helper filters', () => {
     const live = presentMonCaptureArgs()
     expect(live).not.toContain('--process_name')
-    expect(live).toEqual(['--output_stdout', '--no_console_stats', '--v2_metrics', '--session_name', 'GameControlCenter'])
+    expect(live).toEqual(['--output_stdout', '--no_console_stats', '--v2_metrics', '--session_name', 'Vizor'])
     expect(live).not.toContain('--stop_existing_session')
   })
 
   it('a test capture uses its own session name so it cannot stop the live one', () => {
     const test = presentMonCaptureArgs(TEST_SESSION_NAME)
-    expect(test.at(-1)).toBe('GameControlCenterTest')
+    expect(test.at(-1)).toBe('VizorTest')
     expect(presentMonCaptureArgs()).not.toEqual(test)
   })
 
@@ -191,7 +191,7 @@ describe('test capture result', () => {
   })
 
   it('exited with a session conflict points at other capture tools', () => {
-    const r = shapeTestResult(raw({ endedEarly: true, exitCode: 1, stderr: ['error: a trace session named "GameControlCenterTest" is already running.'] }), true)
+    const r = shapeTestResult(raw({ endedEarly: true, exitCode: 1, stderr: ['error: a trace session named "VizorTest" is already running.'] }), true)
     expect(r.todo).toMatch(/another trace session/i)
   })
 
@@ -254,7 +254,7 @@ describe('capture log', () => {
     const redact = createRedactor({ userName: 'Fadi', homeDir: 'C:\\Users\\Fadi', computerName: 'FADI-PC' })
     const text = buildDiagnostics({
       report: { at: '2026-10-13T10:00:00Z', appVersion: '9.9.9', safeMode: false, checks: [], counts: { pass: 0, warn: 0, fail: 0 }, restoreStaged: false },
-      env: { appName: 'Game Control Center', electron: '44', node: '24', os: 'Windows_NT 10', arch: 'x64' },
+      env: { appName: 'Vizor', electron: '44', node: '24', os: 'Windows_NT 10', arch: 'x64' },
       log: { lines: [], lineLimit: 200, source: 'helper.log' },
       captureLog: ['Now: FPS: waiting for a game from your list to start.', ...log.all()],
       now: new Date('2026-10-13T10:00:00Z'),

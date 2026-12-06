@@ -1,3 +1,5 @@
+import { BRAND_COLORS, BRAND_V_POINTS, BRAND_VISOR_POINTS } from '../../../shared/brand'
+import { useLevel } from '../levels'
 /**
  * The app's frame (docs/DESIGN.md): the header with the search and the window buttons, and the navigation in
  * one of two layouts read from one model (src/shared/nav.ts):
@@ -11,7 +13,6 @@ import { APP_NAME } from '../../../shared/app'
 import { canonicalPage, effectiveNavLayout, firstPageOf, groupOf, NAV_FOOTER_PAGE, visibleNav, type NavGroup, type NavPage } from '../../../shared/nav'
 import { useApp, type PageId } from '../state'
 import { useT } from '../i18n'
-import { useLevel } from '../levels'
 import { invoke } from '../api'
 import { NAV_ICONS } from './nav-icons'
 import { HelperBadge } from './status'
@@ -24,16 +25,9 @@ import './shell.css'
 export function Logo({ size = 22 }: { size?: number }): ReactNode {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <linearGradient id="logo-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#7c6cff" />
-          <stop offset="1" stopColor="#22d3ee" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="15" fill="url(#logo-g)" />
-      <path d="M22.5 20.5a17 17 0 1 0 19 0" fill="none" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" />
-      <path d="M32 13v13" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" />
-      <circle cx="32" cy="34.5" r="4.4" fill="#fff" />
+      <rect width="64" height="64" rx="14" fill={BRAND_COLORS.stone} />
+      <polygon points={BRAND_V_POINTS.map((point) => point.join(',')).join(' ')} fill={BRAND_COLORS.ivory} />
+      <polygon points={BRAND_VISOR_POINTS.map((point) => point.join(',')).join(' ')} fill={BRAND_COLORS.sand} />
     </svg>
   )
 }

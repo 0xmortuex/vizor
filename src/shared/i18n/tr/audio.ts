@@ -46,9 +46,9 @@ export const audio = {
   'guide.status.pass': 'Tamam',
   'guide.status.warn': 'Bakılması gerek',
   'guide.status.fail': 'Sorun',
-  'guide.step1': 'Sesiniz GCC\'den geçer. Mikrofon motoru onu temizler ve seviyesini dengeler.',
+  'guide.step1': 'Sesiniz Vizor\'den geçer. Mikrofon motoru onu temizler ve seviyesini dengeler.',
   'guide.step2':
-    'GCC sonra sesinizi sanal kabloya (CABLE Input) gönderir. Ses paneli sesleri de aynı kabloya gider, böylece insanlar sesinizi ve çalan sesi birlikte duyar.',
+    'Vizor sonra sesinizi sanal kabloya (CABLE Input) gönderir. Ses paneli sesleri de aynı kabloya gider, böylece insanlar sesinizi ve çalan sesi birlikte duyar.',
   'guide.step3': 'Discord\'da ya da oyununuzda mikrofon olarak {device} cihazını seçin',
   'guide.copyRun': 'Kopyala',
   'guide.copyDone': 'Cihaz adı kopyalandı.',
@@ -120,7 +120,7 @@ export const audio = {
   'test.verdict.silent': 'Hiçbir şey duyulmadı',
   'test.title': 'Mikrofonumu test et',
   'test.intro':
-    '{seconds} saniye boyunca normal sesinizle bir cümle söyleyin. GCC sesinizin ne kadar yüksek, odanın ne kadar gürültülü olduğunu okur ve neyi değiştirmeniz gerektiğini söyler. Hiçbir şey kaydedilmez.',
+    '{seconds} saniye boyunca normal sesinizle bir cümle söyleyin. Vizor sesinizin ne kadar yüksek, odanın ne kadar gürültülü olduğunu okur ve neyi değiştirmeniz gerektiğini söyler. Hiçbir şey kaydedilmez.',
   'test.listening': 'Dinleniyor... {left}',
   'test.offNote': 'Mikrofon kapalı; test için açılır ve sonra yeniden kapatılır.',
   'test.srListening': 'Mikrofonunuz dinleniyor',
@@ -153,7 +153,7 @@ export const audio = {
   'gamePresets.run': 'Oyun için mikrofon hazır ayarı',
   'gamePresets.title': 'Oyun başına hazır ayar',
   'gamePresets.intro':
-    'Bir oyun için mikrofon hazır ayarı seçin. GCC oyunun başladığını gördüğünde açılır, oyun kapandığında da kendi ayarlarınız tam olarak geri gelir.',
+    'Bir oyun için mikrofon hazır ayarı seçin. Vizor oyunun başladığını gördüğünde açılır, oyun kapandığında da kendi ayarlarınız tam olarak geri gelir.',
   'gamePresets.noGames': 'Henüz oyununuz yok. Oyunlar sayfasından bir oyun ekleyin, sonra hazır ayarını burada seçin.',
   'gamePresets.openGames': 'Oyunlar\'ı aç',
   'gamePresets.noChange': 'Başladığında değişiklik yok',
@@ -247,14 +247,14 @@ export const audio = {
   'mixer.putBackProblems': '{text}. Eski haline getirilemeyenler: {problems}',
   'mixer.ruleTitle': 'Oyun başına kural',
   'mixer.ruleIntro':
-    'Bir oyun çalışırken diğer uygulamalara ne olacağını seçin; örneğin Discord %60\'ta, tarayıcı sessiz. GCC oyunun başladığını gördüğünde uygulanır, sonradan açılan uygulamalar da buna dahil olur ve oyun kapandığında her ses düzeyi tam olarak önceki haline döner. Her değişiklik Geçmiş\'te de listelenir.',
+    'Bir oyun çalışırken diğer uygulamalara ne olacağını seçin; örneğin Discord %60\'ta, tarayıcı sessiz. Vizor oyunun başladığını gördüğünde uygulanır, sonradan açılan uygulamalar da buna dahil olur ve oyun kapandığında her ses düzeyi tam olarak önceki haline döner. Her değişiklik Geçmiş\'te de listelenir.',
   'mixer.noGames': 'Henüz oyununuz yok. Oyunlar sayfasından bir oyun ekleyin, sonra kuralını burada oluşturun.',
   'mixer.saveRuleRun': 'Ses düzeyi kuralını kaydet',
 
   // shared/mixer.ts
   'mixer.protected.unknown': 'Windows bunun hangi program olduğunu söylemedi, bu yüzden dokunulmuyor.',
   'mixer.protected.system': 'Bir Windows sistem işlemi: hiçbir zaman değiştirilmez.',
-  'mixer.protected.self': 'Bu, Game Control Center\'ın kendisi: kendi sesleri burada değiştirilmez.',
+  'mixer.protected.self': 'Bu, Vizor\'ın kendisi: kendi sesleri burada değiştirilmez.',
   'mixer.systemSounds': 'Windows sistem sesleri',
   'mixer.unknownProgram': 'Bilinmeyen program',
 

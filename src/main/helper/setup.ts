@@ -78,7 +78,7 @@ export function buildHelperTaskXml(spec: HelperLaunchSpec, userSid: string): str
     '<?xml version="1.0" encoding="UTF-16"?>',
     '<Task version="1.3" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">',
     '  <RegistrationInfo>',
-    `    <Description>${xmlEscape('Elevated helper for Game Control Center. Runs only when the app starts it; accepts a fixed list of commands.')}</Description>`,
+    `    <Description>${xmlEscape('Elevated helper for Vizor. Runs only when the app starts it; accepts a fixed list of commands.')}</Description>`,
     `    <URI>\\${xmlEscape(HELPER_TASK_NAME)}</URI>`,
     '  </RegistrationInfo>',
     '  <Principals>',

@@ -1,5 +1,5 @@
-import { Tile, TileGrid } from '../components/ds'
 import { Level } from '../levels'
+import { Tile, TileGrid } from '../components/ds'
 import type { ReactNode } from 'react'
 import { Activity, Gamepad2, Gauge, History, Library, Rocket, ShieldCheck, SunMedium, TriangleAlert, Wrench } from 'lucide-react'
 import { formatDuration } from '../../../shared/sessions-logic'
@@ -232,7 +232,7 @@ export function Dashboard(): ReactNode {
           )}
         </Card>
 
-        <Card searchId="p.play.dashboard.dashboard.games.title" title={t('dashboard.games.title')} icon={Gamepad2} className="span-2">
+        <Card min="advanced" searchId="p.play.dashboard.dashboard.games.title" title={t('dashboard.games.title')} icon={Gamepad2} className="span-2">
           {status.runningGames.length === 0 ? (
             <EmptyState
               icon={Library}

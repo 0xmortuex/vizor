@@ -288,7 +288,7 @@ export function NetworkPage(): ReactNode {
       )}
       {tab === 'doctor' && <DoctorTab onOpenDns={() => setTab('dns')} />}
       {tab === 'isp' && <IspReportTab onOpenQuality={() => setTab('quality')} />}
-      {tab === 'wifi' && <WifiTab onOpenQuality={() => setTab('quality')} onOpenDoctor={() => setTab('doctor')} />} {/* wifi */}
+      {tab === 'wifi' && <div data-search-id="network.wifi"><WifiTab onOpenQuality={() => setTab('quality')} onOpenDoctor={() => setTab('doctor')} /></div>} {/* wifi */}
     </div>
   )
 }

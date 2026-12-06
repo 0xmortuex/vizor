@@ -1,5 +1,5 @@
 /**
- * The gate in front of PresentMon. The admin helper runs it elevated, and Game Control Center
+ * The gate in front of PresentMon. The admin helper runs it elevated, and Vizor
  * may itself live in a folder an ordinary user can write to (a dev build, a portable copy), so
  * the helper never runs the shipped file in place:
  *
@@ -130,7 +130,7 @@ function requireHash(deps: GateDeps, file: string, what: string): void {
  */
 export async function preparePresentMon(deps: GateDeps, note: (line: string) => void = () => undefined): Promise<string> {
   if (!deps.exists(deps.sourceFile)) {
-    throw new PresentMonRefusedError(`PresentMon.exe is missing from the app's files (${deps.sourceFile}). Reinstall Game Control Center.`)
+    throw new PresentMonRefusedError(`PresentMon.exe is missing from the app's files (${deps.sourceFile}). Reinstall Vizor.`)
   }
   // The shipped file is checked first so a damaged install is named as such, not as a bad copy.
   requireHash(deps, deps.sourceFile, 'The PresentMon.exe shipped with the app')

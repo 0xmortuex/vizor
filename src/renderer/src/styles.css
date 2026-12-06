@@ -1713,3 +1713,11 @@ input[type='range'] {
   margin: 0;
 }
 
+
+/* Preserve native hidden semantics when a component sets its own display mode. */
+[hidden] { display: none !important; }
+
+.look-section > summary, .audio-help > summary { cursor: pointer; padding-block: 8px; color: var(--text); font-weight: 600; }
+.audio-help { margin-block: 12px; }
+.page > .ds-tile-grid { margin-block: 16px; }
+.page > .segmented { margin-bottom: 16px; }

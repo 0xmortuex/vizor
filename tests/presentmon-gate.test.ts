@@ -21,7 +21,7 @@ import { readAuthenticodeSignature } from '../src/main/overlay/signature-read'
 
 const GOOD_SIG: SignatureInfo = { status: 'Valid', subject: 'CN=Intel Corporation, O=Intel Corporation, S=California, C=US' }
 const SRC = 'C:\\app\\resources\\presentmon\\PresentMon.exe'
-const DIR = 'C:\\Program Files\\GameControlCenter-helper\\presentmon'
+const DIR = 'C:\\Program Files\\Vizor-helper\\presentmon'
 
 function fakes(over: { sourceHash?: string; copyHash?: string; sig?: SignatureInfo; sourceExists?: boolean; existingCopy?: string | null; hardenFails?: boolean } = {}) {
   const files = new Map<string, string>() // path -> content hash

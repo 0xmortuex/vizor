@@ -2,6 +2,12 @@
 import type { AreaCatalog } from '../types'
 
 export const boost = {
+  "sum.close": "Close {count} apps: {names}",
+  "sum.suspend": "Pause {count} apps: {names}",
+  "sum.relaunch": "Reopen closed apps afterwards",
+  "sum.priority": "Raise game priority",
+  "sum.power": "Use the {plan} power plan",
+  "sum.nothing": "No changes selected. Review Recommended setup to get started.",
   "hero.recommendedHint": "Review a safe starting point for this game.",
   // pages/Boost.tsx: the process picker
   'picker.listRun': 'List processes',

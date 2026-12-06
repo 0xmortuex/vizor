@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { desiredShortcut, ensureStartShortcut, type ShortcutShell } from '../src/main/start-shortcut'
 
-const EXE = 'C:\\Apps\\GCC\\Game Control Center.exe'
+const EXE = 'C:\\Apps\\GCC\\Vizor.exe'
 const ID = 'com.example.gcc'
-const LNK = 'C:\\Start\\Game Control Center.lnk'
+const LNK = 'C:\\Start\\Vizor.lnk'
 
 function fake(current: { target?: string; appUserModelId?: string } | null, writeOk = true) {
   const writes: Array<{ path: string; op: string; id: string }> = []

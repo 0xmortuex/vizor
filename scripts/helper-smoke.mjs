@@ -24,7 +24,7 @@ const appArgs = packagedExe ? [] : [root]
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcc-helper-smoke-'))
 const zapretDir = dataDir // never touched; only echoed back by hello
 const token = crypto.randomBytes(32).toString('hex')
-const pipe = `\\\\.\\pipe\\game-control-center-${crypto.randomBytes(8).toString('hex')}`
+const pipe = `\\\\.\\pipe\\vizor-${crypto.randomBytes(8).toString('hex')}`
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 let failures = 0

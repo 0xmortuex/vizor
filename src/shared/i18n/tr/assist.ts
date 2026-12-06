@@ -283,7 +283,7 @@ export const assist = {
   'vp.surenessHint': 'Tanıyıcının bundan daha az emin olduğu her şey “Anlaşılamadı” ile reddedilir.',
   'vp.canSay': 'Söyleyebilecekleriniz',
   'vp.canSayHint':
-    'Mute / unmute mic, GCC\'nin kendi mikrofon motorunu durdurur ve başlatır (Windows\'un kendi mikrofon sessize almasına dokunulmaz). Boost on için yapılandırılmış tam olarak bir oyunun çalışıyor olması gerekir.',
+    'Mute / unmute mic, Vizor\'nin kendi mikrofon motorunu durdurur ve başlatır (Windows\'un kendi mikrofon sessize almasına dokunulmaz). Boost on için yapılandırılmış tam olarak bir oyunun çalışıyor olması gerekir.',
   'vp.heard': 'Duyulanlar',
   'vp.nothingHeard': 'Henüz bir şey duyulmadı. Bu liste yalnızca bellekte tutulur ve uygulama kapanınca silinir.',
   'vp.heardText': 'duyulan: “{text}”',

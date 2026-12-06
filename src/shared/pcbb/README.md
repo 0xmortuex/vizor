@@ -1,6 +1,6 @@
 # PC Black Box library
 
-One append-only, local event timeline that **Game Control Center (GCC)** and **Vex** both write to,
+One append-only, local event timeline that **Vizor (GCC)** and **Vex** both write to,
 so higher-level features (coach, regression finder, diary, patch radar, tab-cost attribution)
 become queries over one store.
 

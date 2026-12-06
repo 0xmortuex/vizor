@@ -10,16 +10,16 @@ registerSearch([
   { kind: 'setting', id: 'settings.helper', page: 'settings', anchor: 'settings.helper', title: 'settings.helper.title', crumbs: [], keywords: 'ui.kw.helper', min: 'basic' },
   { kind: 'setting', id: 'settings.theme', page: 'settings', anchor: 'settings.theme', title: 'settings.look.theme', crumbs: ['settings.look.title'], keywords: 'ui.kw.theme', min: 'basic' },
   { kind: 'setting', id: 'settings.layout', page: 'settings', anchor: 'settings.layout', title: 'ui.nav.layout', crumbs: ['settings.look.title'], keywords: 'ui.kw.layout', min: 'basic' },
-  { kind: 'setting', id: 'settings.font', page: 'settings', anchor: 'settings.font', title: 'settings.look.font', crumbs: ['settings.look.title'], keywords: 'ui.kw.font', min: 'basic' },
+  { kind: 'setting', id: 'settings.font', page: 'settings', anchor: 'settings.font', title: 'settings.look.font', crumbs: ['settings.look.title'], keywords: 'ui.kw.font', min: 'advanced' },
   { kind: 'setting', id: 'settings.size', page: 'settings', anchor: 'settings.size', title: 'settings.look.size', crumbs: ['settings.look.title'], keywords: 'ui.kw.size', min: 'basic' },
-  { kind: 'setting', id: 'settings.style', page: 'settings', anchor: 'settings.style', title: 'settings.look.style', crumbs: ['settings.look.title'], keywords: 'ui.kw.style', min: 'basic' },
+  { kind: 'setting', id: 'settings.style', page: 'settings', anchor: 'settings.style', title: 'settings.look.style', crumbs: ['settings.look.title'], keywords: 'ui.kw.style', min: 'advanced' },
   { kind: 'setting', id: 'settings.language', page: 'settings', anchor: 'settings.language', title: 'settings.appearance.language', crumbs: ['settings.appearance.title'], keywords: 'ui.kw.language', min: 'basic' },
   { kind: 'setting', id: 'settings.level', page: 'settings', anchor: 'settings.level', title: 'ui.level.label', crumbs: ['settings.appearance.title'], keywords: 'ui.kw.level', min: 'basic' },
   { kind: 'setting', id: 'settings.debug', page: 'settings', anchor: 'settings.debug', title: 'ui.level.debugToggle', crumbs: ['settings.appearance.title'], keywords: 'ui.kw.debug', min: 'advanced' },
   { kind: 'setting', id: 'settings.startMinimized', page: 'settings', anchor: 'settings.startMinimized', title: 'settings.appearance.startMinimized', crumbs: ['settings.appearance.title'], keywords: 'ui.kw.startMinimized', min: 'basic' },
   { kind: 'setting', id: 'settings.wizard', page: 'settings', anchor: 'settings.wizard', title: 'ui.wizard.settings.title', crumbs: [], keywords: 'ui.kw.wizard', min: 'basic' },
   { kind: 'setting', id: 'settings.hotkeys', page: 'settings', anchor: 'settings.hotkeys', title: 'settings.hotkeys.title', crumbs: [], keywords: 'ui.kw.hotkeys', min: 'basic' },
-  { kind: 'setting', id: 'settings.zapret', page: 'settings', anchor: 'settings.zapret', title: 'settings.zapret.title', crumbs: [], keywords: 'ui.kw.zapret', min: 'basic' }
+  { kind: 'setting', id: 'settings.zapret', page: 'settings', anchor: 'settings.zapret', title: 'settings.zapret.title', crumbs: [], keywords: 'ui.kw.zapret', min: 'advanced' }
 ])
 
 // ---- other pages (their main cards)
@@ -29,10 +29,10 @@ registerSearch([
   { kind: 'setting', id: 'gamma.presets', page: 'gamma', anchor: 'gamma.presets', title: 'gamma.presets', crumbs: [], keywords: 'ui.kw.gammaPresets', min: 'advanced' },
   { kind: 'setting', id: 'gamma.curve', page: 'gamma', anchor: 'gamma.curve', title: 'gamma.customCurve', crumbs: [], keywords: 'ui.kw.gammaCurve', min: 'advanced' },
   { kind: 'setting', id: 'gamma.hotkey', page: 'gamma', anchor: 'gamma.hotkey', title: 'gamma.hotkeyCard', crumbs: [], keywords: 'ui.kw.gammaHotkey', min: 'advanced' },
-  { kind: 'setting', id: 'crosshair.perGame', page: 'crosshair', anchor: 'crosshair.perGame', title: 'crosshair.perGame.title', crumbs: [], keywords: 'ui.kw.crosshairGame', min: 'basic' },
-  { kind: 'setting', id: 'doctor.backup', page: 'doctor', anchor: 'doctor.backup', title: 'doctor.backup.title', crumbs: [], keywords: 'ui.kw.backup', min: 'basic' },
-  { kind: 'setting', id: 'doctor.diag', page: 'doctor', anchor: 'doctor.diag', title: 'doctor.diag.title', crumbs: [], keywords: 'ui.kw.diag', min: 'debug' },
-  { kind: 'setting', id: 'network.addPing', page: 'network', anchor: 'network.addPing', title: 'network.ping.addTitle', crumbs: [], keywords: 'ui.kw.ping', min: 'advanced' },
+  { kind: 'setting', id: 'crosshair.perGame', page: 'crosshair', anchor: 'crosshair.perGame', title: 'crosshair.perGame.title', crumbs: [], keywords: 'ui.kw.crosshairGame', min: 'advanced' },
+  { kind: 'setting', id: 'doctor.backup', page: 'doctor', anchor: 'doctor.backup', tab: 'checks', title: 'doctor.backup.title', crumbs: [], keywords: 'ui.kw.backup', min: 'advanced' },
+  { kind: 'setting', id: 'doctor.diag', page: 'doctor', anchor: 'doctor.diag', tab: 'checks', title: 'doctor.diag.title', crumbs: [], keywords: 'ui.kw.diag', min: 'debug' },
+  { kind: 'setting', id: 'network.addPing', page: 'network', anchor: 'network.addPing', tab: 'ping', title: 'network.ping.addTitle', crumbs: [], keywords: 'ui.kw.ping', min: 'advanced' },
   // the Audio page's tabs
   { kind: 'setting', id: 'audio.microphone', page: 'audio', audioTab: 'microphone', title: 'ui.search.tab.microphone', crumbs: [], keywords: 'ui.kw.mic', min: 'basic' },
   { kind: 'setting', id: 'audio.voicefx', page: 'audio', audioTab: 'voicefx', title: 'ui.search.tab.voicefx', crumbs: [], keywords: 'ui.kw.voicefx', min: 'basic' },

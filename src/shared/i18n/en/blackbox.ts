@@ -295,7 +295,7 @@ export const blackbox = {
   'md.gpuClock': 'GPU clock % of max: {list}',
   'md.cpuLimit': 'CPU performance limit %: {list}',
   'md.longPer3': 'longest frame per 3 s, starting {before} s before (ms): {list}',
-  'md.foot': 'Made by Game Control Center from once-a-second readings. It shows what coincided with each event, not proof. Only program names are included: no paths, no command lines, no web addresses. Read it before you send it.',
+  'md.foot': 'Made by Vizor from once-a-second readings. It shows what coincided with each event, not proof. Only program names are included: no paths, no command lines, no web addresses. Read it before you send it.',
   'md.game': 'Game: {name}',
   'md.started': 'Session started: {time}',
   'md.incident': 'Lag incident',

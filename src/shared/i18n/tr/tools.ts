@@ -289,7 +289,7 @@ export const tools = {
   'startup.undoRun': 'Başlangıç değişikliğini geri al',
   'startup.undoDone': '{name} eski haline döndü',
   'startup.undo': 'Geri al',
-  'startup.selfTitle': 'Game Control Center Windows ile başlamasın mı?',
+  'startup.selfTitle': 'Vizor Windows ile başlamasın mı?',
   'startup.keep': 'Kalsın',
   'startup.turnItOff': 'Kapat',
   'startup.selfBody': 'Bu durumda oyunlar ancak bu uygulamayı kendiniz açtıktan sonra tanınır; Bypass, hızlandırma ve oyun içi gösterge de ancak o zaman başlar. İstediğiniz zaman buradan yeniden açabilirsiniz.',

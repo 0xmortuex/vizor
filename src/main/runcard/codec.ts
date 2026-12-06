@@ -5,7 +5,7 @@
  * SHA-256 over the header and the card (keys sorted), like the backup envelope's: it catches damage
  * and hand edits, it is not a signature.
  *
- * Code: "GCC-RC1-" + base64url(deflate(envelope JSON) + CRC-16). The CRC (the crosshair codes' own
+ * Code: "VIZOR-RC1-" + base64url(deflate(envelope JSON) + CRC-16). The CRC (the crosshair codes' own
  * function) catches a mistyped or cut-off code; the hash inside catches an edited one.
  *
  * Every refusal raises RunCardError with a sentence that says what is wrong.
@@ -127,7 +127,7 @@ export function encodeCode(e: RunCardEnvelope, maxChars: number = MAX_CODE_CHARS
 
 /** True when the text looks like a code (so the page can tell a pasted code from pasted file text). */
 export function looksLikeCode(text: string): boolean {
-  return /^\s*GCC-[A-Za-z]{2}\d+-/.test(text)
+  return /^\s*(?:VIZOR|GCC)-[A-Za-z]{2}\d+-/.test(text)
 }
 
 export function decodeCode(text: string): RunCardEnvelope {
@@ -136,10 +136,10 @@ export function decodeCode(text: string): RunCardEnvelope {
   if (code.length > MAX_CODE_CHARS) {
     throw new RunCardError(t('runcard.err.codeTooLong', { n: code.length, max: MAX_CODE_CHARS }))
   }
-  const m = /^GCC-([A-Za-z]{2})(\d+)-(.*)$/.exec(code)
+  const m = /^(?:VIZOR|GCC)-([A-Za-z]{2})(\d+)-(.*)$/.exec(code)
   if (!m) throw new RunCardError(t('runcard.err.notCode', { prefix: RUNCARD_CODE_PREFIX }))
   const [, kind, version, rest] = m
-  if (kind !== 'RC') throw new RunCardError(t('runcard.err.otherCode', { code: `GCC-${kind}${version}`, prefix: RUNCARD_CODE_PREFIX }))
+  if (kind !== 'RC') throw new RunCardError(t('runcard.err.otherCode', { code: `${code.split('-')[0]}-${kind}${version}`, prefix: RUNCARD_CODE_PREFIX }))
   if (version !== '1') throw new RunCardError(t('runcard.err.codeNewer', { version: String(version) }))
   if (!rest || !/^[A-Za-z0-9_-]+$/.test(rest)) {
     throw new RunCardError(t('runcard.err.codeChars', { prefix: RUNCARD_CODE_PREFIX }))

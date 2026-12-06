@@ -115,9 +115,9 @@ export function isSafeExeName(name: string): boolean {
 }
 
 /** Base of the live capture's session names; the helper adds its PID and a counter (see uniqueSessionName). Also the fixed name older versions used. */
-export const LIVE_SESSION_NAME = 'GameControlCenter'
+export const LIVE_SESSION_NAME = 'Vizor'
 /** Base of a "Test FPS capture" run's session names, so it never stops the live capture's trace session. */
-export const TEST_SESSION_NAME = 'GameControlCenterTest'
+export const TEST_SESSION_NAME = 'VizorTest'
 
 /** A trace session name no earlier run can own: base, the helper's PID and a per-start counter. */
 export function uniqueSessionName(base: string, helperPid: number, n: number): string {
@@ -130,7 +130,7 @@ export function uniqueSessionName(base: string, helperPid: number, n: number): s
  * starts alike) is null: it must never be stopped by this app.
  */
 export function parseOwnSessionName(name: string): { name: string; helperPid: number | null } | null {
-  const m = /^GameControlCenter(?:Test)?(?:_(\d{1,10})_\d{1,10})?$/.exec(name)
+  const m = /^(?:Vizor|GameControlCenter)(?:Test)?(?:_(\d{1,10})_\d{1,10})?$/.exec(name)
   if (!m) return null
   return { name, helperPid: m[1] === undefined ? null : Number(m[1]) }
 }

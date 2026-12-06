@@ -4,7 +4,7 @@
  * pointed at the upstream licence texts rather than asked to trust this file.
  */
 export const ZAPRET_NOTICE = [
-  'Game Control Center: third-party files in this folder',
+  'Vizor: third-party files in this folder',
   '=====================================================',
   '',
   'This folder is the app\'s own copy of files that were imported, byte for byte,',

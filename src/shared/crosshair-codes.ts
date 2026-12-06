@@ -1,7 +1,7 @@
 /**
  * Share codes and files for crosshairs.
  *
- * Code: "GCC-XH1-" + base64url(payload + CRC-16). "XH" = crosshair, "1" = format version.
+ * Code: "VIZOR-XH1-" + base64url(payload + CRC-16). "XH" = crosshair, "1" = format version.
  * The CRC catches a mistyped or cut-off code. The payload is a small binary record of the
  * CrosshairSpec (see `encodeSpec`). Every failure raises CrosshairCodeError with a sentence
  * that says what is wrong.
@@ -16,7 +16,7 @@ export class CrosshairCodeError extends Error {
   override name = 'CrosshairCodeError'
 }
 
-export const SHARE_CODE_PREFIX = 'GCC-XH1-'
+export const SHARE_CODE_PREFIX = 'VIZOR-XH1-'
 
 // runcard: the three helpers below are exported so Run Card codes use the same checksum and encoding.
 export function crc16(bytes: Uint8Array): number {
@@ -97,7 +97,7 @@ export function encodeShareCode(spec: CrosshairSpec): string {
 export function decodeShareCode(text: string, t: Translate): CrosshairSpec {
   const code = text.trim().replace(/\s+/g, '')
   if (code === '') throw new CrosshairCodeError(t('crosshair.code.empty'))
-  const m = /^GCC-([A-Za-z]{2})(\d+)-(.*)$/.exec(code)
+  const m = /^(?:VIZOR|GCC)-([A-Za-z]{2})(\d+)-(.*)$/.exec(code)
   if (!m) {
     throw new CrosshairCodeError(t('crosshair.code.notGcc'))
   }

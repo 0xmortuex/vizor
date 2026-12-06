@@ -177,7 +177,7 @@ describe('VALORANT crosshair code import', () => {
     for (const bad of ['', '   ', 'hello', 'GCC-XH1-AAAA', '0;P', '1;2;3', '0;P;c;99999999999;;;']) {
       expect(() => parseValorantCode(bad, en), JSON.stringify(bad)).toThrow(ValorantCodeError)
     }
-    expect(() => parseValorantCode('GCC-XH1-AAAA', en)).toThrow(/Game Control Center/)
+    expect(() => parseValorantCode('GCC-XH1-AAAA', en)).toThrow(/Vizor/)
     expect(() => parseValorantCode('', en)).toThrow(/empty/i)
   })
 })

@@ -102,7 +102,7 @@ function header(i18n: ExportI18n, h: ExportHeader, title: string): string[] {
     '',
     t('blackbox.md.game', { name: safeText(h.gameName) }),
     t('blackbox.md.started', { time: clock(h.startedAt) }),
-    ...(h.appVersion ? [`Game Control Center: ${safeText(h.appVersion)}`] : []),
+    ...(h.appVersion ? [`Vizor: ${safeText(h.appVersion)}`] : []),
     ''
   ]
 }

@@ -290,7 +290,7 @@ export const blackbox = {
   'md.gpuClock': 'GPU saat hızı, en yüksek değerin %\'si: {list}',
   'md.cpuLimit': 'CPU performans sınırı %: {list}',
   'md.longPer3': '3 sn\'lik dilimlerde en uzun kare, {before} sn önceden başlayarak (ms): {list}',
-  'md.foot': 'Game Control Center tarafından saniyede bir alınan ölçümlerden hazırlandı. Her olayla neyin denk geldiğini gösterir, kanıt değildir. Yalnızca program adları vardır: yol, komut satırı ya da web adresi yoktur. Göndermeden önce okuyun.',
+  'md.foot': 'Vizor tarafından saniyede bir alınan ölçümlerden hazırlandı. Her olayla neyin denk geldiğini gösterir, kanıt değildir. Yalnızca program adları vardır: yol, komut satırı ya da web adresi yoktur. Göndermeden önce okuyun.',
   'md.game': 'Oyun: {name}',
   'md.started': 'Oturum başlangıcı: {time}',
   'md.incident': 'Lag olayı',

@@ -1297,7 +1297,7 @@ export const EVENT_CHANNELS = [
 ] as const satisfies readonly EventChannel[]
 
 /** What the preload puts on window.gcc. */
-export interface GccApi {
+export interface VizorApi {
   invoke<C extends InvokeChannel>(channel: C, ...args: InvokeMap[C]['args']): Promise<InvokeMap[C]['result']>
   on<E extends EventChannel>(channel: E, listener: (payload: EventMap[E]) => void): () => void
   // sounds: begin
@@ -1306,3 +1306,6 @@ export interface GccApi {
   // sounds: end
 }
 
+
+/** Compatibility name for existing integrations. */
+export type GccApi = VizorApi

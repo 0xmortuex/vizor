@@ -65,7 +65,7 @@ export function EyeCard({ state, setState }: { state: ScreenColorState; setState
         <div className="row">
           <Badge tone={eye.on ? 'ok' : 'default'}>{eye.on ? t('screen.eye.stateOn', { level: eye.level }) : t('screen.eye.stateOff')}</Badge>
         </div>
-        <p className="small muted">{t('screen.eye.about')}</p>
+        <Level min="advanced"><p className="small muted">{t('screen.eye.about')}</p></Level>
         {state.matrixProblem && <Notice tone="warn">{state.matrixProblem}</Notice>}
         <strong>{t('screen.eye.howStrong')}</strong>
         <Segmented<EyePreset | 'custom'>
@@ -121,17 +121,17 @@ function EngineMissing({ state, setState }: { state: ScreenColorState; setState:
       {state.engine.path === null && (
         <Notice tone="warn" title={t('screen.engine.missingTitle')}>
           {t('screen.engine.missingBody')}
-          <ul className="small">
+          <Level min="debug"><ul className="small">
             {state.engine.tried.map((c) => (
               <li key={c.source}>
                 {t(`screen.engine.where.${c.source}`)}: <span className="mono">{c.path}</span>
               </li>
             ))}
-          </ul>
+          </ul></Level>
         </Notice>
       )}
       {state.engine.error && <Notice tone="warn">{state.engine.error}</Notice>}
-      <Field searchId="p.display.screencolor.screen.engine.path" label={t('screen.engine.path')} htmlFor="sc-engine">
+      <Field min="advanced" searchId="p.display.screencolor.screen.engine.path" label={t('screen.engine.path')} htmlFor="sc-engine">
         <div className="row">
           <input id="sc-engine" className="input" style={{ flex: 1 }} value={p} placeholder="vizor-filter-engine.exe" onChange={(e) => setP(e.target.value)} />
           <Button size="small" disabled={p.trim() === ''} onClick={() => void save(p.trim())}>
@@ -145,10 +145,10 @@ function EngineMissing({ state, setState }: { state: ScreenColorState; setState:
         </div>
       </Field>
       {state.engine.path !== null && (
-        <p className="small muted">
+        <Level min="debug"><p className="small muted">
           {t('screen.engine.found', { path: state.engine.path })}
           {state.engine.version ? ` ${t('screen.engine.version', { version: state.engine.version })}` : ''}
-        </p>
+        </p></Level>
       )}
     </div>
   )
@@ -204,9 +204,9 @@ export function FilterCard({ state, setState }: { state: ScreenColorState; setSt
           />
           <p className="small muted">{mode === 'performance' ? t('screen.filter.modeInfo.performance') : t('screen.filter.modeInfo.full')}</p>
         </div>
-        <Notice tone="warn" title={t('screen.filter.antiCheatTitle')}>
+        {mode === 'full' && <Notice tone="warn" title={t('screen.filter.antiCheatTitle')}>
           {t('screen.filter.antiCheat')}
-        </Notice>
+        </Notice>}
         <div className="stack tight">
           <Field searchId="p.display.screencolor.screen.filter.hotkey" label={t('screen.filter.hotkey')} hint={state.hotkeyProblem ?? undefined}>
             <div className="row">
@@ -224,7 +224,7 @@ export function FilterCard({ state, setState }: { state: ScreenColorState; setSt
             </div>
           </Field>
         </div>
-        <Level min="advanced"><EngineMissing state={state} setState={setState} /></Level>
+        <EngineMissing state={state} setState={setState} />
       </div>
     </Card>
   )
@@ -285,7 +285,7 @@ export function LooksCard({ state, setState }: { state: ScreenColorState; setSta
   }, [previewKey, scene, engineThere])
 
   return (
-    <Card searchId="p.display.screencolor.screen.looks.title" title={t('screen.looks.title')} icon={Sparkles}>
+    <Card className="span-all" searchId="p.display.screencolor.screen.looks.title" title={t('screen.looks.title')} icon={Sparkles}>
       <div className="stack">
         <p className="small muted">{t('screen.looks.sub')}</p>
         {!engineThere && <p className="small muted">{t('screen.looks.noEngine')}</p>}

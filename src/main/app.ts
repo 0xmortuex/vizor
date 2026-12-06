@@ -1,3 +1,4 @@
+import { defaultDataDir } from './data-location'
 /**
  * Normal (non-elevated) app: windows, tray, hotkeys, IPC, and the controller.
  *
@@ -11,7 +12,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, net, Notification, powerMonitor, screen, session, shell, type Tray } from 'electron'
-import { APP_ID, APP_NAME, DATA_FILE, GAMMA_RESTORE_FILE, HELPER_LOG_FILE, HELPER_SESSION_FILE } from '../shared/app'
+import { APP_MODEL_ID, APP_NAME, DATA_FILE, GAMMA_RESTORE_FILE, HELPER_LOG_FILE, HELPER_SESSION_FILE } from '../shared/app'
 import type { EventChannel, EventMap } from '../shared/ipc'
 import { APP_DATA_VERSION, type AppData } from '../shared/schemas'
 import { themeWindowBackground } from '../shared/themes'
@@ -317,10 +318,10 @@ function memoryGammaDevice(): GammaDevice {
 
 export async function startApp(): Promise<void> {
   const safeMode = process.env['GCC_SAFE_MODE'] === '1'
-  const dataDir = process.env['GCC_DATA_DIR'] ?? path.join(app.getPath('appData'), APP_ID)
+  const dataDir = process.env['GCC_DATA_DIR'] ?? defaultDataDir(app.getPath('appData'))
   fs.mkdirSync(dataDir, { recursive: true })
   app.setPath('userData', path.join(dataDir, 'electron'))
-  app.setAppUserModelId('com.fadiraad.gamecontrolcenter')
+  app.setAppUserModelId(APP_MODEL_ID)
   if (!app.requestSingleInstanceLock()) {
     app.quit()
     return
@@ -429,7 +430,7 @@ export async function startApp(): Promise<void> {
   if (app.isPackaged && !safeMode && process.platform === 'win32') {
     try {
       const lnk = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', `${APP_NAME}.lnk`)
-      const outcome = ensureStartShortcut(shell, fs.existsSync, lnk, desiredShortcut(process.execPath, 'com.fadiraad.gamecontrolcenter', APP_NAME))
+      const outcome = ensureStartShortcut(shell, fs.existsSync, lnk, desiredShortcut(process.execPath, APP_MODEL_ID, APP_NAME))
       if (outcome !== 'unchanged') helperLog.info(`Start menu shortcut ${outcome}: ${lnk}`)
     } catch (err) {
       helperLog.error(`Start menu shortcut: ${(err as Error).message}`)
@@ -846,7 +847,7 @@ export async function startApp(): Promise<void> {
         }),
     now: () => new Date(),
     newId: () => `c-${Date.now().toString(36)}-${(startupSeq++).toString(36)}`,
-    self: { names: [APP_NAME, 'GameControlCenter', 'game-control-center'], exePath: process.execPath },
+    self: { names: [APP_NAME, 'Game Control Center', 'GameControlCenter', 'game-control-center'], exePath: process.execPath },
     recorder: journal, // restore
     log: (line) => helperLog.info(line)
   })

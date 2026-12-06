@@ -74,7 +74,7 @@ const readClipboardText = () => app.evaluate(({ clipboard }) => clipboard.readTe
 const key = (keyCode, modifiers) =>
   app.evaluate(
     ({ BrowserWindow }, a) => {
-      const wc = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.getTitle() !== 'Game Control Center overlay').webContents
+      const wc = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.getTitle() !== 'Vizor overlay').webContents
       wc.sendInputEvent({ type: 'keyDown', keyCode: a.keyCode, modifiers: a.modifiers })
       if (a.keyCode.length === 1) wc.sendInputEvent({ type: 'char', keyCode: a.keyCode, modifiers: a.modifiers })
       wc.sendInputEvent({ type: 'keyUp', keyCode: a.keyCode, modifiers: a.modifiers })
@@ -85,7 +85,7 @@ const key = (keyCode, modifiers) =>
 // A screenshot of the real screen region (not input): needed because the native menu is not part of the page.
 async function shotWindow(name) {
   const rect = await app.evaluate(({ BrowserWindow, screen }) => {
-    const w = BrowserWindow.getAllWindows().find((x) => !x.isDestroyed() && x.getTitle() !== 'Game Control Center overlay')
+    const w = BrowserWindow.getAllWindows().find((x) => !x.isDestroyed() && x.getTitle() !== 'Vizor overlay')
     const r = screen.dipToScreenRect(w, w.getBounds())
     return { x: r.x, y: r.y, width: r.width, height: r.height }
   })

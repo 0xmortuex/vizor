@@ -16,7 +16,7 @@
  *
  * No backtick and no dollar-brace appear below, so the text can be a plain raw template string.
  */
-export const RECORDER_SCRIPT = String.raw`# Game Control Center - Safe Run recorder. Runs inside Windows Sandbox only.
+export const RECORDER_SCRIPT = String.raw`# Vizor - Safe Run recorder. Runs inside Windows Sandbox only.
 $ErrorActionPreference = 'Continue'
 $guest = 'C:\SafeRun\guest'
 $res = 'C:\SafeRun\results'

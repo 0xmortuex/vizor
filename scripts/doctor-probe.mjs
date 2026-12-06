@@ -84,9 +84,9 @@ async function connect() {
 }
 
 const today = new Date().toISOString().slice(0, 10)
-const backupFile = path.join(docDir, `game-control-center-${today}.gcc-backup.json`)
-const restoreFile = path.join(docDir, 'restore.gcc-backup.json')
-const diagFile = path.join(docDir, `game-control-center-diagnostics-${today}.txt`)
+const backupFile = path.join(docDir, `vizor-${today}.vizor-backup.json`)
+const restoreFile = path.join(docDir, 'restore.vizor-backup.json')
+const diagFile = path.join(docDir, `vizor-diagnostics-${today}.txt`)
 const toolsFile = path.join(dataDir, 'tools.json')
 const entry = { at: 1760000000000, categories: ['user-temp-old'], removedCount: 3, removedBytes: 1000, trashedCount: 3, permanentCount: 0, skippedCount: 0 }
 const changed = JSON.stringify({ version: 1, cleanLog: [entry] }, null, 2)

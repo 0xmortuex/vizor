@@ -28,7 +28,7 @@ const BLANK: IspReportOptions = { format: 'markdown', name: '', accountNumber: '
 function input(over: Partial<IspReportInput> = {}): IspReportInput {
   return {
     now: new Date(T0 + 3 * 60 * MIN),
-    appName: 'Game Control Center',
+    appName: 'Vizor',
     appVersion: '9.9.9',
     retentionDays: 14,
     windows: [win(T0), win(T0 + MIN), win(T0 + 10 * MIN, { target: '10.0.0.9:7777', host: '10.0.0.9', port: 7777, game: 'Secret Game', lossPercent: 25 })],
