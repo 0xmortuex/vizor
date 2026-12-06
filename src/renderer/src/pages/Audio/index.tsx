@@ -18,6 +18,7 @@ import { HotkeysTab } from './Hotkeys'
 import { GamePresetsCard, TestMicCard } from './MicTools'
 import { MixerTab } from './MixerTab' // mixer
 import { RoutingTab } from './Routing'
+import { VoiceFxTab } from './VoiceFx' // voicefx
 
 /**
  * Audio: your microphone and your soundboard in one place. The microphone engine (micboost) and the
@@ -155,6 +156,7 @@ export function AudioPage(): ReactNode {
       {audioTab === 'mixer' && <MixerTab run={run} />}
       {audioTab === 'routing' && <RoutingTab mic={snap} sounds={ss} onSounds={sounds.setSnap} run={run} />}
       {audioTab === 'hotkeys' && <HotkeysTab sounds={ss} onSounds={sounds.setSnap} run={run} />}
+      {audioTab === 'voicefx' && <VoiceFxTab run={run} micRunning={snap.status.running} />}
     </div>
   )
 }

@@ -1,0 +1,120 @@
+/**
+ * vizor-voice-engine's line protocol: one JSON object per line, UTF-8, both ways (the engine's own
+ * docstring, src/vizor_voice_engine/main.py in the engine project). Parsing is defensive: a line
+ * that is not JSON, or an event with the wrong shape, becomes a problem the engine client logs,
+ * never an exception.
+ */
+import type { VoiceFxDevices, VoiceFxVoice } from '../../shared/voicefx'
+
+export type VoiceFxCommand =
+  | { cmd: 'hello' }
+  | { cmd: 'devices' }
+  | { cmd: 'start'; input: string; output: string }
+  | { cmd: 'stop' }
+  | { cmd: 'set'; crackle?: number; bass?: number; monitor?: boolean; monitorVolume?: number }
+  | { cmd: 'voices' }
+  | { cmd: 'speak'; text: string; voice: string | null; rate: number; output: string | null; hear: boolean }
+  | { cmd: 'stopSpeaking' }
+  | { cmd: 'quit' }
+
+export interface VoiceFxEngineState {
+  running: boolean
+  monitor: boolean
+  speaking: boolean
+  error: string | null
+}
+
+export type VoiceFxEvent =
+  | { event: 'hello'; id?: number | string; version: string; protocol: number; error: string | null }
+  | ({ event: 'devices'; id?: number | string } & VoiceFxDevices)
+  | ({ event: 'state'; id?: number | string } & VoiceFxEngineState)
+  | { event: 'voices'; id?: number | string; voices: VoiceFxVoice[] }
+  | { event: 'level'; level: number }
+  | { event: 'spoken'; id?: number | string; error: string | null }
+  | { event: 'error'; id?: number | string; message: string; fatal: boolean }
+
+export type ParsedVoiceFxLine = { ok: true; event: VoiceFxEvent } | { ok: false; message: string; sample: string }
+
+const MAX_LINE_CHARS = 200_000
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const isStringArray = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string')
+const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null)
+
+function sampleOf(line: string): string {
+  // eslint-disable-next-line no-control-regex -- stripping control characters from a log sample on purpose
+  return line.replace(/[\u0000-\u001f]/g, ' ').slice(0, 120)
+}
+
+function bad(message: string, line: string): ParsedVoiceFxLine {
+  return { ok: false, message, sample: sampleOf(line) }
+}
+
+function idOf(o: Record<string, unknown>): { id?: number | string } {
+  const id = o['id']
+  return typeof id === 'string' || (typeof id === 'number' && Number.isFinite(id)) ? { id } : {}
+}
+
+export function parseVoiceFxLine(rawLine: string): ParsedVoiceFxLine {
+  const line = (rawLine.charCodeAt(0) === 0xfeff ? rawLine.slice(1) : rawLine).trim()
+  if (line === '') return bad('empty line', rawLine)
+  if (line.length > MAX_LINE_CHARS) return bad(`line is ${line.length} characters, over the ${MAX_LINE_CHARS} limit`, line)
+  let value: unknown
+  try {
+    value = JSON.parse(line)
+  } catch (err) {
+    return bad(`not JSON (${(err as Error).message})`, line)
+  }
+  if (!isRecord(value)) return bad('a line must be a JSON object', line)
+  const name = value['event']
+  if (typeof name !== 'string') return bad('the object has no "event" string', line)
+  const id = idOf(value)
+  switch (name) {
+    case 'hello': {
+      const protocol = value['protocol']
+      if (typeof value['version'] !== 'string') return bad('hello without a version string', line)
+      if (typeof protocol !== 'number' || !Number.isInteger(protocol)) return bad('hello without an integer protocol', line)
+      return { ok: true, event: { event: 'hello', ...id, version: value['version'], protocol, error: strOrNull(value['error']) } }
+    }
+    case 'devices': {
+      const inputs = value['inputs']
+      const outputs = value['outputs']
+      if (!isStringArray(inputs) || !isStringArray(outputs)) return bad('devices needs "inputs" and "outputs" arrays of strings', line)
+      return { ok: true, event: { event: 'devices', ...id, inputs, outputs, defaultInput: strOrNull(value['defaultInput']), defaultOutput: strOrNull(value['defaultOutput']) } }
+    }
+    case 'state': {
+      if (typeof value['running'] !== 'boolean') return bad('state without a boolean "running"', line)
+      const error = value['error']
+      if (error !== null && error !== undefined && typeof error !== 'string') return bad('state "error" must be null or a string', line)
+      return {
+        ok: true,
+        event: { event: 'state', ...id, running: value['running'], monitor: value['monitor'] === true, speaking: value['speaking'] === true, error: strOrNull(error) }
+      }
+    }
+    case 'voices': {
+      const list = value['voices']
+      if (!Array.isArray(list)) return bad('voices without a "voices" array', line)
+      const voices: VoiceFxVoice[] = []
+      for (const v of list) {
+        if (!isRecord(v) || typeof v['name'] !== 'string' || v['name'] === '' || (v['engine'] !== 'sapi' && v['engine'] !== 'winrt')) {
+          return bad('a voice needs a "name" and an "engine" of sapi or winrt', line)
+        }
+        voices.push({ name: v['name'], engine: v['engine'] })
+      }
+      return { ok: true, event: { event: 'voices', ...id, voices } }
+    }
+    case 'level': {
+      const level = value['level']
+      if (typeof level !== 'number' || !Number.isFinite(level)) return bad('level without a number', line)
+      return { ok: true, event: { event: 'level', level: Math.max(0, Math.min(1, level)) } }
+    }
+    case 'spoken':
+      return { ok: true, event: { event: 'spoken', ...id, error: strOrNull(value['error']) } }
+    case 'error': {
+      if (typeof value['message'] !== 'string') return bad('error without a message string', line)
+      return { ok: true, event: { event: 'error', ...id, message: value['message'], fatal: value['fatal'] === true } }
+    }
+    default:
+      return bad(`unknown event "${name.slice(0, 40)}"`, line)
+  }
+}

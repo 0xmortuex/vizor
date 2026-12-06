@@ -8,7 +8,7 @@ import type { Translate } from './i18n'
 
 // ---- tabs and page ids ------------------------------------------------------------------
 
-export const AUDIO_TABS = ['microphone', 'soundboard', 'mixer', 'routing', 'hotkeys'] as const
+export const AUDIO_TABS = ['microphone', 'soundboard', 'mixer', 'routing', 'hotkeys', 'voicefx'] as const
 export type AudioTab = (typeof AUDIO_TABS)[number]
 
 // The tab names are the catalog keys audio.tab.<id>.

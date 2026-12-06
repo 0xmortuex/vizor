@@ -553,6 +553,49 @@ export const SCREEN_INVOKE_CHANNELS = [
 export type ScreenChannel = (typeof SCREEN_INVOKE_CHANNELS)[number]
 // screen: end (types)
 
+// voicefx: begin (types)
+import type { VoiceFxLevel, VoiceFxPatch, VoiceFxSnapshot } from './voicefx'
+
+export interface VoiceFxInvokeMap {
+  /** The Voice changer tab opened (true) or closed: level updates on or off; opening starts the engine without audio. */
+  'voicefx:subscribe': { args: [boolean]; result: VoiceFxSnapshot }
+  /** Start the voice changer (refused while the microphone engine or text-to-speech runs). */
+  'voicefx:start': { args: []; result: VoiceFxSnapshot }
+  'voicefx:stop': { args: []; result: VoiceFxSnapshot }
+  'voicefx:set': { args: [VoiceFxPatch]; result: VoiceFxSnapshot }
+  /** Hear yourself on the Windows default output (only while the voice changer runs). */
+  'voicefx:monitor': { args: [boolean]; result: VoiceFxSnapshot }
+  'voicefx:refreshDevices': { args: []; result: VoiceFxSnapshot }
+  'voicefx:refreshVoices': { args: []; result: VoiceFxSnapshot }
+  /** Say this text on the output (and the headphones when "hear it myself" is on). Refused while the voice changer runs. */
+  'voicefx:speak': { args: [string]; result: VoiceFxSnapshot }
+  'voicefx:stopSpeaking': { args: []; result: VoiceFxSnapshot }
+  'voicefx:addPhrase': { args: [string]; result: VoiceFxSnapshot }
+  'voicefx:removePhrase': { args: [string]; result: VoiceFxSnapshot }
+  /** Set or clear the start/stop hotkey; a key in use or reserved is refused with the reason. */
+  'voicefx:setHotkey': { args: [string | null]; result: VoiceFxSnapshot }
+  /** voicefx.json could not be read: move it aside (never deleted) and start with the defaults. */
+  'voicefx:resetBroken': { args: []; result: VoiceFxSnapshot }
+}
+
+export const VOICEFX_INVOKE_CHANNELS = [
+  'voicefx:subscribe',
+  'voicefx:start',
+  'voicefx:stop',
+  'voicefx:set',
+  'voicefx:monitor',
+  'voicefx:refreshDevices',
+  'voicefx:refreshVoices',
+  'voicefx:speak',
+  'voicefx:stopSpeaking',
+  'voicefx:addPhrase',
+  'voicefx:removePhrase',
+  'voicefx:setHotkey',
+  'voicefx:resetBroken'
+] as const satisfies readonly (keyof VoiceFxInvokeMap)[]
+export type VoiceFxChannel = (typeof VOICEFX_INVOKE_CHANNELS)[number]
+// voicefx: end (types)
+
 // deps: begin (types)
 import type { DepId, DepLink, DepStatus } from './deps'
 
@@ -574,7 +617,7 @@ export const DEPS_INVOKE_CHANNELS = ['deps:status', 'deps:download', 'deps:cance
 export type DepsChannel = (typeof DEPS_INVOKE_CHANNELS)[number]
 // deps: end (types)
 
-export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap { // blackbox (conductor, nl, battery)
+export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap { // blackbox (conductor, nl, battery)
   'app:info': { args: []; result: AppInfo }
   /** The language the app is shown in now (the setting, or the Windows display language when there is none). */
   'i18n:get': { args: []; result: Language }
@@ -1028,6 +1071,7 @@ export const INVOKE_CHANNELS = [
   ...BATTERY_INVOKE_CHANNELS, // battery: registered here
   ...DEPS_INVOKE_CHANNELS, // deps: registered here
   ...SCREEN_INVOKE_CHANNELS, // screen: registered here
+  ...VOICEFX_INVOKE_CHANNELS, // voicefx: registered here
   ...NL_INVOKE_CHANNELS, // nlcontrol: registered here
   // sounds: begin
   'sounds:get',
@@ -1197,7 +1241,10 @@ export interface EventMap {
   /** To the bar on the taskbar: what to draw. */
   'battery:taskbar': TaskbarPayload, // battery: event
   'deps:state': DepStatus, // deps: event (progress and every change of a dependency card)
-  'screen:color': ScreenColorState // screen: event (eye protection and the picture filter changed, also from the hotkey)
+  'screen:color': ScreenColorState, // screen: event (eye protection and the picture filter changed, also from the hotkey)
+  'voicefx:state': VoiceFxSnapshot, // voicefx: event
+  /** About ten a second while the voice changer runs and its tab is open. */
+  'voicefx:level': VoiceFxLevel // voicefx: event
 }
 
 export type EventChannel = keyof EventMap
@@ -1238,7 +1285,9 @@ export const EVENT_CHANNELS = [
   'battery:snapshot', // battery: event
   'battery:taskbar', // battery: event
   'deps:state', // deps: event
-  'screen:color' // screen: event
+  'screen:color', // screen: event
+  'voicefx:state', // voicefx: event
+  'voicefx:level' // voicefx: event
 ] as const satisfies readonly EventChannel[]
 
 /** What the preload puts on window.gcc. */

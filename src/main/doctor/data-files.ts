@@ -53,6 +53,7 @@ import { BATTERY_FILE, BATTERY_FILE_VERSION, BATTERY_MIGRATIONS, batteryFileSche
 // extras: begin
 import { SCREEN_FILE, SCREEN_FILE_VERSION, screenFileSchema } from '../../shared/screen' // screen
 import { SCREEN_COLOR_FILE, SCREEN_COLOR_FILE_VERSION, screenColorFileSchema } from '../../shared/screen-color' // screen
+import { VOICEFX_FILE, VOICEFX_FILE_VERSION, voiceFxFileSchema } from '../../shared/voicefx' // voicefx
 import { DISPLAY_FILE, DISPLAY_FILE_VERSION, displayFileSchema, NOTIFICATIONS_FILE, NOTIFICATIONS_FILE_VERSION, notificationsFileSchema, STARTUP_FILE, STARTUP_FILE_VERSION, startupFileSchema } from '../../shared/extras'
 // extras: end
 
@@ -350,6 +351,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // screen: end
+  // voicefx: begin
+  {
+    name: VOICEFX_FILE,
+    get label(): string {
+      return t('audio.vfx.files.label')
+    },
+    required: false,
+    currentVersion: VOICEFX_FILE_VERSION,
+    describe(_v, raw) {
+      const d = voiceFxFileSchema.parse(raw)
+      return [t('audio.vfx.files.phrases', { count: d.phrases.length })]
+    }
+  },
+  // voicefx: end
   {
     name: NOTIFICATIONS_FILE,
     get label(): string {

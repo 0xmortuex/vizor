@@ -167,6 +167,11 @@ import { VoiceService } from './voice/service'
 import { FakeRecogniser } from './voice/fake'
 import { WindowsRecogniser } from './voice/recogniser'
 // voice: end
+// voicefx: begin
+import { VOICEFX_FILE } from '../shared/voicefx'
+import { VoiceFxService } from './voicefx/service'
+import { createVoiceFxHandlers } from './voicefx/handlers'
+// voicefx: end
 import { GuideService } from './guide/service' // guide: import
 import { HEARTBEAT_MS, SessionsService } from './sessions/service'
 import { readSessionContext } from './sessions/context' // regress
@@ -1118,6 +1123,7 @@ export async function startApp(): Promise<void> {
   // sessions: begin
   let quick: QuickService | null = null // set below, like `sounds`
   let voice: VoiceService | null = null // voice: set below; its push key must not clash with a sound or quick key
+  let voiceFx: VoiceFxService | null = null // voicefx: set below; its start/stop key is checked like the others
   /** The strip also shows Sounds and Microphone state, which change on their own. */
   const pushQuick = (): void => {
     if (quick) send(mainWindow, 'quick:state', quick.state())
@@ -1202,6 +1208,7 @@ export async function startApp(): Promise<void> {
     // quick: end
     voice?.applyKey() // voice: ... and the voice push-to-listen key
     screenColor?.applyKey() // screen: ... and the picture filter's on/off key
+    voiceFx?.applyHotkey() // voicefx: ... and the voice changer's start/stop key
   }
 
   const commit = (next: AppData): AppData => {
@@ -1250,6 +1257,7 @@ export async function startApp(): Promise<void> {
         pushQuick() // sessions: the quick strip shows the microphone state too
       },
       pushMeters: (m) => send(mainWindow, 'mic:meters', m),
+      cableBusy: () => (voiceFx?.isRunning() ? t('audio.vfx.error.changerUsesCable') : null), // voicefx: one writer on the cable
       trayChanged: () => {
         if (tray) updateTray(tray, controller.getStatus(), store.get(), trayActions, mic.trayItems())
       },
@@ -1414,7 +1422,8 @@ export async function startApp(): Promise<void> {
       { name: t('main.hotkeyName.crosshair'), accelerator: store.get().settings.crosshair.hotkey },
       ...(quick?.ownHotkeysNamed() ?? []),
       ...(voice?.ownHotkeysNamed() ?? []), // voice
-      ...(screenColor?.ownHotkeysNamed() ?? []) // screen
+      ...(screenColor?.ownHotkeysNamed() ?? []), // screen
+      ...(voiceFx?.ownHotkeysNamed() ?? []) // voicefx
       // sessions: end
     ],
     isGameActive: () => controller.runningGames().length > 0,
@@ -1986,7 +1995,7 @@ export async function startApp(): Promise<void> {
     },
     soundHotkeys: () => {
       const file = soundsRuntime.service.snapshot().file
-      return [...collectBindings(file).map((b) => ({ name: ownerLabel(file, b.owner, t), accelerator: b.accelerator })), ...(voice?.ownHotkeysNamed() ?? []), ...(screenColor?.ownHotkeysNamed() ?? [])] // voice, screen
+      return [...collectBindings(file).map((b) => ({ name: ownerLabel(file, b.owner, t), accelerator: b.accelerator })), ...(voice?.ownHotkeysNamed() ?? []), ...(screenColor?.ownHotkeysNamed() ?? []), ...(voiceFx?.ownHotkeysNamed() ?? [])] // voice, screen, voicefx
     },
     mic: () => {
       const st = mic.status()
@@ -2025,7 +2034,8 @@ export async function startApp(): Promise<void> {
     others: () => [
       ...otherHotkeys(store.get(), collectBindings(soundsRuntime.service.snapshot().file).map((b) => ({ name: ownerLabel(soundsRuntime.service.snapshot().file, b.owner, t), accelerator: b.accelerator })), tMain),
       ...quickService.ownHotkeysNamed(),
-      ...(screenColor?.ownHotkeysNamed() ?? []) // screen
+      ...(screenColor?.ownHotkeysNamed() ?? []), // screen
+      ...(voiceFx?.ownHotkeysNamed() ?? []) // voicefx
     ],
     execute: async (action) => {
       switch (action.kind) {
@@ -2077,6 +2087,29 @@ export async function startApp(): Promise<void> {
   voiceService.start().catch((err: unknown) => controller.reportError(t('main.err.voice', { error: (err as Error).message })))
   app.once('will-quit', () => voiceService.shutdown())
   // voice: end
+  // voicefx: begin (Vizor's voice changer and text-to-speech; the engine is a separate exe found by path)
+  const voiceFxService = new VoiceFxService({
+    filePath: path.join(dataDir, VOICEFX_FILE),
+    safeMode,
+    resourcesDir: app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), 'resources'),
+    log: (line) => helperLog.info(line),
+    hotkeysOff: safeMode ? t('main.safe.hotkeys') : null,
+    registrar: {
+      register: (accelerator, callback) => globalShortcut.register(accelerator, callback),
+      unregister: (accelerator) => globalShortcut.unregister(accelerator)
+    },
+    others: () => [
+      ...otherHotkeys(store.get(), collectBindings(soundsRuntime.service.snapshot().file).map((b) => ({ name: ownerLabel(soundsRuntime.service.snapshot().file, b.owner, t), accelerator: b.accelerator })), tMain),
+      ...quickService.ownHotkeysNamed(),
+      ...voiceService.ownHotkeysNamed()
+    ],
+    micRunning: () => mic.status().running,
+    push: (s) => send(mainWindow, 'voicefx:state', s),
+    pushLevel: (level) => send(mainWindow, 'voicefx:level', { level })
+  })
+  voiceFx = voiceFxService
+  voiceFxService.applyHotkey()
+  // voicefx: end
   // nlcontrol: begin (plain sentences -> a plan to confirm; every step is an action the app already has)
   const nlFake = safeMode && process.env['GCC_NLCONTROL_FAKE'] === '1'
   const nlGate = (gameId: string, features: readonly GateFeature[]): { decision: GateDecision; name: string | null } => {
@@ -2331,6 +2364,7 @@ export async function startApp(): Promise<void> {
     ...createBatteryHandlers(batteryService), // battery: handlers
     ...createScreenHandlers({ resolution, color: colorService }), // screen: handlers
     ...createDepsHandlers(depsService), // deps: handlers
+    ...createVoiceFxHandlers(voiceFxService), // voicefx: handlers
     'i18n:get': () => mainLanguage(),
     'app:info': () => ({ appName: APP_NAME, version: app.getVersion(), safeMode, dataDir, isDev: !app.isPackaged }),
     'window:minimize': () => mainWindow?.minimize(),
@@ -2771,6 +2805,13 @@ export async function startApp(): Promise<void> {
         problems.push(t('screen.color.resetFailed', { error: (err as Error).message }))
       }
       // screen: end
+      // voicefx: begin (the voice changer's engine, the same way)
+      try {
+        problems.push(...(await voiceFxService.shutdown()))
+      } catch (err) {
+        problems.push(t('audio.vfx.error.quit', { error: (err as Error).message }))
+      }
+      // voicefx: end
       if (problems.length > 0) {
         dialog.showMessageBoxSync({ type: 'warning', title: APP_NAME, message: t('main.quit.notUndone'), detail: problems.join('\n') })
       }

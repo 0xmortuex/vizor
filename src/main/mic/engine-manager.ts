@@ -708,13 +708,13 @@ export class EngineManager extends EventEmitter<EngineManagerEvents> {
   }
 }
 
-function taskkillTree(pid: number): void {
+export function taskkillTree(pid: number): void {
   if (!Number.isInteger(pid) || pid <= 0) throw new Error(`invalid pid ${pid}`)
   const r = nodeSpawnSync('taskkill.exe', ['/T', '/F', '/PID', String(pid)], { windowsHide: true, shell: false, timeout: 5000 })
   if (r.error) throw r.error
 }
 
-function defaultSpawn(spec: LaunchSpec): EngineChild {
+export function defaultSpawn(spec: LaunchSpec): EngineChild {
   const child: ChildProcess = nodeSpawn(spec.command, spec.args, {
     shell: false,
     windowsHide: true,
