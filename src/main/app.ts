@@ -317,6 +317,14 @@ import { readMediaDevices } from './devwatch/media'
 import { DevWatchService } from './devwatch/service'
 import { realUsbPowerBackend } from './devwatch/usb-power'
 // devwatch: end
+// driver: begin (imports: graphics driver check)
+import { DRIVER_FILE } from '../shared/driver'
+import { detectGpus } from './driver/detect'
+import { driverScenario, fixtureDetect, fixtureFetch } from './driver/fixture'
+import { createDriverHandlers } from './driver/handlers'
+import { DRIVER_FETCH_TIMEOUT_MS, DRIVER_MAX_RESPONSE_BYTES } from './driver/nvidia'
+import { DriverService } from './driver/service'
+// driver: end
 // saferun: begin
 import { SAFERUN_DIR, SAFERUN_FILE } from '../shared/saferun'
 import { createSaferunHandlers } from './saferun/handlers'
@@ -1628,6 +1636,30 @@ export async function startApp(): Promise<void> {
   })
   devWatch.start()
   // devwatch: end
+  // driver: begin (graphics driver check: read-only; NVIDIA lookup at most once a day; safe mode uses made-up data unless GCC_DRIVER_LIVE=1)
+  const driverFake = driverScenario(process.env, safeMode)
+  const driverService = new DriverService({
+    filePath: path.join(dataDir, DRIVER_FILE),
+    detect: driverFake !== null ? fixtureDetect(driverFake) : detectGpus,
+    fetchText:
+      driverFake !== null
+        ? fixtureFetch(driverFake)
+        : async (url) => {
+            // Plain GET: no cookies, no cache; see src/main/driver/nvidia.ts for exactly what is sent.
+            const res = await net.fetch(url, { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(DRIVER_FETCH_TIMEOUT_MS) })
+            const text = await res.text()
+            if (text.length > DRIVER_MAX_RESPONSE_BYTES) throw new Error(`the answer was larger than ${DRIVER_MAX_RESPONSE_BYTES} bytes`)
+            return { status: res.status, text }
+          },
+    osRelease: os.release(),
+    now: () => new Date(),
+    fake: driverFake !== null,
+    safeMode,
+    openExternal: (url) => shell.openExternal(url),
+    log: { info: (line) => helperLog.info(line), error: (line) => helperLog.error(line) },
+    safeRefusal: () => t('main.safe.nothingOpened')
+  })
+  // driver: end
   // doctor: begin
   // Read-only checks, backup/restore of the app's own data files and a masked diagnostics report.
   // GCC_DOCTOR_DIR (safe mode only) replaces the file dialogs: reports and backups are written to / read from that folder.
@@ -2557,6 +2589,7 @@ export async function startApp(): Promise<void> {
     ...createNlHandlers(nlControl), // nlcontrol: handlers
     ...createBlackboxHandlers(blackbox), // blackbox: handlers
     ...createDevwatchHandlers(devWatch), // devwatch: handlers
+    ...createDriverHandlers(driverService), // driver: handlers
     ...createNetqHandlers(netq, wifiShield), // netq: handlers
     ...createNetfixHandlers(netfixDeps, netfixFake !== null), // netfix: handlers
     ...createSaferunHandlers(saferun), // saferun: handlers
