@@ -93,7 +93,7 @@ export function MemoryTool({ active }: { active: boolean }): ReactNode {
       )}
       {snap && (
         <>
-          <Card title={t('tools.mem.nowTitle')} icon={MemoryStick} actions={<Button size="small" variant="ghost" onClick={() => setPaused(!paused)}>{paused ? t('tools.mem.resume') : t('tools.mem.pause')}</Button>}>
+          <Card searchId="p.devices.toolsmemory.tools.mem.nowTitle" title={t('tools.mem.nowTitle')} icon={MemoryStick} actions={<Button size="small" variant="ghost" onClick={() => setPaused(!paused)}>{paused ? t('tools.mem.resume') : t('tools.mem.pause')}</Button>}>
             <div className="grid cols-2">
               <Meter label={t('tools.mem.inUse')} value={snap.totalBytes - snap.availableBytes} of={snap.totalBytes} explain={t('tools.mem.inUseExplain', { available: bytes(fmt, snap.availableBytes) })} />
               <Meter label={t('tools.mem.committed')} value={snap.committedBytes} of={snap.commitLimitBytes} explain={t('tools.mem.committedExplain')} />
@@ -103,7 +103,7 @@ export function MemoryTool({ active }: { active: boolean }): ReactNode {
             </div>
           </Card>
 
-          <Card
+          <Card searchId="p.devices.toolsmemory.tools.mem.listTitle"
             title={t('tools.mem.listTitle')}
             actions={
               <Button variant="primary" size="small" icon={Scissors} disabled={chosen.length === 0 || info.safeMode} onClick={() => setConfirm(true)}>

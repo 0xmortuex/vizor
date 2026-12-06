@@ -2,6 +2,18 @@
 import type { AreaCatalog } from '../types'
 
 export const doctor = {
+  "verdict.good": "Your checks passed",
+  "verdict.look": "A few things need a look",
+  "verdict.fix": "Some checks need a fix",
+  "fix.openHelper": "Open helper setup",
+  "fix.openHotkeys": "Open hotkeys",
+  "fix.openAudio": "Open Audio",
+  "fix.openBypass": "Open Bypass",
+  "fix.openOverlay": "Open Overlay",
+  "fix.openBackup": "Open backup settings",
+  "fix.openBoost": "Open Game boost",
+  "fix.openCleaner": "Open Cleaner",
+  "fix.openGames": "Open Games",
   // shared words: check status, check groups, change-journal sources
   'status.pass': 'PASS',
   'status.warn': 'WARN',

@@ -174,7 +174,7 @@ export function SpaceTool({ onOpenCleaner }: { onOpenCleaner?: () => void }): Re
         {t('space.intro')}
       </Notice>
       {error && <Notice tone="danger">{error}</Notice>}
-      <Card title={t('space.chooseTitle')} icon={HardDrive}>
+      <Card searchId="p.devices.toolsspace.space.chooseTitle" title={t('space.chooseTitle')} icon={HardDrive}>
         <div className="stack">
           <div className="tools-drives" role="group" aria-label={t('space.drivesAria')}>
             {drives.map((d) => (
@@ -226,7 +226,7 @@ export function SpaceTool({ onOpenCleaner }: { onOpenCleaner?: () => void }): Re
 
       {summary && view && (
         <>
-          <Card title={t('space.foldersTitle')}>
+          <Card searchId="p.devices.toolsspace.space.foldersTitle" title={t('space.foldersTitle')}>
             <div className="stack">
               <div className="small muted" role="status">
                 {t(summary.method === 'disk-index' ? 'space.summaryIndex' : 'space.summary', {
@@ -307,7 +307,7 @@ export function SpaceTool({ onOpenCleaner }: { onOpenCleaner?: () => void }): Re
             </div>
           </Card>
 
-          <Card title={t('space.contentsTitle')}>
+          <Card searchId="p.devices.toolsspace.space.contentsTitle" title={t('space.contentsTitle')}>
             <table className="table tools-table">
               <thead>
                 <tr>
@@ -351,7 +351,7 @@ export function SpaceTool({ onOpenCleaner }: { onOpenCleaner?: () => void }): Re
             </table>
           </Card>
 
-          <Card title={t('space.largestTitle')}>
+          <Card searchId="p.devices.toolsspace.space.largestTitle" title={t('space.largestTitle')}>
             {largest.length === 0 ? (
               <div className="small muted">{t('space.noLarge')}</div>
             ) : (

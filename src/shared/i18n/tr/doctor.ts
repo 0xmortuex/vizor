@@ -3,6 +3,18 @@ import type { AreaTranslation } from '../types'
 import type { doctor as en } from '../en/doctor'
 
 export const doctor = {
+  "verdict.good": "Kontrolleriniz başarılı",
+  "verdict.look": "Birkaç noktayı inceleyin",
+  "verdict.fix": "Bazı sorunları düzeltmeniz gerekiyor",
+  "fix.openHelper": "Yardımcı kurulumunu açın",
+  "fix.openHotkeys": "Kısayolları açın",
+  "fix.openAudio": "Ses sayfasını açın",
+  "fix.openBypass": "Erişim sayfasını açın",
+  "fix.openOverlay": "Katmanı açın",
+  "fix.openBackup": "Yedekleme ayarlarını açın",
+  "fix.openBoost": "Oyun hızlandırmayı açın",
+  "fix.openCleaner": "Temizleyiciyi açın",
+  "fix.openGames": "Oyunları açın",
   'status.pass': 'GEÇTİ',
   'status.warn': 'UYARI',
   'status.fail': 'BAŞARISIZ',

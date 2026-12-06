@@ -1,3 +1,6 @@
+import { sessionsOverview } from '../../../shared/sessions-overview'
+import { Tile, TileGrid } from '../components/ds'
+import { Level } from '../levels'
 import { useMemo, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { appliedParts, appliedShort, durationText, filterSessions, gameTotals, longestSession, type SessionFilter } from '../../../shared/sessions-logic'
@@ -232,7 +235,7 @@ export function SessionsPage(): ReactNode {
 
       {snapshot.active.length > 0 && (
         <div className="sessions-gap">
-          <Card title={t('sessions.playingNow')}>
+          <Card searchId="p.devices.sessions.sessions.playingNow" title={t('sessions.playingNow')}>
             <ul className="sessions-list">
               {snapshot.active.map((a) => (
                 <li key={a.id}>
@@ -245,8 +248,12 @@ export function SessionsPage(): ReactNode {
         </div>
       )}
 
+      <TileGrid columns={2}>
+        <Tile label={t('sessions.colWeek')} value={durationText(t, sessionsOverview(totals).weekMs)} />
+        <Tile label={t('sessions.timePerGame')} value={sessionsOverview(totals).topGame?.name ?? t('sessions.noSession')} />
+      </TileGrid>
       <div className="grid cols-2">
-        <Card title={t('sessions.timePerGame')}>
+        <Card searchId="p.devices.sessions.sessions.timePerGame" title={t('sessions.timePerGame')}>
           {totals.length === 0 ? (
             <p className="muted small" style={{ margin: 0 }}>
               {t('sessions.nothingYet')}
@@ -280,7 +287,7 @@ export function SessionsPage(): ReactNode {
           </p>
         </Card>
 
-        <Card title={t('sessions.longestTitle')}>
+        <Card searchId="p.devices.sessions.sessions.longestTitle" min="advanced" title={t('sessions.longestTitle')}>
           {longest ? (
             <div className="stack tight">
               <div className="sessions-big">{durationText(t, longest.durationMs)}</div>
@@ -299,7 +306,7 @@ export function SessionsPage(): ReactNode {
 
       {/* lag: begin */}
       <div className="sessions-gap">
-        <LagSettingsCard settings={snapshot.lag} live={lagLive} incidentCount={snapshot.sessions.reduce((n, s) => n + (s.incidents?.length ?? 0), 0)} />
+        <Level min="advanced"><LagSettingsCard settings={snapshot.lag} live={lagLive} incidentCount={snapshot.sessions.reduce((n, s) => n + (s.incidents?.length ?? 0), 0)} /></Level>
       </div>
       {/* lag: end */}
 
@@ -311,7 +318,7 @@ export function SessionsPage(): ReactNode {
 
       {/* runcard: begin */}
       <div className="sessions-gap">
-        <RunCardsPanel sessions={snapshot.sessions} />
+        <Level min="advanced"><RunCardsPanel sessions={snapshot.sessions} /></Level>
       </div>
       {/* runcard: end */}
 
@@ -330,9 +337,9 @@ export function SessionsPage(): ReactNode {
       {/* regress: end */}
 
       <div className="sessions-gap">
-        <Card title={t('sessions.historyTitle')}>
+        <Card searchId="p.devices.sessions.sessions.historyTitle" title={t('sessions.historyTitle')}>
           <div className="sessions-filters">
-            <Field label={t('sessions.filterGame')} htmlFor="sess-game">
+            <Field searchId="p.devices.sessions.sessions.filterGame" label={t('sessions.filterGame')} htmlFor="sess-game">
               <select id="sess-game" className="input" value={gameId} onChange={(e) => setGameId(e.target.value)}>
                 <option value="">{t('sessions.allGames')}</option>
                 {totals.map((g) => (
@@ -342,21 +349,21 @@ export function SessionsPage(): ReactNode {
                 ))}
               </select>
             </Field>
-            <Field label={t('sessions.filterWhen')} htmlFor="sess-period">
+            <Field searchId="p.devices.sessions.sessions.filterWhen" label={t('sessions.filterWhen')} htmlFor="sess-period">
               <select id="sess-period" className="input" value={period} onChange={(e) => setPeriod(e.target.value as Period)}>
                 <option value="all">{t('sessions.everything')}</option>
                 <option value="7">{t('sessions.last7')}</option>
                 <option value="30">{t('sessions.last30')}</option>
               </select>
             </Field>
-            <Field label={t('sessions.filterRestore')} htmlFor="sess-restore">
+            <Field searchId="p.devices.sessions.sessions.filterRestore" label={t('sessions.filterRestore')} htmlFor="sess-restore">
               <select id="sess-restore" className="input" value={restore} onChange={(e) => setRestore(e.target.value as typeof restore)}>
                 <option value="all">{t('sessions.any')}</option>
                 <option value="clean">{t('sessions.restore.clean')}</option>
                 <option value="problems">{t('sessions.problemsOrRecovered')}</option>
               </select>
             </Field>
-            <Field label={t('sessions.whatWasOn')} htmlFor="sess-has">
+            <Field searchId="p.devices.sessions.sessions.whatWasOn" label={t('sessions.whatWasOn')} htmlFor="sess-has">
               <select id="sess-has" className="input" value={has} onChange={(e) => setHas(e.target.value as typeof has)}>
                 <option value="">{t('sessions.anything')}</option>
                 {HAS.map((h) => (
