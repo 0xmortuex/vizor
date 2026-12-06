@@ -17,7 +17,7 @@ export function DoctorTab({ onOpenDns }: { onOpenDns: () => void }): ReactNode {
 
   return (
     <div className="stack">
-      <Card title={t('network.doc.title')} icon={Stethoscope}>
+      <Card searchId="p.perf.netq.doctor.network.doc.title" title={t('network.doc.title')} icon={Stethoscope}>
         <div className="stack">
           <p className="muted small" style={{ margin: 0 }}>
             {t('network.doc.intro')}
@@ -48,7 +48,7 @@ export function DoctorTab({ onOpenDns }: { onOpenDns: () => void }): ReactNode {
               )}
             </div>
           </Card>
-          <Card title={t('network.doc.checked')}>
+          <Card searchId="p.perf.netq.doctor.network.doc.checked" title={t('network.doc.checked')}>
             <table className="table" aria-label={t('network.doc.checksAria')}>
               <thead>
                 <tr>

@@ -51,7 +51,7 @@ export function DnsBenchCard(): ReactNode {
   }
 
   return (
-    <Card title={t('network.bench.title')} icon={Gauge} className="span-all">
+    <Card searchId="p.perf.netq.dnsbench.network.bench.title" title={t('network.bench.title')} icon={Gauge} className="span-all">
       <div className="stack">
         <p className="muted small" style={{ margin: 0 }}>
           {t('network.bench.intro')}
@@ -124,7 +124,7 @@ export function DnsBenchCard(): ReactNode {
                 ))}
               </tbody>
             </table>
-            <Field label={t('network.bench.applyTo')} htmlFor="nq-adapter" hint={t('network.bench.applyHint')}>
+            <Field searchId="p.perf.netq.dnsbench.network.bench.applyTo" label={t('network.bench.applyTo')} htmlFor="nq-adapter" hint={t('network.bench.applyHint')}>
               <select id="nq-adapter" className="input" value={adapterIndex ?? ''} onChange={(e) => setAdapterIndex(Number(e.target.value))} disabled={!adapters || adapters.length === 0}>
                 {(adapters ?? []).map((a) => (
                   <option key={a.interfaceIndex} value={a.interfaceIndex}>

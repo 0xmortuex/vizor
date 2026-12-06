@@ -4,6 +4,15 @@ import type { tune as en } from '../en/tune'
 
 // Skip reasons that mean "already set" use the word "zaten": the Boost page's hint (showAlreadyOnHint) looks for it.
 export const tune = {
+  "sec.tweaks": "İnce ayarlarınızı seçin",
+  "sec.tweaksSub": "Bir ön ayar seçin, ardından uygulamadan önce değişiklikleri inceleyin.",
+  "sec.test": "Farkı ölçün",
+  "sec.testSub": "Aynı oyunda hızlandırma açık ve kapalıyken yapılan çalıştırmaları karşılaştırın.",
+  "sec.debug": "Sistem ayrıntıları",
+  "sec.debugSub": "Ham ayarlar ve kaydedilen değerler.",
+  "bg.summary": "{ticked} seçili · {running} çalışıyor",
+  "bg.choose": "Uygulamaları seçin",
+  "bg.intro": "Yalnızca seçtiğiniz uygulamalar kapatılır. Hızlandırmayı uygulamadan önce listeyi inceleyin.",
   // ---- evidence labels ----
   'evidence.proven': 'Çoğu sistemde kanıtlanmış',
   'evidence.situational': 'Duruma bağlı',

@@ -2,6 +2,15 @@
 import type { AreaCatalog } from '../types'
 
 export const tune = {
+  "sec.tweaks": "Choose your tweaks",
+  "sec.tweaksSub": "Pick a preset, then review the changes before applying.",
+  "sec.test": "Measure the difference",
+  "sec.testSub": "Compare runs with and without boost in the same game.",
+  "sec.debug": "System details",
+  "sec.debugSub": "Raw settings and recorded values.",
+  "bg.summary": "{ticked} selected · {running} running",
+  "bg.choose": "Choose apps",
+  "bg.intro": "Only selected apps will be closed. Review this list before applying boost.",
   // ---- evidence labels (src/shared/boost2.ts) ----
   'evidence.proven': 'Proven for most systems',
   'evidence.situational': 'Situational',

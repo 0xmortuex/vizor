@@ -1,0 +1,8 @@
+.tweak-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.tweak-item { display: flex; align-items: start; justify-content: space-between; gap: 16px; padding: 16px; background: var(--surface-card); border: 1px solid var(--edge-card); border-radius: var(--radius); }
+.tweak-item[data-on='true'] { border-color: var(--accent); }
+.tweak-main { min-width: 0; flex: 1; }
+.tweak-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 6px; }
+.tweak-raw { padding-top: 10px; color: var(--text-muted); overflow-wrap: anywhere; }
+.bg-app-grid { max-height: 55vh; overflow: auto; }
+.boost-test-grid > * { min-width: 0; }

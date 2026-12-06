@@ -1,3 +1,4 @@
+import { useSearchTab } from '../search/tabs'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Activity, Globe, Plus, RefreshCw, Trash, Undo2 } from 'lucide-react'
 import type { AdapterDns, DnsPresetId } from '../../../shared/types'
@@ -42,7 +43,7 @@ function DnsCard(): ReactNode {
   const helperMissing = status.helper.state === 'not-installed'
 
   return (
-    <Card
+    <Card searchId="p.perf.network.network.dns.title"
       title={t('network.dns.title')}
       icon={Globe}
       className="span-all"
@@ -215,7 +216,7 @@ function PingTab(): ReactNode {
               void add()
             }}
           >
-            <Field label={t('network.ping.name')} htmlFor="nt-label">
+            <Field searchId="p.perf.network.network.ping.name" label={t('network.ping.name')} htmlFor="nt-label">
               <input
                 id="nt-label"
                 className="input"
@@ -228,7 +229,7 @@ function PingTab(): ReactNode {
                 }}
               />
             </Field>
-            <Field label={t('network.ping.host')} htmlFor="nt-host">
+            <Field searchId="p.perf.network.network.ping.host" label={t('network.ping.host')} htmlFor="nt-host">
               <input
                 id="nt-host"
                 className="input mono"
@@ -263,7 +264,7 @@ function PingTab(): ReactNode {
 type NetTab = 'ping' | 'quality' | 'dns' | 'doctor' | 'isp' | 'wifi'
 
 export function NetworkPage(): ReactNode {
-  const [tab, setTab] = useState<NetTab>('ping')
+  const [tab, setTab] = useSearchTab<NetTab>('network', ['ping', 'quality', 'dns', 'doctor', 'isp', 'wifi'], 'ping')
   const { t } = useI18n()
   const tabs: NetTab[] = ['ping', 'quality', 'dns', 'doctor', 'isp', 'wifi']
   return (

@@ -4,7 +4,7 @@
  * shows them and never says a boost "worked" without them.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Eye, FlaskConical, Gauge, Rocket, Square, Timer, Trash2, Undo2 } from 'lucide-react'
+import { Eye, FlaskConical, Gauge, ListChecks, Rocket, Square, Timer, Trash2, Undo2 } from 'lucide-react'
 import { Term } from '../components/Term'
 import {
   BACKGROUND_ALLOW_LIST,
@@ -22,12 +22,16 @@ import { errorMessage, invoke } from '../api'
 import { useApp } from '../state'
 import { useI18n, useT } from '../i18n'
 import type { Formatter, Translate } from '../../../shared/i18n'
-import { AsyncButton, Badge, Button, Card, CheckRow, Notice, Segmented, Switch, SwitchRow } from '../components/ui'
+import { AsyncButton, Badge, Button, Card, CheckRow, Modal, Notice, Segmented, Switch } from '../components/ui'
+import { SectionHeader, SettingRow, StatusChip, type ChipTone } from '../components/ds'
+import { Level } from '../levels'
+import { orderBackgroundApps } from './boost-logic'
+import './boost.css'
 import { advancedBanner, alreadyOnHint, GUIDE_TARGETS, showAlreadyOnHint } from './guide-logic'
 import { CoachExplain } from '../components/CoachExplain' // coach
 import { boostFailureSubject } from '../../../shared/coach-subjects' // coach
 
-const EVIDENCE_TONE: Record<EvidenceLevel, 'ok' | 'warn' | 'default'> = { proven: 'ok', situational: 'warn', placebo: 'default' }
+const EVIDENCE_TONE: Record<EvidenceLevel, ChipTone> = { proven: 'ok', situational: 'warn', placebo: 'off' }
 
 export interface SnapshotHandle<T> {
   value: T | null
@@ -246,6 +250,7 @@ function ComparePanel({ gameId, gameRunning, handle }: { gameId: string; gameRun
       {!rec.recording && rec.problem && <Notice tone="warn">{rec.problem}</Notice>}
 
       {value.runs.length > 0 ? (
+        <Level min="debug">
         <table className="table" aria-label={t('tune.ui.runsAria')}>
           <thead>
             <tr>
@@ -296,6 +301,7 @@ function ComparePanel({ gameId, gameRunning, handle }: { gameId: string; gameRun
             })}
           </tbody>
         </table>
+        </Level>
       ) : (
         <p className="muted small" style={{ margin: 0 }}>
           {t('tune.ui.noRuns')}
@@ -418,6 +424,7 @@ export function AdvancedBoost({ gameId, gameName, model }: { gameId: string; gam
   const t = useT()
   const { value: snap, error, reload, set } = model.snap
   const { plan, setPlan, setPreset, preview, apply } = model
+  const [bgOpen, setBgOpen] = useState(false)
 
   if (error && !snap) return <Notice tone="danger" title={t('tune.ui.readError')}>{error}</Notice>
   if (!snap || snap.gameId !== gameId) return <p className="muted">{t('tune.ui.reading')}</p>
@@ -445,7 +452,8 @@ export function AdvancedBoost({ gameId, gameName, model }: { gameId: string; gam
 
   return (
     <div className="stack">
-      <Card title={t('tune.ui.cardTitle', { game: gameName })} icon={Rocket}>
+      <SectionHeader searchId="p.perf.boost2.tune.sec.tweaks" title={t('tune.sec.tweaks')} sub={t('tune.sec.tweaksSub')} />
+      <Card title={t('tune.ui.cardTitle', { game: gameName })} icon={Rocket} searchId="boost.tweaks">
         <div className="stack">
           <p className="muted" style={{ margin: 0 }}>
             {t('tune.ui.intro')}
@@ -475,7 +483,7 @@ export function AdvancedBoost({ gameId, gameName, model }: { gameId: string; gam
             </Notice>
           )}
 
-          <div className="row wrap" id={GUIDE_TARGETS.presets} tabIndex={-1}>
+          <div className="row wrap" id={GUIDE_TARGETS.presets} tabIndex={-1} data-search-id="boost.presets">
             <span className="small muted">{t('tune.ui.presets')}</span>
             {PRESETS.map((p) => (
               <Button key={p.id} size="small" variant={snap.matchedPreset === p.id ? 'primary' : 'default'} title={t(`tune.preset.${p.id}.desc`)} onClick={() => void setPreset(p.id)}>
@@ -485,69 +493,69 @@ export function AdvancedBoost({ gameId, gameName, model }: { gameId: string; gam
             <Badge tone={snap.matchedPreset ? 'accent' : 'default'}>{snap.matchedPreset ? t('tune.ui.presetBadge', { preset: t(`tune.preset.${snap.matchedPreset}.title`) }) : snap.config.tweaks.length === 0 ? t('tune.ui.nothingOn') : t('tune.ui.customMix')}</Badge>
           </div>
 
-          <table className="table" aria-label={t('tune.ui.tweaksAria')}>
-            <thead>
-              <tr>
-                <th>{t('tune.ui.col.tweak')}</th>
-                <th>{t('tune.ui.col.evidence')}</th>
-                <th>{t('tune.ui.col.nowWas')}</th>
-                <th>{t('tune.ui.col.on')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {TWEAKS.map((tw) => {
-                const row = snap.rows.find((r) => r.tweak === tw.id)
-                const title = t(`tune.tweak.${tw.id}.title`)
-                return (
-                  <tr key={tw.id}>
-                    <td>
-                      <div style={{ fontWeight: 600 }}>{title}</div>
-                      <div className="small muted">{t(`tune.tweak.${tw.id}.summary`)}</div>
-                      <details className="tweak-details">
-                        <summary aria-label={t('tune.ui.detailsFor', { tweak: title })}>{t('tune.ui.details')}</summary>
-                        <div className="small muted">{t(`tune.tweak.${tw.id}.what`)}</div>
-                        <div className="small faint">{t(`tune.tweak.${tw.id}.evidenceNote`)}</div>
-                        <div className="small faint">{t('tune.ui.undo', { text: t(`tune.tweak.${tw.id}.undo`) })}</div>
-                        {tw.needsHelper && <div className="small faint">{t('tune.ui.needsHelper')}</div>}
-                      </details>
-                    </td>
-                    <td>
-                      <Badge tone={EVIDENCE_TONE[tw.evidence]}>{t(`tune.evidence.${tw.evidence}`)}</Badge>
-                    </td>
-                    <td className="small">
-                      {row?.applied ? (
-                        <span>
-                          {t('tune.ui.was', { value: row.applied.before })}
-                          <br />
-                          {t('tune.ui.now', { value: row.applied.after })}
-                          {row.applied.persistent && <span className="faint"> {t('tune.ui.stays')}</span>}
-                        </span>
-                      ) : row?.unavailable ? (
-                        <span className="faint">{t('tune.ui.notAvailable', { reason: row.unavailable })}</span>
-                      ) : (
-                        <span>{row?.current ?? '-'}</span>
-                      )}
-                    </td>
-                    <td>
-                      <Switch
-                        label={t('tune.ui.use', { tweak: title })}
-                        checked={on.has(tw.id)}
-                        onChange={(v) => void setTweaks(v ? [...snap.config.tweaks, tw.id] : snap.config.tweaks.filter((x) => x !== tw.id))}
-                      />
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+          <ul className="tweak-list" aria-label={t('tune.ui.tweaksAria')}>
+            {TWEAKS.map((tw) => {
+              const row = snap.rows.find((r) => r.tweak === tw.id)
+              const title = t(`tune.tweak.${tw.id}.title`)
+              return (
+                <li key={tw.id} className="tweak-item" data-on={on.has(tw.id)}>
+                  <div className="tweak-main">
+                    <div className="tweak-head">
+                      <strong>{title}</strong>
+                      <StatusChip tone={EVIDENCE_TONE[tw.evidence]}>{t(`tune.evidence.${tw.evidence}`)}</StatusChip>
+                    </div>
+                    <div className="small muted">{t(`tune.tweak.${tw.id}.summary`)}</div>
+                    {row?.unavailable && <div className="small faint">{t('tune.ui.notAvailable', { reason: row.unavailable })}</div>}
+                    <details className="tweak-details">
+                      <summary aria-label={t('tune.ui.detailsFor', { tweak: title })}>{t('tune.ui.details')}</summary>
+                      <div className="small muted">{t(`tune.tweak.${tw.id}.what`)}</div>
+                      <div className="small faint">{t(`tune.tweak.${tw.id}.evidenceNote`)}</div>
+                      <div className="small faint">{t('tune.ui.undo', { text: t(`tune.tweak.${tw.id}.undo`) })}</div>
+                      {tw.needsHelper && <div className="small faint">{t('tune.ui.needsHelper')}</div>}
+                    </details>
+                    <Level min="debug">
+                      <div className="small mono tweak-raw">
+                        {row?.applied ? (
+                          <>
+                            {t('tune.ui.was', { value: row.applied.before })} · {t('tune.ui.now', { value: row.applied.after })}
+                            {row.applied.persistent && <span className="faint"> {t('tune.ui.stays')}</span>}
+                          </>
+                        ) : (
+                          <>
+                            {t('tune.ui.col.nowWas')}: {row?.current ?? '-'}
+                          </>
+                        )}
+                      </div>
+                    </Level>
+                  </div>
+                  <Switch
+                    label={t('tune.ui.use', { tweak: title })}
+                    checked={on.has(tw.id)}
+                    onChange={(v) => void setTweaks(v ? [...snap.config.tweaks, tw.id] : snap.config.tweaks.filter((x) => x !== tw.id))}
+                  />
+                </li>
+              )
+            })}
+          </ul>
 
           {bgOn && (
-            <div className="stack tight">
-              <span className="small muted" style={{ fontWeight: 600 }}>
-                {t('tune.ui.bgTitle')}
-              </span>
-              <div className="check-grid">
-                {BACKGROUND_ALLOW_LIST.map((name) => (
+            <SettingRow
+              title={t('tune.ui.bgTitle')}
+              desc={t('tune.bg.summary', { ticked: snap.config.backgroundApps.length, running: BACKGROUND_ALLOW_LIST.filter((n) => running.has(n)).length })}
+              searchId="boost.bgApps"
+            >
+              <Button size="small" icon={ListChecks} onClick={() => setBgOpen(true)}>
+                {t('tune.bg.choose')}
+              </Button>
+            </SettingRow>
+          )}
+          {bgOpen && (
+            <Modal title={t('tune.ui.bgTitle')} onClose={() => setBgOpen(false)} footer={<Button onClick={() => setBgOpen(false)}>{t('boost.picker.done')}</Button>}>
+              <p className="muted small" style={{ marginTop: 0 }}>
+                {t('tune.bg.intro')}
+              </p>
+              <div className="check-grid bg-app-grid">
+                {orderBackgroundApps(BACKGROUND_ALLOW_LIST, snap.config.backgroundApps, snap.backgroundRunning).map((name) => (
                   <CheckRow
                     key={name}
                     mono
@@ -561,17 +569,18 @@ export function AdvancedBoost({ gameId, gameName, model }: { gameId: string; gam
                   />
                 ))}
               </div>
-            </div>
+            </Modal>
           )}
 
           <div id={GUIDE_TARGETS.auto} tabIndex={-1}>
-            <SwitchRow
-              title={t('tune.ui.autoTitle')}
-              desc={t('tune.ui.autoDesc')}
-              checked={snap.config.auto}
-              disabled={snap.config.tweaks.length === 0}
-              onChange={(v) => void run(t('tune.ui.saveRun'), () => invoke('boost2:setConfig', gameId, { auto: v })).then((r) => r && set(r))}
-            />
+            <SettingRow title={t('tune.ui.autoTitle')} desc={t('tune.ui.autoDesc')} searchId="boost.tweaksAuto">
+              <Switch
+                label={t('tune.ui.autoTitle')}
+                checked={snap.config.auto}
+                disabled={snap.config.tweaks.length === 0}
+                onChange={(v) => void run(t('tune.ui.saveRun'), () => invoke('boost2:setConfig', gameId, { auto: v })).then((r) => r && set(r))}
+              />
+            </SettingRow>
           </div>
 
           <div className="btn-row" id={GUIDE_TARGETS.preview} tabIndex={-1}>
@@ -597,19 +606,24 @@ export function AdvancedBoost({ gameId, gameName, model }: { gameId: string; gam
         </div>
       </Card>
 
-      <div id={GUIDE_TARGETS.compare} tabIndex={-1}>
-        <Card title={t('tune.ui.compareTitle')} icon={Gauge}>
-          <ComparePanel gameId={gameId} gameRunning={snap.gameRunning} handle={model.compare} />
+      <SectionHeader searchId="p.perf.boost2.tune.sec.test" title={t('tune.sec.test')} sub={t('tune.sec.testSub')} />
+      <div className="grid cols-2 boost-test-grid">
+        {/* quick: begin */}
+        <Card title={t('tune.quick.title')} icon={FlaskConical} searchId="boost.quickTest">
+          <QuickTestPanel gameId={gameId} onBoostChanged={reload} />
         </Card>
+        {/* quick: end */}
+
+        <div id={GUIDE_TARGETS.compare} tabIndex={-1}>
+          <Card title={t('tune.ui.compareTitle')} icon={Gauge} searchId="boost.compare">
+            <ComparePanel gameId={gameId} gameRunning={snap.gameRunning} handle={model.compare} />
+          </Card>
+        </div>
       </div>
 
-      {/* quick: begin */}
-      <Card title={t('tune.quick.title')} icon={FlaskConical}>
-        <QuickTestPanel gameId={gameId} onBoostChanged={reload} />
-      </Card>
-      {/* quick: end */}
-
-      <Card title={t('tune.ui.infoTitle')}>
+      <Level min="debug">
+      <SectionHeader searchId="p.perf.boost2.tune.sec.debug" title={t('tune.sec.debug')} sub={t('tune.sec.debugSub')} />
+      <Card title={t('tune.ui.infoTitle')} searchId="boost.info">
         <div className="stack">
           <p className="muted small" style={{ margin: 0 }}>
             {t('tune.ui.infoIntro')}
@@ -634,6 +648,7 @@ export function AdvancedBoost({ gameId, gameName, model }: { gameId: string; gam
           </table>
         </div>
       </Card>
+      </Level>
     </div>
   )
 }

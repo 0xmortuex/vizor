@@ -2,6 +2,7 @@
 import type { AreaCatalog } from '../types'
 
 export const boost = {
+  "hero.recommendedHint": "Review a safe starting point for this game.",
   // pages/Boost.tsx: the process picker
   'picker.listRun': 'List processes',
   'picker.done': 'Done',

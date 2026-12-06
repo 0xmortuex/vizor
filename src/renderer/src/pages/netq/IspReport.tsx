@@ -174,7 +174,7 @@ export function IspReportTab({ onOpenQuality }: { onOpenQuality: () => void }): 
       </Notice>
 
       <div className="grid cols-2">
-        <Card title={t('network.ispr.evidence')} icon={ShieldCheck} actions={<span className="faint small">{t('network.ispr.keptFor', { days: snap.retentionDays })}</span>}>
+        <Card searchId="p.perf.netq.ispreport.network.ispr.evidence" title={t('network.ispr.evidence')} icon={ShieldCheck} actions={<span className="faint small">{t('network.ispr.keptFor', { days: snap.retentionDays })}</span>}>
           <div className="stack">
             <EvidenceChart snap={snap} />
             {snap.days.length === 0 && (
@@ -225,7 +225,7 @@ export function IspReportTab({ onOpenQuality }: { onOpenQuality: () => void }): 
           </div>
         </Card>
 
-        <Card title={t('network.ispr.routeTitle')} icon={Route}>
+        <Card searchId="p.perf.netq.ispreport.network.ispr.routeTitle" title={t('network.ispr.routeTitle')} icon={Route}>
           <div className="stack">
             <p className="muted small" style={{ margin: 0 }}>
               {t('network.ispr.routeIntro')}
@@ -233,7 +233,7 @@ export function IspReportTab({ onOpenQuality }: { onOpenQuality: () => void }): 
             {snap.targets.length === 0 ? (
               <Notice>{t('network.ispr.openQualityOnce')}</Notice>
             ) : (
-              <Field label={t('network.ispr.traceTo')} htmlFor="isp-target">
+              <Field searchId="p.perf.netq.ispreport.network.ispr.traceTo" label={t('network.ispr.traceTo')} htmlFor="isp-target">
                 <select id="isp-target" className="input" value={chosen?.id ?? ''} onChange={(e) => setTargetId(e.target.value)} disabled={routeBusy !== null}>
                   {snap.targets.map((x) => (
                     <option key={x.id} value={x.id}>
@@ -269,20 +269,20 @@ export function IspReportTab({ onOpenQuality }: { onOpenQuality: () => void }): 
       {snap.routes.tracert && <RouteCard r={snap.routes.tracert} />}
       {snap.routes.pathping && <RouteCard r={snap.routes.pathping} />}
 
-      <Card title={t('network.ispr.reportTitle')} icon={FileText}>
+      <Card searchId="p.perf.netq.ispreport.network.ispr.reportTitle" title={t('network.ispr.reportTitle')} icon={FileText}>
         <div className="stack">
           <p className="muted small" style={{ margin: 0 }}>
             {t('network.ispr.reportIntro')}
           </p>
           <div className="row">
-            <Field label={t('network.ispr.name')} htmlFor="isp-name">
+            <Field searchId="p.perf.netq.ispreport.network.ispr.name" label={t('network.ispr.name')} htmlFor="isp-name">
               <input id="isp-name" className="input" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
             </Field>
-            <Field label={t('network.ispr.account')} htmlFor="isp-account">
+            <Field searchId="p.perf.netq.ispreport.network.ispr.account" label={t('network.ispr.account')} htmlFor="isp-account">
               <input id="isp-account" className="input" value={account} maxLength={40} onChange={(e) => setAccount(e.target.value)} />
             </Field>
           </div>
-          <Field label={t('network.ispr.notes')} htmlFor="isp-notes" hint={t('network.ispr.notesHint')}>
+          <Field searchId="p.perf.netq.ispreport.network.ispr.notes" label={t('network.ispr.notes')} htmlFor="isp-notes" hint={t('network.ispr.notesHint')}>
             <textarea id="isp-notes" className="input" rows={3} maxLength={600} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </Field>
           <CheckRow label={t('network.ispr.includeGames')} desc={t('network.ispr.includeGamesDesc')} checked={includeGames} onChange={setIncludeGames} />

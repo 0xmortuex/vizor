@@ -3,6 +3,7 @@ import type { AreaTranslation } from '../types'
 import type { boost as en } from '../en/boost'
 
 export const boost = {
+  "hero.recommendedHint": "Bu oyun için güvenli bir başlangıç ayarını inceleyin.",
   'picker.listRun': 'İşlemleri listele',
   'picker.done': 'Bitti',
   'picker.intro': 'Şu anda çalışanlardan seçin. Yalnızca exe adı saklanır; PID\'ler hızlandırma her çalıştığında yeniden bulunur.',
