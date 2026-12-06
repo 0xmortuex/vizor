@@ -21,6 +21,7 @@ export type NoticeAbout =
   | 'risky-skipped' // the person chose to skip risky actions for this session
   | 'recap' // the game recap after a game
   | 'battery' // a device battery is low
+  | 'auto-backup' // autobackup: an automatic backup failed or left out a damaged file
 
 export interface NoticeTarget {
   page: PageId
@@ -42,7 +43,8 @@ const TARGETS: Readonly<Record<NoticeAbout, { page: PageId; anchor?: string; per
   'bypass-stopped': { page: 'games', perGame: true },
   'risky-skipped': { page: 'games', perGame: true },
   recap: { page: 'dashboard', anchor: 'recap.card', perGame: false },
-  battery: { page: 'battery', perGame: false }
+  battery: { page: 'battery', perGame: false },
+  'auto-backup': { page: 'settings', anchor: 'settings.autobackup', perGame: false } // autobackup
 }
 
 export const NOTICE_ABOUT = Object.keys(TARGETS) as NoticeAbout[]

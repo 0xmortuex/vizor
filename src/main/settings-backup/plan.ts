@@ -51,9 +51,10 @@ import { LAUNCH_FILE } from '../../shared/launch'
 import { OLDAPP_FILE } from '../../shared/oldapp'
 import { OPTIMIZE_FILE } from '../../shared/optimize'
 import type { BackupArea } from '../../shared/settings-backup'
+import { AUTO_BACKUP_FILE } from '../../shared/auto-backup' // autobackup
 
 /** An i18n key under `backup.why.*`: the reason shown in the Debug list. */
-export type ExclusionReason = 'devices' | 'undo' | 'measured' | 'log' | 'journal' | 'zapret' | 'localModel' | 'display' | 'setup' | 'token' | 'cache' | 'self' | 'paths'
+export type ExclusionReason = 'devices' | 'undo' | 'measured' | 'log' | 'journal' | 'zapret' | 'localModel' | 'display' | 'setup' | 'token' | 'cache' | 'self' | 'paths' | 'schedule' /* autobackup */
 
 /** A field inside an included file that belongs to this PC: its value in a backup is `empty`. */
 export interface MachineField {
@@ -142,6 +143,7 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   [DRIVER_FILE]: excluded('measured'), // this PC's graphics driver and the last lookup
   [OPTIMIZE_FILE]: excluded('undo'), // the last Optimize run on this PC, kept to undo it
   [LAUNCH_FILE]: excluded('paths'), // program paths picked on this PC for starting games
+  [AUTO_BACKUP_FILE]: excluded('schedule'), // autobackup: this PC's automatic backup folder and what its runs did
   [GUIDE_FILE]: excluded('setup') // the setup wizard and tour progress of this PC
 }
 

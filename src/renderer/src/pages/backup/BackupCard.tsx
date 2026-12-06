@@ -12,6 +12,7 @@ import { useI18n } from '../../i18n'
 import { Level, useLevel } from '../../levels'
 import { useApp } from '../../state'
 import { AsyncButton, Badge, Button, Card, CheckRow, Modal, Notice } from '../../components/ui'
+import { AutoBackupSection } from './AutoBackup' // autobackup
 import './backup.css'
 
 function mb(bytes: number, fmt: { number: (n: number, o?: Intl.NumberFormatOptions) => string }): string {
@@ -146,6 +147,16 @@ export function BackupCard({ where, onRestored }: { where: 'settings' | 'doctor'
             {!applied.canRestart && <p className="faint small">{t('common.disabledInSafeMode')}</p>}
           </Notice>
         )}
+
+        {/* autobackup: the schedule and the list of automatic backups; "Restore this one" opens the same preview */}
+        <AutoBackupSection
+          where={where}
+          onPreview={(p) => {
+            setSaved(null)
+            setApplied(null)
+            setPreview(p)
+          }}
+        />
 
         <Level min="debug">
           <DebugFiles inv={inv} />

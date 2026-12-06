@@ -168,6 +168,8 @@ import { OPTIMIZE_FILE } from '../shared/optimize'
 import { SettingsBackupService } from './settings-backup/service'
 import { createBackupHandlers } from './settings-backup/handlers'
 import { BACKUP_FILE_SUFFIX } from '../shared/settings-backup'
+import { AutoBackupService } from './settings-backup/auto' // autobackup
+import { createAutoBackupHandlers } from './settings-backup/auto-ipc' // autobackup
 // backup: end (imports)
 // scenes: end
 import { ExecError, runPowerShell } from './exec'
@@ -1866,6 +1868,7 @@ export async function startApp(): Promise<void> {
       // acgate: end
       blackbox: () => blackbox.facts(), // blackbox
       devwatch: () => devWatch.doctorCheck(), // devwatch
+      autoBackup: () => autoBackup.doctorCheck(), // autobackup
       freeSpace: () => {
         const drive = process.env['SystemDrive']
         if (!drive) throw new Error(t('main.err.noSystemDrive'))
@@ -1899,6 +1902,37 @@ export async function startApp(): Promise<void> {
     log: (line) => helperLog.info(line)
   })
   // backup: end
+  // autobackup: begin (the same export, by itself once a day/week/month while no game runs; own file auto-backup.json)
+  const autoBackup = new AutoBackupService({
+    dataDir,
+    backup: settingsBackup,
+    now: () => new Date(),
+    gameRunning: () => controller.runningGames().length > 0,
+    notify: (title, body) => {
+      recordNotice('problem', title, body)
+      if (safeMode) {
+        // Safe mode shows nothing outside the app window.
+        console.log(`[safe mode] notification: ${title} - ${body}`)
+        return
+      }
+      toasts.show(title, body, () => openNotice('auto-backup'))
+    },
+    pickFolder: async () => {
+      // Safe mode opens no dialog; a probe names the folder with VIZOR_AUTOBACKUP_FOLDER.
+      if (safeMode) {
+        const forced = process.env['VIZOR_AUTOBACKUP_FOLDER']
+        if (forced) return forced
+        throw new Error(t('autobackup.err.safeDialog'))
+      }
+      const options = { title: t('autobackup.dialog.folderTitle'), properties: ['openDirectory' as const] }
+      const r = mainWindow && !mainWindow.isDestroyed() ? await dialog.showOpenDialog(mainWindow, options) : await dialog.showOpenDialog(options)
+      return r.canceled || !r.filePaths[0] ? null : r.filePaths[0]
+    },
+    log: (line) => helperLog.info(line)
+  })
+  // VIZOR_AUTOBACKUP_NO_AUTO=1 turns the timer off (probes and screenshots that must not write a backup by themselves).
+  if (!process.env['VIZOR_AUTOBACKUP_NO_AUTO']) autoBackup.start()
+  // autobackup: end
 
   // health: begin (hardware health watchdog: read-only, at most once a day, own file health.json)
   const healthFixture = safeMode ? (process.env['GCC_HEALTH_FIXTURE'] ?? null) : null
@@ -2765,6 +2799,7 @@ export async function startApp(): Promise<void> {
     ...createOldappHandlers(oldApp), // oldapp: handlers
     ...createOptimizeHandlers(optimize), // optimize: handlers
     ...createBackupHandlers(settingsBackup), // backup: handlers
+    ...createAutoBackupHandlers(autoBackup), // autobackup: handlers
     ...createLaunchHandlers(launchService, pickLaunchExe), // launch: handlers
     ...createDepsHandlers(depsService), // deps: handlers
     ...createVoiceFxHandlers(voiceFxService), // voicefx: handlers

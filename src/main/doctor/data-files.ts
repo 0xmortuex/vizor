@@ -67,6 +67,7 @@ import { RECAP_FILE, RECAP_FILE_VERSION, recapFileSchema } from '../../shared/re
 import { DEVWATCH_FILE, DEVWATCH_FILE_VERSION, devWatchFileSchema, isFixInEffect } from '../../shared/devwatch' // devwatch
 import { OLDAPP_FILE, OLDAPP_FILE_VERSION, oldAppFileSchema } from '../../shared/oldapp' // oldapp
 import { DRIVER_FILE, DRIVER_FILE_VERSION, driverFileSchema } from '../../shared/driver' // driver
+import { AUTO_BACKUP_FILE, AUTO_BACKUP_FILE_VERSION, autoBackupFileSchema } from '../../shared/auto-backup' // autobackup
 import { t } from '../i18n'
 
 export type DataFileInspection =
@@ -576,6 +577,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // launch: end
+  // autobackup: begin
+  {
+    name: AUTO_BACKUP_FILE,
+    get label(): string {
+      return t('autobackup.files.label')
+    },
+    required: false,
+    currentVersion: AUTO_BACKUP_FILE_VERSION,
+    describe(_v, raw) {
+      const d = autoBackupFileSchema.parse(raw)
+      return [t(`autobackup.freq.${d.settings.frequency}`), t('autobackup.files.made', { count: d.made.length })]
+    }
+  },
+  // autobackup: end
   // restore: begin
   {
     name: JOURNAL_FILE,

@@ -807,6 +807,28 @@ export type BackupChannel = (typeof BACKUP_INVOKE_CHANNELS)[number]
 
 // backup: end (types)
 
+// autobackup: begin (types)
+import type { AutoBackupSettingsPatch, AutoBackupState } from './auto-backup'
+
+export interface AutoBackupInvokeMap {
+  /** The schedule, the folder, the last run and the automatic backups in the folder (reads only). */
+  'autobackup:get': { args: []; result: AutoBackupState }
+  'autobackup:set': { args: [AutoBackupSettingsPatch]; result: AutoBackupState }
+  /** Choose another folder in a dialog; it is checked writable (raises with the reason). Null when cancelled. */
+  'autobackup:pickFolder': { args: []; result: AutoBackupState | null }
+  'autobackup:useDefaultFolder': { args: []; result: AutoBackupState }
+  /** Make an automatic backup now; a failure is recorded and shown like a scheduled one. */
+  'autobackup:runNow': { args: []; result: AutoBackupState }
+  /** The restore preview of one automatic backup (its file name in the folder); apply it with backup:apply. */
+  'autobackup:preview': { args: [string]; result: BackupPreview }
+  /** auto-backup.json could not be read: move it aside (never deleted) and start with the defaults. */
+  'autobackup:resetBroken': { args: []; result: AutoBackupState }
+}
+
+export const AUTOBACKUP_INVOKE_CHANNELS = ['autobackup:get', 'autobackup:set', 'autobackup:pickFolder', 'autobackup:useDefaultFolder', 'autobackup:runNow', 'autobackup:preview', 'autobackup:resetBroken'] as const satisfies readonly (keyof AutoBackupInvokeMap)[]
+export type AutoBackupChannel = (typeof AUTOBACKUP_INVOKE_CHANNELS)[number]
+// autobackup: end (types)
+
 // launch: begin (types)
 import type { LaunchPlayResult, LaunchState } from './launch'
 
@@ -828,7 +850,7 @@ export const LAUNCH_INVOKE_CHANNELS = ['launch:get', 'launch:play', 'launch:undo
 export type LaunchChannel = (typeof LAUNCH_INVOKE_CHANNELS)[number]
 // launch: end (types)
 
-export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */ { // all feature maps
+export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, AutoBackupInvokeMap /* autobackup */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'app:info': { args: []; result: AppInfo }
   /** The language the app is shown in now (the setting, or the Windows display language when there is none). */
@@ -1321,6 +1343,7 @@ export const INVOKE_CHANNELS = [
   ...OPTIMIZE_INVOKE_CHANNELS, // optimize: registered here
   ...BACKUP_INVOKE_CHANNELS, // backup: registered here
   ...LAUNCH_INVOKE_CHANNELS, // launch: registered here
+  ...AUTOBACKUP_INVOKE_CHANNELS, // autobackup: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',

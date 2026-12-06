@@ -87,3 +87,55 @@
 .backup-debug {
   overflow-x: auto;
 }
+
+/* autobackup: the automatic backups section of the card */
+.autobackup {
+  border-top: 1px solid var(--panel-border);
+  padding-top: 12px;
+}
+
+.autobackup-title {
+  margin: 0;
+  font-size: 1em;
+}
+
+.autobackup-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: flex-end;
+}
+
+.autobackup-controls .field {
+  margin: 0;
+}
+
+.autobackup-keep {
+  width: 6em;
+}
+
+.autobackup-folder {
+  overflow-wrap: anywhere;
+}
+
+.autobackup-list summary {
+  cursor: pointer;
+}
+
+.autobackup-list ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+
+.autobackup-list li {
+  padding: 8px 0;
+  border-top: 1px solid var(--panel-border);
+  gap: 12px;
+}
+
+.autobackup-list li:first-child {
+  border-top: 0;
+}

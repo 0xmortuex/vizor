@@ -23,6 +23,7 @@ describe('notification click targets', () => {
     expect(noticeTarget('risky-skipped', 'g')).toEqual({ page: 'games', gameId: 'g' })
     expect(noticeTarget('recap')).toEqual({ page: 'dashboard', anchor: 'recap.card' })
     expect(noticeTarget('battery')).toEqual({ page: 'battery' })
+    expect(noticeTarget('auto-backup')).toEqual({ page: 'settings', anchor: 'settings.autobackup' }) // autobackup
   })
 
   it('every target is a real page and every anchor is set on a page', () => {
