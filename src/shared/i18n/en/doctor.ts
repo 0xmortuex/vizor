@@ -44,6 +44,7 @@ export const doctor = {
   'source.profile': 'Game profile', // profiles
   'source.optimize': 'Optimize my PC', // optimize
   'source.dlpause': 'Background downloads', // dlpause
+  'source.schedab': 'Foreground scheduling', // schedab
 
   // pages/Doctor.tsx
   'page.sub': 'Checks that this PC and the app are set up the way each feature expects. It only reads: nothing is fixed or changed for you.',

@@ -987,6 +987,29 @@ export const DLPAUSE_INVOKE_CHANNELS = ['dlpause:get', 'dlpause:set', 'dlpause:o
 export type DlPauseChannel = (typeof DLPAUSE_INVOKE_CHANNELS)[number]
 // dlpause: end (types)
 
+// schedab: begin (types; merged into InvokeMap by this interface declaration)
+import type { AbArm, AbSnapshot, SchedPresetId, SchedSnapshot } from './schedab'
+
+export interface InvokeMap {
+  /** Windows foreground scheduling (Win32PrioritySeparation): the value now, the original, and the A/B test of this game (null: none). */
+  'schedab:get': { args: [gameId: string | null]; result: SchedSnapshot }
+  /** Only the A/B test of this game (cheap: no registry read), for the progress shown each second. */
+  'schedab:ab': { args: [gameId: string]; result: AbSnapshot }
+  /** Apply a preset now (admin helper, journal first; no restart needed). */
+  'schedab:apply': { args: [preset: SchedPresetId, gameId: string | null]; result: SchedSnapshot }
+  /** Put back the value from before Vizor's first change, exactly. */
+  'schedab:undo': { args: [gameId: string | null]; result: SchedSnapshot }
+  /** Start the A/B test of two presets while the game runs (about 7 minutes). */
+  'schedab:abStart': { args: [gameId: string, a: SchedPresetId, b: SchedPresetId]; result: SchedSnapshot }
+  'schedab:abStop': { args: [gameId: string]; result: SchedSnapshot }
+  /** After a test: keep A or B (the other is undone). */
+  'schedab:abKeep': { args: [gameId: string, arm: AbArm]; result: SchedSnapshot }
+}
+
+export const SCHEDAB_INVOKE_CHANNELS = ['schedab:get', 'schedab:ab', 'schedab:apply', 'schedab:undo', 'schedab:abStart', 'schedab:abStop', 'schedab:abKeep'] as const satisfies readonly (keyof InvokeMap)[]
+export type SchedabChannel = (typeof SCHEDAB_INVOKE_CHANNELS)[number]
+// schedab: end (types)
+
 export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, QpInvokeMap /* quickpanel */, QpPadInvokeMap /* pad */, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */, ObsInvokeMap /* obs */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'hotkeys:set': { args: [string, string | null]; result: HotkeyOverview } // hotkeyedit: new keys for one row (null = off), through the feature's own setter
@@ -1492,6 +1515,7 @@ export const INVOKE_CHANNELS = [
   ...STARTOPTS_INVOKE_CHANNELS, // startopts: registered here
   ...VEXLINK_INVOKE_CHANNELS, // bridge: registered here
   ...DLPAUSE_INVOKE_CHANNELS, // dlpause: registered here
+  ...SCHEDAB_INVOKE_CHANNELS, // schedab: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',

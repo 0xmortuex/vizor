@@ -18,6 +18,7 @@ import { POWER_SETTINGS, powerSettingKeySchema } from '../../shared/boost2'
 import { usbInstanceIdSchema } from '../../shared/devwatch'
 // devwatch: end
 import type { DoState } from '../../shared/dlpause' // dlpause
+import type { SchedState } from '../../shared/schedab' // schedab
 
 /** Lines longer than this close the connection. */
 export const MAX_LINE_BYTES = 64 * 1024
@@ -64,6 +65,9 @@ export const helperCommandSchema = z.discriminatedUnion('type', [
   // dlpause: begin (ONE registry value: DOMaxBackgroundDownloadBandwidth under the Delivery Optimization policy key; value null = remove it, removeEmptyKey = remove the key when empty. The helper only runs buildDoSetScript)
   z.object({ type: z.literal('dlpause.doSet'), value: z.number().int().min(0).max(4294967295).nullable(), removeEmptyKey: z.boolean() }).strict(),
   // dlpause: end
+  // schedab: begin (ONE registry value: Win32PrioritySeparation under the HKLM PriorityControl key; value null = remove it (only to put back a PC that had none). The helper only runs buildSchedSetScript)
+  z.object({ type: z.literal('sched.set'), value: z.number().int().min(0).max(4294967295).nullable() }).strict(),
+  // schedab: end
   // oldapp: begin (no fields: deletes ONLY the scheduled task named exactly "Game Control Center Helper", the pre-rename helper task)
   z.object({ type: z.literal('legacy.helperTask.delete') }).strict()
   // oldapp: end
@@ -120,6 +124,10 @@ export interface HelperResults {
   /** The value before and as read back after. */
   'dlpause.doSet': { before: DoState; after: DoState }
   // dlpause: end
+  // schedab: begin
+  /** The value before and as read back after. */
+  'sched.set': { before: SchedState; after: SchedState }
+  // schedab: end
   // oldapp: begin
   'legacy.helperTask.delete': { removed: boolean }
   // oldapp: end

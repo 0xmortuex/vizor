@@ -47,6 +47,7 @@ import { isUsbInstanceId } from '../shared/devwatch'
 import { buildUsbPowerSetScript, parseUsbPowerSetOutput } from '../main/devwatch/usb-power'
 // devwatch: end
 import { buildDoSetScript, doSetCommandSchema, parseDoSetOutput } from '../main/dlpause/policy' // dlpause
+import { buildSchedSetScript, parseSchedSetOutput, schedSetCommandSchema } from '../main/schedab/registry' // schedab
 // oldapp: begin
 import { deleteOldHelperTask, type CommandRunner as OldTaskRunner } from '../main/oldapp/detect'
 // oldapp: end
@@ -152,6 +153,10 @@ export interface HandlerContext {
   /** Runs the dlpause.doSet script (tests replace it; the real one is runPowerShell). */
   doSetRun?: (script: string) => Promise<string>
   // dlpause: end
+  // schedab: begin
+  /** Runs the sched.set script (tests replace it; the real one is runPowerShell). */
+  schedSetRun?: (script: string) => Promise<string>
+  // schedab: end
   // zapret: begin
   /** Registers/removes the logon task. Absent in tests that do not exercise it. */
   autostart?: Pick<BypassAutostart, 'enable' | 'disable'>
@@ -245,6 +250,10 @@ export class HelperHandlers {
       case 'dlpause.doSet':
         return this.doSet(cmd.value, cmd.removeEmptyKey)
       // dlpause: end
+      // schedab: begin (the key and value name are constants in the script; only a checked DWORD or null comes from the app)
+      case 'sched.set':
+        return this.schedSet(cmd.value)
+      // schedab: end
       // oldapp: begin (the task name is a constant; nothing from the app is part of the command)
       case 'legacy.helperTask.delete':
         return deleteOldHelperTask(this.ctx.oldTaskRun ?? ((file, args) => runFile(file, args)), (line) => this.ctx.log?.(line))
@@ -342,6 +351,15 @@ export class HelperHandlers {
     return result
   }
   // dlpause: end
+
+  // schedab: begin
+  private async schedSet(value: number | null): Promise<HelperResults['sched.set']> {
+    const { value: v } = schedSetCommandSchema.parse({ value })
+    const result = parseSchedSetOutput(await (this.ctx.schedSetRun ?? runPowerShell)(buildSchedSetScript(v)))
+    this.ctx.log?.(`sched.set: ${JSON.stringify(result.before)} -> ${JSON.stringify(result.after)}`)
+    return result
+  }
+  // schedab: end
 
   // zapret: begin
   private requireAutostart(): Pick<BypassAutostart, 'enable' | 'disable'> {

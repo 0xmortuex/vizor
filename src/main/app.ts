@@ -265,6 +265,12 @@ import { sessionHooksWithDlPause } from './dlpause/hooks'
 import { createDlPauseHandlers } from './dlpause/handlers'
 import { DLPAUSE_FILE, STEAM_DOWNLOADS_URL } from '../shared/dlpause'
 // dlpause: end (imports)
+// schedab: begin (imports)
+import { SchedService } from './schedab/service'
+import { SchedAbService } from './schedab/ab-service'
+import { MemorySchedBackend, realSchedBackend } from './schedab/registry'
+import { createSchedabHandlers } from './schedab/handlers'
+// schedab: end (imports)
 import { GuideService } from './guide/service' // guide: import
 import { HEARTBEAT_MS, SessionsService } from './sessions/service'
 import { readSessionContext } from './sessions/context' // regress
@@ -832,6 +838,7 @@ export async function startApp(): Promise<void> {
       advanced.onMetrics(metrics) // boost2: the A/B measurement reads the same readings the overlay shows
       tune.onMetrics(metrics) // tune: Auto-tune's steady-state blocks read the same readings
       quickTest.onMetrics(metrics) // quick: the Quick test's parts read them too (after the compare recorder above)
+      schedAb.onMetrics(metrics) // schedab: the scheduling A/B test's parts read them too
     } catch (err) {
       controller.reportError(t('main.err.overlaySensors', { error: (err as Error).message }))
     } finally {
@@ -1177,6 +1184,29 @@ export async function startApp(): Promise<void> {
     }
   })
   // quick: end
+  // schedab: begin (foreground scheduling presets: one registry value through the admin helper, journal first; safe mode: in memory. The A/B test switches it through the same service)
+  const sched = new SchedService({
+    backend: safeMode ? new MemorySchedBackend() : realSchedBackend((value) => helper.request({ type: 'sched.set', value }, 60_000)),
+    recorder: journal,
+    journalEntries: () => journal.entries(),
+    safeMode,
+    log: (line) => helperLog.info(line),
+    changed: () => controller.notifyChanged()
+  })
+  const schedAb = new SchedAbService({
+    sched,
+    games: () => store.get().games,
+    runningPids: (gameId) => controller.runningGames().find((g) => g.gameId === gameId)?.pids ?? [],
+    otherTest: (gameId) => (quickTest.snapshot(gameId).progress ? t('schedab.ab.why.quick') : tune.trialRunning(gameId) ? t('schedab.ab.why.trial') : advanced.compareActive() ? t('schedab.ab.why.compare') : null),
+    changed: () => controller.notifyChanged(),
+    reportError: (m) => controller.reportError(m),
+    every: (ms, fn) => {
+      const timer = setInterval(fn, ms)
+      return () => clearInterval(timer)
+    }
+  })
+  sched.setGuard(() => schedAb.guardReason())
+  // schedab: end
 
   // diary: begin (Play Diary: own file diary.json; one cheap read per session start; nothing leaves this PC)
   const diaryRedactor = createRedactor({ userName: os.userInfo().username, homeDir: os.homedir(), computerName: os.hostname() })
@@ -3196,6 +3226,7 @@ export async function startApp(): Promise<void> {
       await shell.openExternal(STEAM_DOWNLOADS_URL)
     }),
     // dlpause: end
+    ...createSchedabHandlers(sched, schedAb), // schedab: handlers
     ...createBackupHandlers(settingsBackup), // backup: handlers
     ...createAutoBackupHandlers(autoBackup), // autobackup: handlers
     ...createLaunchHandlers(launchService, pickLaunchExe), // launch: handlers
@@ -3695,6 +3726,13 @@ export async function startApp(): Promise<void> {
         problems.push(t('dlpause.err.restore', { error: (err as Error).message }))
       }
       // dlpause: end
+      // schedab: begin (a running scheduling A/B test ends; the value goes back to what it was before it)
+      try {
+        problems.push(...(await schedAb.shutdown()))
+      } catch (err) {
+        problems.push(t('schedab.ab.putBackFailed', { error: (err as Error).message }))
+      }
+      // schedab: end
       if (problems.length > 0) {
         dialog.showMessageBoxSync({ type: 'warning', title: APP_NAME, message: t('main.quit.notUndone'), detail: problems.join('\n') })
       }
@@ -3743,6 +3781,7 @@ export async function startApp(): Promise<void> {
     restoreService.register(profileOwner(profiles)) // profiles: History's Undo puts back one step
     restoreService.register(optimizeOwner(optimize)) // optimize: the game boost settings an Optimize run changed
     restoreService.register(dlPause.owner()) // dlpause: the Windows download limit
+    restoreService.register(sched.owner()) // schedab: Win32PrioritySeparation
   }
   // scenes: a scene left on by a crash is left now (its display and colour steps were already put back above)
   try {
