@@ -16,6 +16,7 @@ import { ToastKeeper } from './toast-keeper' // uxfix
 import { noticeTarget, type NoticeAbout } from '../shared/notice-targets' // uxfix
 import { noticeAllowed } from '../shared/notice-prefs' // notifprefs
 import { createNotifprefsHandlers } from './notice-example' // notifprefs
+import { QuietPlay } from './quiet-play' // dnd
 import { APP_MODEL_ID, APP_NAME, DATA_FILE, GAMMA_RESTORE_FILE, HELPER_LOG_FILE, HELPER_SESSION_FILE } from '../shared/app'
 import type { EventChannel, EventMap } from '../shared/ipc'
 import { APP_DATA_VERSION, type AppData } from '../shared/schemas'
@@ -670,10 +671,31 @@ export async function startApp(): Promise<void> {
     mainWindow.focus()
   }
   // uxfix: begin (Windows notifications are kept until clicked, so a click is never lost; each opens what it is about)
+  // dnd: begin ("Quiet while I play": toasts are held while a game runs; the summary opens the bell)
+  let gameRunsNow = (): boolean => false // set once the controller exists
+  const quietPlay = new QuietPlay({
+    enabled: () => store.get().settings.quietPlay === true,
+    playing: () => gameRunsNow(),
+    summary: (count) => {
+      const title = t('dnd.summary.title', { count })
+      const body = t('dnd.summary.body')
+      if (safeMode) {
+        // Safe mode shows nothing outside the app window.
+        console.log(`[safe mode] notification: ${title} - ${body}`)
+        return
+      }
+      toasts.showSummary(store.get().settings.notices?.all ?? true, title, body, () => {
+        showMain()
+        send(mainWindow, 'notifications:open', null)
+      })
+    }
+  })
+  // dnd: end
   const toasts = new ToastKeeper({
     make: (title, body) => new Notification({ title, body, icon: iconPath }),
     failed: (title, error) => helperLog.error(`Notification "${title}" could not be shown: ${error}`),
-    allowed: (about) => noticeAllowed(store.get().settings.notices, about) // notifprefs: the per-kind switches
+    allowed: (about) => noticeAllowed(store.get().settings.notices, about), // notifprefs: the per-kind switches
+    hold: (about) => quietPlay.hold(about) // dnd
   })
   const openNotice = (about: NoticeAbout, gameId?: string): void => {
     const to = noticeTarget(about, gameId)
@@ -1330,6 +1352,7 @@ export async function startApp(): Promise<void> {
         statusTimer = setTimeout(() => {
           statusTimer = null
           const status = controller.getStatus()
+          quietPlay.check() // dnd: the last game closed -> the summary of what was held
           send(mainWindow, 'status', status)
           if (tray) updateTray(tray, status, store.get(), trayActions, mic.trayItems()) // mic: arg
         }, 80)
@@ -1340,6 +1363,7 @@ export async function startApp(): Promise<void> {
       }
     }
   })
+  gameRunsNow = () => controller.runningGames().length > 0 // dnd
   bypass.on('log', (line) => send(mainWindow, 'bypass:log', line))
 
   /** A failed tray or hotkey action: the key's text is "<what>: {error}". */

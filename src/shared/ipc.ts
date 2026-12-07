@@ -1540,6 +1540,8 @@ export interface EventMap {
   'tools:progress': ToolsProgress, // tools: event
   'netq:snapshot': NetqSnapshot, // netq: event
   'notifications:snapshot': NotificationsSnapshot, // extras: event
+  /** dnd: open the bell (a click on the "While you played" summary). */
+  'notifications:open': null, // dnd
   // sounds: begin
   'sounds:snapshot': SoundsSnapshot
   /** Something failed in the background (a hotkey press, the player window). */
@@ -1590,6 +1592,7 @@ export const EVENT_CHANNELS = [
   'tools:progress', // tools: event
   'netq:snapshot', // netq: event
   'notifications:snapshot', // extras: event
+  'notifications:open', // dnd
   // sounds: begin
   'sounds:snapshot',
   'sounds:error',

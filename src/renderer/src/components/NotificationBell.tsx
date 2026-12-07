@@ -40,6 +40,7 @@ export function NotificationBell(): ReactNode {
       off()
     }
   }, [])
+  useEffect(() => on('notifications:open', () => setOpen(true)), []) // dnd: a click on the "While you played" summary
 
   const close = useCallback(() => {
     setOpen(false)

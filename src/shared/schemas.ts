@@ -146,6 +146,8 @@ export const settingsSchema = z.object({
   startMinimized: z.boolean(),
   /** notifprefs: which Windows notifications are shown (src/shared/notice-prefs.ts). Absent: all of them. */
   notices: noticePrefsSchema.optional(), // notifprefs
+  /** dnd: "Quiet while I play": Vizor's own notifications are held while a game runs (src/main/quiet-play.ts). Absent: off. */
+  quietPlay: z.boolean().optional(), // dnd
   zapretDir: z.string().min(3).max(260),
   overlay: z.object({
     hotkey: acceleratorSchema,

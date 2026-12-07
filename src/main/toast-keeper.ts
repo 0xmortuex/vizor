@@ -22,6 +22,8 @@ export interface ToastKeeperDeps {
   failed(title: string, error: string): void
   /** notifprefs: whether this kind of notification is turned on (Settings > Notifications). */
   allowed(about: NoticeAbout): boolean
+  /** dnd: whether "Quiet while I play" holds this toast (it is in the bell already). Absent: never. */
+  hold?(about: NoticeAbout): boolean
   limit?: number
 }
 
@@ -35,9 +37,10 @@ export class ToastKeeper {
     return this.kept.length
   }
 
-  /** Shows the notification if its kind is turned on. Returns whether it was shown. */
+  /** Shows the notification if its kind is turned on (and it is not held while a game runs). Returns whether it was shown. */
   show(about: NoticeAbout, title: string, body: string, onClick: () => void): boolean {
     if (!this.d.allowed(about)) return false
+    if (this.d.hold?.(about)) return false // dnd
     this.display(title, body, onClick)
     return true
   }
@@ -45,6 +48,13 @@ export class ToastKeeper {
   /** notifprefs: "Show an example" in Settings: shown even when its kind is turned off (the person asked for it). */
   showExample(title: string, body: string, onClick: () => void): void {
     this.display(title, body, onClick)
+  }
+
+  /** dnd: the "While you played" summary. Not a kind of its own: shown when Windows notifications are on at all. */
+  showSummary(allOn: boolean, title: string, body: string, onClick: () => void): boolean {
+    if (!allOn) return false
+    this.display(title, body, onClick)
+    return true
   }
 
   private display(title: string, body: string, onClick: () => void): void {

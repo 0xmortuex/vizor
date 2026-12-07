@@ -14,6 +14,7 @@ import { Level } from '../levels'
 import { useApp } from '../state'
 import { AsyncButton, Card, Notice, Switch, SwitchRow } from '../components/ui'
 import './notifprefs.css'
+import { QuietPlaySection } from './QuietPlaySection' // dnd
 
 function KindRow({ about, prefs, allOn, save }: { about: NoticeAbout; prefs: NoticePrefs | undefined; allOn: boolean; save: (next: NoticePrefs) => void }): ReactNode {
   const { t } = useI18n()
@@ -79,6 +80,7 @@ export function NotificationsCard(): ReactNode {
         <SwitchRow searchId="notifprefs.all" title={t('notifprefs.card.all')} desc={t('notifprefs.card.allDesc')} checked={allOn} onChange={(v) => save(withNoticesAll(prefs, v))} />
         {!allOn && <Notice tone="warn">{t('notifprefs.card.allOff')}</Notice>}
         {info.safeMode && <p className="faint small" style={{ margin: 0 }}>{t('notifprefs.card.safeModeNote')}</p>}
+        <QuietPlaySection /> {/* dnd */}
         <div className="notifprefs-groups">
           {NOTICE_GROUPS.map((group) => (
             <section key={group} className="notifprefs-group" aria-labelledby={`notifprefs-group-${group}`}>

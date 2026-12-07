@@ -53,6 +53,7 @@ import { notifprefs } from './notifprefs' // notifprefs
 import { autobackup } from './autobackup' // autobackup
 import { nevertouch } from './nevertouch' // nevertouch
 import { startopts } from './startopts' // startopts
+import { dnd } from './dnd' // dnd
 
 export const tr = {
   common,
@@ -106,5 +107,6 @@ export const tr = {
   notifprefs, // notifprefs
   autobackup, // autobackup
   nevertouch, // nevertouch
-  startopts // startopts
+  startopts, // startopts
+  dnd // dnd
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

@@ -55,3 +55,13 @@
   gap: 10px;
   flex: none;
 }
+
+/* dnd: "Quiet while I play" */
+.notifprefs-quiet h3 {
+  margin: 10px 0 2px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
