@@ -210,7 +210,8 @@ export class VoiceFxService {
     return this.snapshot()
   }
 
-  private launchSpec(): LaunchSpec {
+  /** mate: also the Clean up teammates engine's (the same exe, its own process). */
+  launchSpec(): LaunchSpec {
     if (this.d.safeMode) return { command: 'fake-vizor-voice-engine', args: [] }
     const loc = this.locate()
     if (loc.path === null) throw new Error(notFound(loc))

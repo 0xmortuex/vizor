@@ -16,6 +16,7 @@ import { maskSecrets } from '../mic/protocol'
 import { parseVoiceFxLine, type VoiceFxCommand, type VoiceFxEvent } from './protocol'
 import { effectsForEngine, type VoiceFxEffects, type VoiceFxLogLine, type VoiceFxStats } from '../../shared/voicefx-effects' // vfxpresets
 import { t } from '../i18n'
+import type { TeammatesEngineState, TeammatesSuppressor } from '../../shared/teammates' // mate
 
 export interface VoiceFxEngineOptions {
   /** What to spawn. May throw an Error that says why nothing can start (no engine found). */
@@ -34,6 +35,8 @@ export interface VoiceFxEngineOptions {
   quitGraceMs?: number
   /** A run this long without a crash resets the restart counter. */
   stableMs?: number
+  /** mate: ask for the voice list after the handshake (false for the Clean up teammates engine, which speaks nothing). */
+  loadVoices?: boolean
 }
 
 export interface VoiceFxEngineStatus {
@@ -53,6 +56,8 @@ export interface VoiceFxEngineStatus {
   noiseError: string | null
   /** dfn: why the running engine has no Strong suppression (hello.deepfilterError), or null. */
   deepfilterError: string | null
+  /** mate: the last "incoming" state (Clean up teammates), null before the first. */
+  incoming: TeammatesEngineState | null
 }
 
 /** noise: the noise suppression values of a set or start command. */
@@ -97,6 +102,8 @@ export interface VoiceFxEngineEvents {
   /** A prepareSample request finished: null, or the reason it failed. */
   sampleReady: [string | null]
   // vfxpresets: end
+  /** mate: the incoming path changed by itself (its stream died); the state says why. */
+  incoming: [TeammatesEngineState]
 }
 
 /** vfxpresets: how many protocol lines the debug log keeps. */
@@ -130,6 +137,11 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
   // vfxpresets: end
   private noiseError: string | null = null // noise
   private deepfilterError: string | null = null // dfn
+  // mate: begin
+  private incoming: TeammatesEngineState | null = null
+  /** The last incomingStart, to carry on after a crash. Null once stopped. */
+  private incomingWanted: { input: string; output: string; suppressor: TeammatesSuppressor } | null = null
+  // mate: end
   private restarts = 0
   private seq = 0
   private pending = new Map<number, Pending>()
@@ -154,6 +166,7 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
       voicesTimeoutMs: 30000,
       quitGraceMs: 3000,
       stableMs: 30000,
+      loadVoices: true, // mate
       ...options,
       killTree: options.killTree === undefined ? (process.platform === 'win32' ? taskkillTree : null) : options.killTree
     }
@@ -173,7 +186,8 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
       features: [...this.features],
       previewing: this.previewing,
       noiseError: this.noiseError, // noise
-      deepfilterError: this.deepfilterError // dfn
+      deepfilterError: this.deepfilterError, // dfn
+      incoming: this.incoming // mate
     }
   }
 
@@ -299,6 +313,56 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
   }
   // vfxpresets: end
 
+  // mate: begin ---- Clean up teammates (engine 1.5.0, feature "incoming") ---------------------------
+
+  private needIncoming(): void {
+    if (!this.features.includes('incoming')) throw new Error(t('audio.mate.error.oldEngine', { version: this.version ?? '?' }))
+  }
+
+  private takeIncoming(e: TeammatesEngineState): TeammatesEngineState {
+    const { running, input, output, suppressor, error, level, stats } = e
+    this.incoming = { running, input, output, suppressor, error, level, stats }
+    return this.incoming
+  }
+
+  /** Start (or restart with new devices) the incoming path: cable recording end -> suppressor -> output. */
+  async incomingStart(req: { input: string; output: string; suppressor: TeammatesSuppressor }): Promise<TeammatesEngineState> {
+    await this.ensure()
+    this.needIncoming()
+    const st = this.takeIncoming(await this.request('incoming', { cmd: 'incomingStart', ...req }))
+    if (!st.running) throw new Error(st.error ?? t('audio.mate.error.didNotStart'))
+    this.incomingWanted = { ...req }
+    this.emitStatus()
+    return st
+  }
+
+  async incomingStop(): Promise<void> {
+    this.incomingWanted = null
+    if (this.phase !== 'ready' || !this.child || !this.features.includes('incoming')) {
+      if (this.incoming) this.incoming = { ...this.incoming, running: false, level: 0 }
+      this.emitStatus()
+      return
+    }
+    this.takeIncoming(await this.request('incoming', { cmd: 'incomingStop' }))
+    this.emitStatus()
+  }
+
+  /** Change the suppressor; live when the path runs. Nothing is sent while the engine is down (a start sends it). */
+  async incomingSet(suppressor: TeammatesSuppressor): Promise<void> {
+    if (this.incomingWanted) this.incomingWanted = { ...this.incomingWanted, suppressor }
+    if (this.phase !== 'ready') return
+    this.needIncoming()
+    this.takeIncoming(await this.request('incoming', { cmd: 'incomingSet', suppressor }))
+    this.emitStatus()
+  }
+
+  /** The level and latency numbers now; null when the engine is not up or too old. */
+  async incomingStatus(): Promise<TeammatesEngineState | null> {
+    if (this.phase !== 'ready' || !this.features.includes('incoming')) return null
+    return this.takeIncoming(await this.request('incoming', { cmd: 'incomingStatus' }))
+  }
+  // mate: end
+
   async speak(req: { text: string; voice: string | null; rate: number; output: string | null; hear: boolean }): Promise<void> {
     await this.ensure()
     await this.request('state', { cmd: 'speak', ...req })
@@ -313,6 +377,7 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
   async shutdown(): Promise<string[]> {
     const problems: string[] = []
     this.wanted = null
+    this.incomingWanted = null // mate
     if (this.restartTimer) clearTimeout(this.restartTimer)
     this.restartTimer = null
     if (this.stableTimer) clearTimeout(this.stableTimer)
@@ -389,7 +454,7 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
       this.o.log(`voicefx engine: devices failed: ${(err as Error).message}`)
     }
     // The voice list takes a few seconds (PowerShell); it arrives by itself.
-    this.refreshVoices().catch((err: unknown) => {
+    if (this.o.loadVoices) this.refreshVoices().catch((err: unknown) => { // mate: not for the teammates engine
       this.o.log(`voicefx engine: voices failed: ${(err as Error).message}`)
       // An engine that died meanwhile has its own, better message (restarting, gave up).
       if (this.phase !== 'ready') return
@@ -408,6 +473,20 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
         this.emitStatus()
       }
     }
+    // mate: begin (the incoming path, the same way)
+    const iw = this.incomingWanted
+    if (iw) {
+      try {
+        const st = this.takeIncoming(await this.request('incoming', { cmd: 'incomingStart', ...iw }))
+        if (!st.running) throw new Error(st.error ?? t('audio.mate.error.didNotStart'))
+        this.emitStatus()
+      } catch (err) {
+        this.incomingWanted = null
+        this.error = t('audio.vfx.error.couldNotRestart', { message: (err as Error).message })
+        this.emitStatus()
+      }
+    }
+    // mate: end
   }
 
   private attach(child: EngineChild): void {
@@ -493,6 +572,19 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
         this.emit('sampleReady', e.error)
         return
       // vfxpresets: end
+      // mate: begin
+      case 'incoming':
+        if (e.id === undefined) {
+          // Nobody asked: the stream died by itself.
+          this.takeIncoming(e)
+          if (!e.running) this.incomingWanted = null
+          if (e.error !== null) this.o.log(`voicefx engine: incoming: ${e.error}`)
+          this.emit('incoming', this.incoming as TeammatesEngineState)
+          this.emitStatus()
+          return
+        }
+        break
+      // mate: end
       case 'error':
         if (e.id === undefined) {
           // Nobody asked: the engine has something to say by itself.
@@ -564,6 +656,7 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
     }
     this.running = false
     this.monitoring = false
+    if (this.incoming) this.incoming = { ...this.incoming, running: false, level: 0 } // mate
     if (this.speaking) {
       this.speaking = false
       this.emit('spoken', t('audio.vfx.error.stopped', { why }))
@@ -652,6 +745,7 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
     if (phase === 'idle' || phase === 'failed') {
       this.running = false
       this.monitoring = false
+      if (this.incoming) this.incoming = { ...this.incoming, running: false, level: 0 } // mate
     }
     this.emitStatus()
   }

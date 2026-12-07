@@ -42,6 +42,7 @@ import { COREPARK_FILE, COREPARK_FILE_VERSION, coreParkFileSchema } from '../../
 import { CPULIMIT_FILE, CPULIMIT_FILE_VERSION, cpuLimitFileSchema } from '../../shared/cpulimit' // cpulimit
 import { LIMITER_FILE, LIMITER_FILE_VERSION, limiterFileSchema } from '../../shared/limiter' // limiter
 import { FOOTEQ_FILE, FOOTEQ_FILE_VERSION, footEqFileSchema } from '../../shared/footeq' // footeq
+import { TEAMMATES_FILE, TEAMMATES_FILE_VERSION, teammatesFileSchema } from '../../shared/teammates' // mate
 import { LAUNCH_FILE, LAUNCH_FILE_VERSION, launchFileSchema, MAX_LAUNCH_EXES } from '../../shared/launch' // launch
 // saferun: begin
 import { SAFERUN_FILE, SAFERUN_FILE_VERSION, saferunFileSchema } from '../../shared/saferun'
@@ -785,6 +786,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // footeq: end
+  // mate: begin
+  {
+    name: TEAMMATES_FILE,
+    get label(): string {
+      return t('audio.mate.files.label')
+    },
+    required: false,
+    currentVersion: TEAMMATES_FILE_VERSION,
+    describe(_v, raw) {
+      const d = teammatesFileSchema.parse(raw)
+      return [t(d.enabled ? 'audio.mate.files.on' : 'audio.mate.files.off', { suppressor: t(`audio.mate.level.${d.suppressor}`) })]
+    }
+  },
+  // mate: end
   // launch: begin
   {
     name: LAUNCH_FILE,

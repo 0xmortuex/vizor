@@ -10,6 +10,7 @@ import { DevicePicker } from '../Microphone'
 import { MoreEffectSliders, VoiceFxDebugCard, VoicePresets } from './VoiceFxPresets' // vfxpresets
 import { NoiseSuppression } from './VoiceFxNoise' // noise
 import type { DetailLevel } from '../../../../shared/levels' // noise
+import { TeammatesCard } from './TeammatesCard' // mate
 
 type Run = <T>(label: string, action: () => Promise<T>, okText?: string) => Promise<T | undefined>
 
@@ -229,6 +230,8 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
             <PercentSlider label={(v) => t('audio.vfx.monitor.volume', { value: v })} value={f.monitorVolume} onSave={(v) => save({ monitorVolume: v })} />
           </div>
         </Card>
+
+        <TeammatesCard run={run} /> {/* mate: noise suppression on what you hear (its own engine process) */}
 
         <Card searchId="p.sound.audio.voicefx.audio.vfx.fx.title" min="advanced" title={t('audio.vfx.fx.title')} icon={SlidersHorizontal}>
           <div className="stack">

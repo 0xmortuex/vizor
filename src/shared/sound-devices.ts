@@ -44,8 +44,13 @@ export function isCableLabel(label: string): boolean {
   return l.includes('cable input') || l.includes('vb-audio virtual cable')
 }
 
+/** mate: a second virtual cable (VB-Audio "Hi-Fi Cable", "CABLE-A/B …"): Clean up teammates' cable, never picked for the microphone or the sounds. */
+export function isSecondCableLabel(label: string): boolean {
+  return /\bhi-fi cable\b|\bcable-[a-z]\b/i.test(label)
+}
+
 export function findCableDevice(devices: readonly OutputDevice[]): OutputDevice | null {
-  const real = devices.filter((d) => !PSEUDO_IDS.has(d.deviceId))
+  const real = devices.filter((d) => !PSEUDO_IDS.has(d.deviceId) && !isSecondCableLabel(d.label)) // mate: not a second cable
   return real.find((d) => d.label.toLowerCase().includes('cable input')) ?? real.find((d) => isCableLabel(d.label)) ?? null
 }
 

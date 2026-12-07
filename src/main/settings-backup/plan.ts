@@ -65,6 +65,7 @@ import { COREPARK_FILE } from '../../shared/corepark' // corepark
 import { CPULIMIT_FILE } from '../../shared/cpulimit' // cpulimit
 import { LIMITER_FILE } from '../../shared/limiter' // limiter
 import { FOOTEQ_FILE } from '../../shared/footeq' // footeq
+import { TEAMMATES_FILE } from '../../shared/teammates' // mate
 
 /** An i18n key under `backup.why.*`: the reason shown in the Debug list. */
 export type ExclusionReason = 'devices' | 'undo' | 'measured' | 'log' | 'journal' | 'zapret' | 'localModel' | 'display' | 'setup' | 'token' | 'cache' | 'self' | 'paths' | 'schedule' /* autobackup */ | 'live' /* bridge */
@@ -177,6 +178,11 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
     { path: ['connected'], empty: false, why: 'whether Equalizer APO on this PC has the Include line of Vizor (another PC connects itself)' },
     { path: ['device'], empty: null, why: 'a playback device of this PC' }
   ]), // footeq: the Game EQ preset and custom bands
+  // mate: on/off and the suppressor travel; the cable and the output are devices of this PC
+  [TEAMMATES_FILE]: area('audio', [
+    { path: ['inputName'], empty: null, why: 'a virtual cable of this PC' },
+    { path: ['outputName'], empty: null, why: 'a playback device of this PC' },
+  ]),
   [AUTO_BACKUP_FILE]: excluded('schedule'), // autobackup: this PC's automatic backup folder and what its runs did
   [GUIDE_FILE]: excluded('setup') // the setup wizard and tour progress of this PC
 }

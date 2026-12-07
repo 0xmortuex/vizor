@@ -6,7 +6,7 @@
  */
 import { z } from 'zod'
 import { acceleratorSchema } from './schemas'
-import { isCableLabel } from './sound-devices'
+import { isCableLabel, isSecondCableLabel } from './sound-devices' // mate: isSecondCableLabel
 import { VOICEFX_EXTRA_OFF, voiceFxEffectSchemas, type VoiceFxPresetId } from './voicefx-effects' // vfxpresets
 
 export const VOICEFX_FILE = 'voicefx.json'
@@ -207,12 +207,13 @@ export interface VoiceFxLevel {
 export function resolveVoiceFxOutput(saved: string | null, outputs: readonly string[] | null): string | null {
   if (saved !== null) return saved
   if (outputs === null) return null
-  return outputs.find((o) => o.toLowerCase().includes('cable input')) ?? outputs.find((o) => isCableLabel(o)) ?? null
+  const usable = outputs.filter((o) => !isSecondCableLabel(o)) // mate: never Clean up teammates' cable
+  return usable.find((o) => o.toLowerCase().includes('cable input')) ?? usable.find((o) => isCableLabel(o)) ?? null
 }
 
 /** True when the engine lists the virtual cable's playback side. */
 export function voiceFxHasCable(outputs: readonly string[]): boolean {
-  return outputs.some((o) => isCableLabel(o))
+  return outputs.some((o) => isCableLabel(o) && !isSecondCableLabel(o)) // mate: a second cable is not the microphone's
 }
 
 /**
