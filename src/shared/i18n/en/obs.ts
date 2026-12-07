@@ -116,6 +116,7 @@ export const obs = {
   'err.too-old': 'This OBS is too old: Vizor needs OBS 28 or newer (obs-websocket 5). Please update OBS. ({detail})',
   'err.timeout': 'OBS did not answer in time on {host}:{port}. ({detail})',
   'err.closed': 'The connection to OBS closed. ({detail})',
+  'err.kicked': 'OBS disconnected Vizor (Kick in OBS › Tools › WebSocket Server Settings). Vizor does not reconnect by itself; press Connect to connect again.', // obscheck
   'err.secret': 'The saved OBS password cannot be read on this Windows account. Please enter it again. ({detail})',
   'err.other': 'OBS could not be reached: {detail}',
   'err.request': 'OBS refused {request}: {comment}',

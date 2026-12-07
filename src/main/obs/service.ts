@@ -32,6 +32,7 @@ import { VersionedStore, type VersionedFileSpec } from '../versioned-store'
 import { checkAssignmentKey } from '../voice/key-check'
 import { t } from '../i18n'
 import { ObsClient, ObsError, ObsRequestError, type SocketFactory } from './client'
+import { CLOSE, REPLAY_BUFFER_KIND, STATUS, outputRunsAfter } from './protocol'
 import type { ObsSessionTracker } from './session-tracker'
 
 export const OBS_MIGRATIONS: Record<number, (raw: unknown) => unknown> = {}
@@ -140,6 +141,11 @@ const RETRYABLE: ReadonlySet<ObsProblem['code']> = new Set(['not-running', 'ws-o
 
 /** A failure in words for the person. */
 export function obsErrorWords(err: unknown, where: { host: string; port: number }): string {
+  // obscheck: the replay buffer requests' documented failures, in words.
+  if (err instanceof ObsRequestError && err.requestType.endsWith('ReplayBuffer')) {
+    if (err.status === STATUS.InvalidResourceState) return t('obs.err.replayUnavailable')
+    if (err.status === STATUS.OutputNotRunning) return t('obs.err.replayOff')
+  }
   if (err instanceof ObsError) return t(`obs.err.${err.code}`, { host: where.host, port: where.port, detail: err.detail })
   if (err instanceof ObsRequestError) return t('obs.err.request', { request: err.requestType, comment: err.comment || String(err.status) })
   return err instanceof Error ? err.message : String(err)
@@ -382,15 +388,26 @@ export class ObsService {
     this.websocketVersion = typeof v['obsWebSocketVersion'] === 'string' ? v['obsWebSocketVersion'] : c.hello.websocketVersion
     await this.refreshOutputs(c)
     await this.refreshScenes(c)
-    try {
-      const o = await c.request('GetOutputSettings', { outputName: 'Replay Buffer' })
-      const sec = (o['outputSettings'] as Record<string, unknown> | undefined)?.['max_time_sec']
-      this.replaySeconds = typeof sec === 'number' && sec > 0 ? sec : null
-    } catch (err) {
-      if (!(err instanceof ObsRequestError)) throw err
-      // OBS has no replay buffer output (switched off in its settings): the card says the length is set in OBS.
+    await this.readReplaySeconds(c)
+  }
+
+  /**
+   * The replay buffer's length. OBS names its replay buffer output in its own language ("Replay Buffer",
+   * "Tekrar Oynatma Arabelleği", ...), so it is found by its kind in GetOutputList. OBS writes
+   * `max_time_sec` into the output's settings only when the replay buffer starts, so before its first
+   * start in this OBS session the length is unknown and the card says it is set in OBS.
+   */
+  private async readReplaySeconds(c: ObsClient): Promise<void> {
+    const list = await c.request('GetOutputList')
+    const outputs = Array.isArray(list['outputs']) ? (list['outputs'] as { outputName?: unknown; outputKind?: unknown }[]) : []
+    const rb = outputs.find((o) => o.outputKind === REPLAY_BUFFER_KIND && typeof o.outputName === 'string')
+    if (rb === undefined) {
       this.replaySeconds = null
+      return
     }
+    const o = await c.request('GetOutputSettings', { outputName: rb.outputName })
+    const sec = (o['outputSettings'] as Record<string, unknown> | undefined)?.['max_time_sec']
+    this.replaySeconds = typeof sec === 'number' && sec > 0 ? sec : null
   }
 
   private async refreshOutputs(c: ObsClient): Promise<void> {
@@ -400,8 +417,9 @@ export class ObsService {
       const b = await c.request('GetReplayBufferStatus')
       this.replayBuffer = b['outputActive'] === true
     } catch (err) {
-      if (!(err instanceof ObsRequestError)) throw err
-      // OBS answers with a failure when its replay buffer is switched off: shown as "not available".
+      // obs-websocket answers 604 InvalidResourceState ("Replay buffer is not available.") when the
+      // replay buffer is switched off in OBS › Settings › Output: shown as "not available". Any other failure is raised.
+      if (!(err instanceof ObsRequestError) || err.status !== STATUS.InvalidResourceState) throw err
       this.replayBuffer = null
     }
   }
@@ -428,12 +446,27 @@ export class ObsService {
 
   private onEvent(type: string, data: Record<string, unknown>): void {
     switch (type) {
-      case 'RecordStateChanged':
-        this.recording = data['outputActive'] === true
+      case 'RecordStateChanged': {
+        // outputState, not outputActive: a paused recording has outputActive false but still records.
+        const runs = outputRunsAfter(data['outputState'])
+        if (runs === null) return
+        this.recording = runs
         break
-      case 'ReplayBufferStateChanged':
-        this.replayBuffer = data['outputActive'] === true
+      }
+      case 'ReplayBufferStateChanged': {
+        const runs = outputRunsAfter(data['outputState'])
+        if (runs === null) return
+        this.replayBuffer = runs
+        // OBS has just written the length into the replay buffer's settings.
+        const c = this.client
+        if (runs && c) {
+          this.readReplaySeconds(c).then(
+            () => this.changed(),
+            (err: unknown) => this.d.log(`obs: the replay buffer's length could not be read: ${(err as Error).message}`)
+          )
+        }
         break
+      }
       case 'ReplayBufferSaved': {
         const p = data['savedReplayPath']
         if (typeof p === 'string' && p !== '') {
@@ -464,7 +497,8 @@ export class ObsService {
     this.stopPolling()
     this.d.tracker.disconnected()
     this.conn = 'error'
-    this.problem = { code: 'closed', detail: `code ${code}${reason ? `, ${reason}` : ''}` }
+    // 4011 SessionInvalidated is OBS's "Kick": the protocol says not to reconnect automatically ("kicked" is not retried).
+    this.problem = { code: code === CLOSE.SessionInvalidated ? 'kicked' : 'closed', detail: `code ${code}${reason ? `, ${reason}` : ''}` }
     this.recent = []
     this.d.log(`obs: connection lost (${this.problem.detail})`)
     this.changed()
@@ -565,7 +599,12 @@ export class ObsService {
     await this.refreshOutputs(c)
     if (this.replayBuffer === null) throw new Error(t('obs.err.replayUnavailable'))
     if (!this.replayBuffer) throw new Error(t('obs.err.replayOff'))
-    await c.request('SaveReplayBuffer')
+    try {
+      await c.request('SaveReplayBuffer')
+    } catch (err) {
+      // 604: switched off in OBS since the status was read; 501: stopped in between.
+      throw new Error(this.words(err), { cause: err })
+    }
     this.d.log('obs: clip requested')
   }
 

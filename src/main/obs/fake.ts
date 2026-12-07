@@ -8,7 +8,7 @@
  */
 import { randomBytes } from 'node:crypto'
 import type { SocketFactory } from './client'
-import { CLOSE, OP, STATUS, authString } from './protocol'
+import { CLOSE, OP, OUTPUT_STATE, REPLAY_BUFFER_KIND, STATUS, authString } from './protocol'
 
 export interface FakeObsOptions {
   password?: string | null
@@ -17,6 +17,8 @@ export interface FakeObsOptions {
   /** The replay buffer is switched on in OBS › Settings › Output. */
   replayAvailable?: boolean
   replaySeconds?: number
+  /** The replay buffer output's name: OBS translates it ("Replay Buffer" in English, "Tekrar Oynatma Arabelleği" in Turkish). */
+  replayOutputName?: string
   /** obs-websocket version in Hello ("4.9.1" makes it act like an old server that sends no Hello). */
   websocketVersion?: string
   /** Share of frames the encoder / renderer skips at each GetStats (0..1). */
@@ -46,13 +48,17 @@ export class FakeObs {
   /** OBS is running (false: connections are refused). */
   running = true
   recording = false
+  recordPaused = false
   replayActive = false
+  /** OBS writes the replay buffer's settings (max_time_sec) only when it starts it. */
+  private replayConfigured = false
   scenes: string[]
   currentScene: string
   readonly requests: string[] = []
   private readonly conns = new Set<Conn>()
   private clipNo = 0
   private recNo = 0
+  private recPath: string | null = null
   private frames = { renderTotal: 0, renderSkipped: 0, outputTotal: 0, outputSkipped: 0 }
 
   constructor(readonly opts: FakeObsOptions = {}) {
@@ -76,7 +82,7 @@ export class FakeObs {
     if (Number.parseInt(version, 10) >= 5) {
       const pw = this.opts.password ?? null
       conn.challenge = pw ? { salt: randomBytes(16).toString('base64'), challenge: randomBytes(16).toString('base64') } : null
-      send(JSON.stringify({ op: OP.Hello, d: { obsWebSocketVersion: version, rpcVersion: 1, ...(conn.challenge ? { authentication: conn.challenge } : {}) } }))
+      send(JSON.stringify({ op: OP.Hello, d: { obsStudioVersion: '31.0.0', obsWebSocketVersion: version, rpcVersion: 1, ...(conn.challenge ? { authentication: conn.challenge } : {}) } }))
     }
     return {
       receive: (text) => this.receive(conn, text),
@@ -93,6 +99,10 @@ export class FakeObs {
   private receive(conn: Conn, text: string): void {
     const msg = JSON.parse(text) as { op: number; d: Record<string, unknown> }
     if (msg.op === OP.Identify) {
+      if (conn.identified) {
+        this.drop(conn, CLOSE.AlreadyIdentified, 'You are already Identified with the obs-websocket server.')
+        return
+      }
       if (conn.challenge) {
         const want = authString(this.opts.password ?? '', conn.challenge.salt, conn.challenge.challenge)
         if (msg.d['authentication'] !== want) {
@@ -100,11 +110,20 @@ export class FakeObs {
           return
         }
       }
+      // obs-websocket speaks RPC version 1 only.
+      if (msg.d['rpcVersion'] !== 1) {
+        this.drop(conn, CLOSE.UnsupportedRpcVersion, `Requested RPC version ${String(msg.d['rpcVersion'])} is unsupported.`)
+        return
+      }
       conn.identified = true
       conn.send(JSON.stringify({ op: OP.Identified, d: { negotiatedRpcVersion: 1 } }))
       return
     }
-    if (msg.op !== OP.Request || !conn.identified) return
+    if (!conn.identified) {
+      this.drop(conn, CLOSE.NotIdentified, 'You must send an Identify message first.')
+      return
+    }
+    if (msg.op !== OP.Request) return
     const type = String(msg.d['requestType'])
     const id = String(msg.d['requestId'])
     const data = (msg.d['requestData'] as Record<string, unknown> | undefined) ?? {}
@@ -123,7 +142,7 @@ export class FakeObs {
       case 'GetVersion':
         return ok({ obsVersion: '31.0.0', obsWebSocketVersion: this.opts.websocketVersion ?? '5.5.4', rpcVersion: 1, platform: 'windows' })
       case 'GetRecordStatus':
-        return ok({ outputActive: this.recording, outputPaused: false })
+        return ok({ outputActive: this.recording, outputPaused: this.recordPaused, outputTimecode: '00:00:00.000', outputDuration: 0, outputBytes: 0 })
       case 'StartRecord':
         if (this.recording) return no(STATUS.OutputRunning, '')
         this.startRecording()
@@ -153,9 +172,20 @@ export class FakeObs {
         this.clipNo++
         this.emit('ReplayBufferSaved', { savedReplayPath: `${this.folder}\\Replay ${this.clipNo}.mkv` })
         return
-      case 'GetOutputSettings':
-        if (data['outputName'] !== 'Replay Buffer' || replayMissing()) return no(STATUS.ResourceNotFound, 'No output with that name.')
-        return ok({ outputSettings: { max_time_sec: this.opts.replaySeconds ?? 30 } })
+      case 'GetOutputList':
+        return ok({
+          outputs: [
+            { outputName: 'adv_file_output', outputKind: 'ffmpeg_muxer', outputActive: this.recording },
+            ...(this.opts.replayAvailable === false ? [] : [{ outputName: this.replayName, outputKind: REPLAY_BUFFER_KIND, outputActive: this.replayActive }])
+          ]
+        })
+      case 'GetOutputSettings': {
+        const name = String(data['outputName'] ?? '')
+        if (name === 'adv_file_output') return ok({ outputSettings: {} })
+        if (this.opts.replayAvailable === false || name !== this.replayName) return no(STATUS.ResourceNotFound, `No output was found with the name \`${name}\`.`)
+        // Only values set by OBS are returned (no defaults): empty until the replay buffer has started once.
+        return ok({ outputSettings: this.replayConfigured ? { directory: this.folder, format: 'Replay %CCYY-%MM-%DD %hh-%mm-%ss', extension: 'mkv', allow_spaces: true, max_time_sec: this.opts.replaySeconds ?? 30, max_size_mb: 0 } : {} })
+      }
       case 'GetSceneList':
         // OBS lists the scenes bottom-up: index 0 is the last scene of the Scenes dock.
         return ok({ currentProgramSceneName: this.currentScene, scenes: [...this.scenes].reverse().map((sceneName, i) => ({ sceneName, sceneIndex: i })) })
@@ -190,6 +220,10 @@ export class FakeObs {
     }
   }
 
+  private get replayName(): string {
+    return this.opts.replayOutputName ?? 'Replay Buffer'
+  }
+
   private drop(conn: Conn, code: number, reason: string): void {
     this.conns.delete(conn)
     conn.close(code, reason)
@@ -197,27 +231,52 @@ export class FakeObs {
 
   // ---- what the person does in OBS (tests) ----
 
+  // Events as obs-websocket sends them: STARTING / STOPPING first, and outputActive is true only for
+  // STARTED / RESUMED (a paused recording says outputActive: false).
+
   startRecording(): void {
+    this.emit('RecordStateChanged', { outputActive: false, outputState: OUTPUT_STATE.Starting, outputPath: null })
     this.recording = true
-    this.emit('RecordStateChanged', { outputActive: true, outputState: 'OBS_WEBSOCKET_OUTPUT_STARTED', outputPath: null })
+    this.recPath = `${this.folder}\\Recording ${this.recNo + 1}.mkv`
+    this.emit('RecordStateChanged', { outputActive: true, outputState: OUTPUT_STATE.Started, outputPath: this.recPath })
+  }
+
+  pauseRecording(): void {
+    this.recordPaused = true
+    this.emit('RecordStateChanged', { outputActive: false, outputState: OUTPUT_STATE.Paused, outputPath: null })
+  }
+
+  resumeRecording(): void {
+    this.recordPaused = false
+    this.emit('RecordStateChanged', { outputActive: true, outputState: OUTPUT_STATE.Resumed, outputPath: null })
   }
 
   stopRecording(): string {
+    this.emit('RecordStateChanged', { outputActive: false, outputState: OUTPUT_STATE.Stopping, outputPath: null })
     this.recording = false
+    this.recordPaused = false
     this.recNo++
-    const outputPath = `${this.folder}\\Recording ${this.recNo}.mkv`
-    this.emit('RecordStateChanged', { outputActive: false, outputState: 'OBS_WEBSOCKET_OUTPUT_STOPPED', outputPath })
+    const outputPath = this.recPath ?? `${this.folder}\\Recording ${this.recNo}.mkv`
+    this.recPath = null
+    this.emit('RecordStateChanged', { outputActive: false, outputState: OUTPUT_STATE.Stopped, outputPath })
     return outputPath
   }
 
   setReplay(on: boolean): void {
+    this.emit('ReplayBufferStateChanged', { outputActive: false, outputState: on ? OUTPUT_STATE.Starting : OUTPUT_STATE.Stopping })
     this.replayActive = on
-    this.emit('ReplayBufferStateChanged', { outputActive: on, outputState: on ? 'OBS_WEBSOCKET_OUTPUT_STARTED' : 'OBS_WEBSOCKET_OUTPUT_STOPPED' })
+    if (on) this.replayConfigured = true
+    this.emit('ReplayBufferStateChanged', { outputActive: on, outputState: on ? OUTPUT_STATE.Started : OUTPUT_STATE.Stopped })
   }
 
   setScene(name: string): void {
     this.currentScene = name
     this.emit('CurrentProgramSceneChanged', { sceneName: name })
+  }
+
+  /** The person presses "Kick" in OBS's session list: 4011 SessionInvalidated. */
+  kickAll(): void {
+    for (const c of [...this.conns]) this.drop(c, CLOSE.SessionInvalidated, 'Your session has been invalidated.')
   }
 
   /** OBS quits: every connection closes, outputs stop. */
@@ -226,7 +285,9 @@ export class FakeObs {
     for (const c of [...this.conns]) this.drop(c, 1001, 'OBS is shutting down')
     this.running = false
     this.recording = false
+    this.recordPaused = false
     this.replayActive = false
+    this.replayConfigured = false
   }
 }
 
