@@ -257,6 +257,14 @@ import { createObsHandlers } from './obs/handlers'
 // obs: end
 // recap: end (imports)
 // voicefx: end
+// dlpause: begin (imports)
+import { DlPauseService } from './dlpause/service'
+import { MemoryDoPolicy, realDoPolicyBackend } from './dlpause/policy'
+import { fixtureLauncherReader, launcherReader, readSteamPath, realLauncherDeps } from './dlpause/launchers'
+import { sessionHooksWithDlPause } from './dlpause/hooks'
+import { createDlPauseHandlers } from './dlpause/handlers'
+import { DLPAUSE_FILE, STEAM_DOWNLOADS_URL } from '../shared/dlpause'
+// dlpause: end (imports)
 import { GuideService } from './guide/service' // guide: import
 import { HEARTBEAT_MS, SessionsService } from './sessions/service'
 import { readSessionContext } from './sessions/context' // regress
@@ -1322,6 +1330,20 @@ export async function startApp(): Promise<void> {
     // lagwhy: end
   })
   const recapSessionHooks = sessionHooksWithRecap(diarySessionHooks, sessionsService, recapService, (m) => controller.reportError(m))
+  // dlpause: begin ("Pause downloads while I play": one Windows policy value through the admin helper, journal first; Steam/Epic read only. Safe mode: in memory)
+  const dlPause = new DlPauseService({
+    filePath: path.join(dataDir, DLPAUSE_FILE),
+    safeMode,
+    policy: safeMode ? new MemoryDoPolicy() : realDoPolicyBackend((value, removeEmptyKey) => helper.request({ type: 'dlpause.doSet', value, removeEmptyKey }, 60_000)),
+    launchers: safeMode
+      ? fixtureLauncherReader()
+      : launcherReader(realLauncherDeps(readSteamPath, async () => new Set((await listProcesses()).map((p) => p.name.toLowerCase())))),
+    recorder: journal,
+    now: () => new Date(),
+    log: (line) => helperLog.info(line),
+    changed: () => controller.notifyChanged()
+  })
+  // dlpause: end
   // recap: end
   // conductor: begin (what a person switched off or moved per game, and the last run)
   const conductorService = new ConductorService(path.join(dataDir, CONDUCTOR_FILE), () => new Set(store.get().games.map((g) => g.id)))
@@ -1367,7 +1389,7 @@ export async function startApp(): Promise<void> {
     readDns,
     fpsTarget: fpsTargetProbe,
     crosshair: crosshairService,
-    sessions: recapSessionHooks, // sessions: history (blackbox: listening; diary: start facts; recap: the recap after each game)
+    sessions: sessionHooksWithDlPause(recapSessionHooks, dlPause, (m) => controller.reportError(m)), // sessions: history (blackbox: listening; diary: start facts; recap: the recap after each game; dlpause: the download limit)
     advanced: quickTest.wrapHooks(tune.wrapHooks(advanced, () => store.get().games)), // boost2: advanced boost (tune: Auto-tune decides the start of the games it tunes; quick: a game exit ends a Quick test first)
     frames, // extras: frame summary
     display, // extras: display refresh rate
@@ -3168,6 +3190,12 @@ export async function startApp(): Promise<void> {
     ...createProfilesHandlers(profiles, () => outputDevicesState(outputDevices, safeMode)), // profiles: handlers (profaudio: the output devices)
     ...createOldappHandlers(oldApp), // oldapp: handlers
     ...createOptimizeHandlers(optimize), // optimize: handlers
+    // dlpause: begin
+    ...createDlPauseHandlers(dlPause, async () => {
+      if (safeMode) throw new Error(t('dlpause.err.safeMode'))
+      await shell.openExternal(STEAM_DOWNLOADS_URL)
+    }),
+    // dlpause: end
     ...createBackupHandlers(settingsBackup), // backup: handlers
     ...createAutoBackupHandlers(autoBackup), // autobackup: handlers
     ...createLaunchHandlers(launchService, pickLaunchExe), // launch: handlers
@@ -3660,6 +3688,13 @@ export async function startApp(): Promise<void> {
         problems.push(t('audio.vfx.error.quit', { error: (err as Error).message }))
       }
       // voicefx: end
+      // dlpause: begin (the Windows download limit back as it was)
+      try {
+        problems.push(...(await dlPause.shutdown()))
+      } catch (err) {
+        problems.push(t('dlpause.err.restore', { error: (err as Error).message }))
+      }
+      // dlpause: end
       if (problems.length > 0) {
         dialog.showMessageBoxSync({ type: 'warning', title: APP_NAME, message: t('main.quit.notUndone'), detail: problems.join('\n') })
       }
@@ -3669,6 +3704,13 @@ export async function startApp(): Promise<void> {
   })
 
   applyHotkeys()
+  // dlpause: begin (a download limit the last run left on is put back before the watcher can see a game)
+  try {
+    for (const p of await dlPause.recoverOnStartup()) controller.reportError(p)
+  } catch (err) {
+    controller.reportError(t('dlpause.err.restore', { error: (err as Error).message }))
+  }
+  // dlpause: end
   await controller.init()
   // restore: begin (the owners can be asked now; entries whose outcome was never written are settled from their record)
   if (restoreFixture) {
@@ -3700,6 +3742,7 @@ export async function startApp(): Promise<void> {
     restoreService.register(devWatch.owner()) // devwatch
     restoreService.register(profileOwner(profiles)) // profiles: History's Undo puts back one step
     restoreService.register(optimizeOwner(optimize)) // optimize: the game boost settings an Optimize run changed
+    restoreService.register(dlPause.owner()) // dlpause: the Windows download limit
   }
   // scenes: a scene left on by a crash is left now (its display and colour steps were already put back above)
   try {

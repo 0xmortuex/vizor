@@ -17,6 +17,7 @@ import { POWER_SETTINGS, powerSettingKeySchema } from '../../shared/boost2'
 // devwatch: begin
 import { usbInstanceIdSchema } from '../../shared/devwatch'
 // devwatch: end
+import type { DoState } from '../../shared/dlpause' // dlpause
 
 /** Lines longer than this close the connection. */
 export const MAX_LINE_BYTES = 64 * 1024
@@ -60,6 +61,9 @@ export const helperCommandSchema = z.discriminatedUnion('type', [
   // devwatch: begin (one setting of one USB device: "allow the computer to turn off this device to save power". The id must be a USB device instance id; the helper checks it again and only runs buildUsbPowerSetScript)
   z.object({ type: z.literal('usbpower.set'), instanceId: usbInstanceIdSchema, allowPowerOff: z.boolean() }).strict(),
   // devwatch: end
+  // dlpause: begin (ONE registry value: DOMaxBackgroundDownloadBandwidth under the Delivery Optimization policy key; value null = remove it, removeEmptyKey = remove the key when empty. The helper only runs buildDoSetScript)
+  z.object({ type: z.literal('dlpause.doSet'), value: z.number().int().min(0).max(4294967295).nullable(), removeEmptyKey: z.boolean() }).strict(),
+  // dlpause: end
   // oldapp: begin (no fields: deletes ONLY the scheduled task named exactly "Game Control Center Helper", the pre-rename helper task)
   z.object({ type: z.literal('legacy.helperTask.delete') }).strict()
   // oldapp: end
@@ -112,6 +116,10 @@ export interface HelperResults {
   /** The setting before and as read back after. */
   'usbpower.set': { before: boolean; after: boolean }
   // devwatch: end
+  // dlpause: begin
+  /** The value before and as read back after. */
+  'dlpause.doSet': { before: DoState; after: DoState }
+  // dlpause: end
   // oldapp: begin
   'legacy.helperTask.delete': { removed: boolean }
   // oldapp: end

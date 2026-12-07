@@ -969,6 +969,24 @@ export const VEXLINK_INVOKE_CHANNELS = ['vexlink:get', 'vexlink:setEnabled', 've
 export type VexLinkChannel = (typeof VEXLINK_INVOKE_CHANNELS)[number]
 // bridge: end (types)
 
+// dlpause: begin (types; merged into InvokeMap by this interface declaration)
+import type { DlPauseSettingsPatch, DlPauseSnapshot } from './dlpause'
+
+export interface InvokeMap {
+  /** "Pause downloads while I play": the switches, the Windows value now, Steam and Epic (reads only). */
+  'dlpause:get': { args: []; result: DlPauseSnapshot }
+  /** Save the switches; turning it off while the limit is on puts the value back now. */
+  'dlpause:set': { args: [DlPauseSettingsPatch]; result: DlPauseSnapshot }
+  /** Open Steam's Downloads page (steam://open/downloads). Changes nothing. */
+  'dlpause:openSteamDownloads': { args: []; result: void }
+  /** dlpause.json could not be read: move it aside (never deleted) and start fresh. */
+  'dlpause:resetBroken': { args: []; result: DlPauseSnapshot }
+}
+
+export const DLPAUSE_INVOKE_CHANNELS = ['dlpause:get', 'dlpause:set', 'dlpause:openSteamDownloads', 'dlpause:resetBroken'] as const satisfies readonly (keyof InvokeMap)[]
+export type DlPauseChannel = (typeof DLPAUSE_INVOKE_CHANNELS)[number]
+// dlpause: end (types)
+
 export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, QpInvokeMap /* quickpanel */, QpPadInvokeMap /* pad */, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */, ObsInvokeMap /* obs */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'hotkeys:set': { args: [string, string | null]; result: HotkeyOverview } // hotkeyedit: new keys for one row (null = off), through the feature's own setter
@@ -1473,6 +1491,7 @@ export const INVOKE_CHANNELS = [
   ...AUTOBACKUP_INVOKE_CHANNELS, // autobackup: registered here
   ...STARTOPTS_INVOKE_CHANNELS, // startopts: registered here
   ...VEXLINK_INVOKE_CHANNELS, // bridge: registered here
+  ...DLPAUSE_INVOKE_CHANNELS, // dlpause: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',

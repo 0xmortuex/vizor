@@ -46,6 +46,7 @@ import type { BypassAutostart } from '../main/zapret/autostart'
 import { isUsbInstanceId } from '../shared/devwatch'
 import { buildUsbPowerSetScript, parseUsbPowerSetOutput } from '../main/devwatch/usb-power'
 // devwatch: end
+import { buildDoSetScript, doSetCommandSchema, parseDoSetOutput } from '../main/dlpause/policy' // dlpause
 // oldapp: begin
 import { deleteOldHelperTask, type CommandRunner as OldTaskRunner } from '../main/oldapp/detect'
 // oldapp: end
@@ -147,6 +148,10 @@ export interface HandlerContext {
   /** Runs the usbpower.set script (tests replace it; the real one is runPowerShell). */
   usbPowerRun?: (script: string) => Promise<string>
   // devwatch: end
+  // dlpause: begin
+  /** Runs the dlpause.doSet script (tests replace it; the real one is runPowerShell). */
+  doSetRun?: (script: string) => Promise<string>
+  // dlpause: end
   // zapret: begin
   /** Registers/removes the logon task. Absent in tests that do not exercise it. */
   autostart?: Pick<BypassAutostart, 'enable' | 'disable'>
@@ -236,6 +241,10 @@ export class HelperHandlers {
       case 'usbpower.set':
         return this.usbPowerSet(cmd.instanceId, cmd.allowPowerOff)
       // devwatch: end
+      // dlpause: begin (the key and value name are constants in the script; only a checked number or null and a boolean come from the app)
+      case 'dlpause.doSet':
+        return this.doSet(cmd.value, cmd.removeEmptyKey)
+      // dlpause: end
       // oldapp: begin (the task name is a constant; nothing from the app is part of the command)
       case 'legacy.helperTask.delete':
         return deleteOldHelperTask(this.ctx.oldTaskRun ?? ((file, args) => runFile(file, args)), (line) => this.ctx.log?.(line))
@@ -324,6 +333,15 @@ export class HelperHandlers {
     return result
   }
   // devwatch: end
+
+  // dlpause: begin
+  private async doSet(value: number | null, removeEmptyKey: boolean): Promise<HelperResults['dlpause.doSet']> {
+    const { value: v, removeEmptyKey: r } = doSetCommandSchema.parse({ value, removeEmptyKey })
+    const result = parseDoSetOutput(await (this.ctx.doSetRun ?? runPowerShell)(buildDoSetScript(v, r)))
+    this.ctx.log?.(`dlpause.doSet: ${JSON.stringify(result.before)} -> ${JSON.stringify(result.after)}`)
+    return result
+  }
+  // dlpause: end
 
   // zapret: begin
   private requireAutostart(): Pick<BypassAutostart, 'enable' | 'disable'> {

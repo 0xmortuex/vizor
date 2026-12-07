@@ -57,6 +57,7 @@ import { startopts } from './startopts' // startopts
 import { vexlink } from './vexlink' // bridge
 import { dnd } from './dnd' // dnd
 import { obs } from './obs' // obs
+import { dlpause } from './dlpause' // dlpause
 
 export const tr = {
   common,
@@ -114,5 +115,6 @@ export const tr = {
   startopts, // startopts
   dnd, // dnd
   obs, // obs
-  vexlink // bridge
+  vexlink, // bridge
+  dlpause // dlpause
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

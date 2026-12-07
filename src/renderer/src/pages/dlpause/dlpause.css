@@ -1,0 +1,56 @@
+/* dlpause: "Pause downloads while I play" on the Network page (DlPauseCard.tsx). Theme variables only. */
+.dlpause-state {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.dlpause-p {
+  margin: 0 0 8px;
+}
+.dlpause-sources {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius);
+  display: grid;
+  gap: 6px;
+}
+.dlpause-sources legend {
+  padding: 0 6px;
+  color: var(--text-muted);
+}
+.dlpause-advice h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--text);
+}
+.dlpause-advice p {
+  margin: 0;
+}
+.dlpause-advice .btn-row {
+  margin-top: 8px;
+  align-items: center;
+}
+.dlpause-adv summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+.dlpause-adv p {
+  margin: 0;
+}
+.dlpause-log {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--text-muted);
+}
+.dlpause-raw {
+  max-height: 280px;
+  overflow: auto;
+  margin: 6px 0 0;
+  padding: 8px;
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  white-space: pre;
+}

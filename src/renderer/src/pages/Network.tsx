@@ -19,6 +19,7 @@ import { IspReportTab } from './netq/IspReport'
 // isp: end (imports)
 import { WifiTab } from './netq/Wifi' // wifi
 import { NetFixCard } from './netfix/NetFix' // netfix
+import { DlPauseCard } from './dlpause/DlPauseCard' // dlpause
 // netbasic: begin (imports)
 import { DnsStatusCard, NetStatusCard } from './netbasic/NetBasic'
 import { Level, useLevel } from '../levels'
@@ -303,6 +304,7 @@ export function NetworkPage(): ReactNode {
           <NetStatusCard />
           <DnsStatusCard />
         </div>
+        <DlPauseCard /> {/* dlpause */}
       </div>
     )
   }
@@ -320,6 +322,7 @@ export function NetworkPage(): ReactNode {
         />
       </div>
       {tab === 'ping' && <PingTab />}
+      {tab === 'ping' && <DlPauseCard />} {/* dlpause */}
       {tab === 'quality' && <QualityTab />}
       {tab === 'dns' && (
         <div className="grid cols-2">
