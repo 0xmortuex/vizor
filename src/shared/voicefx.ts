@@ -10,8 +10,8 @@ import { isCableLabel } from './sound-devices'
 import { VOICEFX_EXTRA_OFF, voiceFxEffectSchemas, type VoiceFxPresetId } from './voicefx-effects' // vfxpresets
 
 export const VOICEFX_FILE = 'voicefx.json'
-/** 2: the preset effects (pitch, robot, robotFreq, radio, echo, echoDelay); 3: noise suppression (noise); see VOICEFX_MIGRATIONS. */
-export const VOICEFX_FILE_VERSION = 3
+/** 2: the preset effects (pitch, robot, robotFreq, radio, echo, echoDelay); 3: noise suppression (noise); 4: the suppressor (dfn); see VOICEFX_MIGRATIONS. */
+export const VOICEFX_FILE_VERSION = 4 // dfn: 4
 /** The line protocol version of vizor-voice-engine.exe this app speaks. */
 export const VOICEFX_PROTOCOL = 1
 export const VOICEFX_ENGINE_EXE = 'vizor-voice-engine.exe'
@@ -20,6 +20,16 @@ export const VOICEFX_ENGINE_EXE = 'vizor-voice-engine.exe'
 export const VOICEFX_DEFAULTS = { crackle: 35, bass: 40, monitorVolume: 30 } as const
 /** noise: noise suppression starts off; at full strength once turned on (engine 1.3.0, feature "noise"). */
 export const VOICEFX_NOISE_DEFAULTS = { noiseSuppression: false, noiseStrength: 100 } as const
+// dfn: begin (the suppressor: RNNoise "Standard" or DeepFilterNet "Strong (AI)", engine 1.4.0, feature "deepfilter")
+export const VOICEFX_SUPPRESSORS = ['rnnoise', 'deepfilter'] as const
+export type VoiceFxSuppressor = (typeof VOICEFX_SUPPRESSORS)[number]
+/** DeepFilterNet's attenuation limit in dB: at most this much noise is taken away; 100 = no limit. */
+export const VOICEFX_ATTEN_LIMIT = { min: 6, max: 100 } as const
+/** Standard, and Strong with no limit once chosen: the voice sounds as before the choice existed. */
+export const VOICEFX_DFN_DEFAULTS = { noiseSuppressor: 'rnnoise', noiseAttenLimit: 100 } as const satisfies { noiseSuppressor: VoiceFxSuppressor; noiseAttenLimit: number }
+export const voiceFxSuppressorSchema = z.enum(VOICEFX_SUPPRESSORS)
+export const voiceFxAttenLimitSchema = z.number().int().min(VOICEFX_ATTEN_LIMIT.min).max(VOICEFX_ATTEN_LIMIT.max)
+// dfn: end
 /** Not F6 (Vizor's key): a bare function key is taken from every other program while this app runs. */
 export const VOICEFX_DEFAULT_HOTKEY = 'CommandOrControl+Shift+F6'
 export const VOICEFX_MAX_PHRASES = 50
@@ -52,6 +62,10 @@ export const voiceFxFileSchema = z
     /** How much of the cleaned voice replaces the untouched one (100 = all). */
     noiseStrength: percent,
     // noise: end
+    // dfn: begin (which suppressor noiseSuppression uses; the strength is RNNoise's, the attenuation limit DeepFilterNet's)
+    noiseSuppressor: voiceFxSuppressorSchema,
+    noiseAttenLimit: voiceFxAttenLimitSchema,
+    // dfn: end
     monitorVolume: percent,
     ttsVoice: z.string().min(1).max(200).nullable(),
     ttsRate: rate,
@@ -75,6 +89,7 @@ export function createDefaultVoiceFxFile(): VoiceFxFile {
     bass: VOICEFX_DEFAULTS.bass,
     ...VOICEFX_EXTRA_OFF, // vfxpresets
     ...VOICEFX_NOISE_DEFAULTS, // noise
+    ...VOICEFX_DFN_DEFAULTS, // dfn
     monitorVolume: VOICEFX_DEFAULTS.monitorVolume,
     ttsVoice: null,
     ttsRate: 0,
@@ -102,6 +117,8 @@ export const voiceFxPatchSchema = z
     // vfxpresets: end
     noiseSuppression: z.boolean(), // noise
     noiseStrength: percent, // noise
+    noiseSuppressor: voiceFxSuppressorSchema, // dfn
+    noiseAttenLimit: voiceFxAttenLimitSchema, // dfn
     monitorVolume: percent,
     ttsVoice: z.string().min(1).max(200),
     ttsRate: rate,
@@ -177,6 +194,8 @@ export interface VoiceFxSnapshot {
   // vfxpresets: end
   /** noise: why the running engine has no noise suppression (its hello.noiseError), or null. */
   noiseError: string | null
+  /** dfn: why the running engine has no Strong suppression (its hello.deepfilterError), or null. */
+  deepfilterError: string | null
 }
 
 export interface VoiceFxLevel {

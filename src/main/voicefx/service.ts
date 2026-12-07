@@ -18,6 +18,8 @@ import {
   VOICEFX_FILE_VERSION,
   VOICEFX_MAX_PHRASES,
   VOICEFX_NOISE_DEFAULTS, // noise
+  VOICEFX_DFN_DEFAULTS, // dfn
+  type VoiceFxSuppressor, // dfn
   voiceFxFileSchema,
   type VoiceFxFile,
   type VoiceFxPatch,
@@ -45,6 +47,11 @@ export const VOICEFX_MIGRATIONS: Record<number, (raw: unknown) => unknown> = {
   2: (raw) => {
     if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error('voicefx.json version 2 is not an object')
     return { ...(raw as Record<string, unknown>), ...VOICEFX_NOISE_DEFAULTS, version: 3 }
+  },
+  // dfn: 3 -> 4 adds the suppressor choice: Standard (RNNoise), what version 3 used.
+  3: (raw) => {
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error('voicefx.json version 3 is not an object')
+    return { ...(raw as Record<string, unknown>), ...VOICEFX_DFN_DEFAULTS, version: 4 }
   },
 }
 
@@ -172,7 +179,8 @@ export class VoiceFxService {
       previewing: this.previewing,
       sampleReady: this.sampleKey !== null && this.sampleKey === this.sampleNow().key,
       // vfxpresets: end
-      noiseError: e.noiseError // noise
+      noiseError: e.noiseError, // noise
+      deepfilterError: e.deepfilterError // dfn
     }
   }
 
@@ -222,8 +230,8 @@ export class VoiceFxService {
       const output = resolveVoiceFxOutput(f.outputName, st.devices?.outputs ?? null)
       if (f.inputName === null || output === null) throw new Error(t('audio.vfx.error.pickDevices'))
       this.requireEffects(f) // vfxpresets
-      this.requireNoise(f.noiseSuppression) // noise
-      await this.engine.start(f.inputName, output, { ...effectsOf(f), monitorVolume: f.monitorVolume, noise: f.noiseSuppression, noiseStrength: f.noiseStrength })
+      this.requireNoise(f.noiseSuppression, f.noiseSuppressor) // noise; dfn: the suppressor
+      await this.engine.start(f.inputName, output, { ...effectsOf(f), monitorVolume: f.monitorVolume, noise: f.noiseSuppression, noiseStrength: f.noiseStrength, suppressor: f.noiseSuppressor, attenLimit: f.noiseAttenLimit }) // dfn: suppressor, attenLimit
     } catch (err) {
       this.serviceError = (err as Error).message
       this.push()
@@ -253,13 +261,20 @@ export class VoiceFxService {
   }
 
   async set(patch: VoiceFxPatch): Promise<VoiceFxSnapshot> {
-    this.requireNoise(patch.noiseSuppression === true) // noise: refused before it is saved
+    // noise: refused before it is saved. dfn: so is choosing Strong, on or off, with an engine that lacks it.
+    const cur = this.store.get()
+    this.requireNoise(patch.noiseSuppression === true || patch.noiseSuppressor === 'deepfilter', patch.noiseSuppressor ?? cur.noiseSuppressor)
     const f = this.store.update((cur) => ({ ...cur, ...patch }))
     const send: Partial<VoiceFxEffects> & { monitorVolume?: number } & VoiceFxNoiseParams = {}
     // vfxpresets: every effect value, not only crackle and bass
     for (const k of VOICEFX_EFFECT_KEYS) if (patch[k] !== undefined) send[k] = patch[k]
     if (patch.monitorVolume !== undefined) send.monitorVolume = patch.monitorVolume
-    if (patch.noiseSuppression !== undefined) send.noise = patch.noiseSuppression // noise
+    // noise; dfn: on/off and the choice always go together (the engine needs both to know what to run)
+    if (patch.noiseSuppression !== undefined || patch.noiseSuppressor !== undefined) {
+      send.noise = f.noiseSuppression
+      send.suppressor = f.noiseSuppressor
+    }
+    if (patch.noiseAttenLimit !== undefined) send.attenLimit = patch.noiseAttenLimit // dfn
     if (patch.noiseStrength !== undefined) send.noiseStrength = patch.noiseStrength // noise
     if (VOICEFX_EFFECT_KEYS.some((k) => patch[k] !== undefined) && this.engine.status().phase === 'ready') this.requireEffects(f) // vfxpresets
     if (Object.keys(send).length > 0) await this.engine.set(send)
@@ -293,10 +308,21 @@ export class VoiceFxService {
     }
   }
 
-  /** noise: an engine without the "noise" feature (older than 1.3.0, or rnnoise did not load) cannot turn noise suppression on. */
-  private requireNoise(on: boolean): void {
+  /**
+   * noise: an engine without the "noise" feature (older than 1.3.0, or rnnoise did not load) cannot turn noise suppression on.
+   * dfn: nor can one without "deepfilter" (older than 1.4.0, or its DLL did not load) use Strong: said plainly, never swapped for Standard.
+   */
+  private requireNoise(on: boolean, suppressor: VoiceFxSuppressor): void {
     const st = this.engine.status()
-    if (!on || st.phase !== 'ready' || st.features.includes('noise')) return
+    if (!on || st.phase !== 'ready') return
+    // dfn: begin
+    if (suppressor === 'deepfilter') {
+      if (st.features.includes('deepfilter')) return
+      if (st.deepfilterError !== null) throw new Error(t('audio.vfx.error.dfnUnavailable', { message: st.deepfilterError }))
+      throw new Error(t('audio.vfx.error.dfnOldEngine', { version: st.version ?? '?' }))
+    }
+    // dfn: end
+    if (st.features.includes('noise')) return
     if (st.noiseError !== null) throw new Error(t('audio.vfx.error.noiseUnavailable', { message: st.noiseError }))
     throw new Error(t('audio.vfx.error.noiseOldEngine', { version: st.version ?? '?' }))
   }

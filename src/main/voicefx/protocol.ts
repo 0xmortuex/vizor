@@ -4,7 +4,7 @@
  * that is not JSON, or an event with the wrong shape, becomes a problem the engine client logs,
  * never an exception.
  */
-import type { VoiceFxDevices, VoiceFxVoice } from '../../shared/voicefx'
+import type { VoiceFxDevices, VoiceFxSuppressor, VoiceFxVoice } from '../../shared/voicefx' // dfn: VoiceFxSuppressor
 import type { VoiceFxEffects, VoiceFxNoiseStats, VoiceFxPreviewTiming, VoiceFxStats } from '../../shared/voicefx-effects' // vfxpresets; noise: VoiceFxNoiseStats
 
 export type VoiceFxCommand =
@@ -12,7 +12,7 @@ export type VoiceFxCommand =
   | { cmd: 'devices' }
   | { cmd: 'start'; input: string; output: string }
   | { cmd: 'stop' }
-  | ({ cmd: 'set'; monitor?: boolean; monitorVolume?: number; noise?: boolean; noiseStrength?: number } & Partial<VoiceFxEffects>) // noise: noise, noiseStrength (1.3.0)
+  | ({ cmd: 'set'; monitor?: boolean; monitorVolume?: number; noise?: boolean; noiseStrength?: number; suppressor?: 'off' | VoiceFxSuppressor; attenLimit?: number } & Partial<VoiceFxEffects>) // noise: noise, noiseStrength (1.3.0); dfn: suppressor, attenLimit (1.4.0)
   | { cmd: 'voices' }
   | { cmd: 'speak'; text: string; voice: string | null; rate: number; output: string | null; hear: boolean }
   | { cmd: 'stopSpeaking' }
@@ -34,7 +34,7 @@ export interface VoiceFxEngineState {
 }
 
 export type VoiceFxEvent =
-  | { event: 'hello'; id?: number | string; version: string; protocol: number; error: string | null; features: string[]; noiseError: string | null } // noise: noiseError
+  | { event: 'hello'; id?: number | string; version: string; protocol: number; error: string | null; features: string[]; noiseError: string | null; deepfilterError: string | null } // noise: noiseError; dfn: deepfilterError
   | ({ event: 'devices'; id?: number | string } & VoiceFxDevices)
   | ({ event: 'state'; id?: number | string } & VoiceFxEngineState)
   | { event: 'voices'; id?: number | string; voices: VoiceFxVoice[] }
@@ -91,7 +91,7 @@ export function parseVoiceFxLine(rawLine: string): ParsedVoiceFxLine {
       // vfxpresets: an engine older than 1.1.0 sends no features
       const features = value['features'] ?? []
       if (!isStringArray(features)) return bad('hello "features" must be an array of strings', line)
-      return { ok: true, event: { event: 'hello', ...id, version: value['version'], protocol, error: strOrNull(value['error']), features, noiseError: strOrNull(value['noiseError']) } }
+      return { ok: true, event: { event: 'hello', ...id, version: value['version'], protocol, error: strOrNull(value['error']), features, noiseError: strOrNull(value['noiseError']), deepfilterError: strOrNull(value['deepfilterError']) } } // dfn: deepfilterError
     }
     case 'devices': {
       const inputs = value['inputs']
@@ -189,7 +189,29 @@ function parseStats(value: Record<string, unknown>, id: { id?: number | string }
     }
     const speech = nz['speech']
     if (speech !== undefined && speech !== null && !isNum(speech)) return bad('stats "noise.speech" must be a number or null', line)
-    noise = { on: nz['on'], strength: nz['strength'], delayMs: nz['delayMs'], msAvg: nz['msAvg'], msMax: nz['msMax'], speech: isNum(speech) ? speech : null }
+    // dfn: begin (engine 1.4.0; absent from 1.3.0)
+    const sup = nz['suppressor']
+    if (sup !== undefined && sup !== null && typeof sup !== 'string') return bad('stats "noise.suppressor" must be a string or null', line)
+    for (const k of ['attenLimit', 'underruns', 'loadMs']) {
+      const v = nz[k]
+      if (v !== undefined && v !== null && !isNum(v)) return bad(`stats "noise.${k}" must be a number or null`, line)
+    }
+    const num = (k: string): number | null => (isNum(nz[k]) ? (nz[k] as number) : null)
+    // dfn: end
+    noise = {
+      on: nz['on'],
+      strength: nz['strength'],
+      delayMs: nz['delayMs'],
+      msAvg: nz['msAvg'],
+      msMax: nz['msMax'],
+      speech: isNum(speech) ? speech : null,
+      // dfn: begin
+      suppressor: typeof sup === 'string' ? sup : null,
+      attenLimit: num('attenLimit'),
+      underruns: num('underruns'),
+      loadMs: num('loadMs')
+      // dfn: end
+    }
   }
   const cpu = value['cpuPercent']
   if (cpu !== undefined && cpu !== null && !isNum(cpu)) return bad('stats "cpuPercent" must be a number or null', line)

@@ -93,8 +93,8 @@ describe('noise: protocol', () => {
 describe('noise: voicefx.json version 3', () => {
   it('new files have it off at full strength; the schema checks the values', () => {
     const f = createDefaultVoiceFxFile()
-    expect(VOICEFX_FILE_VERSION).toBe(3)
-    expect(f).toMatchObject({ version: 3, noiseSuppression: false, noiseStrength: 100 })
+    expect(VOICEFX_FILE_VERSION).toBe(4) // dfn: 4
+    expect(f).toMatchObject({ version: 4, noiseSuppression: false, noiseStrength: 100 })
     expect(() => voiceFxFileSchema.parse({ ...f, noiseStrength: 101 })).toThrow()
     expect(() => voiceFxFileSchema.parse({ ...f, noiseSuppression: 'on' })).toThrow()
   })
@@ -109,7 +109,7 @@ describe('noise: voicefx.json version 3', () => {
     fs.writeFileSync(file, JSON.stringify(v2))
     const { s } = service({}, { filePath: file })
     expect(s.snapshot().loadError).toBeNull()
-    expect(s.snapshot().file).toMatchObject({ version: 3, noiseSuppression: false, noiseStrength: 100, inputName: MIC, phrases: ['gg'] })
+    expect(s.snapshot().file).toMatchObject({ version: 4, noiseSuppression: false, noiseStrength: 100, inputName: MIC, phrases: ['gg'] }) // dfn: 2 -> 3 -> 4
     expect(presetFor(s.snapshot().file)).toBe('robot')
   })
 
@@ -128,8 +128,8 @@ describe('noise: service with the fake engine', () => {
     await s.set({ inputName: MIC, noiseSuppression: true, noiseStrength: 80 })
     await s.start()
     expect(s.isRunning()).toBe(true)
-    expect(sets(children[0]).at(-1)).toMatchObject({ ...VOICEFX_PRESETS.natural, noise: true, noiseStrength: 80, monitorVolume: 30 })
-    expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toMatchObject({ version: 3, noiseSuppression: true, noiseStrength: 80 })
+    expect(sets(children[0]).at(-1)).toMatchObject({ ...VOICEFX_PRESETS.natural, suppressor: 'rnnoise', noiseStrength: 80, monitorVolume: 30 }) // dfn: an engine 1.4.0 gets on + the choice as suppressor
+    expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toMatchObject({ version: 4, noiseSuppression: true, noiseStrength: 80 }) // dfn: 4
   })
 
   it('switching it and the strength while running is sent live, without a restart', async () => {
@@ -138,11 +138,11 @@ describe('noise: service with the fake engine', () => {
     await s.start()
     const starts = (children[0]?.received ?? []).filter((m) => m['cmd'] === 'start').length
     await s.set({ noiseSuppression: true })
-    expect(sets(children[0]).at(-1)).toEqual({ cmd: 'set', noise: true, id: expect.any(Number) })
+    expect(sets(children[0]).at(-1)).toEqual({ cmd: 'set', suppressor: 'rnnoise', id: expect.any(Number) }) // dfn: suppressor (engine 1.4.0)
     await s.set({ noiseStrength: 40 })
     expect(sets(children[0]).at(-1)).toEqual({ cmd: 'set', noiseStrength: 40, id: expect.any(Number) })
     await s.set({ noiseSuppression: false })
-    expect(sets(children[0]).at(-1)).toMatchObject({ noise: false })
+    expect(sets(children[0]).at(-1)).toMatchObject({ suppressor: 'off' }) // dfn: suppressor (engine 1.4.0)
     expect((children[0]?.received ?? []).filter((m) => m['cmd'] === 'start').length).toBe(starts)
     expect(s.isRunning()).toBe(true)
     const st = (await s.debug()).stats
