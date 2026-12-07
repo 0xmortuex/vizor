@@ -1,10 +1,12 @@
 /**
- * Ping via Windows' own ping.exe (one echo per call, 1 s timeout).
+ * One echo per call, 1 s timeout: Windows' ICMP API in-process for IPv4 (light), Windows' own ping.exe otherwise.
  * Hosts are validated before they reach the command line.
  */
 import { hostSchema } from '../../shared/schemas'
 import type { PingSample, PingStats } from '../../shared/types'
+import { lookup } from 'node:dns/promises'
 import { ExecError, runFile } from '../exec'
+import { icmpEchoV4 } from './icmp-win' // light
 
 export type { PingSample, PingStats }
 
@@ -22,8 +24,30 @@ export function parsePingOutput(text: string): number | null {
   return null
 }
 
+/** Lookup failures ping.exe reports as "could not find host" (exit code 1, a lost sample). */
+const LOOKUP_LOST = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ENODATA', 'ESERVFAIL', 'ETIMEOUT'])
+
+/**
+ * light: on Windows an IPv4 target is pinged in-process (network/icmp-win.ts), the same echo ping.exe sends, so
+ * no ping.exe and console host are started every second per target. The name is resolved the way ping.exe does
+ * (the system's first address); a name whose first address is IPv6 still goes to ping.exe.
+ */
 export async function pingOnce(host: string, timeoutMs = 1000): Promise<number | null> {
   const safeHost = hostSchema.parse(host)
+  if (process.platform === 'win32') {
+    let address: { address: string; family: number }
+    try {
+      address = await lookup(safeHost)
+    } catch (err) {
+      if (LOOKUP_LOST.has((err as NodeJS.ErrnoException).code ?? '')) return null
+      throw err
+    }
+    if (address.family === 4) return icmpEchoV4(address.address, timeoutMs)
+  }
+  return pingExe(safeHost, timeoutMs)
+}
+
+async function pingExe(safeHost: string, timeoutMs: number): Promise<number | null> {
   try {
     const { stdout } = await runFile('ping.exe', ['-n', '1', '-w', String(timeoutMs), safeHost], timeoutMs + 4000)
     return parsePingOutput(stdout)

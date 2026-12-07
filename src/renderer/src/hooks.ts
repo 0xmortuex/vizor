@@ -8,21 +8,37 @@ import type { BatterySnapshot } from '../../shared/battery' // battery: types
 import type { NetworkTargetData } from '../../shared/types'
 import { errorMessage, invoke, on } from './api'
 
-/** Live ping data while the component is mounted (the main process only pings while someone watches). */
+/**
+ * Live ping data while the component is mounted AND the window can be seen (the main process only pings while
+ * someone watches). light: a window hidden in the tray or minimised stops watching, so the pings stop with it; they
+ * start again, with the kept history, the moment the window is shown. The overlay and the lag recorder subscribe on
+ * their own, so a running game keeps its pings.
+ */
 export function useNetworkSamples(): { targets: NetworkTargetData[]; error: string | null } {
   const [targets, setTargets] = useState<NetworkTargetData[]>([])
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     let alive = true
-    invoke('network:subscribe', true).then(
-      (d) => alive && setTargets(d),
-      (e: unknown) => alive && setError(errorMessage(e))
-    )
+    let subscribed = false
+    const sync = (): void => {
+      const want = alive && document.visibilityState !== 'hidden'
+      if (want === subscribed) return
+      subscribed = want
+      if (want)
+        invoke('network:subscribe', true).then(
+          (d) => alive && setTargets(d),
+          (e: unknown) => alive && setError(errorMessage(e))
+        )
+      else void invoke('network:subscribe', false)
+    }
+    sync()
+    document.addEventListener('visibilitychange', sync)
     const off = on('network:samples', setTargets)
     return () => {
       alive = false
       off()
-      void invoke('network:subscribe', false)
+      document.removeEventListener('visibilitychange', sync)
+      sync()
     }
   }, [])
   return { targets, error }

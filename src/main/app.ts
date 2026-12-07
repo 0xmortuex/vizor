@@ -390,6 +390,7 @@ import { createStartOptsHandlers } from './startopts/handlers'
 import { loginItemOn, setLoginItem } from './startopts/login-item'
 import { StartOptsService } from './startopts/service'
 import { createWaitTray } from './startopts/wait-tray'
+import { SelfUsageMeter } from './self-usage' // light
 // startopts: end
 
 function openStore(dataDir: string, language: Language, onMigrated: (from: number, backup: string) => void): DataStore | null {
@@ -858,10 +859,16 @@ export async function startApp(): Promise<void> {
       overlayWindow.showInactive()
       overlayKeeper?.start()
       overlayKeeper?.nudge('overlay shown')
-      if (!metricsTimer) metricsTimer = setInterval(() => void pushMetrics(), 1000)
+      if (!metricsTimer) {
+        metricsTimer = setInterval(() => void pushMetrics(), 1000)
+        ping.subscribe() // light: the overlay's Ping row has its own watch (it no longer rides on a shown Dashboard)
+      }
       void pushMetrics()
     } else {
-      if (metricsTimer) clearInterval(metricsTimer)
+      if (metricsTimer) {
+        clearInterval(metricsTimer)
+        ping.unsubscribe() // light
+      }
       metricsTimer = null
       sensors.stop() // ends the typeperf processes; they start again when the overlay is shown
       overlayKeeper?.stop()
@@ -2670,6 +2677,7 @@ export async function startApp(): Promise<void> {
   })
   // nlcontrol: end
   // guide: begin (what the getting-started help remembers)
+  const selfUsage = new SelfUsageMeter({ metrics: () => app.getAppMetrics(), now: () => Date.now(), cores: os.cpus().length }) // light
   const guideService = new GuideService({ filePath: path.join(dataDir, GUIDE_FILE), safeMode, forceWizard: process.env['VIZOR_SHOW_WIZARD'] === '1' })
   // guide: end
   app.once('will-quit', () => quickService.shutdown())
@@ -3098,6 +3106,7 @@ export async function startApp(): Promise<void> {
     'hotkeys:set': (id, accelerator) => hotkeyRegistry.set(id, accelerator), // hotkeyedit
     'i18n:get': () => mainLanguage(),
     'app:info': () => ({ appName: APP_NAME, version: app.getVersion(), safeMode, dataDir, isDev: !app.isPackaged }),
+    'app:selfUsage': () => selfUsage.read(), // light
     'window:minimize': () => mainWindow?.minimize(),
     'window:toggleMaximize': () => {
       if (!mainWindow) return
