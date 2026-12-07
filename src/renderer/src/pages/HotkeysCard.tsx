@@ -71,7 +71,7 @@ export function HotkeysCard(): ReactNode {
       clearTimeout(timer)
       timer = setTimeout(() => load().catch((err: unknown) => console.error('hotkeys: the list could not be read', err)), 250)
     }
-    const offs = [on('data', again), on('quick:state', again), on('voice:state', again), on('screen:color', again), on('voicefx:state', again), on('sboverlay:state', again), on('sounds:snapshot', again)]
+    const offs = [on('data', again), on('quick:state', again), on('voice:state', again), on('screen:color', again), on('voicefx:state', again), on('sboverlay:state', again), on('sounds:snapshot', again), on('obs:state', again)] // obs: obs:state
     return () => {
       clearTimeout(timer)
       for (const off of offs) off()

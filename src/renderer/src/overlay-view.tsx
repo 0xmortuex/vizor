@@ -4,6 +4,8 @@ import type { Metric, OverlayMetrics } from '../../shared/types'
 import type { I18n } from '../../shared/i18n'
 import { useI18n } from './i18n'
 import type { OverlayCardLook } from '../../shared/overlay-look' // ovtheme
+import type { ObsOverlay } from '../../shared/obs' // obs
+import { ObsOverlayRows } from './overlay-obs' // obs
 
 type OverlaySettings = AppData['settings']['overlay']
 
@@ -99,7 +101,7 @@ export function overlayNotes(settings: OverlaySettings, metrics: OverlayMetrics 
 }
 
 /** The overlay card. Used by the overlay window and as the preview on the Overlay page. */
-export function OverlayCard({ settings, metrics, now, look }: { settings: OverlaySettings; metrics: OverlayMetrics | null; now: number; look: OverlayCardLook }): ReactNode {
+export function OverlayCard({ settings, metrics, now, look, obs = null }: { settings: OverlaySettings; metrics: OverlayMetrics | null; now: number; look: OverlayCardLook; obs?: ObsOverlay | null }): ReactNode { // obs: obs
   const i18n = useI18n()
   return (
     <div className="ov-card" data-ov-style={look.style} style={look.vars as CSSProperties}>
@@ -109,6 +111,7 @@ export function OverlayCard({ settings, metrics, now, look }: { settings: Overla
           <span className={r.why ? `ov-v ov-why${r.bad ? ' ov-bad' : ''}` : 'ov-v'}>{r.v}</span>
         </div>
       ))}
+      {obs && <ObsOverlayRows obs={obs} />} {/* obs */}
     </div>
   )
 }

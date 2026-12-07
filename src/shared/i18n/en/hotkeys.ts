@@ -30,6 +30,7 @@ export const hotkeys = {
   'feature.voicefx': 'Voice changer',
   'feature.voice': 'Voice commands',
   'feature.app': 'Inside Vizor',
+  'feature.obs': 'OBS', // obs
 
   'action.overlay': 'Show or hide the overlay',
   'action.crosshair': 'Show or hide the crosshair',
@@ -46,6 +47,7 @@ export const hotkeys = {
   'action.voicefx': 'Start or stop the voice changer',
   'action.voicePush': 'Listen for a voice command',
   'action.search': 'Go to the search',
+  'action.obsClip': 'Save a clip in OBS (the last seconds of the replay buffer)', // obs
 
   'reg.registered': 'Active',
   'reg.failed': 'Taken',

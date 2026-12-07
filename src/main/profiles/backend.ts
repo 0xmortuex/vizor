@@ -11,6 +11,7 @@ import { wantedCode, type ProfileSettings, type ProfileStepKind } from '../../sh
 import type { ExactMode, ScreenState, Size } from '../../shared/screen'
 import { currentLook, filterModeSchema, filterParamsSchema, type FilterMode, type FilterParams, type LookKey, type ScreenColorState } from '../../shared/screen-color'
 import type { RestoreResult } from '../../shared/types'
+import { obsTokenSchema, type ObsToken, type ProfileObs } from '../../shared/obs' // obs
 import type { ProfileBackend, StepPlan } from './engine'
 import { t } from '../i18n'
 
@@ -47,11 +48,22 @@ export interface BoostLike {
   restoreRunning(gameId: string): Promise<RestoreResult>
 }
 
+// obs: begin
+/** OBS through obs-websocket (src/main/obs/service.ts): only what Vizor started is put back. */
+export interface ObsLike {
+  profilePlan(o: ProfileObs): Promise<{ before: string; already: boolean }>
+  profileApply(o: ProfileObs): Promise<ObsToken>
+  profileUndo(token: ObsToken): Promise<string | null>
+  profileNow(token: ObsToken): string
+}
+// obs: end
+
 export interface ProfileBackendDeps {
   resolution: ResolutionLike
   color: ColorLike
   mic: MicLike
   boost: BoostLike
+  obs?: ObsLike // obs
 }
 
 const sizeCode = (s: Size): string => `${s.width} x ${s.height}`
@@ -98,8 +110,16 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
         return `preset ${d.mic.settings().preset}`
       case 'boost':
         return gameId !== null && d.boost.boostOn(gameId) ? 'boost on' : 'boost off'
+      case 'obs': // obs: read through the OBS service (plan/current), never here
+        return ''
     }
   }
+  // obs: begin
+  const needObs = (): ObsLike => {
+    if (!d.obs) throw new Error(t('obs.err.notReady'))
+    return d.obs
+  }
+  // obs: end
 
   // ---- the value wanted, in words for the log ----------------------------------------------------------------
   const wordsFor = (kind: ProfileStepKind, p: ProfileSettings): string => {
@@ -116,6 +136,8 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
         return p.mic ? t(`mic.preset.${p.mic}`) : ''
       case 'boost':
         return t('profiles.value.boostOn')
+      case 'obs': // obs
+        return p.obs ? [p.obs.start === 'record' ? t('obs.profile.startRecord') : p.obs.start === 'replay' ? t('obs.profile.startReplay') : null, p.obs.scene !== null ? t('obs.profile.sceneValue', { scene: p.obs.scene }) : null].filter((x) => x !== null).join(', ') : ''
     }
   }
 
@@ -128,6 +150,13 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
         const name = p.filter.name
         if (!d.color.state().file.profiles.some((x) => x.name === name)) throw new Error(t('profiles.err.filterProfileGone', { name }))
       }
+      // obs: begin
+      if (kind === 'obs') {
+        if (!p.obs) throw new Error('no OBS choice')
+        const r = await needObs().profilePlan(p.obs)
+        return { already: r.already, before: r.before, after, afterText }
+      }
+      // obs: end
       const before = codeNow(kind, game.id)
       let already = before === after
       if (kind === 'filter' && p.filter?.kind === 'profile') {
@@ -179,6 +208,11 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
           await d.boost.apply(game.id, tweaks.length > 0 ? tweaks : (PRESETS.find((x) => x.id === 'safe')?.tweaks ?? []))
           return { gameId: game.id }
         }
+        case 'obs': {
+          // obs
+          if (!p.obs) throw new Error('no OBS choice')
+          return { ...(await needObs().profileApply(p.obs)) }
+        }
       }
     },
 
@@ -219,10 +253,13 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
           if (r.errors.length > 0) throw new Error(r.errors.join('; '))
           return null
         }
+        case 'obs': // obs: after a restart too: OBS kept running, so what Vizor started is stopped now
+          return needObs().profileUndo(obsTokenSchema.parse(token))
       }
     },
 
     async current(kind, token): Promise<string | null> {
+      if (kind === 'obs') return needObs().profileNow(obsTokenSchema.parse(token)) // obs
       const gameId = kind === 'boost' ? boostTokenSchema.parse(token).gameId : null
       return codeNow(kind, gameId)
     }

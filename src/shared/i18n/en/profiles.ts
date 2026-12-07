@@ -29,6 +29,7 @@ export const profiles = {
   'kind.crosshair': 'Crosshair',
   'kind.mic': 'Microphone preset',
   'kind.boost': 'Boost',
+  'kind.obs': 'OBS', // obs
 
   'value.filterOff': 'Picture filter off',
   'value.eyeOn': 'On, strength {level}',

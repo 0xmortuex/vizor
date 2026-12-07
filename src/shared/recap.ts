@@ -13,6 +13,7 @@ import { i18nFor } from './i18n'
 import { CONFIDENCE_LEVELS, MAX_PER_SIDE, METRICS, MIN_PER_SIDE, MIN_SESSION_MS, OVERALL, enough, evaluateMetric, overallOf, usableSession, type MetricId } from './regression'
 import { END_REASONS, type SessionRecord } from './sessions'
 import { durationText } from './sessions-logic'
+import { recapObsSchema, type RecapObs } from './obs' // obs
 
 export const RECAP_FILE = 'recap.json'
 export const RECAP_FILE_VERSION = 1
@@ -115,7 +116,9 @@ export const recapSchema = z
     /** null: the boost was off in this session. */
     boostCheck: recapBoostCheckSchema.nullable(),
     /** Hidden from the Dashboard (still listed per game). */
-    dismissed: z.boolean()
+    dismissed: z.boolean(),
+    /** obs: clips saved and OBS's skipped frames during the session; absent when OBS was not connected. */
+    obs: recapObsSchema.optional()
   })
   .strict()
 export type Recap = z.infer<typeof recapSchema>
@@ -190,7 +193,7 @@ export function boostCheck(rec: SessionRecord, history: readonly SessionRecord[]
 }
 
 /** The recap of a finished session. `ping` is what the monitor measured during it (null when it did not run). */
-export function buildRecap(rec: SessionRecord, history: readonly SessionRecord[], ping: RecapPing | null): Recap {
+export function buildRecap(rec: SessionRecord, history: readonly SessionRecord[], ping: RecapPing | null, obs: RecapObs | null = null): Recap { // obs: obs
   const m = rec.summary
   return {
     sessionId: rec.id,
@@ -205,7 +208,8 @@ export function buildRecap(rec: SessionRecord, history: readonly SessionRecord[]
     fps: m && m.frames > 0 ? { frames: m.frames, avgFps: m.avgFps, low1Fps: m.low1Fps, low01Fps: m.low01Fps, spikes: m.spikes, maxFrametimeMs: m.maxFrametimeMs } : null,
     ping,
     boostCheck: boostCheck(rec, history),
-    dismissed: false
+    dismissed: false,
+    ...(obs ? { obs } : {}) // obs
   }
 }
 

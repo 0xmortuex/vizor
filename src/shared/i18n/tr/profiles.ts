@@ -30,6 +30,7 @@ export const profiles = {
   'kind.crosshair': 'Nişangâh',
   'kind.mic': 'Mikrofon ön ayarı',
   'kind.boost': 'Hızlandırma',
+  'kind.obs': 'OBS', // obs
 
   'value.filterOff': 'Görüntü filtresi kapalı',
   'value.eyeOn': 'Açık, güç {level}',

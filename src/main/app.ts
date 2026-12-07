@@ -11,7 +11,7 @@ import { copyDue, dataDirCheck, dataDirLogLine, movedZapretDir, prepareDataDir, 
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { app, BrowserWindow, clipboard, dialog, net, Notification, powerMonitor, screen, session, shell, type Tray } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, net, Notification, powerMonitor, safeStorage, screen, session, shell, type Tray } from 'electron' // obs: safeStorage
 import { ToastKeeper } from './toast-keeper' // uxfix
 import { noticeTarget, type NoticeAbout } from '../shared/notice-targets' // uxfix
 import { noticeAllowed } from '../shared/notice-prefs' // notifprefs
@@ -49,7 +49,7 @@ import { writeSession } from './helper/session'
 import { dataDirFromArguments, isHelperTaskInstalled, readHelperTaskArguments, readHelperTaskState, runHelperTask } from './helper/setup' // rename: dataDirFromArguments, readHelperTaskArguments
 import { readDiskIndex } from './tools/mft/client'
 import { registerHotkeys } from './hotkeys'
-import { appReports, coreReports, HotkeyRegistry, parseSimulatedTaken, quickReports, sboReports, screenReports, shortcuts, soundsReports, voiceFxReports, voiceReports } from './hotkey-registry' // hotkeys
+import { appReports, coreReports, HotkeyRegistry, obsReports, parseSimulatedTaken, quickReports, sboReports, screenReports, shortcuts, soundsReports, voiceFxReports, voiceReports } from './hotkey-registry' // hotkeys; obs: obsReports
 import { registerIpc, type IpcHandlers } from './ipc'
 import { installUnhandledRejectionReporter } from './unhandled'
 import { InvalidDataFileError, readJsonFile, removeFile, writeJsonFile } from './json-file'
@@ -231,6 +231,14 @@ import { RECAP_FILE } from '../shared/recap'
 import { RecapService } from './recap/service'
 import { sessionHooksWithRecap } from './recap/hooks'
 import { createRecapHandlers } from './recap/handlers'
+// obs: begin
+import { OBS_FILE, OBS_SECRET_FILE } from '../shared/obs'
+import { ObsService, dpapiSecretStore, memorySecretStore } from './obs/service'
+import { ObsSessionTracker } from './obs/session-tracker'
+import { FakeObs, fakeSocketFactory } from './obs/fake'
+import { webSocketFactory } from './obs/client'
+import { createObsHandlers } from './obs/handlers'
+// obs: end
 // recap: end (imports)
 // voicefx: end
 import { GuideService } from './guide/service' // guide: import
@@ -812,6 +820,7 @@ export async function startApp(): Promise<void> {
           send(w, 'i18n:language', mainLanguage())
           send(w, 'overlay:settings', store.get().settings.overlay)
           send(w, 'overlay:look', overlayLookOf(store.get().settings)) // ovtheme
+          send(w, 'overlay:obs', obs?.overlayPayload() ?? null) // obs
         })
       }
       overlayWindow.showInactive()
@@ -1191,8 +1200,46 @@ export async function startApp(): Promise<void> {
   })
   app.on('quit', () => updates.onQuit())
   // whatsnew: end
+  // obs: begin (OBS through obs-websocket: connection, clip key, per-game start/stop; safe mode talks to a fake OBS)
+  let obs: ObsService | null = null // the other features' key checks read it
+  // Safe mode only: VIZOR_OBS_FAKE=recording makes the fake OBS record (with a few dropped frames) for screenshots.
+  const obsFake = safeMode ? new FakeObs(process.env['VIZOR_OBS_FAKE'] === 'recording' ? { encodeLag: 0.02 } : {}) : null
+  if (obsFake && process.env['VIZOR_OBS_FAKE'] === 'recording') obsFake.recording = true
+  const obsService = new ObsService({
+    filePath: path.join(dataDir, OBS_FILE),
+    safeMode,
+    fake: obsFake !== null,
+    secrets: safeMode ? memorySecretStore() : dpapiSecretStore(path.join(dataDir, OBS_SECRET_FILE), safeStorage),
+    factory: obsFake ? fakeSocketFactory(obsFake) : webSocketFactory,
+    isObsRunning: async () => (obsFake ? obsFake.running : (await listProcesses()).some((p) => p.name.toLowerCase() === 'obs64.exe' || p.name.toLowerCase() === 'obs32.exe')),
+    registrar: {
+      register: (accelerator, callback) => shortcuts.register(accelerator, callback), // hotkeys: recorded
+      unregister: (accelerator) => shortcuts.unregister(accelerator)
+    },
+    hotkeysOff: safeMode ? t('main.safe.hotkeys') : null,
+    others: () => [
+      { name: t('main.hotkeyName.overlay'), accelerator: store.get().settings.overlay.hotkey },
+      { name: t('main.hotkeyName.gamma'), accelerator: store.get().settings.gamma.hotkey },
+      { name: t('main.hotkeyName.crosshair'), accelerator: store.get().settings.crosshair.hotkey },
+      ...collectBindings(soundsRuntime.service.snapshot().file).map((b) => ({ name: ownerLabel(soundsRuntime.service.snapshot().file, b.owner, t), accelerator: b.accelerator })),
+      ...(quick?.ownHotkeysNamed() ?? []),
+      ...(voice?.ownHotkeysNamed() ?? []),
+      ...(screenColor?.ownHotkeysNamed() ?? []),
+      ...(voiceFx?.ownHotkeysNamed() ?? []),
+      ...(sbOverlay?.ownHotkeysNamed() ?? [])
+    ],
+    tracker: new ObsSessionTracker(),
+    push: (s) => send(mainWindow, 'obs:state', s),
+    overlay: (o) => send(overlayWindow, 'overlay:obs', o),
+    reportError: (message) => controller.reportError(message),
+    log: (line) => helperLog.info(line)
+  })
+  obs = obsService
+  app.once('will-quit', () => obsService.shutdown())
+  // obs: end
   // recap: begin (game recap after each game: own file recap.json; reads the session history and the ping monitor, measures nothing itself)
   const recapService = new RecapService({
+    obs: obsService, // obs: clips and skipped frames per session
     filePath: path.join(dataDir, RECAP_FILE),
     now: () => Date.now(),
     history: () => sessionsService.snapshot().sessions,
@@ -1450,6 +1497,7 @@ export async function startApp(): Promise<void> {
     screenColor?.applyKey() // screen: ... and the picture filter's on/off key
     voiceFx?.applyHotkey() // voicefx: ... and the voice changer's start/stop key
     sbOverlay?.applyHotkey() // sboverlay: ... and the soundboard overlay's hold key
+    obs?.applyHotkey() // obs: ... and the OBS clip key
   }
 
   const commit = (next: AppData): AppData => {
@@ -1705,7 +1753,8 @@ export async function startApp(): Promise<void> {
       ...(voice?.ownHotkeysNamed() ?? []), // voice
       ...(screenColor?.ownHotkeysNamed() ?? []), // screen
       ...(voiceFx?.ownHotkeysNamed() ?? []), // voicefx
-      ...(sbOverlay?.ownHotkeysNamed() ?? []) // sboverlay
+      ...(sbOverlay?.ownHotkeysNamed() ?? []), // sboverlay
+      ...(obs?.ownHotkeysNamed() ?? []) // obs
       // sessions: end
     ],
     isGameActive: () => controller.runningGames().length > 0,
@@ -2404,7 +2453,7 @@ export async function startApp(): Promise<void> {
     },
     soundHotkeys: () => {
       const file = soundsRuntime.service.snapshot().file
-      return [...collectBindings(file).map((b) => ({ name: ownerLabel(file, b.owner, t), accelerator: b.accelerator })), ...(voice?.ownHotkeysNamed() ?? []), ...(screenColor?.ownHotkeysNamed() ?? []), ...(voiceFx?.ownHotkeysNamed() ?? []), ...(sbOverlay?.ownHotkeysNamed() ?? [])] // voice, screen, voicefx, sboverlay
+      return [...collectBindings(file).map((b) => ({ name: ownerLabel(file, b.owner, t), accelerator: b.accelerator })), ...(voice?.ownHotkeysNamed() ?? []), ...(screenColor?.ownHotkeysNamed() ?? []), ...(voiceFx?.ownHotkeysNamed() ?? []), ...(sbOverlay?.ownHotkeysNamed() ?? []), ...(obs?.ownHotkeysNamed() ?? [])] // voice, screen, voicefx, sboverlay, obs
     },
     mic: () => {
       const st = mic.status()
@@ -2445,7 +2494,8 @@ export async function startApp(): Promise<void> {
       ...quickService.ownHotkeysNamed(),
       ...(screenColor?.ownHotkeysNamed() ?? []), // screen
       ...(voiceFx?.ownHotkeysNamed() ?? []), // voicefx
-      ...(sbOverlay?.ownHotkeysNamed() ?? []) // sboverlay
+      ...(sbOverlay?.ownHotkeysNamed() ?? []), // sboverlay
+      ...(obs?.ownHotkeysNamed() ?? []) // obs
     ],
     execute: async (action) => {
       switch (action.kind) {
@@ -2513,7 +2563,8 @@ export async function startApp(): Promise<void> {
       ...quickService.ownHotkeysNamed(),
       ...voiceService.ownHotkeysNamed(),
       ...(screenColor?.ownHotkeysNamed() ?? []), // screen
-      ...(sbOverlay?.ownHotkeysNamed() ?? []) // sboverlay
+      ...(sbOverlay?.ownHotkeysNamed() ?? []), // sboverlay
+      ...(obs?.ownHotkeysNamed() ?? []) // obs
     ],
     micRunning: () => mic.status().running,
     push: (s) => send(mainWindow, 'voicefx:state', s),
@@ -2695,7 +2746,8 @@ export async function startApp(): Promise<void> {
       ...quickService.ownHotkeysNamed(),
       ...voiceService.ownHotkeysNamed(),
       ...(voiceFx?.ownHotkeysNamed() ?? []), // voicefx
-      ...(sbOverlay?.ownHotkeysNamed() ?? []) // sboverlay
+      ...(sbOverlay?.ownHotkeysNamed() ?? []), // sboverlay
+      ...(obs?.ownHotkeysNamed() ?? []) // obs
     ],
     changed: (s) => send(mainWindow, 'screen:color', s),
     report: (message) => controller.reportError(message),
@@ -2723,7 +2775,8 @@ export async function startApp(): Promise<void> {
       ...quickService.ownHotkeysNamed(),
       ...voiceService.ownHotkeysNamed(),
       ...voiceFxService.ownHotkeysNamed(),
-      ...colorService.ownHotkeysNamed()
+      ...colorService.ownHotkeysNamed(),
+      ...(obs?.ownHotkeysNamed() ?? []) // obs
     ],
     sounds: () => {
       const snap = soundsRuntime.service.snapshot()
@@ -2760,6 +2813,8 @@ export async function startApp(): Promise<void> {
   hotkeyRegistry.report('voicefx', () => voiceFxReports(voiceFxService.snapshot()))
   hotkeyRegistry.report('sboverlay', () => sboReports(sbOverlayService.snapshot()))
   hotkeyRegistry.report('app', () => appReports())
+  hotkeyRegistry.report('obs', () => obsReports(obsService.state())) // obs
+  obsService.start() // obs: registers the clip key and connects when "connect" was on
   // hotkeys: end
   // profiles: begin (game profiles: every step goes through the services above; safe mode uses their memory backends)
   const profiles = new ProfileEngine({
@@ -2768,7 +2823,8 @@ export async function startApp(): Promise<void> {
       resolution,
       color: colorService,
       mic: { settings: () => mic.store.get().settings, setPreset: (name) => mic.setPreset(name), restoreSettings: (saved) => mic.restoreSettings(saved) },
-      boost: advanced
+      boost: advanced,
+      obs: obsService // obs
     }),
     recorder: journal,
     now: () => new Date(),
@@ -2902,6 +2958,16 @@ export async function startApp(): Promise<void> {
     ...createDepsHandlers(depsService), // deps: handlers
     ...createVoiceFxHandlers(voiceFxService), // voicefx: handlers
     ...createRecapHandlers(recapService), // recap: handlers
+    // obs: begin
+    ...createObsHandlers({
+      service: obsService,
+      clipsOf: (gameId, sessionId) => recapService.snapshot().games[gameId]?.find((r) => r.sessionId === sessionId)?.obs?.clips ?? [],
+      showInFolder: (file) => {
+        if (safeMode) throw new Error(t('main.safe.nothingOpened'))
+        shell.showItemInFolder(file)
+      }
+    }),
+    // obs: end
     ...createSboHandlers(sbOverlayService), // sboverlay: handlers
     'hotkeys:overview': () => hotkeyRegistry.overview(), // hotkeys
     'i18n:get': () => mainLanguage(),

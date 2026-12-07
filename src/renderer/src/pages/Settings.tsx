@@ -26,6 +26,7 @@ import { BackupCard } from './backup/BackupCard' // backup
 import { NotificationsCard } from './NotificationsCard' // notifprefs
 import { NeverTouchCard } from './NeverTouchCard' // nevertouch
 import { StartupCard } from './startopts/StartupCard' // startopts
+import { ObsCard } from './obs/ObsCard' // obs
 import { helperBasicActions, helperSummaryKey, hotkeyConflict, normalizeZapretDir, zapretDirProblem, type HotkeyOwner } from './settings-logic'
 
 export function SettingsPage(): ReactNode {
@@ -177,6 +178,8 @@ export function SettingsPage(): ReactNode {
         </Card>
 
         <HotkeysCard /> {/* hotkeys: every Vizor hotkey in one list, with its conflicts */}
+
+        <ObsCard /> {/* obs: Settings › OBS Studio (Basic: connect; Advanced: clip key, overlay, address) */}
 
         {/* voice: begin */}
         <Level min="advanced"><div className="span-all" data-search-id="hotkeys.voice.key"><VoicePanel /></div></Level> {/* hotkeys: anchor for the push-to-listen key */}

@@ -52,6 +52,7 @@ import { depsIpcArgSchemas } from './deps/ipc-schemas' // deps: import
 import { recapIpcArgSchemas } from './recap/ipc-schemas' // recap: import
 import { netfixIpcArgSchemas } from './netfix/ipc-schemas' // netfix: import
 import { profilesIpcArgSchemas } from './profiles/ipc-schemas' // profiles: import
+import { obsIpcArgSchemas } from './obs/ipc-schemas' // obs: import
 import { driverIpcArgSchemas } from './driver/ipc-schemas' // driver: import
 import { optimizeIpcArgSchemas } from './optimize/ipc-schemas' // optimize: import
 import { backupIpcArgSchemas } from './settings-backup/ipc-schemas' // backup: import
@@ -205,6 +206,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...recapIpcArgSchemas, // recap: registered here
   ...netfixIpcArgSchemas, // netfix: registered here
   ...profilesIpcArgSchemas, // profiles: registered here
+  ...obsIpcArgSchemas, // obs: registered here
   ...driverIpcArgSchemas, // driver: registered here
   'hotkeys:overview': none, // hotkeys
   ...optimizeIpcArgSchemas, // optimize: registered here

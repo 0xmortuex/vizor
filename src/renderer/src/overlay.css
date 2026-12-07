@@ -55,3 +55,18 @@ body.overlay-body {
   margin: 0;
   padding: 2px;
 }
+
+/* obs: the REC dot and a frame-drop value above zero, in the card's problem colour (readable over any game). */
+.ov-rec-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--ov-bad);
+  vertical-align: 0;
+}
+
+.ov-bad-v {
+  color: var(--ov-bad);
+}

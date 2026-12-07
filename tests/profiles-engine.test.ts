@@ -32,7 +32,8 @@ class FakePc {
     filter: 'filter off',
     eye: 'eye off',
     mic: 'preset Natural',
-    boost: 'boost off'
+    boost: 'boost off',
+    obs: 'obs' // obs
   }
   failApply: ProfileStepKind | null = null
   failUndo: ProfileStepKind | null = null

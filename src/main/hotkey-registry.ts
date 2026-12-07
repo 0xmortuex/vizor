@@ -25,6 +25,7 @@ import type { Settings } from '../shared/schemas'
 import type { HotkeyStatus } from '../shared/types'
 import type { VoiceState } from '../shared/voice'
 import type { VoiceFxSnapshot } from '../shared/voicefx'
+import type { ObsState } from '../shared/obs' // obs
 
 /** The globalShortcut calls the features use. */
 export interface ShortcutBackend {
@@ -196,6 +197,15 @@ export function sboReports(s: SboSnapshot): HotkeyReport[] {
   const digits = digitAccelerators(k, s.pads.length).map((d) => d.accelerator)
   return [{ id: 'sboverlay.hold', feature: 'sboverlay', label: 'hotkeys.action.sboHold', accelerator: k, scope: 'global', enabled: s.file.enabled, problem: s.hotkeyProblem, settingId: 'sboverlay.key', alsoUses: digits }]
 }
+
+// obs: begin
+/** OBS: "Save the last N seconds" (Settings › OBS; the replay buffer must run in OBS). */
+export function obsReports(s: ObsState): HotkeyReport[] {
+  const k = s.file.clipHotkey
+  if (k === null) return []
+  return [{ id: 'obs.clip', feature: 'obs', label: 'hotkeys.action.obsClip', accelerator: k, scope: 'global', enabled: true, problem: s.hotkeyProblem, settingId: 'obs.clip' }]
+}
+// obs: end
 
 /** Keys inside Vizor's window (components/SearchBar.tsx: Ctrl+K focuses the search). */
 export function appReports(): HotkeyReport[] {
