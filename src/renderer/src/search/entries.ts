@@ -38,6 +38,7 @@ import './entries-dlpause' // dlpause: Pause downloads while I play
 import './entries-latbadge' // latbadge: latency badges of the overlay
 import './entries-cs2clips' // cs2clips: Settings › CS2 kill clips
 import './entries-msimode' // msimode: the MSI mode card in Doctor
+import './entries-ptt' // ptt: push to talk
 
 // ---- Settings page
 registerSearch([

@@ -22,6 +22,7 @@ import { MixerTab } from './MixerTab' // mixer
 import { RoutingTab } from './Routing'
 import { VoiceFxTab } from './VoiceFx' // voicefx
 import { DevWatchNotice } from '../DevWatch/DevWatchPanel' // devwatch
+import { PttCard } from '../ptt/PttCard' // ptt
 
 /**
  * Audio: your microphone and your soundboard in one place. The microphone engine (micboost) and the
@@ -138,6 +139,7 @@ export function AudioPage(): ReactNode {
       {audioTab === 'microphone' && (
         <div className="stack" style={{ gap: 16 }}>
           <MicPanel snap={snap} run={run} />
+          <PttCard /> {/* ptt: push to talk */}
           <div className="grid cols-2">
             <TestMicCard snap={snap} run={run} />
             <Level min="advanced"><GamePresetsCard snap={snap} run={run} /></Level>

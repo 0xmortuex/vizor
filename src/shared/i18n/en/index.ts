@@ -59,6 +59,7 @@ import { dlpause } from './dlpause' // dlpause
 import { latbadge } from './latbadge' // latbadge
 import { cs2clips } from './cs2clips' // cs2clips
 import { msimode } from './msimode' // msimode
+import { ptt } from './ptt' // ptt
 
 export const en = {
   common,
@@ -120,5 +121,6 @@ export const en = {
   dlpause, // dlpause
   latbadge, // latbadge
   cs2clips, // cs2clips
-  msimode // msimode
+  msimode, // msimode
+  ptt // ptt
 } as const

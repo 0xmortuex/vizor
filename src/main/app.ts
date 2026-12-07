@@ -281,6 +281,13 @@ import { fixtureMsiBackend } from './msimode/fixture'
 import { createMsiModeHandlers } from './msimode/handlers'
 import { MSIMODE_FILE, MSIMODE_REG_FILE } from '../shared/msimode'
 // msimode: end (imports)
+// ptt: begin (imports)
+import { PttService } from './ptt/service'
+import { MemoryCaptureBackend, PowerShellCaptureBackend } from './ptt/endpoints'
+import { playCue } from './ptt/cue'
+import { createPttHandlers } from './ptt/handlers'
+import { engineOutputOf, PTT_FILE } from '../shared/ptt'
+// ptt: end (imports)
 import { GuideService } from './guide/service' // guide: import
 import { HEARTBEAT_MS, SessionsService } from './sessions/service'
 import { readSessionContext } from './sessions/context' // regress
@@ -3017,6 +3024,24 @@ export async function startApp(): Promise<void> {
     sbOverlayWindow.destroy()
   })
   // sboverlay: end
+  // ptt: begin (push to talk: the Windows mute of a recording device; the key is only read (GetAsyncKeyState / XInput, no hook). Safe mode: fakes)
+  const ptt = new PttService({
+    filePath: path.join(dataDir, PTT_FILE),
+    safeMode,
+    backend: safeMode ? new MemoryCaptureBackend() : new PowerShellCaptureBackend((line) => helperLog.info(line)),
+    keyDown: safeMode ? () => false : (vk) => isKeyDown(vk),
+    pads: safeMode ? new FakePadSource() : new XInputPadSource(),
+    engineOutput: () => {
+      const st = mic.manager.status()
+      const fx = voiceFxService.snapshot()
+      return engineOutputOf({ micRunning: st.running, micOutput: mic.store.get().settings.output_name, micOutputs: st.devices?.outputs ?? null, fxRunning: fx.running, fxOutput: fx.output })
+    },
+    cue: (kind) => playCue(kind),
+    push: (s) => send(mainWindow, 'ptt:state', s),
+    reportError: (message) => controller.reportError(message),
+    log: (line) => helperLog.info(line)
+  })
+  // ptt: end
   // quickpanel: begin (press a key in a game: a panel of tiles on top, each calling a service the app already has)
   const qpWire: QpWireDeps = {
     status: () => controller.getStatus(),
@@ -3309,6 +3334,7 @@ export async function startApp(): Promise<void> {
     }),
     // cs2clips: end
     ...createSboHandlers(sbOverlayService), // sboverlay: handlers
+    ...createPttHandlers(ptt), // ptt: handlers
     ...createQpHandlers(quickPanelService), // quickpanel: handlers
     ...createQpPadHandlers(quickPanelPadService), // pad
     'hotkeys:overview': () => hotkeyRegistry.overview(), // hotkeys
@@ -3755,6 +3781,13 @@ export async function startApp(): Promise<void> {
     if (quitting) return
     quitting = true
     void controller.shutdown().catch((err: unknown) => [t('main.quit.shutdown', { error: (err as Error).message })]).then(async (problems) => {
+      // ptt: begin (first, before the engines stop: every muted recording device gets its own mute back)
+      try {
+        problems.push(...(await ptt.shutdown()))
+      } catch (err) {
+        problems.push(t('ptt.err.switch', { error: (err as Error).message }))
+      }
+      // ptt: end
       // audio: begin (give the microphone its real level and a game's earlier settings back first)
       try {
         await audioHub?.shutdown()
@@ -3806,6 +3839,13 @@ export async function startApp(): Promise<void> {
     controller.reportError(t('dlpause.err.restore', { error: (err as Error).message }))
   }
   // dlpause: end
+  // ptt: begin (a mute the last run left on is put back, then push to talk starts when it is on)
+  try {
+    for (const p of await ptt.recoverOnStartup()) controller.reportError(p)
+  } catch (err) {
+    controller.reportError(t('ptt.err.switch', { error: (err as Error).message }))
+  }
+  // ptt: end
   await controller.init()
   // restore: begin (the owners can be asked now; entries whose outcome was never written are settled from their record)
   if (restoreFixture) {

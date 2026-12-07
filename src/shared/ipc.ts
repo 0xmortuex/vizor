@@ -1036,6 +1036,29 @@ export const MSIMODE_INVOKE_CHANNELS = ['msimode:get', 'msimode:plan', 'msimode:
 export type MsiModeChannel = (typeof MSIMODE_INVOKE_CHANNELS)[number]
 // msimode: end (types)
 
+// ptt: begin (types; merged into InvokeMap and EventMap by these interface declarations)
+import type { CaptureList, PttPatch, PttSnapshot } from './ptt'
+
+export interface InvokeMap {
+  /** Push-to-talk: the settings, what is muted now and why (reads only). */
+  'ptt:get': { args: []; result: PttSnapshot }
+  /** Save; turning it off gives every device its mute back (raises with what could not be put back). */
+  'ptt:set': { args: [PttPatch]; result: PttSnapshot }
+  /** The connected recording devices, for the "Microphone to mute" picker (reads only). */
+  'ptt:devices': { args: []; result: CaptureList }
+  /** ptt.json could not be read: move it aside (never deleted) and use the defaults. */
+  'ptt:resetBroken': { args: []; result: PttSnapshot }
+}
+
+export interface EventMap {
+  /** Push-to-talk's card: talking or muted, the devices, a problem. */
+  'ptt:state': PttSnapshot
+}
+
+export const PTT_INVOKE_CHANNELS = ['ptt:get', 'ptt:set', 'ptt:devices', 'ptt:resetBroken'] as const satisfies readonly (keyof InvokeMap)[]
+export type PttChannel = (typeof PTT_INVOKE_CHANNELS)[number]
+// ptt: end (types)
+
 export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, QpInvokeMap /* quickpanel */, QpPadInvokeMap /* pad */, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */, ObsInvokeMap /* obs */, Cs2ClipsInvokeMap /* cs2clips */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'hotkeys:set': { args: [string, string | null]; result: HotkeyOverview } // hotkeyedit: new keys for one row (null = off), through the feature's own setter
@@ -1543,6 +1566,7 @@ export const INVOKE_CHANNELS = [
   ...VEXLINK_INVOKE_CHANNELS, // bridge: registered here
   ...DLPAUSE_INVOKE_CHANNELS, // dlpause: registered here
   ...MSIMODE_INVOKE_CHANNELS, // msimode: registered here
+  ...PTT_INVOKE_CHANNELS, // ptt: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',
@@ -1790,7 +1814,9 @@ export const EVENT_CHANNELS = [
   'obs:state', // obs: event
   'overlay:obs', // obs: event
   'vexlink:state', // bridge: event
-  'cs2clips:state' // cs2clips: event
+  'cs2clips:state', // cs2clips: event
+  'ptt:state', // ptt: event
+  'vexlink:state' // bridge: event
 ] as const satisfies readonly EventChannel[]
 
 /** What the preload puts on window.vizor. */

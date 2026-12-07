@@ -37,6 +37,7 @@ import { OPTIMIZE_FILE, OPTIMIZE_FILE_VERSION, optimizeFileSchema } from '../../
 import { DLPAUSE_FILE, DLPAUSE_FILE_VERSION, dlPauseFileSchema } from '../../shared/dlpause' // dlpause
 import { CS2CLIPS_FILE, CS2CLIPS_FILE_VERSION, cs2ClipsFileSchema } from '../../shared/cs2clips' // cs2clips
 import { isInEffect as msiInEffect, MSIMODE_FILE, MSIMODE_FILE_VERSION, msiModeFileSchema } from '../../shared/msimode' // msimode
+import { PTT_FILE, PTT_FILE_VERSION, pttFileSchema } from '../../shared/ptt' // ptt
 import { LAUNCH_FILE, LAUNCH_FILE_VERSION, launchFileSchema, MAX_LAUNCH_EXES } from '../../shared/launch' // launch
 // saferun: begin
 import { SAFERUN_FILE, SAFERUN_FILE_VERSION, saferunFileSchema } from '../../shared/saferun'
@@ -703,6 +704,22 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // msimode: end
+  // ptt: begin
+  {
+    name: PTT_FILE,
+    get label(): string {
+      return t('ptt.files.label')
+    },
+    required: false,
+    currentVersion: PTT_FILE_VERSION,
+    describe(_v, raw) {
+      const d = pttFileSchema.parse(raw)
+      const lines = [t(d.enabled ? 'ptt.files.on' : 'ptt.files.off')]
+      if (d.held.length > 0) lines.push(t('ptt.files.held', { names: d.held.map((h) => h.name).join(', ') }))
+      return lines
+    }
+  },
+  // ptt: end
   // launch: begin
   {
     name: LAUNCH_FILE,
