@@ -11,7 +11,7 @@
  */
 import { normalizeAccelerator } from './sound-hotkeys'
 
-export const HOTKEY_FEATURES = ['overlay', 'crosshair', 'gamma', 'screen', 'quick', 'quickpanel' /* quickpanel */, 'sounds', 'sboverlay', 'voicefx', 'voice', 'app'] as const
+export const HOTKEY_FEATURES = ['overlay', 'crosshair', 'gamma', 'screen', 'quick', 'quickpanel' /* quickpanel */, 'sounds', 'sboverlay', 'voicefx', 'voice', 'app', 'obs'] as const // obs
 export type HotkeyFeature = (typeof HOTKEY_FEATURES)[number]
 
 /** global = registered with Windows (works in a game); app = only while Vizor's window has the focus. */

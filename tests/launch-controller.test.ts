@@ -186,7 +186,7 @@ describe('Play: prepared before the game runs', () => {
 describe('game profile: held steps', () => {
   const recorder: ChangeRecorder = { begin: () => 'j', applied: () => undefined, failed: () => undefined, discard: () => undefined, reverted: () => undefined, amended: () => undefined }
   function engine(): { e: ProfileEngine; calls: string[] } {
-    const values: Record<ProfileStepKind, string> = { resolution: '1920 x 1080', filter: 'filter off', eye: 'eye off', mic: 'preset Natural', output: 'output Speakers', voice: 'voice off', volumes: '', boost: 'boost off' } // profaudio
+    const values: Record<ProfileStepKind, string> = { resolution: '1920 x 1080', filter: 'filter off', eye: 'eye off', mic: 'preset Natural', output: 'output Speakers', voice: 'voice off', volumes: '', boost: 'boost off', obs: 'obs' } // profaudio
     const calls: string[] = []
     const backend: ProfileBackend = {
       plan: async (kind, p) => ({ already: values[kind] === wantedCode(kind, p), before: values[kind], after: wantedCode(kind, p), afterText: wantedCode(kind, p) }),

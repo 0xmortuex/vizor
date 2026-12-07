@@ -37,7 +37,8 @@ class FakePc {
     voice: 'voice off',
     volumes: 'discord.exe 100%',
     // profaudio: end
-    boost: 'boost off'
+    boost: 'boost off',
+    obs: 'obs' // obs
   }
   failApply: ProfileStepKind | null = null
   failUndo: ProfileStepKind | null = null

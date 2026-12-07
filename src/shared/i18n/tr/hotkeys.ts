@@ -32,6 +32,7 @@ export const hotkeys = {
   'feature.voicefx': 'Ses değiştirici',
   'feature.voice': 'Sesli komutlar',
   'feature.app': 'Vizor içinde',
+  'feature.obs': 'OBS', // obs
 
   'action.overlay': 'Oyun içi göstergeyi göster veya gizle',
   'action.crosshair': 'Nişangahı göster veya gizle',
@@ -49,6 +50,7 @@ export const hotkeys = {
   'action.voicefx': 'Ses değiştiriciyi başlat veya durdur',
   'action.voicePush': 'Sesli komut dinle',
   'action.search': 'Aramaya git',
+  'action.obsClip': 'OBS’te klip kaydet (tekrar arabelleğinin son saniyeleri)', // obs
 
   'reg.registered': 'Etkin',
   'reg.failed': 'Kullanımda',

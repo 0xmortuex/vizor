@@ -752,6 +752,34 @@ export const PROFILES_INVOKE_CHANNELS = ['profiles:get', 'profiles:set', 'profil
 export type ProfilesChannel = (typeof PROFILES_INVOKE_CHANNELS)[number]
 
 // profiles: end (types)
+// obs: begin (types)
+import type { ObsOverlay, ObsPatch, ObsState } from './obs'
+
+export interface ObsInvokeMap {
+  /** The OBS connection, its settings and what OBS reports (reads only). */
+  'obs:get': { args: []; result: ObsState }
+  /** Host, port, the overlay switch. */
+  'obs:update': { args: [ObsPatch]; result: ObsState }
+  /** Save the password encrypted (DPAPI); null or '' removes it. */
+  'obs:setPassword': { args: [string | null]; result: ObsState }
+  /** Connect now and keep connecting when OBS comes back. */
+  'obs:connect': { args: []; result: ObsState }
+  'obs:disconnect': { args: []; result: ObsState }
+  /** Read OBS's scene list again. */
+  'obs:scenes': { args: []; result: ObsState }
+  /** The clip hotkey (null = none). */
+  'obs:setHotkey': { args: [string | null]; result: ObsState }
+  /** Save the replay buffer now (the same as the hotkey). */
+  'obs:saveClip': { args: []; result: ObsState }
+  /** Show a recap's clips in Explorer (game id, session id). */
+  'obs:showClips': { args: [string, string]; result: void }
+  /** obs.json could not be read: move it aside (never deleted) and use the defaults. */
+  'obs:resetBroken': { args: []; result: ObsState }
+}
+
+export const OBS_INVOKE_CHANNELS = ['obs:get', 'obs:update', 'obs:setPassword', 'obs:connect', 'obs:disconnect', 'obs:scenes', 'obs:setHotkey', 'obs:saveClip', 'obs:showClips', 'obs:resetBroken'] as const satisfies readonly (keyof ObsInvokeMap)[]
+export type ObsChannel = (typeof OBS_INVOKE_CHANNELS)[number]
+// obs: end (types)
 // hotkeys: begin (types)
 import type { HotkeyOverview } from './hotkey-registry'
 // hotkeys: end (types)
@@ -906,7 +934,7 @@ export const STARTOPTS_INVOKE_CHANNELS = ['startopts:get', 'startopts:update', '
 export type StartOptsChannel = (typeof STARTOPTS_INVOKE_CHANNELS)[number]
 // startopts: end (types)
 
-export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, QpInvokeMap /* quickpanel */, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */ { // all feature maps
+export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, QpInvokeMap /* quickpanel */, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */, ObsInvokeMap /* obs */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'hotkeys:set': { args: [string, string | null]; result: HotkeyOverview } // hotkeyedit: new keys for one row (null = off), through the feature's own setter
   'app:info': { args: []; result: AppInfo }
@@ -1395,6 +1423,7 @@ export const INVOKE_CHANNELS = [
   ...NL_INVOKE_CHANNELS, // nlcontrol: registered here
   ...DEVWATCH_INVOKE_CHANNELS, // devwatch: registered here
   ...PROFILES_INVOKE_CHANNELS, // profiles: registered here
+  ...OBS_INVOKE_CHANNELS, // obs: registered here
   ...OLDAPP_INVOKE_CHANNELS, // oldapp: registered here
   ...DRIVER_INVOKE_CHANNELS, // driver: registered here
   'hotkeys:overview', // hotkeys
@@ -1594,6 +1623,9 @@ export interface EventMap {
   'recap:snapshot': RecapSnapshot, // recap: event
   'sboverlay:state': SboSnapshot, // sboverlay: event
   'quickpanel:state': QpSnapshot, // quickpanel: event
+  'obs:state': ObsState, // obs: event
+  /** To the overlay window: the REC dot and OBS's skipped frames (null = draw nothing). */
+  'overlay:obs': ObsOverlay | null // obs: event
 }
 
 export type EventChannel = keyof EventMap
@@ -1643,6 +1675,8 @@ export const EVENT_CHANNELS = [
   'recap:snapshot', // recap: event
   'sboverlay:state', // sboverlay: event
   'quickpanel:state', // quickpanel: event
+  'obs:state', // obs: event
+  'overlay:obs' // obs: event
 ] as const satisfies readonly EventChannel[]
 
 /** What the preload puts on window.vizor. */

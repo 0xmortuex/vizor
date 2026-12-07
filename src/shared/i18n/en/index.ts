@@ -53,6 +53,7 @@ import { autobackup } from './autobackup' // autobackup
 import { nevertouch } from './nevertouch' // nevertouch
 import { startopts } from './startopts' // startopts
 import { dnd } from './dnd' // dnd
+import { obs } from './obs' // obs
 
 export const en = {
   common,
@@ -108,5 +109,6 @@ export const en = {
   autobackup, // autobackup
   nevertouch, // nevertouch
   startopts, // startopts
-  dnd // dnd
+  dnd, // dnd
+  obs // obs
 } as const

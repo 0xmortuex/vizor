@@ -23,6 +23,7 @@ import { profileNameSchema } from './screen-color'
 import { describeEntries, MIXER_MAX_ENTRIES_PER_RULE, mixerRuleEntrySchema } from './mixer'
 import { voiceFxPresetIdSchema } from './voicefx-effects'
 // profaudio: end
+import { obsWantedCode, profileObsSchema } from './obs' // obs
 
 export const PROFILES_FILE = 'game-profiles.json'
 export const PROFILES_FILE_VERSION = 1
@@ -32,7 +33,7 @@ export const MAX_PROFILES = 500
 export const MAX_PROFILE_LOG = 300
 
 /** The order steps are applied in. They are put back in the reverse order. */
-export const PROFILE_STEP_KINDS = ['resolution', 'filter', 'eye', 'mic', 'output', 'voice', 'volumes', 'boost'] as const // profaudio: output, voice, volumes
+export const PROFILE_STEP_KINDS = ['resolution', 'filter', 'eye', 'mic', 'output', 'voice', 'volumes', 'boost', 'obs'] as const // profaudio: output, voice, volumes; obs: last, so it is put back first
 export type ProfileStepKind = (typeof PROFILE_STEP_KINDS)[number]
 
 /** The looks a profile can pick ("Normal" is the filter off, which is its own choice). */
@@ -111,7 +112,9 @@ export const profileSettingsSchema = z
     volumes: profileVolumesSchema.nullable().default(null),
     // profaudio: end
     /** 'on' = apply this game's boost (its preset, Safe when none is chosen). */
-    boost: z.literal('on').nullable()
+    boost: z.literal('on').nullable(),
+    /** obs: start recording / the replay buffer and switch scene in OBS (optional: files from before have no key). */
+    obs: profileObsSchema.nullable().optional()
   })
   .strict()
 export type ProfileSettings = z.infer<typeof profileSettingsSchema>
@@ -122,7 +125,7 @@ export function emptyProfile(): ProfileSettings {
 
 /** The kinds this profile changes, in apply order. */
 export function chosenKinds(p: ProfileSettings): ProfileStepKind[] {
-  return PROFILE_STEP_KINDS.filter((k) => p[k] !== null)
+  return PROFILE_STEP_KINDS.filter((k) => p[k] !== null && p[k] !== undefined) // obs: an absent key is "Don't change"
 }
 
 export function isEmptyProfile(p: ProfileSettings): boolean {
@@ -245,6 +248,8 @@ export function wantedCode(kind: ProfileStepKind, p: ProfileSettings): string {
     case 'volumes':
       return p.volumes ? volumesCode(p.volumes) : ''
     // profaudio: end
+    case 'obs': // obs
+      return p.obs ? obsWantedCode(p.obs) : ''
   }
 }
 

@@ -55,6 +55,7 @@ import { autobackup } from './autobackup' // autobackup
 import { nevertouch } from './nevertouch' // nevertouch
 import { startopts } from './startopts' // startopts
 import { dnd } from './dnd' // dnd
+import { obs } from './obs' // obs
 
 export const tr = {
   common,
@@ -110,5 +111,6 @@ export const tr = {
   autobackup, // autobackup
   nevertouch, // nevertouch
   startopts, // startopts
-  dnd // dnd
+  dnd, // dnd
+  obs // obs
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

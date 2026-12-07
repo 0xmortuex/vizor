@@ -29,6 +29,7 @@ import './entries-startopts' // startopts: Settings › Startup
 import './entries-dnd' // dnd: Quiet while I play
 import './entries-quickpanel' // quickpanel
 import './entries-profaudio' // profaudio: sound choices of a game profile
+import './entries-obs' // obs: Settings › OBS Studio
 
 // ---- Settings page
 registerSearch([

@@ -32,6 +32,7 @@ import { SectionHeader, StatusChip } from '../components/ds'
 import { OutputField, VoiceField, VolumesEditor } from './GameProfileSound' // profaudio
 import { AsyncButton, Button, Field, Notice } from '../components/ui'
 import './game-profile.css'
+import { ObsGameFields } from './obs/ObsGameFields' // obs
 
 const KEEP = ''
 
@@ -211,6 +212,7 @@ export function GameProfilePanel({ game, running }: { game: GameProfile; running
             </select>
           </Field>
         </Level>
+        <Level min="advanced"><ObsGameFields profile={profile} disabled={!state} idOf={id} save={save} /></Level> {/* obs */}
         {profile.eye?.on && (
           <Level min="advanced">
             <EyeLevel id={id('eyelevel')} level={profile.eye.level} onCommit={(level) => void save({ eye: { on: true, level } })} />

@@ -22,6 +22,7 @@ import {
 import type { NetqTargetData } from '../../shared/netq'
 import type { SlowdownInputs } from '../../shared/recap-slowdowns' // lagwhy
 import type { SessionRecord } from '../../shared/sessions'
+import type { RecapObs } from '../../shared/obs' // obs
 import { fmt, t } from '../i18n'
 import { VersionedStore, type VersionedFileSpec } from '../versioned-store'
 import { RecapPingTracker } from './ping-tracker'
@@ -50,7 +51,9 @@ export interface RecapDeps {
    * lagwhy: what was recording at the end of the game (lag detective, Black Box) and the Black Box tab
    * reading, for "What slowed you down". Without it the recap has no such section.
    */
-  slowdowns?: () => SlowdownInputs
+  slowdowns?: () => SlowdownInputs,
+  /** obs: what OBS did during a session (clips, skipped frames); collected by the OBS service. */
+  obs?: { gameStarted(gameId: string): void; take(gameId: string): RecapObs | null }
 }
 
 export class RecapService {
@@ -74,6 +77,7 @@ export class RecapService {
   /** A game's session started: its ping samples are collected from now on. */
   gameStarted(gameId: string): void {
     this.ping.start(gameId, this.d.now())
+    this.d.obs?.gameStarted(gameId) // obs
   }
 
   /** The network quality monitor took a round of samples. */
@@ -84,6 +88,7 @@ export class RecapService {
   /** A session ended without a record (nothing was running for it): forget its samples. */
   forget(gameId: string): void {
     this.ping.take(gameId)
+    this.d.obs?.take(gameId) // obs
   }
 
   /**
@@ -91,7 +96,7 @@ export class RecapService {
    * Raises when recap.json cannot be written (the caller reports it).
    */
   sessionFinished(rec: SessionRecord, notify: boolean): Recap {
-    const recap = buildRecap(rec, this.d.history(), this.ping.take(rec.gameId), this.d.slowdowns?.()) // lagwhy: slowdowns
+    const recap = buildRecap(rec, this.d.history(), this.ping.take(rec.gameId), this.d.slowdowns?.(), this.d.obs?.take(rec.gameId) ?? null) // lagwhy: slowdowns; obs
     this.store.update((f) => addRecap(f, recap))
     this.changed()
     if (notify && this.store.get().settings.notify) {

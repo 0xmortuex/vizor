@@ -70,6 +70,7 @@ import { OLDAPP_FILE, OLDAPP_FILE_VERSION, oldAppFileSchema } from '../../shared
 import { DRIVER_FILE, DRIVER_FILE_VERSION, driverFileSchema } from '../../shared/driver' // driver
 import { AUTO_BACKUP_FILE, AUTO_BACKUP_FILE_VERSION, autoBackupFileSchema } from '../../shared/auto-backup' // autobackup
 import { STARTOPTS_FILE, STARTOPTS_FILE_VERSION, startOptsFileSchema } from '../../shared/startopts' // startopts
+import { OBS_FILE, OBS_FILE_VERSION, obsFileSchema } from '../../shared/obs' // obs
 import { t } from '../i18n'
 
 export type DataFileInspection =
@@ -584,6 +585,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // startopts: end
+  // obs: begin (the password is not in it: obs-password.bin is encrypted and never listed here)
+  {
+    name: OBS_FILE,
+    get label(): string {
+      return t('obs.files.label')
+    },
+    required: false,
+    currentVersion: OBS_FILE_VERSION,
+    describe(_v, raw) {
+      const d = obsFileSchema.parse(raw)
+      return [t('obs.files.summary', { host: d.host, port: d.port }), t(d.autoConnect ? 'obs.files.connectOn' : 'obs.files.connectOff')]
+    }
+  },
+  // obs: end
   // optimize: begin
   {
     name: OPTIMIZE_FILE,

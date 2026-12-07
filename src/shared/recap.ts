@@ -14,6 +14,7 @@ import { CONFIDENCE_LEVELS, MAX_PER_SIDE, METRICS, MIN_PER_SIDE, MIN_SESSION_MS,
 import { END_REASONS, type SessionRecord } from './sessions'
 import { durationText } from './sessions-logic'
 import { buildSlowdowns, recapSlowdownsSchema, type SlowdownInputs } from './recap-slowdowns' // lagwhy
+import { recapObsSchema, type RecapObs } from './obs' // obs
 
 export const RECAP_FILE = 'recap.json'
 export const RECAP_FILE_VERSION = 1
@@ -126,7 +127,9 @@ export const recapSchema = z
     /** "What slowed you down" (lagwhy; absent on recaps made before it existed). */
     slowdowns: recapSlowdownsSchema.optional(),
     /** Hidden from the Dashboard (still listed per game). */
-    dismissed: z.boolean()
+    dismissed: z.boolean(),
+    /** obs: clips saved and OBS's skipped frames during the session; absent when OBS was not connected. */
+    obs: recapObsSchema.optional()
   })
   .strict()
 export type Recap = z.infer<typeof recapSchema>
@@ -204,7 +207,7 @@ export function boostCheck(rec: SessionRecord, history: readonly SessionRecord[]
  * The recap of a finished session. `ping` is what the monitor measured during it (null when it did not run).
  * `slow` (lagwhy) adds "What slowed you down"; without it the recap has no such section.
  */
-export function buildRecap(rec: SessionRecord, history: readonly SessionRecord[], ping: RecapPing | null, slow?: SlowdownInputs): Recap {
+export function buildRecap(rec: SessionRecord, history: readonly SessionRecord[], ping: RecapPing | null, slow?: SlowdownInputs, obs: RecapObs | null = null): Recap { // obs: obs
   const m = rec.summary
   return {
     sessionId: rec.id,
@@ -220,7 +223,8 @@ export function buildRecap(rec: SessionRecord, history: readonly SessionRecord[]
     ping,
     boostCheck: boostCheck(rec, history),
     ...(slow ? { slowdowns: buildSlowdowns(rec, ping, slow) } : {}), // lagwhy
-    dismissed: false
+    dismissed: false,
+    ...(obs ? { obs } : {}) // obs
   }
 }
 

@@ -20,6 +20,7 @@ import type { OutputDeviceBackend } from '../audio/output-device'
 import type { ExactMode, ScreenState, Size } from '../../shared/screen'
 import { currentLook, filterModeSchema, filterParamsSchema, type FilterMode, type FilterParams, type LookKey, type ScreenColorState } from '../../shared/screen-color'
 import type { RestoreResult } from '../../shared/types'
+import { obsTokenSchema, type ObsToken, type ProfileObs } from '../../shared/obs' // obs
 import type { ProfileBackend, StepPlan } from './engine'
 import { t } from '../i18n'
 
@@ -97,6 +98,15 @@ export interface MixerLike {
   profileHolds(gameId: string): boolean
 }
 // profaudio: end
+// obs: begin
+/** OBS through obs-websocket (src/main/obs/service.ts): only what Vizor started is put back. */
+export interface ObsLike {
+  profilePlan(o: ProfileObs): Promise<{ before: string; already: boolean }>
+  profileApply(o: ProfileObs): Promise<ObsToken>
+  profileUndo(token: ObsToken): Promise<string | null>
+  profileNow(token: ObsToken): string
+}
+// obs: end
 
 export interface ProfileBackendDeps {
   resolution: ResolutionLike
@@ -108,6 +118,7 @@ export interface ProfileBackendDeps {
   voice: VoiceLike
   mixer: MixerLike
   // profaudio: end
+  obs?: ObsLike // obs
 }
 
 const sizeCode = (s: Size): string => `${s.width} x ${s.height}`
@@ -180,6 +191,8 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
       case 'voice':
       case 'volumes':
         throw new Error(`${kind} is read with codeNowAsync`)
+      case 'obs': // obs: read through the OBS service (plan/current), never here
+        return ''
     }
   }
   // profaudio: begin
@@ -203,6 +216,12 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
     }
   }
   // profaudio: end
+  // obs: begin
+  const needObs = (): ObsLike => {
+    if (!d.obs) throw new Error(t('obs.err.notReady'))
+    return d.obs
+  }
+  // obs: end
 
   // ---- the value wanted, in words for the log ----------------------------------------------------------------
   const wordsFor = (kind: ProfileStepKind, p: ProfileSettings): string => {
@@ -229,6 +248,8 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
       case 'volumes':
         return p.volumes ? volumesCode(p.volumes) : ''
       // profaudio: end
+      case 'obs': // obs
+        return p.obs ? [p.obs.start === 'record' ? t('obs.profile.startRecord') : p.obs.start === 'replay' ? t('obs.profile.startReplay') : null, p.obs.scene !== null ? t('obs.profile.sceneValue', { scene: p.obs.scene }) : null].filter((x) => x !== null).join(', ') : ''
     }
   }
 
@@ -280,6 +301,13 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
       // profaudio: begin
       if (kind === 'output' || kind === 'voice' || kind === 'volumes') return planSound(kind, p, after, afterText)
       // profaudio: end
+      // obs: begin
+      if (kind === 'obs') {
+        if (!p.obs) throw new Error('no OBS choice')
+        const r = await needObs().profilePlan(p.obs)
+        return { already: r.already, before: r.before, after, afterText }
+      }
+      // obs: end
       const before = codeNow(kind, game.id)
       let already = before === after
       if (kind === 'filter' && p.filter?.kind === 'profile') {
@@ -380,6 +408,11 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
           return { gameId: game.id, apps: entries.map((e) => e.app) }
         }
         // profaudio: end
+        case 'obs': {
+          // obs
+          if (!p.obs) throw new Error('no OBS choice')
+          return { ...(await needObs().profileApply(p.obs)) }
+        }
       }
     },
 
@@ -454,10 +487,13 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
           return r.gone > 0 ? t('profiles.note.volumesGone', { count: r.gone }) : null
         }
         // profaudio: end
+        case 'obs': // obs: after a restart too: OBS kept running, so what Vizor started is stopped now
+          return needObs().profileUndo(obsTokenSchema.parse(token))
       }
     },
 
     async current(kind, token): Promise<string | null> {
+      if (kind === 'obs') return needObs().profileNow(obsTokenSchema.parse(token)) // obs
       const gameId = kind === 'boost' ? boostTokenSchema.parse(token).gameId : null
       // profaudio: begin
       if (kind === 'output' || kind === 'voice' || kind === 'volumes') return codeNowAsync(kind, gameId, kind === 'volumes' ? volumesTokenSchema.parse(token).apps : [])

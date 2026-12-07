@@ -19,6 +19,7 @@ import { SettingRow, StatusChip, Tile, TileGrid } from '../components/ds'
 import { RecapSlowdowns } from '../components/RecapSlowdowns' // lagwhy
 import { AsyncButton, Button, Card, Notice, Switch } from '../components/ui'
 import './recap.css'
+import { ObsRecapLines } from './obs/ObsRecapLines' // obs
 
 /** The recap file's state; follows the main process. */
 function useRecap(): { snapshot: RecapSnapshot | null; error: string | null } {
@@ -181,6 +182,7 @@ function RecapBody({ recap, sessions }: { recap: Recap; sessions: readonly Sessi
         <Tile label={t('recap.tile.ping')} value={p && p.avgMs !== null ? t('recap.ping.value', { ms: whole(fmt, p.avgMs) }) : t('recap.ping.none')} hint={pingHint} />
       </TileGrid>
       <RecapSlowdowns recap={recap} /> {/* lagwhy */}
+      <ObsRecapLines obs={recap.obs} gameId={recap.gameId} sessionId={recap.sessionId} /> {/* obs */}
       {recap.boostCheck && <BoostSection check={recap.boostCheck} />}
       <Level min="advanced">
         <SessionChart recap={recap} sessions={sessions} />

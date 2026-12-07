@@ -1,0 +1,98 @@
+/* obs: Settings › OBS Studio, the OBS fields of a game profile and the recap's OBS lines. Theme variables only. */
+.obs-p {
+  margin: 0;
+}
+
+.obs-h {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.obs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.obs-steps {
+  padding: 12px 14px;
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
+.obs-ol {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+
+.obs-pw {
+  flex-wrap: nowrap;
+}
+
+.obs-pw .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.obs-chips {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.obs-adv {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--edge-card);
+}
+
+.obs-place {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.obs-place .field {
+  margin: 0;
+}
+
+.obs-port {
+  width: 9ch;
+}
+
+.obs-key {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.obs-scene {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.obs-scene .input {
+  width: 100%;
+}
+
+.obs-path {
+  overflow-wrap: anywhere;
+}
+
+.obs-recap {
+  display: grid;
+  gap: 6px;
+}
+
+.obs-recap-clips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
