@@ -987,6 +987,22 @@ export const DLPAUSE_INVOKE_CHANNELS = ['dlpause:get', 'dlpause:set', 'dlpause:o
 export type DlPauseChannel = (typeof DLPAUSE_INVOKE_CHANNELS)[number]
 // dlpause: end (types)
 
+// limiter: begin (types; merged into InvokeMap by this interface declaration)
+import type { LimiterSettingsPatch, LimiterSnapshot } from './limiter'
+
+export interface InvokeMap {
+  /** The loudness spike limiter and the max volume cap: settings, the apps turned down now, the master volume. */
+  'limiter:get': { args: []; result: LimiterSnapshot }
+  /** Save settings; turning it off puts every app (and the master volume) back to the person's level now. */
+  'limiter:set': { args: [LimiterSettingsPatch]; result: LimiterSnapshot }
+  /** limiter.json could not be read: move it aside (never deleted) and start fresh. */
+  'limiter:resetBroken': { args: []; result: LimiterSnapshot }
+}
+
+export const LIMITER_INVOKE_CHANNELS = ['limiter:get', 'limiter:set', 'limiter:resetBroken'] as const satisfies readonly (keyof InvokeMap)[]
+export type LimiterChannel = (typeof LIMITER_INVOKE_CHANNELS)[number]
+// limiter: end (types)
+
 export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, QpInvokeMap /* quickpanel */, QpPadInvokeMap /* pad */, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */, ObsInvokeMap /* obs */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'hotkeys:set': { args: [string, string | null]; result: HotkeyOverview } // hotkeyedit: new keys for one row (null = off), through the feature's own setter
@@ -1492,6 +1508,7 @@ export const INVOKE_CHANNELS = [
   ...STARTOPTS_INVOKE_CHANNELS, // startopts: registered here
   ...VEXLINK_INVOKE_CHANNELS, // bridge: registered here
   ...DLPAUSE_INVOKE_CHANNELS, // dlpause: registered here
+  ...LIMITER_INVOKE_CHANNELS, // limiter: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',

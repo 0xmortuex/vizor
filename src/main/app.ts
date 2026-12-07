@@ -265,6 +265,12 @@ import { sessionHooksWithDlPause } from './dlpause/hooks'
 import { createDlPauseHandlers } from './dlpause/handlers'
 import { DLPAUSE_FILE, STEAM_DOWNLOADS_URL } from '../shared/dlpause'
 // dlpause: end (imports)
+// limiter: begin (imports)
+import { LimiterService } from './limiter/service'
+import { PowerShellLimiterBackend, sampleLimiterBackend } from './limiter/backend'
+import { createLimiterHandlers } from './limiter/handlers'
+import { LIMITER_FILE } from '../shared/limiter'
+// limiter: end (imports)
 import { GuideService } from './guide/service' // guide: import
 import { HEARTBEAT_MS, SessionsService } from './sessions/service'
 import { readSessionContext } from './sessions/context' // regress
@@ -1893,8 +1899,18 @@ export async function startApp(): Promise<void> {
           }
         })()
       : new PowerShellMixerBackend()
+  // limiter: begin (the loudness limiter turns app volumes down for a moment; the mixer's rules and profiles set the level it comes back to. Safe mode: sample apps in memory)
+  const limiter = new LimiterService({
+    filePath: path.join(dataDir, LIMITER_FILE),
+    backend: safeMode ? sampleLimiterBackend() : new PowerShellLimiterBackend({ log: (line) => helperLog.info(line) }),
+    ownExe: path.basename(process.execPath).toLowerCase(),
+    safeMode,
+    log: (line) => helperLog.info(line),
+    reportError: (message) => controller.reportError(message)
+  })
+  // limiter: end
   mixerService = new MixerService({
-    backend: mixerBackend,
+    backend: limiter.wrapMixer(mixerBackend), // limiter: reads and sets the person's own level
     store: MixerStore.open(path.join(dataDir, MIXER_FILE)),
     recorder: journal, // restore
     ownExe: path.basename(process.execPath).toLowerCase(),
@@ -3191,6 +3207,7 @@ export async function startApp(): Promise<void> {
     ...createOldappHandlers(oldApp), // oldapp: handlers
     ...createOptimizeHandlers(optimize), // optimize: handlers
     // dlpause: begin
+    ...createLimiterHandlers(limiter), // limiter: handlers
     ...createDlPauseHandlers(dlPause, async () => {
       if (safeMode) throw new Error(t('dlpause.err.safeMode'))
       await shell.openExternal(STEAM_DOWNLOADS_URL)
@@ -3695,6 +3712,13 @@ export async function startApp(): Promise<void> {
         problems.push(t('dlpause.err.restore', { error: (err as Error).message }))
       }
       // dlpause: end
+      // limiter: begin (after the audio hub: the app volumes and the master volume back to the person's level, the reader ended)
+      try {
+        problems.push(...(await limiter.shutdown()))
+      } catch (err) {
+        problems.push(t('limiter.err.restore', { problems: (err as Error).message }))
+      }
+      // limiter: end
       if (problems.length > 0) {
         dialog.showMessageBoxSync({ type: 'warning', title: APP_NAME, message: t('main.quit.notUndone'), detail: problems.join('\n') })
       }
@@ -3711,6 +3735,15 @@ export async function startApp(): Promise<void> {
     controller.reportError(t('dlpause.err.restore', { error: (err as Error).message }))
   }
   // dlpause: end
+  // limiter: begin (volumes a crashed run left turned down come back first, then the limiter starts if it is on)
+  try {
+    const note = await limiter.recoverOnStartup()
+    if (note) helperLog.info(`limiter: ${note}`)
+  } catch (err) {
+    controller.reportError(t('limiter.err.restore', { problems: (err as Error).message }))
+  }
+  limiter.start()
+  // limiter: end
   await controller.init()
   // restore: begin (the owners can be asked now; entries whose outcome was never written are settled from their record)
   if (restoreFixture) {

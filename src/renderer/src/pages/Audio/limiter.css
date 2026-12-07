@@ -1,0 +1,84 @@
+/* limiter: the loudness limiter card on the App volumes tab (LimiterCard.tsx). Theme variables only. */
+.limiter-state {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.limiter-p {
+  margin: 0;
+}
+.limiter-slider {
+  display: grid;
+  gap: 4px;
+}
+.limiter-slider-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text);
+}
+.limiter-slider-value {
+  color: var(--text-muted);
+}
+.limiter-slider input[type='range'] {
+  width: 100%;
+}
+.limiter-slider-ends {
+  display: flex;
+  justify-content: space-between;
+}
+.limiter-adv {
+  border-top: 1px solid var(--edge-card);
+  padding-top: 12px;
+}
+.limiter-apps {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius);
+  display: grid;
+  gap: 6px;
+}
+.limiter-apps legend {
+  padding: 0 6px;
+  color: var(--text-muted);
+}
+.limiter-now h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--text);
+}
+.limiter-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.limiter-table th,
+.limiter-table td {
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--edge-card);
+}
+.limiter-table th {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.limiter-cap {
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--edge-card);
+  padding-top: 12px;
+}
+.limiter-inline-icon {
+  vertical-align: -2px;
+  margin-right: 6px;
+}
+.limiter-raw {
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.limiter-after-mixer {
+  margin-top: 16px;
+}

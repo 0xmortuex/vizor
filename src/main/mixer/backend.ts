@@ -167,6 +167,9 @@ public static class Mixer {
 }
 `
 
+/** limiter: the same Core Audio declarations, compiled into the limiter's long-lived reader (limiter/backend.ts). */
+export const MIXER_CSHARP = CSHARP // limiter
+
 function script(op: 'list' | 'set', arg: object | null): string {
   const b64 = Buffer.from(JSON.stringify(arg ?? {}), 'utf8').toString('base64')
   const common = `$ErrorActionPreference='Stop'

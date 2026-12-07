@@ -35,6 +35,7 @@ import './entries-profaudio' // profaudio: sound choices of a game profile
 import './entries-obs' // obs: Settings › OBS Studio
 import './entries-noise' // noise: noise suppression on the Voice changer tab
 import './entries-dlpause' // dlpause: Pause downloads while I play
+import './entries-limiter' // limiter: the loudness limiter and the max volume cap
 
 // ---- Settings page
 registerSearch([

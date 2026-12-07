@@ -35,6 +35,7 @@ import { SCENES_FILE, SCENES_FILE_VERSION, scenesFileSchema, MAX_SCENES } from '
 import { MAX_PROFILES, PROFILES_FILE, PROFILES_FILE_VERSION, profilesFileSchema } from '../../shared/profiles' // profiles
 import { OPTIMIZE_FILE, OPTIMIZE_FILE_VERSION, optimizeFileSchema } from '../../shared/optimize' // optimize
 import { DLPAUSE_FILE, DLPAUSE_FILE_VERSION, dlPauseFileSchema } from '../../shared/dlpause' // dlpause
+import { LIMITER_FILE, LIMITER_FILE_VERSION, limiterFileSchema } from '../../shared/limiter' // limiter
 import { LAUNCH_FILE, LAUNCH_FILE_VERSION, launchFileSchema, MAX_LAUNCH_EXES } from '../../shared/launch' // launch
 // saferun: begin
 import { SAFERUN_FILE, SAFERUN_FILE_VERSION, saferunFileSchema } from '../../shared/saferun'
@@ -673,6 +674,23 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // dlpause: end
+  // limiter: begin
+  {
+    name: LIMITER_FILE,
+    get label(): string {
+      return t('limiter.files.label')
+    },
+    required: false,
+    currentVersion: LIMITER_FILE_VERSION,
+    describe(_v, raw) {
+      const d = limiterFileSchema.parse(raw)
+      const lines = [t(d.settings.enabled ? 'limiter.files.on' : 'limiter.files.off')]
+      if (d.settings.capEnabled) lines.push(t('limiter.files.cap', { percent: d.settings.capPercent }))
+      if (d.held.length > 0) lines.push(t('limiter.files.held', { count: d.held.length }))
+      return lines
+    }
+  },
+  // limiter: end
   // launch: begin
   {
     name: LAUNCH_FILE,
