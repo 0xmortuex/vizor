@@ -4,6 +4,29 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
+## 2.4.39 - 2026-12-07
+
+Düzeltmeler ve daha güvenli öneriler.
+
+### Oyunlar
+- Valorant, League of Legends ve FACEIT oyuncuları: Vizor artık Bellek bütünlüğünü kapatmanızı önermiyor. Kapalıysa ve oyununuz buna ihtiyaç duyuyorsa Vizor bunu söyler ve tam Windows ayarını gösterir.
+- Bir oyunun uygulama ses düzeyleri artık tek bir yerde: Ses › Uygulama ses düzeyleri. Oyun profili paneli aynı kuralı düzenler. 2.4.38'de bir oyun profiline kaydedilen ses düzeyleri bir kez oraya taşınır; oyunun zaten bir kuralı olduğu için biri atlanırsa Vizor size söyler.
+- Vizor kaydedilenleri okuyamasa bile oyun özeti kaydedilir; özeti kaybetmek yerine neyin ters gittiğini söyler.
+
+### OBS Studio
+- Tekrar oynatma arabelleğinin süresi artık OBS hangi dilde olursa olsun, arabellek başladıktan sonra gösteriliyor.
+- Bir kaydı duraklatmak artık REC noktasını gizlemiyor.
+- Vizor'u OBS'in WebSocket oturum listesinden çıkarırsanız artık kendiliğinden yeniden bağlanmıyor.
+- Tekrar oynatma arabelleği kapalı ya da çalışmıyorken daha açık iletiler.
+
+### Kısayollar
+- Gösterge, gama ve nişangah tuşları kaydedilirken artık Vizor'un diğer tüm tuşlarıyla karşılaştırılıyor.
+- Tüm klavye kısayolları listesinde ses paneli göstergesinin tuşunu değiştirmek, kaydetmeden önce rakam tuşlarını da denetliyor.
+
+### Düzeltmeler
+- Hızlandırma ve Doktor sayfalarındaki durum etiketleri Türkçede artık kesilmiyor.
+- Bir çalışma kartının paylaşım kodunu kopyalamak başarısız olursa artık bunu bildiriyor.
+
 ## 2.4.38 - 2026-12-07
 
 Vizor artık OBS ile çalışıyor, oyun özeti oyunun neden takıldığını söylüyor ve hızlı panel düğmelerinizi oyunun üzerine getiriyor.

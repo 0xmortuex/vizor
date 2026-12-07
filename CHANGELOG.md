@@ -5,6 +5,29 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
+## 2.4.39 - 2026-12-07
+
+Fixes and safer advice.
+
+### Games
+- Valorant, League of Legends and FACEIT players: Vizor no longer suggests turning Memory integrity off. If it is off and your game needs it, Vizor says so and shows the exact Windows setting.
+- App volumes for a game now live in one place, Audio › App volumes. The game profile panel edits the same rule. Volumes saved in a 2.4.38 game profile are moved there once, and Vizor tells you if one was dropped because the game already had a rule.
+- The game recap is saved even when Vizor cannot read what was recorded; it says what went wrong instead of losing the recap.
+
+### OBS Studio
+- The replay buffer length now shows with OBS in any language, after the replay buffer starts.
+- Pausing a recording no longer hides the REC dot.
+- If you remove Vizor in OBS's WebSocket session list, it no longer reconnects by itself.
+- Clearer messages when the replay buffer is off or not running.
+
+### Shortcuts
+- The overlay, gamma and crosshair keys are now checked against all other Vizor keys when you save them.
+- In All keyboard shortcuts, changing the soundboard overlay key checks its number keys before saving.
+
+### Fixes
+- Status badges on the Boost and Doctor pages no longer get cut off in Turkish.
+- Copying a run card's share code now reports a failure instead of failing silently.
+
 ## 2.4.38 - 2026-12-07
 
 OBS works with Vizor now, the game recap tells you why a game lagged, and a quick panel puts your switches over the game.
