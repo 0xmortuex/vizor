@@ -16,6 +16,7 @@ export const JOURNAL_MAX_BYTES = 2 * 1024 * 1024
 
 export const JOURNAL_SOURCES = ['boost', 'boost2', 'startup', 'display', 'dns', 'gamma', 'mic', 'overlay', 'scene', 'mixer', 'usbpower', 'profile', 'optimize', 'dlpause', 'msimode'] as const // devwatch: 'usbpower'; profiles: 'profile'; optimize: 'optimize'; dlpause: 'dlpause'; msimode: 'msimode'
 export const JOURNAL_SOURCES = ['boost', 'boost2', 'startup', 'display', 'dns', 'gamma', 'mic', 'overlay', 'scene', 'mixer', 'usbpower', 'profile', 'optimize', 'dlpause', 'schedab'] as const // devwatch: 'usbpower'; profiles: 'profile'; optimize: 'optimize'; dlpause: 'dlpause'; schedab: 'schedab'
+export const JOURNAL_SOURCES = ['boost', 'boost2', 'startup', 'display', 'dns', 'gamma', 'mic', 'overlay', 'scene', 'mixer', 'usbpower', 'profile', 'optimize', 'dlpause', 'nvprofile'] as const // devwatch: 'usbpower'; profiles: 'profile'; optimize: 'optimize'; dlpause: 'dlpause'; nvprofile: 'nvprofile'
 export type JournalSource = (typeof JOURNAL_SOURCES)[number]
 
 export const JOURNAL_SOURCE_LABELS: Record<JournalSource, string> = {
@@ -35,6 +36,7 @@ export const JOURNAL_SOURCE_LABELS: Record<JournalSource, string> = {
   dlpause: 'Background downloads', // dlpause
   msimode: 'Interrupt mode (MSI)', // msimode
   schedab: 'Foreground scheduling', // schedab
+  nvprofile: 'NVIDIA driver settings', // nvprofile
 }
 
 /** pending = written before the change; the app may have stopped before it knew how it went. */

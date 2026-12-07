@@ -24,6 +24,7 @@ import { DWORD_MAX as MSI_DWORD_MAX, pciInstanceIdSchema, type MsiValue, type Re
 // msimode: end
 import type { SchedState } from '../../shared/schedab' // schedab
 import { cpuWriteSchema } from '../../shared/corepark' // corepark
+import { nvApplyCommandFields, opsProblem, type NvApplyResult } from '../../shared/nvprofile' // nvprofile
 
 /** Lines longer than this close the connection. */
 export const MAX_LINE_BYTES = 64 * 1024
@@ -81,8 +82,14 @@ export const helperCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('corepark.set'), scheme: z.string().regex(GUID_RE), values: z.array(cpuWriteSchema).min(1).max(10) }).strict(),
   // corepark: end
   // oldapp: begin (no fields: deletes ONLY the scheduled task named exactly "Game Control Center Helper", the pre-rename helper task)
-  z.object({ type: z.literal('legacy.helperTask.delete') }).strict()
+  z.object({ type: z.literal('legacy.helperTask.delete') }).strict(),
   // oldapp: end
+  // nvprofile: begin (NVIDIA driver profile settings of one game, or the Base Profile: only the ids listed in src/shared/nvprofile.ts, each once; checked here and again by the helper)
+  z
+    .object({ type: z.literal('nvprofile.apply'), ...nvApplyCommandFields })
+    .strict()
+    .refine((c) => opsProblem(c.scope, c.ops) === null, { message: 'a setting Vizor may not change, or one listed twice' })
+  // nvprofile: end
 ])
 export type HelperCommand = z.infer<typeof helperCommandSchema>
 export type HelperCommandType = HelperCommand['type']
@@ -149,6 +156,10 @@ export interface HelperResults {
   // oldapp: begin
   'legacy.helperTask.delete': { removed: boolean }
   // oldapp: end
+  // nvprofile: begin
+  /** The settings as read back in a new session after saving, and whether a "Vizor - <exe>" profile was created. */
+  'nvprofile.apply': NvApplyResult
+  // nvprofile: end
 }
 
 /** Frames of one swap chain of one process, newest last. */

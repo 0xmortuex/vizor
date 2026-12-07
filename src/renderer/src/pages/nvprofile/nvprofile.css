@@ -1,0 +1,19 @@
+/* nvprofile: "NVIDIA driver settings" in a game's options on the Games page. Theme variables only (docs/DESIGN.md). */
+.nvp { display:flex; flex-direction:column; gap:14px; border-top:1px solid var(--panel-border-strong); padding-top:20px; }
+.nvp .ds-section-header { margin:0; }
+.nvp-profile, .nvp-note { margin:0; line-height:1.6; overflow-wrap:anywhere; }
+.nvp-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px 24px; align-items:start; }
+.nvp-grid + .nvp-grid { margin-top:16px; }
+.nvp-row { display:flex; flex-direction:column; gap:6px; }
+.nvp-row .field { margin:0; }
+.nvp-control { display:flex; gap:8px; align-items:center; }
+.nvp-control select { flex:1; min-width:0; }
+.nvp-meta { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.nvp-unofficial { font-size:12px; font-weight:600; color:var(--text-muted); border:1px solid var(--edge-control); border-radius:var(--radius); padding:1px 8px; }
+.nvp-rbar { display:flex; flex-direction:column; gap:10px; margin-top:16px; }
+.nvp-rbar-head { display:flex; gap:8px; align-items:center; color:var(--text); }
+.nvp-debug { display:flex; flex-direction:column; gap:8px; }
+.nvp-table { width:100%; border-collapse:collapse; font-size:12px; }
+.nvp-table th { text-align:left; color:var(--text-muted); font-weight:600; padding:6px 8px; border-bottom:1px solid var(--edge-card); }
+.nvp-table td { padding:6px 8px; border-bottom:1px solid var(--edge-card); vertical-align:top; color:var(--text); overflow-wrap:anywhere; }
+@media (max-width:1000px) { .nvp-grid { grid-template-columns:1fr; } }

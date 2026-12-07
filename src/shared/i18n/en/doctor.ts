@@ -46,6 +46,7 @@ export const doctor = {
   'source.dlpause': 'Background downloads', // dlpause
   'source.msimode': 'Interrupt mode (MSI)', // msimode
   'source.schedab': 'Foreground scheduling', // schedab
+  'source.nvprofile': 'NVIDIA driver settings', // nvprofile
 
   // pages/Doctor.tsx
   'page.sub': 'Checks that this PC and the app are set up the way each feature expects. It only reads: nothing is fixed or changed for you.',

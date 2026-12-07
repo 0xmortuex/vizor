@@ -46,6 +46,7 @@ export const doctor = {
   'source.dlpause': 'Arka plan indirmeleri', // dlpause
   'source.msimode': 'Kesme modu (MSI)', // msimode
   'source.schedab': 'Ã–n plan zamanlamasÄ±', // schedab
+  'source.nvprofile': 'NVIDIA sürücü ayarları', // nvprofile
 
   'page.sub': 'Bu bilgisayarın ve uygulamanın her özelliğin beklediği gibi ayarlandığını denetler. Yalnızca okur: sizin yerinize hiçbir şey düzeltilmez ya da değiştirilmez.',
   'page.checkAgain': 'Yeniden denetle',
