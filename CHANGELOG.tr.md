@@ -4,6 +4,33 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
+## 2.4.41 - 2026-12-07
+
+Görüşmenin iki ucunda da daha temiz sesler, bas-konuş ve bilgisayarınızın oyunları nasıl çalıştırdığı üzerinde daha fazla denetim.
+
+### Ses
+- Güçlü (YZ) gürültü bastırma: Ses › Ses değiştirici'de Gürültü bastırmayı Güçlü (YZ) olarak ayarlayarak Standart'tan daha fazla arka plan gürültüsünü giderebilirsiniz. Bir işlemci çekirdeğinin yaklaşık %20'sini kullanır ve yaklaşık 40 ms gecikme ekler (Standart: yaklaşık 10 ms). Varsayılan Standart olarak kalır.
+- Takım arkadaşlarını temizle (Ses › Ses değiştirici): Discord'da duyduklarınızdan klavye tıklamalarını ve arka plan gürültüsünü giderir. İkinci bir sanal kablo gerekir (VB-Audio Hi-Fi Cable veya VB-Cable A+B); Vizor, Discord'da hangi çıkışı seçeceğiniz dahil adımları gösterir. Duyduklarınıza yaklaşık 30–60 ms ekler; gerçek gecikme kartta görünür.
+- Bas-konuş (Ses › Mikrofon): mikrofonunuzu tüm uygulamalarda aynı anda açmak için bir tuşu veya kumanda düğmesini basılı tutun.
+- Ses yüksekliği sınırlayıcı (Ses): seçtiğiniz uygulamalardan gelen ani yüksek sesleri kısar; isteğe bağlı bir üst ses sınırı vardır.
+- Ayak sesleri için oyun EQ'su (Ses ve Oyunlar sayfasında oyun başına): oyunda önemli olan sesleri yükseltir. Ücretsiz Equalizer APO gerekir.
+- Düzeltildi: Windows yeniden bağladıktan sonra sessizleşen bir kulaklık mikrofonu, Durdur ve Başlat'a basılana kadar sessiz kalıyordu. Vizor artık onu 10 saniye sonra, 30 saniye sonra yeniden ve ardından ses gelene kadar her dakika kendiliğinden yeniden başlatır. Yalnızca ses gelmezken yeniden başlatır; konuşmanızı asla kesmez.
+
+### Oyunlar
+- CS2 öldürme klipleri (Ayarlar, OBS'nin yanında): her öldürmenizin klibini OBS'nin tekrar arabelleğiyle kaydeder. CS2 ve tekrar arabelleği açık OBS gerekir.
+- Nişan alırken nişangâhı gizle (Nişangah sayfası): nişan alma düğmesini basılı tuttuğunuz sürece Vizor'un nişangahını gizler.
+- Gecikme rozetleri (Oyun içi gösterge sayfası): bir oyunun karelerinin doğrudan ekrana mı yoksa gecikme ekleyen Windows masaüstü birleştiricisi üzerinden mi gittiğini gösterir.
+- Oyun başına NVIDIA sürücü ayarları (Oyunlar sayfası): bir oyun için düşük gecikme modu, FPS sınırı ve Resizable BAR. Yönetici yardımcısı gerekir.
+- Oyun başına işlemci ayarları (Oyunlar sayfası): oyun çalışırken çekirdek park etme, hızlandırma modu ve enerji tercihi; ayarlarınız sonrasında geri gelir.
+
+### Daha hızlı
+- Oyun oynarken arka plan uygulamalarını hafif tut (Oyun hızlandırma sayfası): bir oyun çalışırken tarayıcı gibi seçtiğiniz uygulamaların işlemci kullanımını sınırlar. Sınır sonrasında, bir çökmeden sonra bile kaldırılır.
+- Ön plan zamanlaması (Oyun hızlandırma sayfası): Windows'un işlemci zamanını oyunla nasıl paylaştığını seçin ve iki ayarı A/B testiyle karşılaştırın.
+- Doktor sayfasında Kesme modu (MSI) (Gelişmiş): hangi aygıtların MSI modunu kullandığını görün ve ekran kartınız ile diğer aygıtlar için değiştirin; bir geri yükleme noktası ve bir geri alma dosyası oluşturulur. Yönetici yardımcısı ve yeniden başlatma gerekir.
+
+### Yükleme veya güncelleme
+2.4.37 veya daha yeni bir sürümünüz varsa Vizor bu güncellemeyi kendisi önerir: yüklemek için Yeniden başlat'a tıklayın. Aksi halde aşağıdan **Vizor-Setup-2.4.41.exe** dosyasını indirin (64 bit Windows 11). Henüz kod imzalı değil, bu yüzden SmartScreen uyarabilir: Ek bilgi › Yine de çalıştır.
+
 ## 2.4.40 - 2026-12-07
 
 Görüşmelerde daha temiz ses, daha hafif bir Vizor ve indirmelerden kaynaklanan daha az ping sıçraması.

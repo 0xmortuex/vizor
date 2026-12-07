@@ -5,6 +5,33 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
+## 2.4.41 - 2026-12-07
+
+Cleaner voices on both ends of a call, push to talk, and more control over how your PC runs games.
+
+### Sound
+- Strong (AI) noise suppression: on Audio › Voice changer, set Noise suppression to Strong (AI) to remove more background noise than Standard. It uses about 20% of one CPU core and adds about 40 ms of delay (Standard: about 10 ms). Standard stays the default.
+- Clean up teammates (Audio › Voice changer): removes keyboard clicks and background noise from what you hear in Discord. It needs a second virtual cable (VB-Audio Hi-Fi Cable or VB-Cable A+B); Vizor shows the steps, including which output to choose in Discord. It adds about 30–60 ms to what you hear; the card shows the real delay.
+- Push to talk (Audio › Microphone): hold a key or a controller button to open your microphone in every app at once.
+- Loudness limiter (Audio): turns down sudden loud sounds from chosen apps, with an optional maximum volume.
+- Game EQ for footsteps (Audio, and per game on the Games page): boosts the sounds that matter in a game. Needs the free Equalizer APO.
+- Fixed: a headset microphone that went silent after Windows reconnected it stayed silent until you pressed Stop and Start. Vizor now restarts it by itself after 10 s, again after 30 s and then every minute until sound comes through. It only restarts while no sound arrives, so it never cuts you off.
+
+### Games
+- CS2 kill clips (Settings, next to OBS): saves a clip of each of your kills with OBS's replay buffer. Needs CS2 and OBS with the replay buffer on.
+- Hide crosshair while aiming (Crosshair page): hides Vizor's crosshair while you hold the aim button.
+- Latency badges (Overlay page): show whether a game's frames go straight to the screen or through the Windows desktop compositor, which adds delay.
+- NVIDIA driver settings per game (Games page): low latency mode, FPS cap and Resizable BAR for one game. Needs the admin helper.
+- CPU settings per game (Games page): core parking, boost mode and energy preference while the game runs; your settings come back afterwards.
+
+### Faster
+- Keep background apps light while playing (Game boost page): caps the CPU use of apps you choose, such as a browser, while a game runs. The cap is removed afterwards, even after a crash.
+- Foreground scheduling (Game boost page): choose how Windows shares CPU time with the game, and compare two settings with an A/B test.
+- Interrupt mode (MSI) on the Doctor page (Advanced): see which devices use MSI mode and switch it for your graphics card and other devices, with a restore point and an undo file. Needs the admin helper and a restart.
+
+### Install or upgrade
+If you have 2.4.37 or newer, Vizor offers this update by itself: click Restart to install. Otherwise download **Vizor-Setup-2.4.41.exe** below (64-bit Windows 11). Not code-signed yet, so SmartScreen may warn: More info › Run anyway.
+
 ## 2.4.40 - 2026-12-07
 
 Cleaner voice in calls, a lighter Vizor, and fewer lag spikes from downloads.
