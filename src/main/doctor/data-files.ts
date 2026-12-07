@@ -60,6 +60,7 @@ import { SCREEN_COLOR_FILE, SCREEN_COLOR_FILE_VERSION, screenColorFileSchema } f
 import { VOICEFX_FILE, VOICEFX_FILE_VERSION, voiceFxFileSchema } from '../../shared/voicefx' // voicefx
 import { SBO_FILE, SBO_FILE_VERSION, sboFileSchema } from '../../shared/sboverlay' // sboverlay
 import { QP_FILE, QP_FILE_VERSION, qpFileSchema } from '../../shared/quickpanel' // quickpanel
+import { QP_PAD_FILE, QP_PAD_FILE_VERSION, qpPadFileSchema } from '../../shared/qp-pad' // pad
 import { DISPLAY_FILE, DISPLAY_FILE_VERSION, displayFileSchema, NOTIFICATIONS_FILE, NOTIFICATIONS_FILE_VERSION, notificationsFileSchema, STARTUP_FILE, STARTUP_FILE_VERSION, startupFileSchema } from '../../shared/extras'
 // extras: end
 
@@ -428,6 +429,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // quickpanel: end
+  // pad: begin
+  {
+    name: QP_PAD_FILE,
+    get label(): string {
+      return t('quickpanel.pad.files.label')
+    },
+    required: false,
+    currentVersion: QP_PAD_FILE_VERSION,
+    describe(_v, raw) {
+      const d = qpPadFileSchema.parse(raw)
+      return [d.enabled ? t('quickpanel.files.on') : t('quickpanel.files.off'), t('quickpanel.pad.files.chord', { chord: t(`quickpanel.pad.chord.${d.chord}`) })]
+    }
+  },
+  // pad: end
   {
     name: NOTIFICATIONS_FILE,
     get label(): string {

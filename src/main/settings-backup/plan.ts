@@ -43,6 +43,7 @@ import { SCREEN_COLOR_FILE } from '../../shared/screen-color'
 import { VOICEFX_FILE } from '../../shared/voicefx'
 import { SBO_FILE } from '../../shared/sboverlay'
 import { QP_FILE } from '../../shared/quickpanel' // quickpanel
+import { QP_PAD_FILE } from '../../shared/qp-pad' // pad
 import { DISPLAY_FILE, NOTIFICATIONS_FILE, STARTUP_FILE } from '../../shared/extras'
 import { NL_FILE } from '../../shared/nlcontrol'
 import { RECAP_FILE } from '../../shared/recap'
@@ -87,6 +88,7 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   [BLACKBOX_FILE]: area('settings'),
   [SCENES_FILE]: area('settings', [{ path: ['active'], empty: null, why: 'the scene that is on now, with the undo record of what it changed on this PC' }]),
   [QP_FILE]: area('settings'), // quickpanel: the in-game quick panel's key and tiles
+  [QP_PAD_FILE]: area('settings'), // pad: the quick panel's controller switch and chord
   [STARTOPTS_FILE]: area('settings'), // startopts: how Vizor opens at sign-in and the wait before starting (the login item itself is not a file)
   [OBS_FILE]: area('settings'), // obs: OBS's address, the clip key and the overlay switch (the password is in OBS_SECRET_FILE, never backed up)
   [UPDATES_FILE]: area('settings', [

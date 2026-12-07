@@ -656,6 +656,20 @@ export interface QpInvokeMap {
 export const QP_INVOKE_CHANNELS = ['quickpanel:get', 'quickpanel:set', 'quickpanel:setHotkey', 'quickpanel:open', 'quickpanel:resetBroken'] as const satisfies readonly (keyof QpInvokeMap)[]
 export type QpChannel = (typeof QP_INVOKE_CHANNELS)[number]
 // quickpanel: end (types)
+// pad: begin (types)
+import type { QpPadPatch, QpPadSnapshot } from './qp-pad'
+
+export interface QpPadInvokeMap {
+  'quickpanel:padGet': { args: []; result: QpPadSnapshot }
+  /** "Use a controller" and the chord; reading starts or stops to match. */
+  'quickpanel:padSet': { args: [QpPadPatch]; result: QpPadSnapshot }
+  /** quickpanel-pad.json could not be read: move it aside (never deleted) and start with the defaults. */
+  'quickpanel:padResetBroken': { args: []; result: QpPadSnapshot }
+}
+
+export const QP_PAD_INVOKE_CHANNELS = ['quickpanel:padGet', 'quickpanel:padSet', 'quickpanel:padResetBroken'] as const satisfies readonly (keyof QpPadInvokeMap)[]
+export type QpPadChannel = (typeof QP_PAD_INVOKE_CHANNELS)[number]
+// pad: end (types)
 
 // deps: begin (types)
 import type { DepId, DepLink, DepStatus } from './deps'
@@ -934,7 +948,7 @@ export const STARTOPTS_INVOKE_CHANNELS = ['startopts:get', 'startopts:update', '
 export type StartOptsChannel = (typeof STARTOPTS_INVOKE_CHANNELS)[number]
 // startopts: end (types)
 
-export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, QpInvokeMap /* quickpanel */, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */, ObsInvokeMap /* obs */ { // all feature maps
+export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, QpInvokeMap /* quickpanel */, QpPadInvokeMap /* pad */, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */, ObsInvokeMap /* obs */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'hotkeys:set': { args: [string, string | null]; result: HotkeyOverview } // hotkeyedit: new keys for one row (null = off), through the feature's own setter
   'app:info': { args: []; result: AppInfo }
@@ -1419,6 +1433,7 @@ export const INVOKE_CHANNELS = [
   ...RECAP_INVOKE_CHANNELS, // recap: registered here
   ...SBO_INVOKE_CHANNELS, // sboverlay: registered here
   ...QP_INVOKE_CHANNELS, // quickpanel: registered here
+  ...QP_PAD_INVOKE_CHANNELS, // pad
   ...NETFIX_INVOKE_CHANNELS, // netfix: registered here
   ...NL_INVOKE_CHANNELS, // nlcontrol: registered here
   ...DEVWATCH_INVOKE_CHANNELS, // devwatch: registered here
@@ -1623,6 +1638,7 @@ export interface EventMap {
   'recap:snapshot': RecapSnapshot, // recap: event
   'sboverlay:state': SboSnapshot, // sboverlay: event
   'quickpanel:state': QpSnapshot, // quickpanel: event
+  'quickpanel:pad': QpPadSnapshot, // pad: event
   'obs:state': ObsState, // obs: event
   /** To the overlay window: the REC dot and OBS's skipped frames (null = draw nothing). */
   'overlay:obs': ObsOverlay | null // obs: event
@@ -1675,6 +1691,7 @@ export const EVENT_CHANNELS = [
   'recap:snapshot', // recap: event
   'sboverlay:state', // sboverlay: event
   'quickpanel:state', // quickpanel: event
+  'quickpanel:pad', // pad: event
   'obs:state', // obs: event
   'overlay:obs' // obs: event
 ] as const satisfies readonly EventChannel[]

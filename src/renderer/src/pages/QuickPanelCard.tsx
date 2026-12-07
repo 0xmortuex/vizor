@@ -16,6 +16,7 @@ import { Level } from '../levels'
 import { useApp } from '../state'
 import { moveTile, type QpPatch, type QpSnapshot, type QpTileView } from '../../../shared/quickpanel'
 import './quickpanel-card.css'
+import { QuickPanelPadCard } from './QuickPanelPadCard' // pad
 
 function useQuickPanel(): { snap: QpSnapshot | null; setSnap: (s: QpSnapshot) => void; loadError: string | null } {
   const [snap, setSnap] = useState<QpSnapshot | null>(null)
@@ -125,6 +126,8 @@ export function QuickPanelCard(): ReactNode {
         </Card>
         <TilesCard snap={snap} save={save} />
       </div>
+
+      <QuickPanelPadCard />
 
       <Level min="debug">
         <DiagnosticsCard snap={snap} />
