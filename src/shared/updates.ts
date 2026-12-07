@@ -16,7 +16,7 @@ export const UPDATES_FILE = 'updates.json'
 export const UPDATES_FILE_VERSION = 1
 
 /** Where the updater looks (electron-builder.yml `publish` must say the same). */
-export const UPDATE_FEED = { provider: 'github', owner: '0xmortuex', repo: 'game-control-center' } as const
+export const UPDATE_FEED = { provider: 'github', owner: '0xmortuex', repo: 'vizor' } as const
 
 export const UPDATE_CHANNELS = ['stable', 'beta'] as const
 export type UpdateChannel = (typeof UPDATE_CHANNELS)[number]

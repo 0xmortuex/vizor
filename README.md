@@ -8,7 +8,7 @@ Vizor puts the common controls first. **Basic** keeps each page focused; **Advan
 
 ## Get started
 
-[Download the latest Vizor installer for Windows 11](https://github.com/0xmortuex/game-control-center/releases/latest)
+[Download the latest Vizor installer for Windows 11](https://github.com/0xmortuex/vizor/releases/latest)
 
 Vizor is developed and tested on **64-bit Windows 11**. Install with `Vizor-Setup-<version>.exe`. Installation is per machine in Program Files; the application normally runs without elevation.
 
@@ -175,8 +175,6 @@ Filter shaders, `ref_frames.npz` and `ses_motor.py` must never enter this public
 | `tests`, `scripts` | Automated checks and development tooling. |
 
 Read [docs/DESIGN.md](docs/DESIGN.md) for levels, navigation, search registration and components. Application text belongs in both language catalogs with identical keys; Turkish uses formal address.
-
-The `nexus` and `drivekit` directories are separate applications with their own documentation.
 
 ## License and third-party software
 

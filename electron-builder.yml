@@ -39,5 +39,5 @@ npmRebuild: false
 publish:
   provider: github
   owner: 0xmortuex
-  repo: game-control-center
+  repo: vizor
 # whatsnew: end

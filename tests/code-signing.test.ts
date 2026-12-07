@@ -147,7 +147,7 @@ describe('update signing rules (src/shared/update-signing.ts)', () => {
   })
 
   it('reads publisherName from app-update.yml in every form electron-builder writes', () => {
-    const base = 'owner: 0xmortuex\nrepo: game-control-center\nprovider: github\nupdaterCacheDirName: vizor-updater\n'
+    const base = 'owner: 0xmortuex\nrepo: vizor\nprovider: github\nupdaterCacheDirName: vizor-updater\n'
     expect(parsePublisherNames(base)).toEqual([])
     expect(parsePublisherNames(`${base}publisherName:\n  - Test Person\n`)).toEqual(['Test Person'])
     expect(parsePublisherNames(`publisherName:\n  - 'Open Source Developer, Test Person'\n  - "B \\"q\\""\n${base}`)).toEqual(['Open Source Developer, Test Person', 'B "q"'])

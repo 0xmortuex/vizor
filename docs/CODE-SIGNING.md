@@ -40,7 +40,7 @@ Things to know:
 
 1. **Buy**: shop.certum.eu → "Open Source Code Signing in the Cloud". Activate it with the code you receive.
 2. **Verify identity**: follow Certum's "code signing required documents" page. Choose automatic identity
-   verification, and give the project URL (`https://github.com/0xmortuex/game-control-center`). The README must
+   verification, and give the project URL (`https://github.com/0xmortuex/vizor`). The README must
    show that you are its author.
 3. **SimplySign**: install the SimplySign mobile app and log in with the token from the activation email. Install
    **SimplySign Desktop** on the build PC and connect (Tray icon → Connect, enter the code from the phone). The
