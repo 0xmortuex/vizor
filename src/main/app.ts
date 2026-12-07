@@ -150,7 +150,7 @@ import { createSceneBackend } from './scenes/backend'
 import { SceneEngine } from './scenes/engine'
 // profiles: begin (imports)
 import { ProfileEngine } from './profiles/engine'
-import { createProfileBackend } from './profiles/backend'
+import { createProfileBackend, voiceLikeOf } from './profiles/backend' // profaudio: voiceLikeOf
 import { createProfilesHandlers } from './profiles/handlers'
 import { profileOwner, profilesHooks } from './profiles/hooks'
 // launch: begin (imports)
@@ -160,6 +160,7 @@ import { createLaunchHandlers } from './launch/handlers'
 import { LAUNCH_FILE } from '../shared/launch'
 // launch: end (imports)
 import { PROFILES_FILE } from '../shared/profiles'
+import { MemoryOutputDeviceBackend, outputDevicesState, PowerShellOutputDeviceBackend } from './audio/output-device' // profaudio
 // profiles: end (imports)
 // optimize: begin (imports)
 import { OptimizeService, memoryGameSettings, optimizeOwner, type GameSettings } from './optimize/service'
@@ -2762,13 +2763,19 @@ export async function startApp(): Promise<void> {
   hotkeyRegistry.report('app', () => appReports())
   // hotkeys: end
   // profiles: begin (game profiles: every step goes through the services above; safe mode uses their memory backends)
+  const outputDevices = safeMode ? new MemoryOutputDeviceBackend() : new PowerShellOutputDeviceBackend() // profaudio: safe mode never touches the real default device
   const profiles = new ProfileEngine({
     filePath: path.join(dataDir, PROFILES_FILE),
     backend: createProfileBackend({
       resolution,
       color: colorService,
       mic: { settings: () => mic.store.get().settings, setPreset: (name) => mic.setPreset(name), restoreSettings: (saved) => mic.restoreSettings(saved) },
-      boost: advanced
+      boost: advanced,
+      // profaudio: begin
+      output: outputDevices,
+      voice: voiceLikeOf(voiceFxService),
+      mixer: mixerService as MixerService
+      // profaudio: end
     }),
     recorder: journal,
     now: () => new Date(),
@@ -2892,7 +2899,7 @@ export async function startApp(): Promise<void> {
     ...createIspHandlers(isp), // isp: handlers
     ...createBatteryHandlers(batteryService), // battery: handlers
     ...createScreenHandlers({ resolution, color: colorService }), // screen: handlers
-    ...createProfilesHandlers(profiles), // profiles: handlers
+    ...createProfilesHandlers(profiles, () => outputDevicesState(outputDevices, safeMode)), // profiles: handlers (profaudio: the output devices)
     ...createOldappHandlers(oldApp), // oldapp: handlers
     ...createOptimizeHandlers(optimize), // optimize: handlers
     ...createBackupHandlers(settingsBackup), // backup: handlers

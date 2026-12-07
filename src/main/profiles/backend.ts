@@ -1,6 +1,7 @@
 /**
  * How a game profile reaches the features that own each setting. Every step calls the existing
- * service (resolution, picture filter, eye protection, microphone, advanced boost); none
+ * service (resolution, picture filter, eye protection, microphone, advanced boost; profaudio: the
+ * default output device, the voice changer and the app mixer); none
  * of the logic of those features is repeated here. The services are narrow interfaces, so tests pass
  * fakes and the real classes fit.
  */
@@ -8,6 +9,14 @@ import { z } from 'zod'
 import { PRESETS, type TweakId } from '../../shared/boost2'
 import { micSettingsSchema, type MicPresetName, type MicSettings } from '../../shared/mic'
 import { wantedCode, type ProfileSettings, type ProfileStepKind } from '../../shared/profiles'
+// profaudio: begin
+import { PROFILE_OUTPUT_ROLES, volumesCode, type OutputDeviceList, type ProfileOutputRole, type ProfileVolumes } from '../../shared/profiles'
+import { MIXER_MAX_ENTRIES_PER_RULE, mixerRuleEntrySchema, type MixerRuleEntry, type MixerSnapshot } from '../../shared/mixer'
+import { effectsOf, presetFor, voiceFxEffectSchemas, type VoiceFxEffects, type VoiceFxPresetId } from '../../shared/voicefx-effects'
+import type { VoiceFxService } from '../voicefx/service'
+import type { MixerRestoreResult } from '../mixer/service'
+import type { OutputDeviceBackend } from '../audio/output-device'
+// profaudio: end
 import type { ExactMode, ScreenState, Size } from '../../shared/screen'
 import { currentLook, filterModeSchema, filterParamsSchema, type FilterMode, type FilterParams, type LookKey, type ScreenColorState } from '../../shared/screen-color'
 import type { RestoreResult } from '../../shared/types'
@@ -47,11 +56,58 @@ export interface BoostLike {
   restoreRunning(gameId: string): Promise<RestoreResult>
 }
 
+// profaudio: begin
+/** The voice changer service (VoiceFxService), narrowed. */
+export interface VoiceLike {
+  isRunning(): boolean
+  /** The effect values saved now (voicefx.json). */
+  effects(): VoiceFxEffects
+  setPreset(id: VoiceFxPresetId): Promise<void>
+  /** Put these exact values back (they are saved, and sent to the engine when it runs). */
+  setEffects(values: VoiceFxEffects): Promise<void>
+  start(): Promise<void>
+  stop(): Promise<void>
+}
+
+/** The voice changer service as a profile uses it: every call is the service's own. */
+export function voiceLikeOf(s: VoiceFxService): VoiceLike {
+  return {
+    isRunning: () => s.isRunning(),
+    effects: () => effectsOf(s.snapshot().file),
+    setPreset: async (id) => {
+      await s.setPreset(id)
+    },
+    setEffects: async (values) => {
+      await s.set({ ...values })
+    },
+    start: async () => {
+      await s.start()
+    },
+    stop: async () => {
+      await s.stop()
+    }
+  }
+}
+
+/** The app mixer (MixerService), narrowed to what a profile uses. */
+export interface MixerLike {
+  snapshot(): Promise<MixerSnapshot>
+  profileStarted(gameId: string, gameName: string, entries: readonly MixerRuleEntry[]): Promise<{ changed: number; problems: string[] }>
+  profileEnded(gameId: string): Promise<MixerRestoreResult>
+  profileHolds(gameId: string): boolean
+}
+// profaudio: end
+
 export interface ProfileBackendDeps {
   resolution: ResolutionLike
   color: ColorLike
   mic: MicLike
   boost: BoostLike
+  // profaudio: begin
+  output: OutputDeviceBackend
+  voice: VoiceLike
+  mixer: MixerLike
+  // profaudio: end
 }
 
 const sizeCode = (s: Size): string => `${s.width} x ${s.height}`
@@ -65,6 +121,27 @@ const sizeTokenSchema = z
   .strict()
 const micTokenSchema = z.object({ settings: micSettingsSchema }).strict()
 const boostTokenSchema = z.object({ gameId: z.string().min(1).max(80) }).strict()
+// profaudio: begin
+const outputTokenSchema = z
+  .object({ console: z.string().max(300).nullable(), multimedia: z.string().max(300).nullable(), name: z.string().max(120), wanted: z.string().max(300) })
+  .strict()
+const voiceTokenSchema = z.object({ running: z.boolean(), effects: z.object(voiceFxEffectSchemas).strict() }).strict()
+const volumesTokenSchema = z.object({ gameId: z.string().min(1).max(80), apps: z.array(mixerRuleEntrySchema.shape.app).max(MIXER_MAX_ENTRIES_PER_RULE) }).strict()
+
+const nameOfDevice = (list: OutputDeviceList, id: string | null): string => (id === null ? 'none' : (list.devices.find((d) => d.id === id)?.name ?? id))
+
+/** "discord.exe 80%; spotify.exe not running": what the programs of a volume rule have now. */
+function volumesNow(snap: MixerSnapshot, apps: readonly string[]): string {
+  if (!snap.supported || snap.problem !== null) throw new Error(snap.problem ?? t('profiles.vol.err.unavailable'))
+  return apps
+    .map((exe) => {
+      const a = snap.apps.find((x) => x.exe === exe)
+      return a ? `${exe} ${a.volume}%${a.muted ? ', muted' : ''}` : `${exe} not running`
+    })
+    .join('; ')
+    .slice(0, 200)
+}
+// profaudio: end
 
 function sameParams(a: FilterParams, b: FilterParams): boolean {
   return (Object.keys(a) as (keyof FilterParams)[]).every((k) => a[k] === b[k])
@@ -98,8 +175,34 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
         return `preset ${d.mic.settings().preset}`
       case 'boost':
         return gameId !== null && d.boost.boostOn(gameId) ? 'boost on' : 'boost off'
+      // profaudio: the sound steps read asynchronously (codeNowAsync)
+      case 'output':
+      case 'voice':
+      case 'volumes':
+        throw new Error(`${kind} is read with codeNowAsync`)
     }
   }
+  // profaudio: begin
+  const voiceCode = (): string => {
+    if (!d.voice.isRunning()) return 'voice off'
+    const p = presetFor(d.voice.effects())
+    return p === 'custom' ? 'voice on custom' : `voice on ${p}`
+  }
+  const codeNowAsync = async (kind: ProfileStepKind, gameId: string | null, apps: readonly string[]): Promise<string> => {
+    switch (kind) {
+      case 'output': {
+        const list = await d.output.list()
+        return `output ${nameOfDevice(list, list.console)}`
+      }
+      case 'voice':
+        return voiceCode()
+      case 'volumes':
+        return volumesNow(await d.mixer.snapshot(), apps)
+      default:
+        return codeNow(kind, gameId)
+    }
+  }
+  // profaudio: end
 
   // ---- the value wanted, in words for the log ----------------------------------------------------------------
   const wordsFor = (kind: ProfileStepKind, p: ProfileSettings): string => {
@@ -116,8 +219,54 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
         return p.mic ? t(`mic.preset.${p.mic}`) : ''
       case 'boost':
         return t('profiles.value.boostOn')
+      // profaudio: begin
+      case 'output':
+        return p.output?.name ?? ''
+      case 'voice':
+        if (!p.voice) return ''
+        if (!p.voice.on) return t('profiles.value.voiceOff')
+        return p.voice.preset ? t('profiles.value.voiceOnPreset', { preset: t(`audio.vfx.preset.${p.voice.preset}`) }) : t('profiles.value.voiceOn')
+      case 'volumes':
+        return p.volumes ? volumesCode(p.volumes) : ''
+      // profaudio: end
     }
   }
+
+  // profaudio: begin
+  /** The plan of a sound step. A device that is not connected fails here, with its name. */
+  const planSound = async (kind: 'output' | 'voice' | 'volumes', p: ProfileSettings, after: string, afterText: string): Promise<StepPlan> => {
+    switch (kind) {
+      case 'output': {
+        const want = p.output
+        if (!want) throw new Error('no output device choice')
+        const list = await d.output.list()
+        if (!list.devices.some((x) => x.id === want.id)) throw new Error(t('profiles.out.err.missing', { name: want.name }))
+        const before = `output ${nameOfDevice(list, list.console)}`.slice(0, 200)
+        return { already: PROFILE_OUTPUT_ROLES.every((r) => list[r] === want.id), before, after: after.slice(0, 200), afterText }
+      }
+      case 'voice': {
+        const v = p.voice
+        if (!v) throw new Error('no voice changer choice')
+        const before = voiceCode()
+        const running = d.voice.isRunning()
+        const already = v.on ? running && (v.preset === null || presetFor(d.voice.effects()) === v.preset) : !running
+        return { already, before, after, afterText }
+      }
+      case 'volumes': {
+        const entries: ProfileVolumes | null = p.volumes
+        if (!entries) throw new Error('no app volumes choice')
+        const snap = await d.mixer.snapshot()
+        const before = volumesNow(snap, entries.map((e) => e.app))
+        // Already only when every program runs and has what the rule says (one that is not running is set when it appears).
+        const already = entries.every((e) => {
+          const a = snap.apps.find((x) => x.exe === e.app)
+          return a !== undefined && (e.volume === undefined || a.volume === e.volume) && (e.mute === undefined || a.muted === e.mute)
+        })
+        return { already, before, after, afterText }
+      }
+    }
+  }
+  // profaudio: end
 
   return {
     async plan(kind, p, game): Promise<StepPlan> {
@@ -128,6 +277,9 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
         const name = p.filter.name
         if (!d.color.state().file.profiles.some((x) => x.name === name)) throw new Error(t('profiles.err.filterProfileGone', { name }))
       }
+      // profaudio: begin
+      if (kind === 'output' || kind === 'voice' || kind === 'volumes') return planSound(kind, p, after, afterText)
+      // profaudio: end
       const before = codeNow(kind, game.id)
       let already = before === after
       if (kind === 'filter' && p.filter?.kind === 'profile') {
@@ -179,6 +331,55 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
           await d.boost.apply(game.id, tweaks.length > 0 ? tweaks : (PRESETS.find((x) => x.id === 'safe')?.tweaks ?? []))
           return { gameId: game.id }
         }
+        // profaudio: begin
+        case 'output': {
+          const want = p.output
+          if (!want) throw new Error('no output device choice')
+          const list = await d.output.list()
+          if (!list.devices.some((x) => x.id === want.id)) throw new Error(t('profiles.out.err.missing', { name: want.name }))
+          const token = { console: list.console, multimedia: list.multimedia, name: nameOfDevice(list, list.console).slice(0, 120), wanted: want.id }
+          for (const role of PROFILE_OUTPUT_ROLES) {
+            if (list[role] === want.id) continue
+            try {
+              await d.output.setDefault(want.id, role)
+            } catch (err) {
+              // The roles already switched go back before the step is reported as failed.
+              for (const done of PROFILE_OUTPUT_ROLES.slice(0, PROFILE_OUTPUT_ROLES.indexOf(role))) {
+                const was = list[done]
+                if (was !== null && was !== want.id) await d.output.setDefault(was, done)
+              }
+              throw err
+            }
+          }
+          return token
+        }
+        case 'voice': {
+          const v = p.voice
+          if (!v) throw new Error('no voice changer choice')
+          const token = { running: d.voice.isRunning(), effects: { ...d.voice.effects() } }
+          if (!v.on) {
+            if (token.running) await d.voice.stop()
+            return token
+          }
+          if (v.preset) await d.voice.setPreset(v.preset)
+          if (!token.running) {
+            try {
+              await d.voice.start()
+            } catch (err) {
+              // The preset's values go back: the step failed, nothing of it stays.
+              if (v.preset) await d.voice.setEffects(token.effects)
+              throw err
+            }
+          }
+          return token
+        }
+        case 'volumes': {
+          const entries = p.volumes
+          if (!entries) throw new Error('no app volumes choice')
+          await d.mixer.profileStarted(game.id, game.name, entries)
+          return { gameId: game.id, apps: entries.map((e) => e.app) }
+        }
+        // profaudio: end
       }
     },
 
@@ -219,11 +420,48 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
           if (r.errors.length > 0) throw new Error(r.errors.join('; '))
           return null
         }
+        // profaudio: begin
+        case 'output': {
+          const before = outputTokenSchema.parse(token)
+          const list = await d.output.list()
+          const back: { role: ProfileOutputRole; id: string }[] = []
+          for (const role of PROFILE_OUTPUT_ROLES) {
+            const was = before[role]
+            if (was === null || list[role] === was) continue
+            // Checked for both roles before either is changed: a device that is gone fails the step, nothing half done.
+            if (!list.devices.some((x) => x.id === was)) throw new Error(t('profiles.out.err.missingBack', { name: before.name }))
+            back.push({ role, id: was })
+          }
+          for (const b of back) await d.output.setDefault(b.id, b.role)
+          return null
+        }
+        case 'voice': {
+          const before = voiceTokenSchema.parse(token)
+          await d.voice.setEffects(before.effects)
+          // After a restart the voice changer is not running: it is not started by itself.
+          if (afterRestart) return before.running ? t('profiles.note.voiceOffAfterRestart') : null
+          const running = d.voice.isRunning()
+          if (before.running && !running) await d.voice.start()
+          if (!before.running && running) await d.voice.stop()
+          return null
+        }
+        case 'volumes': {
+          const { gameId } = volumesTokenSchema.parse(token)
+          const held = d.mixer.profileHolds(gameId)
+          const r = await d.mixer.profileEnded(gameId)
+          if (r.problems.length > 0) throw new Error(r.problems.join('; '))
+          if (!held) return t('profiles.note.volumesAlreadyBack')
+          return r.gone > 0 ? t('profiles.note.volumesGone', { count: r.gone }) : null
+        }
+        // profaudio: end
       }
     },
 
     async current(kind, token): Promise<string | null> {
       const gameId = kind === 'boost' ? boostTokenSchema.parse(token).gameId : null
+      // profaudio: begin
+      if (kind === 'output' || kind === 'voice' || kind === 'volumes') return codeNowAsync(kind, gameId, kind === 'volumes' ? volumesTokenSchema.parse(token).apps : [])
+      // profaudio: end
       return codeNow(kind, gameId)
     }
   }

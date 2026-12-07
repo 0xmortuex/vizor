@@ -20,3 +20,11 @@
 .gp-log-table tr[data-tone="danger"] td:nth-child(2),.gp-log-table tr[data-tone="warn"] td:nth-child(2) { font-weight:600; }
 .gp-log-detail { overflow-wrap:anywhere; }
 @media (max-width:1000px) { .gp-grid { grid-template-columns:1fr; } }
+/* profaudio: app volumes of a game profile (Advanced) */
+.gp-vol { display:flex; flex-direction:column; gap:8px; }
+.gp-vol-hint { margin:0; line-height:1.6; }
+.gp-vol-line { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
+.gp-vol-line label { display:flex; gap:6px; align-items:center; color:var(--text-muted); white-space:nowrap; }
+.gp-vol-app { min-width:140px; font-weight:600; color:var(--text); overflow-wrap:anywhere; }
+.gp-vol-add { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.gp-vol-add .input { flex:1 1 220px; max-width:320px; }

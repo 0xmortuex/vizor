@@ -10,5 +10,6 @@ export const profilesIpcArgSchemas: { [C in ProfilesChannel]: z.ZodType<InvokeMa
   'profiles:set': z.tuple([z.string().min(1).max(80), profileSettingsSchema]),
   'profiles:retry': none,
   'profiles:clearLog': none,
-  'profiles:resetBroken': none
+  'profiles:resetBroken': none,
+  'profiles:outputDevices': none // profaudio
 }

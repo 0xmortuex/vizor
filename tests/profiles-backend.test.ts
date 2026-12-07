@@ -2,7 +2,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { createProfileBackend, type BoostLike, type ColorLike, type MicLike } from '../src/main/profiles/backend'
+import { createProfileBackend, type BoostLike, type ColorLike, type MicLike, type MixerLike, type VoiceLike } from '../src/main/profiles/backend'
+import { MemoryOutputDeviceBackend } from '../src/main/audio/output-device' // profaudio
 import { ProfileEngine } from '../src/main/profiles/engine'
 import { MemoryResolutionBackend, ResolutionService } from '../src/main/screen/resolution'
 import { NO_RECORDER } from '../src/main/restore/types'
@@ -103,7 +104,13 @@ function setup(): { engine: () => ProfileEngine; res: MemoryResolutionBackend; r
   const color = new FakeColor()
   const mic = new FakeMic()
   const boost = new FakeBoost()
-  const backend = createProfileBackend({ resolution, color, mic, boost })
+  // profaudio: the sound steps have their own tests (profiles-audio.test.ts); here they are never chosen
+  const unused = (): never => {
+    throw new Error('not used in this test')
+  }
+  const voice: VoiceLike = { isRunning: unused, effects: unused, setPreset: unused, setEffects: unused, start: unused, stop: unused }
+  const mixer: MixerLike = { snapshot: unused, profileStarted: unused, profileEnded: unused, profileHolds: unused }
+  const backend = createProfileBackend({ resolution, color, mic, boost, output: new MemoryOutputDeviceBackend(), voice, mixer })
   const engine = (): ProfileEngine =>
     new ProfileEngine({ filePath: path.join(dir, PROFILES_FILE), backend, recorder: NO_RECORDER, now: () => new Date(), safeMode: true, log: () => undefined, gateSkipped: () => new Set() })
   return { engine, res, resolution, color, mic, boost }

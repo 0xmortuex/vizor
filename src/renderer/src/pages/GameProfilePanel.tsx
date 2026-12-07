@@ -3,6 +3,7 @@
  * everyday choices, Advanced adds eye protection strength, the microphone preset, saved picture
  * profiles and what is on right now, Debug adds the log of what was applied and put back.
  * Every choice starts as "Don't change". What failed to apply or to be put back is shown here.
+ * profaudio: Basic also has the output device and the voice changer; Advanced adds app volumes (GameProfileSound.tsx).
  * The crosshair choice is the game's existing `crosshair` field (the controller shows it while the
  * game runs and hides it when it exits); it is saved with games:save like the rest of the row.
  */
@@ -28,6 +29,7 @@ import { Level, useLevel } from '../levels'
 import { useApp } from '../state'
 import { useSnapshot } from './Boost2'
 import { SectionHeader, StatusChip } from '../components/ds'
+import { OutputField, VoiceField, VolumesEditor } from './GameProfileSound' // profaudio
 import { AsyncButton, Button, Field, Notice } from '../components/ui'
 import './game-profile.css'
 
@@ -197,6 +199,10 @@ export function GameProfilePanel({ game, running }: { game: GameProfile; running
             <option value="on">{t('profiles.value.boostOn')}</option>
           </select>
         </Field>
+        {/* profaudio: begin */}
+        <OutputField id={id('output')} profile={profile} disabled={!state} save={save} />
+        <VoiceField id={id('voice')} profile={profile} disabled={!state} save={save} />
+        {/* profaudio: end */}
         <Level min="advanced">
           <Field label={t('profiles.kind.mic')} htmlFor={id('mic')} hint={t('profiles.ui.micHint')} searchId="games.profile.mic">
             <select id={id('mic')} className="input" value={profile.mic ?? KEEP} disabled={!state} onChange={(e) => void save({ mic: e.target.value === KEEP ? null : (e.target.value as MicPresetName) })}>
@@ -211,6 +217,10 @@ export function GameProfilePanel({ game, running }: { game: GameProfile; running
           </Level>
         )}
       </div>
+      {/* profaudio */}
+      <Level min="advanced">
+        <VolumesEditor gameId={game.id} profile={profile} disabled={!state} save={save} />
+      </Level>
       <p className="small muted gp-note">{t('profiles.ui.rule')}</p>
 
       {active && (
