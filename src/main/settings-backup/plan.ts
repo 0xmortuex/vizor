@@ -59,6 +59,7 @@ import { OBS_FILE, OBS_SECRET_FILE } from '../../shared/obs' // obs
 import { BRIDGE_FILE, VEXLINK_FILE } from '../../shared/vexlink' // bridge
 import { DLPAUSE_FILE } from '../../shared/dlpause' // dlpause
 import { CS2CLIPS_FILE } from '../../shared/cs2clips' // cs2clips
+import { MSIMODE_FILE } from '../../shared/msimode' // msimode
 
 /** An i18n key under `backup.why.*`: the reason shown in the Debug list. */
 export type ExclusionReason = 'devices' | 'undo' | 'measured' | 'log' | 'journal' | 'zapret' | 'localModel' | 'display' | 'setup' | 'token' | 'cache' | 'self' | 'paths' | 'schedule' /* autobackup */ | 'live' /* bridge */
@@ -158,6 +159,7 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   [BRIDGE_FILE]: excluded('live'), // bridge: what Vizor tells Vex right now (rewritten while it runs)
   [DLPAUSE_FILE]: excluded('undo'), // dlpause: holds the Windows download limit to put back on this PC (a copy on another PC would put back the wrong value)
   [CS2CLIPS_FILE]: excluded('token'), // cs2clips: the GSI token, the cfg file written on this PC and this PC's clip paths
+  [MSIMODE_FILE]: excluded('undo'), // msimode: the original MSI values of this PC's devices, for Undo (a copy on another PC would undo the wrong devices)
   [AUTO_BACKUP_FILE]: excluded('schedule'), // autobackup: this PC's automatic backup folder and what its runs did
   [GUIDE_FILE]: excluded('setup') // the setup wizard and tour progress of this PC
 }

@@ -36,6 +36,7 @@ import { MAX_PROFILES, PROFILES_FILE, PROFILES_FILE_VERSION, profilesFileSchema 
 import { OPTIMIZE_FILE, OPTIMIZE_FILE_VERSION, optimizeFileSchema } from '../../shared/optimize' // optimize
 import { DLPAUSE_FILE, DLPAUSE_FILE_VERSION, dlPauseFileSchema } from '../../shared/dlpause' // dlpause
 import { CS2CLIPS_FILE, CS2CLIPS_FILE_VERSION, cs2ClipsFileSchema } from '../../shared/cs2clips' // cs2clips
+import { isInEffect as msiInEffect, MSIMODE_FILE, MSIMODE_FILE_VERSION, msiModeFileSchema } from '../../shared/msimode' // msimode
 import { LAUNCH_FILE, LAUNCH_FILE_VERSION, launchFileSchema, MAX_LAUNCH_EXES } from '../../shared/launch' // launch
 // saferun: begin
 import { SAFERUN_FILE, SAFERUN_FILE_VERSION, saferunFileSchema } from '../../shared/saferun'
@@ -688,6 +689,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // cs2clips: end
+  // msimode: begin
+  {
+    name: MSIMODE_FILE,
+    get label(): string {
+      return t('msimode.files.label')
+    },
+    required: false,
+    currentVersion: MSIMODE_FILE_VERSION,
+    describe(_v, raw) {
+      const d = msiModeFileSchema.parse(raw)
+      return [t('msimode.files.changes', { count: d.changes.length }), t('msimode.files.inEffect', { count: d.changes.filter(msiInEffect).length })]
+    }
+  },
+  // msimode: end
   // launch: begin
   {
     name: LAUNCH_FILE,

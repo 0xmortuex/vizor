@@ -60,6 +60,7 @@ import { obs } from './obs' // obs
 import { dlpause } from './dlpause' // dlpause
 import { latbadge } from './latbadge' // latbadge
 import { cs2clips } from './cs2clips' // cs2clips
+import { msimode } from './msimode' // msimode
 
 export const tr = {
   common,
@@ -120,5 +121,6 @@ export const tr = {
   vexlink, // bridge
   dlpause, // dlpause
   latbadge, // latbadge
-  cs2clips // cs2clips
+  cs2clips, // cs2clips
+  msimode // msimode
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }
