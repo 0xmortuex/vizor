@@ -18,6 +18,9 @@ import { POWER_SETTINGS, powerSettingKeySchema } from '../../shared/boost2'
 import { usbInstanceIdSchema } from '../../shared/devwatch'
 // devwatch: end
 import type { DoState } from '../../shared/dlpause' // dlpause
+import { capPercentSchema } from '../../shared/cpulimit' // cpulimit
+import { exeNameSchema } from '../../shared/schemas' // cpulimit
+import type { PoolAssign } from '../cpulimit/jobs' // cpulimit
 
 /** Lines longer than this close the connection. */
 export const MAX_LINE_BYTES = 64 * 1024
@@ -64,6 +67,10 @@ export const helperCommandSchema = z.discriminatedUnion('type', [
   // dlpause: begin (ONE registry value: DOMaxBackgroundDownloadBandwidth under the Delivery Optimization policy key; value null = remove it, removeEmptyKey = remove the key when empty. The helper only runs buildDoSetScript)
   z.object({ type: z.literal('dlpause.doSet'), value: z.number().int().min(0).max(4294967295).nullable(), removeEmptyKey: z.boolean() }).strict(),
   // dlpause: end
+  // cpulimit: begin (a CPU cap through a job object for ONE process of ONE named program, which the helper checks; release: the helper's own jobs, of one program or all)
+  z.object({ type: z.literal('cpulimit.assign'), exe: exeNameSchema, percent: capPercentSchema, pid: pidSchema }).strict(),
+  z.object({ type: z.literal('cpulimit.release'), exe: exeNameSchema.nullable() }).strict(),
+  // cpulimit: end
   // oldapp: begin (no fields: deletes ONLY the scheduled task named exactly "Game Control Center Helper", the pre-rename helper task)
   z.object({ type: z.literal('legacy.helperTask.delete') }).strict()
   // oldapp: end
@@ -120,6 +127,10 @@ export interface HelperResults {
   /** The value before and as read back after. */
   'dlpause.doSet': { before: DoState; after: DoState }
   // dlpause: end
+  // cpulimit: begin
+  'cpulimit.assign': PoolAssign
+  'cpulimit.release': { problems: string[] }
+  // cpulimit: end
   // oldapp: begin
   'legacy.helperTask.delete': { removed: boolean }
   // oldapp: end

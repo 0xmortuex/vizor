@@ -58,6 +58,7 @@ import { AUTO_BACKUP_FILE } from '../../shared/auto-backup' // autobackup
 import { OBS_FILE, OBS_SECRET_FILE } from '../../shared/obs' // obs
 import { BRIDGE_FILE, VEXLINK_FILE } from '../../shared/vexlink' // bridge
 import { DLPAUSE_FILE } from '../../shared/dlpause' // dlpause
+import { CPULIMIT_FILE } from '../../shared/cpulimit' // cpulimit
 
 /** An i18n key under `backup.why.*`: the reason shown in the Debug list. */
 export type ExclusionReason = 'devices' | 'undo' | 'measured' | 'log' | 'journal' | 'zapret' | 'localModel' | 'display' | 'setup' | 'token' | 'cache' | 'self' | 'paths' | 'schedule' /* autobackup */ | 'live' /* bridge */
@@ -105,6 +106,7 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   [PROFILES_FILE]: area('games', [{ path: ['active'], empty: null, why: 'the game profile that is on now, with the undo record of what it changed on this PC' }]),
   [BOOST2_CONFIG_FILE]: area('games'),
   [CONDUCTOR_FILE]: area('games'),
+  [CPULIMIT_FILE]: area('games', [{ path: ['active'], empty: null, why: 'whether caps are on on this PC right now' }]), // cpulimit: the switch and the list of programs to keep light
 
   // audio
   [MIC_FILE]: area('audio', [

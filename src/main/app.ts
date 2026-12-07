@@ -265,6 +265,16 @@ import { sessionHooksWithDlPause } from './dlpause/hooks'
 import { createDlPauseHandlers } from './dlpause/handlers'
 import { DLPAUSE_FILE, STEAM_DOWNLOADS_URL } from '../shared/dlpause'
 // dlpause: end (imports)
+// cpulimit: begin (imports)
+import { CpuLimitService } from './cpulimit/service'
+import { JobPool, MemoryJobOps } from './cpulimit/jobs'
+import { nativeJobOps } from './cpulimit/real'
+import { MemoryGuard, PowerShellGuard } from './cpulimit/guard'
+import { sessionHooksWithCpuLimit } from './cpulimit/hooks'
+import { createCpuLimitHandlers } from './cpulimit/handlers'
+import { CPULIMIT_FILE, CPULIMIT_GUARD_LOG } from '../shared/cpulimit'
+import { DEMO_GAME, DEMO_PROCESSES, demoJobOps } from './cpulimit/demo'
+// cpulimit: end (imports)
 import { GuideService } from './guide/service' // guide: import
 import { HEARTBEAT_MS, SessionsService } from './sessions/service'
 import { readSessionContext } from './sessions/context' // regress
@@ -1344,6 +1354,36 @@ export async function startApp(): Promise<void> {
     changed: () => controller.notifyChanged()
   })
   // dlpause: end
+  // cpulimit: begin ("Keep background apps light while playing": job object CPU caps with a guard process; elevated programs through the admin helper when it is connected. Safe mode: jobs in memory, nothing on the PC changes)
+  const cpuLimitDemo = safeMode && process.env['VIZOR_CPULIMIT_DEMO'] === '1' // a made-up running game, for screenshots
+  const cpuLimitGuard = safeMode ? new MemoryGuard<never>() : new PowerShellGuard({ logPath: path.join(dataDir, CPULIMIT_GUARD_LOG), nameOf: (pid) => snapshotProcesses().find((p) => p.pid === pid)?.name.toLowerCase() ?? null, log: (line) => helperLog.info(line) })
+  const cpuLimit = new CpuLimitService({
+    filePath: path.join(dataDir, CPULIMIT_FILE),
+    safeMode,
+    pool: safeMode ? new JobPool(cpuLimitDemo ? demoJobOps() : new MemoryJobOps(), cpuLimitGuard as MemoryGuard<never>) : new JobPool(nativeJobOps, cpuLimitGuard as PowerShellGuard),
+    guard: cpuLimitGuard,
+    helper: safeMode
+      ? null
+      : {
+          available: () => helper.isConnected(),
+          assign: (exe, percent, pid) => helper.request({ type: 'cpulimit.assign', exe, percent, pid }, 15_000),
+          release: async (exe) => (await helper.request({ type: 'cpulimit.release', exe }, 15_000)).problems
+        },
+    processes: () => (cpuLimitDemo ? DEMO_PROCESSES : snapshotProcesses()),
+    createdAt: (pid) => (cpuLimitDemo ? pid : processCreationTime(pid)),
+    libraryExes: () => [...store.get().games.map((g) => g.exe), ...(cpuLimitDemo ? [DEMO_GAME.exe] : [])],
+    neverTouch: () => neverTouchOf(store.get().settings),
+    ownPids: () => new Set([process.pid]),
+    readGuardLog: () => {
+      const file = path.join(dataDir, CPULIMIT_GUARD_LOG)
+      return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null
+    },
+    now: () => new Date(),
+    log: (line) => helperLog.info(line),
+    report: (m) => controller.reportError(m),
+    changed: () => controller.notifyChanged()
+  })
+  // cpulimit: end
   // recap: end
   // conductor: begin (what a person switched off or moved per game, and the last run)
   const conductorService = new ConductorService(path.join(dataDir, CONDUCTOR_FILE), () => new Set(store.get().games.map((g) => g.id)))
@@ -1389,7 +1429,7 @@ export async function startApp(): Promise<void> {
     readDns,
     fpsTarget: fpsTargetProbe,
     crosshair: crosshairService,
-    sessions: sessionHooksWithDlPause(recapSessionHooks, dlPause, (m) => controller.reportError(m)), // sessions: history (blackbox: listening; diary: start facts; recap: the recap after each game; dlpause: the download limit)
+    sessions: sessionHooksWithCpuLimit(sessionHooksWithDlPause(recapSessionHooks, dlPause, (m) => controller.reportError(m)), cpuLimit, (m) => controller.reportError(m)), // cpulimit: background caps // sessions: history (blackbox: listening; diary: start facts; recap: the recap after each game; dlpause: the download limit)
     advanced: quickTest.wrapHooks(tune.wrapHooks(advanced, () => store.get().games)), // boost2: advanced boost (tune: Auto-tune decides the start of the games it tunes; quick: a game exit ends a Quick test first)
     frames, // extras: frame summary
     display, // extras: display refresh rate
@@ -3196,6 +3236,7 @@ export async function startApp(): Promise<void> {
       await shell.openExternal(STEAM_DOWNLOADS_URL)
     }),
     // dlpause: end
+    ...createCpuLimitHandlers(cpuLimit), // cpulimit: handlers
     ...createBackupHandlers(settingsBackup), // backup: handlers
     ...createAutoBackupHandlers(autoBackup), // autobackup: handlers
     ...createLaunchHandlers(launchService, pickLaunchExe), // launch: handlers
@@ -3695,6 +3736,13 @@ export async function startApp(): Promise<void> {
         problems.push(t('dlpause.err.restore', { error: (err as Error).message }))
       }
       // dlpause: end
+      // cpulimit: begin (background caps off, guard stopped)
+      try {
+        problems.push(...(await cpuLimit.shutdown()))
+      } catch (err) {
+        problems.push(t('cpulimit.err.lift', { error: (err as Error).message }))
+      }
+      // cpulimit: end
       if (problems.length > 0) {
         dialog.showMessageBoxSync({ type: 'warning', title: APP_NAME, message: t('main.quit.notUndone'), detail: problems.join('\n') })
       }
@@ -3711,6 +3759,14 @@ export async function startApp(): Promise<void> {
     controller.reportError(t('dlpause.err.restore', { error: (err as Error).message }))
   }
   // dlpause: end
+  // cpulimit: begin (caps the last run left on: what the guard did)
+  try {
+    for (const p of await cpuLimit.recoverOnStartup()) controller.reportError(p)
+  } catch (err) {
+    controller.reportError(t('cpulimit.err.lift', { error: (err as Error).message }))
+  }
+  if (cpuLimitDemo) cpuLimit.gameStarted(DEMO_GAME).catch((err: unknown) => controller.reportError((err as Error).message))
+  // cpulimit: end
   await controller.init()
   // restore: begin (the owners can be asked now; entries whose outcome was never written are settled from their record)
   if (restoreFixture) {

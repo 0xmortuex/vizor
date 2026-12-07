@@ -23,6 +23,7 @@ import { BottleneckForGame } from '../components/BottleneckCard'
 import { GUIDE_TARGETS } from './guide-logic'
 // guide: end
 import { SetupChecksCard } from '../components/SetupChecksCard' // setup
+import { CpuLimitCard } from './cpulimit/CpuLimitCard' // cpulimit
 
 function ProcessPicker({ title, exclude, onPick, onClose }: { title: string; exclude: string[]; onPick: (name: string) => void; onClose: () => void }): ReactNode {
   const { run } = useApp()
@@ -374,6 +375,12 @@ export function BoostPage(): ReactNode {
           )}
         </Card>
       </div>
+
+      {/* cpulimit: begin (for every game; uses this page's process picker) */}
+      <div style={{ marginTop: 16 }}>
+        <CpuLimitCard picker={(p) => <ProcessPicker {...p} />} />
+      </div>
+      {/* cpulimit: end */}
 
       {/* setup: begin */}
       <div style={{ marginTop: 16 }}>

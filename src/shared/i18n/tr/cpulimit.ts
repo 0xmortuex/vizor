@@ -1,0 +1,91 @@
+/** Turkish texts of the "cpulimit" area (formal "siz"). */
+import type { AreaTranslation } from '../types'
+import type { cpulimit as en } from '../en/cpulimit'
+
+export const cpulimit = {
+  'card.heading': 'Arka plan uygulamaları',
+  'card.switch': 'Oynarken arka plan uygulamalarını hafif tut',
+  'card.desc':
+    'Bir oyun açıkken Vizor aşağıdaki programları işlemcinin küçük bir payıyla sınırlar (başlangıçta tarayıcılar %{percent}), böylece oyununuzdan işlemci gücü alamazlar. Çalışmaya devam ederler. Oynamayı bıraktığınızda sınır hemen kalkar.',
+  'card.loading': 'Liste okunuyor…',
+  'card.run': '"Arka plan uygulamalarını hafif tut" kaydediliyor',
+  'card.list': 'Hafif tutulanlar: {list}',
+  'state.off': 'Kapalı. Siz oynarken arka plan programları her zamanki gibi çalışır.',
+  'state.empty': 'Açık, ancak listede program yok; bu yüzden hiçbir şey sınırlanmaz. Gelişmiş bölümünden bir program ekleyin.',
+  'state.waiting': { one: 'Açık. Bir oyun başladığında Vizor {count} programı sınırlar.', other: 'Açık. Bir oyun başladığında Vizor {count} programı sınırlar.' },
+  'state.trouble': 'Tam olarak sınırlanamayanlar: {list}. Nedenini görmek için Gelişmiş düzeye geçin.',
+  'state.active': { one: '{game} açıkken: {count} arka plan işlemi sınırlı.', other: '{game} açıkken: {count} arka plan işlemi sınırlı.' },
+  'app.heading': 'Programlar ve sınırları (tüm işlemcinin payı)',
+  'app.add': 'Program ekle',
+  'app.empty': 'Henüz program yok.',
+  'app.remove': '{exe} programını kaldır',
+  'app.percentAria': '{exe} için yüzde olarak sınır, {min} ile {max} arası',
+  'app.pickerTitle': 'Oynarken bir programı hafif tut',
+  'status.capped': { one: '{count} işlem %{percent} ile sınırlı.', other: '{count} işlem %{percent} ile sınırlı.' },
+  'status.ownJobs': {
+    one: 'Bunlardan {count} tanesi programın kendisi tarafından zaten gruplanmıştı; bu yüzden kendine ait bir sınırı var.',
+    other: 'Bunlardan {count} tanesi programın kendisi tarafından zaten gruplanmıştı; bu yüzden her birinin kendine ait bir sınırı var.'
+  },
+  'status.viaHelper': { one: 'Bunlardan {count} tanesi yönetici yardımcısı üzerinden.', other: 'Bunlardan {count} tanesi yönetici yardımcısı üzerinden.' },
+  'status.needsAdmin': { one: '{count} işlem yönetici olarak çalışıyor ve sınırlanamadı.', other: '{count} işlem yönetici olarak çalışıyor ve sınırlanamadı.' },
+  'status.otherJob': { one: '{count} işlem programın kendisi tarafından kilitli ve sınırlanamadı.', other: '{count} işlem programın kendisi tarafından kilitli ve sınırlanamadı.' },
+  'status.error': { one: '{count} işlem sınırlanamadı (Windows hatası {code}).', other: '{count} işlem sınırlanamadı (Windows hatası {code}).' },
+  'chip.capped': 'Sınırlı',
+  'chip.partly': 'Kısmen sınırlı',
+  'chip.notCapped': 'Sınırlı değil',
+  'chip.leftAlone': 'Dokunulmadı',
+  'chip.notRunning': 'Çalışmıyor',
+  'refuse.protected': '{exe}; Windows, Vizor, ses sistemi ya da bir hile önleyicinin parçasıdır, bu yüzden Vizor onu asla sınırlamaz.',
+  'refuse.game': '{exe} oyunlarınızdan biridir, bu yüzden Vizor onu asla sınırlamaz.',
+  'refuse.never-touch': '{exe} "Asla dokunma" listenizde, bu yüzden Vizor onu sınırlamaz.',
+  'refuse.starts-game': 'Çalışan oyunu {exe} başlattı; onu sınırlamak oyunu yavaşlatabilir. Vizor bu sefer ona dokunmuyor.',
+  'fail.needsAdmin': '{exe} yönetici olarak çalışıyor, bu yüzden Vizor onu sınırlayamaz. Onu da sınırlamak için Ayarlar’da yönetici yardımcısını kurun.',
+  'fail.needsAdminHelper': '{exe} yönetici olarak çalışıyor ve yönetici yardımcısı da onu sınırlayamadı.',
+  'fail.otherJob': '{exe}, işlemlerinin bir kısmını Windows’un Vizor’un sınır eklemesine izin vermediği kendi grubunda tutuyor. Bu işlemler sınırsız çalışır.',
+  'fail.error': '{exe} sınırlanamadı (Windows hatası {code}).',
+  'fail.setup': '{exe} sınırlanamadı: {error}',
+  'fail.helperError': 'yönetici yardımcısının yanıtı: {error}',
+  'err.broken': 'cpulimit.json okunamadı: {error}',
+  'err.duplicate': '{exe} listede iki kez var.',
+  'err.guard':
+    'Arka plan uygulamalarını hafif tut: hiçbir şey sınırlanmadı, çünkü Vizor beklenmedik biçimde kapanırsa sınırı kaldıran küçük koruyucu işlem başlatılamadı: {error}',
+  'err.gameJoined':
+    'Oyununuzun bir işlemini {exe} başlattı; oyunun tam hızda kalması için Vizor {exe} üzerindeki sınırı hemen kaldırdı. Oyun kapanana kadar kapalı kalır.',
+  'err.lift': 'Arka plan uygulamalarını hafif tut: bir sınır kaldırılamadı: {error}. O programı yeniden başlatmak sınırı kaldırır.',
+  'err.guardLost': 'Arka plan uygulamalarını hafif tut: koruyucu işlem durdu ({error}), bu yüzden Vizor tüm sınırları kaldırdı. Bir sonraki oyununuzda geri gelirler.',
+  'stopped.lifted': 'Vizor, {game} arka plan programları sınırlıyken kapandı. Koruyucu işlem sınırları kaldırdı; her şey normal çalışıyor.',
+  'stopped.unknown':
+    'Vizor, {game} arka plan programları sınırlıyken kapandı ve sınırların kalktığı kesin değil. Bir tarayıcı ya da listedeki başka bir program hâlâ yavaşsa onu kapatıp yeniden açın.',
+  'log.capped': { one: '{count} işlem %{percent} ile sınırlandı', other: '{count} işlem %{percent} ile sınırlandı' },
+  'adv.heading': 'Nasıl çalışır',
+  'adv.what':
+    'Vizor listedeki her programı ve onun başlattığı işlemleri, kesin işlemci sınırı olan bir Windows işine (job) koyar. Yüzde, tüm işlemcinin (bütün çekirdeklerin) payıdır. Oyun sırasında başlayan programlar birkaç saniye içinde eklenir.',
+  'adv.never':
+    'Asla sınırlanmayanlar: oyununuz ve onun başlattığı her şey, oyunu başlatan program, kitaplığınızdaki oyunlar, Vizor, Windows’un kendisi, ses motoru, ses değiştirici motoru, hile önleyiciler ve "Asla dokunma" listeniz.',
+  'adv.otherJobs':
+    'Tarayıcılar sekmelerini kendileri gruplar. Bu işlemlere aynı yüzdeyle kendilerine ait bir sınır verilir. Bir program buna da izin vermezse program, nedeniyle birlikte kısmen sınırlı olarak gösterilir.',
+  'adv.admin': 'Yönetici olarak çalışan programlar yalnızca yönetici yardımcısı üzerinden sınırlanabilir. Yardımcı yoksa sınırlı değil olarak listelenirler.',
+  'adv.crash':
+    'Vizor beklenmedik biçimde kapanırsa küçük bir koruyucu işlem tüm sınırları kaldırır; aksi hâlde Windows sınırı program yeniden başlatılana kadar korurdu. Vizor hiçbir programı kapatmaz. Yalnızca Görev Yöneticisi’nde Vizor için "İşlem ağacını sonlandır" koruyucuyu da kapatır.',
+  'debug.log': 'Kayıt',
+  'debug.empty': 'Henüz bir şey yok.',
+  'debug.raw': 'Ham durum',
+  'event.capped': 'Sınırlandı',
+  'event.failed': 'Sınırlanamadı',
+  'event.refused': 'Dokunulmadı',
+  'event.lifted': 'Sınırlar kaldırıldı',
+  'event.lift-failed': 'Sınır kaldırılamadı',
+  'event.game-joined': 'Oyun işlemi bir sınırın içindeydi, sınır kaldırıldı',
+  'event.guard-lost': 'Koruyucu durdu, sınırlar kaldırıldı',
+  'event.stopped-while-on': 'Vizor, sınırlar açıkken kapanmıştı',
+  'broken.title': 'Bu özelliğin ayarları okunamadı: {error}',
+  'broken.reset': 'Bir kopyasını saklayın ve baştan başlayın',
+  'broken.resetRun': 'Baştan başlanıyor',
+  'files.label': 'Oynarken arka plan uygulamalarını hafif tut',
+  'files.on': { one: 'Açık, {count} program.', other: 'Açık, {count} program.' },
+  'files.off': { one: 'Kapalı (listede {count} program).', other: 'Kapalı (listede {count} program).' },
+  'files.active': 'Sınırlar şu anda açık ({game} için).',
+  'search.title': 'Oynarken arka plan uygulamalarını hafif tut',
+  'search.apps': 'Oynarken hafif tutulan programlar',
+  'search.kw': 'cpu, işlemci, sınır, sınırla, kısıtla, arka plan, tarayıcı, chrome, edge, firefox, discord, kodlayıcı, hafif, yavaşlat'
+} as const satisfies AreaTranslation<typeof en>
