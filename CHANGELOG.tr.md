@@ -4,6 +4,25 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
+## 2.4.40 - 2026-12-07
+
+Görüşmelerde daha temiz ses, daha hafif bir Vizor ve indirmelerden kaynaklanan daha az ping sıçraması.
+
+### Ses
+- Gürültü engelleme: Ses › Ses değiştirici bölümünde Gürültü engelleme'yi açın; klavye tıklamaları, fan ve arka plan uğultusu sesiniz Discord'a ya da oyuna ulaşmadan önce temizlenir. Yaklaşık 10 ms gecikme ekler ve az işlemci kullanır. Gücü Gelişmiş düzeydedir. İkisi üst üste binmesin diye Discord'un kendi gürültü engellemesini kapatın.
+
+### Oyunlar
+- Hızlı panel için kumanda: Oyun içi gösterge sayfasında Kumanda kullanın ayarını açın, ardından oyunda Görünüm + Menü düğmelerini yarım saniye basılı tutun. Yön tuşları ya da sol çubuk gezinir, A bir kutucuğu çalıştırır, B kapatır. Xbox ve diğer XInput kumandalarıyla çalışır. Oyunlar bastığınız düğmeleri yine görür.
+- Oynarken indirmeleri duraklat (Ağ sayfası, varsayılan olarak kapalı): oyun çalışırken Vizor, Windows Update ve Microsoft Store arka plan indirmelerini sınırlar ve sonrasında ayarınızı geri getirir; uygulama çökmüş olsa bile. Yönetici yardımcısı gerekir. Steam ve Epic için Vizor, indirmelerinin oyun sırasında sürüp sürmediğini ve bunun nereden değiştirileceğini gösterir.
+- Oyun sırasında ping'iniz sıçradıysa ve ağ meşgulse özet, indirmeleri duraklatmayı önerir.
+
+### Vex
+- Ne oynadığımı Vex'e bildir (Ayarlar › Vex bağlantısı, varsayılan olarak kapalı): siz oynarken Vex Oyun modunu, OBS yayın yaparken Yayıncı modunu açar. Vex'teki Vizor bağlantısı ayarının da açık olması gerekir.
+
+### Daha hızlı
+- Vizor arka planda çalışırken yaklaşık %70–80 daha az işlemci kullanıyor: canlı ping artık her saniye yeni bir program başlatmıyor, Vizor gizliyken Genel bakış ping atmayı bırakıyor ve gösterge ekran kartını sürekli çalışan tek bir okuyucuyla okuyor.
+- Hata ayıklama düzeyindeki Ayarlar, Vizor'un kendisinin ne kadar bellek ve işlemci kullandığını gösteriyor.
+
 ## 2.4.39 - 2026-12-07
 
 Düzeltmeler ve daha güvenli öneriler.

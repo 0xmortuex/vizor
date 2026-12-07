@@ -5,6 +5,25 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
+## 2.4.40 - 2026-12-07
+
+Cleaner voice in calls, a lighter Vizor, and fewer lag spikes from downloads.
+
+### Sound
+- Noise suppression: on Audio › Voice changer, switch on Noise suppression to remove keyboard clicks, fans and background hum before your voice reaches Discord or a game. It adds about 10 ms of delay and little CPU. Strength is in Advanced. Turn off Discord's own noise suppression so the two don't stack.
+
+### Games
+- Controller for the quick panel: on the Overlay page, switch on Use a controller, then hold View + Menu for half a second in a game. The d-pad or left stick moves, A runs a tile, B closes. Works with Xbox and other XInput controllers. Games still see the buttons you press.
+- Pause downloads while I play (Network page, off by default): while a game runs, Vizor limits Windows Update and Microsoft Store background downloads and puts your setting back afterwards, even after a crash. It needs the admin helper. For Steam and Epic, Vizor shows whether their downloads keep running during games and where to change that.
+- If your ping spiked during a game and the network was busy, the recap suggests pausing downloads.
+
+### Vex
+- Tell Vex what I'm playing (Settings › Vex link, off by default): Vex turns on its Game mode while you play and its Streamer mode while OBS streams. Vex's own Vizor link setting must be on too.
+
+### Faster
+- Vizor uses about 70–80% less CPU while it runs in the background: live ping no longer starts a new program every second, the Dashboard stops pinging while Vizor is hidden, and the overlay reads the graphics card with one long-running reader.
+- Settings at the Debug level shows how much memory and CPU Vizor itself uses.
+
 ## 2.4.39 - 2026-12-07
 
 Fixes and safer advice.
