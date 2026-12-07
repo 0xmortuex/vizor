@@ -222,6 +222,14 @@ import { createSboHandlers } from './sboverlay/handlers'
 import { frontDisplayBounds, frontProcessId, SboWindow } from './sboverlay/window'
 import { isKeyDown } from './sboverlay/keystate'
 // sboverlay: end
+// quickpanel: begin
+import { QP_FILE } from '../shared/quickpanel'
+import { QuickPanelService } from './quickpanel/service'
+import { QpWindow } from './quickpanel/window'
+import { createQpHandlers } from './quickpanel/handlers'
+import { executeQpAction, readQpInput, type QpWireDeps } from './quickpanel/wire'
+import { quickPanelReports } from './quickpanel/hotkeys'
+// quickpanel: end
 // voicefx: begin
 import { VOICEFX_FILE } from '../shared/voicefx'
 import { VoiceFxService } from './voicefx/service'
@@ -1363,6 +1371,7 @@ export async function startApp(): Promise<void> {
   let voice: VoiceService | null = null // voice: set below; its push key must not clash with a sound or quick key
   let voiceFx: VoiceFxService | null = null // voicefx: set below; its start/stop key is checked like the others
   let sbOverlay: SbOverlayService | null = null // sboverlay: set below; its hold key is checked like the others
+  let quickPanel: QuickPanelService | null = null // quickpanel: set below; its key is checked like the others
   /** The strip also shows Sounds and Microphone state, which change on their own. */
   const pushQuick = (): void => {
     if (quick) send(mainWindow, 'quick:state', quick.state())
@@ -1450,6 +1459,7 @@ export async function startApp(): Promise<void> {
     screenColor?.applyKey() // screen: ... and the picture filter's on/off key
     voiceFx?.applyHotkey() // voicefx: ... and the voice changer's start/stop key
     sbOverlay?.applyHotkey() // sboverlay: ... and the soundboard overlay's hold key
+    quickPanel?.applyHotkey() // quickpanel: ... and the quick panel's key
   }
 
   const commit = (next: AppData): AppData => {
@@ -1705,7 +1715,8 @@ export async function startApp(): Promise<void> {
       ...(voice?.ownHotkeysNamed() ?? []), // voice
       ...(screenColor?.ownHotkeysNamed() ?? []), // screen
       ...(voiceFx?.ownHotkeysNamed() ?? []), // voicefx
-      ...(sbOverlay?.ownHotkeysNamed() ?? []) // sboverlay
+      ...(sbOverlay?.ownHotkeysNamed() ?? []), // sboverlay
+      ...(quickPanel?.ownHotkeysNamed() ?? []) // quickpanel
       // sessions: end
     ],
     isGameActive: () => controller.runningGames().length > 0,
@@ -2404,7 +2415,7 @@ export async function startApp(): Promise<void> {
     },
     soundHotkeys: () => {
       const file = soundsRuntime.service.snapshot().file
-      return [...collectBindings(file).map((b) => ({ name: ownerLabel(file, b.owner, t), accelerator: b.accelerator })), ...(voice?.ownHotkeysNamed() ?? []), ...(screenColor?.ownHotkeysNamed() ?? []), ...(voiceFx?.ownHotkeysNamed() ?? []), ...(sbOverlay?.ownHotkeysNamed() ?? [])] // voice, screen, voicefx, sboverlay
+      return [...collectBindings(file).map((b) => ({ name: ownerLabel(file, b.owner, t), accelerator: b.accelerator })), ...(voice?.ownHotkeysNamed() ?? []), ...(screenColor?.ownHotkeysNamed() ?? []), ...(voiceFx?.ownHotkeysNamed() ?? []), ...(sbOverlay?.ownHotkeysNamed() ?? []), ...(quickPanel?.ownHotkeysNamed() ?? [])] // voice, screen, voicefx, sboverlay, quickpanel
     },
     mic: () => {
       const st = mic.status()
@@ -2445,7 +2456,8 @@ export async function startApp(): Promise<void> {
       ...quickService.ownHotkeysNamed(),
       ...(screenColor?.ownHotkeysNamed() ?? []), // screen
       ...(voiceFx?.ownHotkeysNamed() ?? []), // voicefx
-      ...(sbOverlay?.ownHotkeysNamed() ?? []) // sboverlay
+      ...(sbOverlay?.ownHotkeysNamed() ?? []), // sboverlay
+      ...(quickPanel?.ownHotkeysNamed() ?? []) // quickpanel
     ],
     execute: async (action) => {
       switch (action.kind) {
@@ -2513,7 +2525,8 @@ export async function startApp(): Promise<void> {
       ...quickService.ownHotkeysNamed(),
       ...voiceService.ownHotkeysNamed(),
       ...(screenColor?.ownHotkeysNamed() ?? []), // screen
-      ...(sbOverlay?.ownHotkeysNamed() ?? []) // sboverlay
+      ...(sbOverlay?.ownHotkeysNamed() ?? []), // sboverlay
+      ...(quickPanel?.ownHotkeysNamed() ?? []) // quickpanel
     ],
     micRunning: () => mic.status().running,
     push: (s) => send(mainWindow, 'voicefx:state', s),
@@ -2695,7 +2708,8 @@ export async function startApp(): Promise<void> {
       ...quickService.ownHotkeysNamed(),
       ...voiceService.ownHotkeysNamed(),
       ...(voiceFx?.ownHotkeysNamed() ?? []), // voicefx
-      ...(sbOverlay?.ownHotkeysNamed() ?? []) // sboverlay
+      ...(sbOverlay?.ownHotkeysNamed() ?? []), // sboverlay
+      ...(quickPanel?.ownHotkeysNamed() ?? []) // quickpanel
     ],
     changed: (s) => send(mainWindow, 'screen:color', s),
     report: (message) => controller.reportError(message),
@@ -2723,7 +2737,8 @@ export async function startApp(): Promise<void> {
       ...quickService.ownHotkeysNamed(),
       ...voiceService.ownHotkeysNamed(),
       ...voiceFxService.ownHotkeysNamed(),
-      ...colorService.ownHotkeysNamed()
+      ...colorService.ownHotkeysNamed(),
+      ...(quickPanel?.ownHotkeysNamed() ?? []) // quickpanel
     ],
     sounds: () => {
       const snap = soundsRuntime.service.snapshot()
@@ -2744,6 +2759,64 @@ export async function startApp(): Promise<void> {
     sbOverlayWindow.destroy()
   })
   // sboverlay: end
+  // quickpanel: begin (press a key in a game: a panel of tiles on top, each calling a service the app already has)
+  const qpWire: QpWireDeps = {
+    status: () => controller.getStatus(),
+    quickViews: () => buildQuickActions({ status: controller.getStatus(), data: store.get(), state: quickService.state() }, t),
+    quickRun: (id) => quickService.run(id),
+    savedCrosshairs: () => store.get().crosshairs.map((c) => ({ id: c.id, name: c.name })),
+    crosshairShownId: () => crosshairService.shownPresetId(),
+    showCrosshair: (id) => crosshairService.showPreset(id, 'manual'),
+    applyBoost: (gameId) => controller.applyBoost(gameId),
+    restoreBoost: () => controller.restoreBoostNow(),
+    voicefx: () => voiceFxService.snapshot(),
+    voicefxStart: () => voiceFxService.start(),
+    voicefxStop: () => voiceFxService.stop(),
+    voicefxPreset: (id) => voiceFxService.setPreset(id),
+    color: () => colorService.state(),
+    setEye: (on) => colorService.setEye({ on }),
+    setVision: (on) => colorService.setVision({ on }),
+    setFilter: (on) => colorService.setFilterOn(on)
+  }
+  const quickPanelWindow = new QpWindow({
+    preload: path.join(__dirname, '../preload/quickpanel.js'),
+    loc,
+    language: () => mainLanguage(),
+    settings: () => store.get().settings,
+    onActivate: (tileId) => quickPanelService.activate(tileId, 'mouse').catch((err: unknown) => controller.reportError((err as Error).message)),
+    onClose: () => quickPanelService.closeFromWindow()
+  })
+  const quickPanelService: QuickPanelService = new QuickPanelService({
+    filePath: path.join(dataDir, QP_FILE),
+    safeMode,
+    hotkeysOff: safeMode ? t('main.safe.hotkeys') : null,
+    registrar: {
+      register: (accelerator, callback) => shortcuts.register(accelerator, callback), // hotkeys: recorded
+      unregister: (accelerator) => shortcuts.unregister(accelerator)
+    },
+    others: () => [
+      ...otherHotkeys(store.get(), collectBindings(soundsRuntime.service.snapshot().file).map((b) => ({ name: ownerLabel(soundsRuntime.service.snapshot().file, b.owner, t), accelerator: b.accelerator })), tMain),
+      ...quickService.ownHotkeysNamed(),
+      ...voiceService.ownHotkeysNamed(),
+      ...voiceFxService.ownHotkeysNamed(),
+      ...colorService.ownHotkeysNamed(),
+      ...sbOverlayService.ownHotkeysNamed()
+    ],
+    read: () => readQpInput(qpWire),
+    execute: (action) => executeQpAction(qpWire, action),
+    window: quickPanelWindow,
+    displayArea: () => frontDisplayBounds(),
+    foreground: () => frontProcessId(),
+    push: (s) => send(mainWindow, 'quickpanel:state', s),
+    reportError: (message) => controller.reportError(message)
+  })
+  quickPanel = quickPanelService
+  quickPanelService.applyHotkey()
+  app.once('will-quit', () => {
+    quickPanelService.shutdown()
+    quickPanelWindow.destroy()
+  })
+  // quickpanel: end
   colorService.start().catch((err: unknown) => controller.reportError((err as Error).message))
   // screen: end
   // hotkeys: begin (every feature reports its hotkeys from its own settings; Settings › Keyboard shortcuts lists them)
@@ -2759,6 +2832,7 @@ export async function startApp(): Promise<void> {
   hotkeyRegistry.report('screen', () => screenReports(colorService.state()))
   hotkeyRegistry.report('voicefx', () => voiceFxReports(voiceFxService.snapshot()))
   hotkeyRegistry.report('sboverlay', () => sboReports(sbOverlayService.snapshot()))
+  hotkeyRegistry.report('quickpanel', () => quickPanelReports(quickPanelService.snapshot())) // quickpanel
   hotkeyRegistry.report('app', () => appReports())
   // hotkeys: end
   // profiles: begin (game profiles: every step goes through the services above; safe mode uses their memory backends)
@@ -2903,6 +2977,7 @@ export async function startApp(): Promise<void> {
     ...createVoiceFxHandlers(voiceFxService), // voicefx: handlers
     ...createRecapHandlers(recapService), // recap: handlers
     ...createSboHandlers(sbOverlayService), // sboverlay: handlers
+    ...createQpHandlers(quickPanelService), // quickpanel: handlers
     'hotkeys:overview': () => hotkeyRegistry.overview(), // hotkeys
     'i18n:get': () => mainLanguage(),
     'app:info': () => ({ appName: APP_NAME, version: app.getVersion(), safeMode, dataDir, isDev: !app.isPackaged }),
@@ -2934,6 +3009,7 @@ export async function startApp(): Promise<void> {
       }
       if (before.theme !== s.theme || before.themeContrast !== s.themeContrast) mainWindow?.setBackgroundColor(themeWindowBackground(s.theme, s.themeContrast))
       if (before.theme !== s.theme || before.themeContrast !== s.themeContrast || before.uiFont !== s.uiFont || before.uiStyle !== s.uiStyle) sbOverlay?.lookChanged() // ovtheme: a shown soundboard overlay redraws in the new look
+      if (before.theme !== s.theme || before.themeContrast !== s.themeContrast || before.uiFont !== s.uiFont || before.uiStyle !== s.uiStyle || before.overlay.colors !== s.overlay.colors) quickPanel?.lookChanged() // quickpanel: an open panel redraws in the new look
       const language = s.language ?? systemLanguage
       if (language !== mainLanguage()) {
         // Every window (main, overlay, taskbar bar, ...) switches at once; the tray is rebuilt in the new language.

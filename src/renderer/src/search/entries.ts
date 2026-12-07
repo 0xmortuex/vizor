@@ -26,6 +26,7 @@ import './entries-notifprefs' // notifprefs: Settings > Notifications
 import './entries-h-cbfilter' // cbfilter: colour-vision presets on the Screen page
 import './entries-autobackup' // autobackup
 import './entries-startopts' // startopts: Settings › Startup
+import './entries-quickpanel' // quickpanel
 
 // ---- Settings page
 registerSearch([

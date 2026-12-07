@@ -16,6 +16,7 @@ import { LagLiveBadge } from '../components/LagPanels' // lag
 import { useLagLive } from '../hooks' // lag
 import { ThrottleLive } from '../components/ThrottleCard' // throttle
 import '../overlay.css'
+import { QuickPanelCard } from './QuickPanelCard' // quickpanel
 
 /** The corner buttons; each has a name `overlay.corner.<id>`. */
 const CORNERS: readonly OverlayPosition[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
@@ -146,6 +147,7 @@ export function OverlayPage(): ReactNode {
           )}
         </Card>
       </div>
+      <QuickPanelCard /> {/* quickpanel */}
       {/* extras: begin */}
       <Level min="advanced"><FrametimeCard metrics={metrics} /></Level>
       {/* extras: end */}

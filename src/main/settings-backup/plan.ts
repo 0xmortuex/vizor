@@ -42,6 +42,7 @@ import { SCREEN_FILE } from '../../shared/screen'
 import { SCREEN_COLOR_FILE } from '../../shared/screen-color'
 import { VOICEFX_FILE } from '../../shared/voicefx'
 import { SBO_FILE } from '../../shared/sboverlay'
+import { QP_FILE } from '../../shared/quickpanel' // quickpanel
 import { DISPLAY_FILE, NOTIFICATIONS_FILE, STARTUP_FILE } from '../../shared/extras'
 import { NL_FILE } from '../../shared/nlcontrol'
 import { RECAP_FILE } from '../../shared/recap'
@@ -84,6 +85,7 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   [NETQ_FILE]: area('settings'),
   [BLACKBOX_FILE]: area('settings'),
   [SCENES_FILE]: area('settings', [{ path: ['active'], empty: null, why: 'the scene that is on now, with the undo record of what it changed on this PC' }]),
+  [QP_FILE]: area('settings'), // quickpanel: the in-game quick panel's key and tiles
   [STARTOPTS_FILE]: area('settings'), // startopts: how Vizor opens at sign-in and the wait before starting (the login item itself is not a file)
   [UPDATES_FILE]: area('settings', [
     { path: ['lastCheckAt'], empty: null, why: 'when THIS PC last looked for an update' },

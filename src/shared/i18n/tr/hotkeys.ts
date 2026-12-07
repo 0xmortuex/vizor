@@ -26,6 +26,7 @@ export const hotkeys = {
   'feature.gamma': 'Gama aydınlatma',
   'feature.screen': 'Ekran filtresi',
   'feature.quick': 'Hızlı işlemler',
+  'feature.quickpanel': 'Hızlı panel', // quickpanel
   'feature.sounds': 'Ses paneli',
   'feature.sboverlay': 'Oyun içi ses paneli',
   'feature.voicefx': 'Ses değiştirici',
@@ -44,6 +45,7 @@ export const hotkeys = {
   'action.categoryNext': '“{name}” içinde sıradaki sesi çal',
   'action.categoryRandom': '“{name}” içinden rastgele bir ses çal',
   'action.sboHold': 'Oyun içi ses panelini göstermek için basılı tutun',
+  'action.quickpanel': 'Hızlı paneli açın veya kapatın', // quickpanel
   'action.voicefx': 'Ses değiştiriciyi başlat veya durdur',
   'action.voicePush': 'Sesli komut dinle',
   'action.search': 'Aramaya git',

@@ -59,6 +59,7 @@ import { SCREEN_FILE, SCREEN_FILE_VERSION, screenFileSchema } from '../../shared
 import { SCREEN_COLOR_FILE, SCREEN_COLOR_FILE_VERSION, screenColorFileSchema } from '../../shared/screen-color' // screen
 import { VOICEFX_FILE, VOICEFX_FILE_VERSION, voiceFxFileSchema } from '../../shared/voicefx' // voicefx
 import { SBO_FILE, SBO_FILE_VERSION, sboFileSchema } from '../../shared/sboverlay' // sboverlay
+import { QP_FILE, QP_FILE_VERSION, qpFileSchema } from '../../shared/quickpanel' // quickpanel
 import { DISPLAY_FILE, DISPLAY_FILE_VERSION, displayFileSchema, NOTIFICATIONS_FILE, NOTIFICATIONS_FILE_VERSION, notificationsFileSchema, STARTUP_FILE, STARTUP_FILE_VERSION, startupFileSchema } from '../../shared/extras'
 // extras: end
 
@@ -412,6 +413,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // sboverlay: end
+  // quickpanel: begin
+  {
+    name: QP_FILE,
+    get label(): string {
+      return t('quickpanel.files.label')
+    },
+    required: false,
+    currentVersion: QP_FILE_VERSION,
+    describe(_v, raw) {
+      const d = qpFileSchema.parse(raw)
+      return [d.enabled ? t('quickpanel.files.on') : t('quickpanel.files.off'), t('quickpanel.files.tiles', { count: d.tiles.filter((x) => x.show).length })]
+    }
+  },
+  // quickpanel: end
   {
     name: NOTIFICATIONS_FILE,
     get label(): string {
