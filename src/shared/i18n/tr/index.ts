@@ -58,6 +58,7 @@ import { vexlink } from './vexlink' // bridge
 import { dnd } from './dnd' // dnd
 import { obs } from './obs' // obs
 import { dlpause } from './dlpause' // dlpause
+import { adshide } from './adshide' // adshide
 
 export const tr = {
   common,
@@ -116,5 +117,6 @@ export const tr = {
   dnd, // dnd
   obs, // obs
   vexlink, // bridge
-  dlpause // dlpause
+  dlpause, // dlpause
+  adshide, // adshide
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

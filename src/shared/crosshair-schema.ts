@@ -84,6 +84,29 @@ export const gameCrosshairSchema = z
   .strict()
 export type GameCrosshair = z.infer<typeof gameCrosshairSchema>
 
+// adshide: begin
+/** The mouse buttons "Hide while aiming" can watch: right, middle, and the two side buttons (4 = back, 5 = forward). */
+export const ADS_BUTTONS = ['right', 'middle', 'x1', 'x2'] as const
+export type AdsButton = (typeof ADS_BUTTONS)[number]
+/** 'hold': hidden while the button is held. 'toggle': a click hides, the next click shows. */
+export const ADS_MODES = ['hold', 'toggle'] as const
+export type AdsMode = (typeof ADS_MODES)[number]
+export const ADS_DELAY_LIMITS = { min: 0, max: 300 } as const
+
+export const adsHideSchema = z
+  .object({
+    enabled: z.boolean(),
+    button: z.enum(ADS_BUTTONS),
+    mode: z.enum(ADS_MODES),
+    /** Milliseconds between the press and the crosshair hiding. */
+    delayMs: z.number().int().min(ADS_DELAY_LIMITS.min).max(ADS_DELAY_LIMITS.max)
+  })
+  .strict()
+export type AdsHideSettings = z.infer<typeof adsHideSchema>
+
+export const DEFAULT_ADS_HIDE: AdsHideSettings = { enabled: false, button: 'right', mode: 'hold', delayMs: 0 }
+// adshide: end
+
 export const crosshairSettingsSchema = z
   .object({
     hotkey: z
@@ -95,7 +118,9 @@ export const crosshairSettingsSchema = z
     displayId: z.number().int().min(0).nullable(),
     /** Physical pixels from the display centre (positive = right / down). */
     offsetX: z.number().int().min(L.offset.min).max(L.offset.max),
-    offsetY: z.number().int().min(L.offset.min).max(L.offset.max)
+    offsetY: z.number().int().min(L.offset.min).max(L.offset.max),
+    /** adshide: hide the crosshair while a mouse button is held (aiming down sights). Absent: off (DEFAULT_ADS_HIDE). */
+    adsHide: adsHideSchema.optional() // adshide
   })
   .strict()
 export type CrosshairSettings = z.infer<typeof crosshairSettingsSchema>

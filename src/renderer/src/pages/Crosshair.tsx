@@ -15,6 +15,7 @@ import { PresetLibrary } from './crosshair/PresetLibrary'
 import { NativeHelpers } from './crosshair/NativeHelpers'
 import { CrosshairSettings } from './crosshair/CrosshairSettings'
 import { BasicMaker } from './crosshair/BasicMaker' // xhairbasic
+import { AdsHideCard } from './crosshair/AdsHide' // adshide
 
 interface DesignerState {
   spec: CrosshairSpec
@@ -210,6 +211,7 @@ export function CrosshairPage(): ReactNode {
           )}
         </Card>
 
+        <AdsHideCard /> {/* adshide */}
         <Level min="advanced"><CrosshairSettings /></Level>
       </div>
     </div>
