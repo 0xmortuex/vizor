@@ -5,6 +5,30 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
+## 2.4.38 - 2026-12-07
+
+OBS works with Vizor now, the game recap tells you why a game lagged, and a quick panel puts your switches over the game.
+
+### OBS Studio
+- Connect Vizor to the OBS you already use (Settings › OBS Studio). Your OBS password is stored encrypted and is never put in a backup.
+- Per game: start recording or the replay buffer and switch to a scene when the game starts. When it closes, Vizor stops only what it started and puts your scene back.
+- Clip key: saves the last seconds of your replay buffer. The game recap lists your clips with an Open folder button.
+- The in-game overlay can show a REC dot and dropped frames. The recap says when OBS dropped frames because the encoder was overloaded.
+
+### Games
+- What slowed you down: the recap names up to 3 moments when FPS or ping got worse, with what Vizor recorded at that moment (for example a program using the CPU, or the graphics card slowing itself down). If no cause was recorded, it says so and tells you what to turn on.
+- Quick panel: press Ctrl+Shift+Q in a game (off until you switch it on, on the Overlay page) for boost, crosshair, microphone, voice changer, eye protection, colour vision and screen filter. Works with the arrow keys and Enter; Alt+Tab closes it. Not in exclusive fullscreen.
+- Sound in game profiles: switch the Windows output device, the voice changer preset and app volumes (for example Discord 60%) for each game. Everything goes back when the game closes, even after a crash.
+
+### Notifications and shortcuts
+- Quiet while I play (Settings › Notifications, off by default): Vizor holds its popups during a game and shows one summary afterwards. Anti-cheat and safety warnings still show. For Windows' own popups, the card shows where Windows can turn on Do not disturb while you play.
+- Change any Vizor shortcut right in All keyboard shortcuts. If another Vizor action already uses the key, Vizor asks before taking it.
+
+### Fixes
+- When Windows can't report your DNS settings, the error now says why instead of showing Vizor's internal script.
+- Doctor no longer warns when you turned automatic backups off yourself.
+- The updater now uses the renamed vizor repository on GitHub.
+
 ## 2.4.37 - 2026-12-07
 
 A big one: Vizor can now update itself, back up your settings on its own, start your games for you and tune your PC in one click.

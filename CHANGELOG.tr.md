@@ -4,6 +4,30 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
+## 2.4.38 - 2026-12-07
+
+Vizor artık OBS ile çalışıyor, oyun özeti oyunun neden takıldığını söylüyor ve hızlı panel düğmelerinizi oyunun üzerine getiriyor.
+
+### OBS Studio
+- Vizor'u zaten kullandığınız OBS'e bağlayın (Ayarlar › OBS Studio). OBS parolanız şifreli saklanır ve hiçbir yedeğe konmaz.
+- Her oyun için: oyun başlayınca kaydı ya da tekrar oynatma arabelleğini başlatın ve bir sahneye geçin. Oyun kapanınca Vizor yalnızca kendi başlattığını durdurur ve sahnenizi geri getirir.
+- Klip tuşu: tekrar oynatma arabelleğinizin son saniyelerini kaydeder. Oyun özeti kliplerinizi Klasörü aç düğmesiyle listeler.
+- Oyun içi gösterge bir REC noktası ve düşen kareleri gösterebilir. Kodlayıcı yetişemediği için OBS kare düşürdüyse özet bunu söyler.
+
+### Oyunlar
+- Oyunu ne yavaşlattı: özet, FPS'nin ya da ping'in kötüleştiği en fazla 3 anı, Vizor'un o anda kaydettikleriyle birlikte gösterir (örneğin işlemciyi kullanan bir program ya da kendini yavaşlatan ekran kartı). Neden kaydedilmediyse bunu söyler ve neyi açmanız gerektiğini belirtir.
+- Hızlı panel: oyunda Ctrl+Shift+Q'ya basın (Oyun içi gösterge sayfasında siz açana kadar kapalıdır); hızlandırma, nişangah, mikrofon, ses değiştirici, göz koruma, renk görme ve ekran filtresi için. Ok tuşları ve Enter ile çalışır; Alt+Tab paneli kapatır. Özel tam ekranda çalışmaz.
+- Oyun profillerinde ses: her oyun için Windows çıkış aygıtını, ses değiştirici hazır ayarını ve uygulama ses düzeylerini (örneğin Discord %60) değiştirin. Oyun kapanınca her şey eski haline döner; uygulama çökmüş olsa bile.
+
+### Bildirimler ve kısayollar
+- Oynarken sessiz (Ayarlar › Bildirimler, varsayılan olarak kapalı): Vizor oyun sırasında açılır bildirimlerini bekletir ve sonrasında tek bir özet gösterir. Hile önleyici ve güvenlik uyarıları yine gösterilir. Windows'un kendi bildirimleri için kart, Windows'ta oyun oynarken Rahatsız etmeyin modunun nereden açılacağını gösterir.
+- Vizor'un her kısayolunu doğrudan Tüm klavye kısayolları listesinden değiştirin. Tuşu başka bir Vizor işlemi kullanıyorsa Vizor almadan önce sorar.
+
+### Düzeltmeler
+- Windows DNS ayarlarınızı bildiremediğinde hata artık Vizor'un iç komut dosyasını göstermek yerine nedenini söylüyor.
+- Otomatik yedekleri kendiniz kapattıysanız Doktor artık uyarı göstermiyor.
+- Güncelleyici artık GitHub'da yeni adıyla vizor deposunu kullanıyor.
+
 ## 2.4.37 - 2026-12-07
 
 Büyük bir güncelleme: Vizor artık kendini güncelleyebiliyor, ayarlarınızı kendiliğinden yedekliyor, oyunlarınızı sizin için başlatıyor ve bilgisayarınızı tek tıkla iyileştiriyor.
