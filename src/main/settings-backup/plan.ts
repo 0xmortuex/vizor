@@ -58,6 +58,7 @@ import { AUTO_BACKUP_FILE } from '../../shared/auto-backup' // autobackup
 import { OBS_FILE, OBS_SECRET_FILE } from '../../shared/obs' // obs
 import { BRIDGE_FILE, VEXLINK_FILE } from '../../shared/vexlink' // bridge
 import { DLPAUSE_FILE } from '../../shared/dlpause' // dlpause
+import { PTT_FILE } from '../../shared/ptt' // ptt
 
 /** An i18n key under `backup.why.*`: the reason shown in the Debug list. */
 export type ExclusionReason = 'devices' | 'undo' | 'measured' | 'log' | 'journal' | 'zapret' | 'localModel' | 'display' | 'setup' | 'token' | 'cache' | 'self' | 'paths' | 'schedule' /* autobackup */ | 'live' /* bridge */
@@ -114,6 +115,11 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   ]),
   [VOICEFX_FILE]: area('audio'),
   [MIXER_FILE]: area('audio', [{ path: ['held'], empty: [], why: 'app volumes this PC changed and must put back (undo record)' }]),
+  // ptt: the key, mode and delay travel; the chosen device and the mutes to put back belong to this PC
+  [PTT_FILE]: area('audio', [
+    { path: ['held'], empty: [], why: 'recording devices this PC muted and must put back (undo record)' },
+    { path: ['device'], empty: null, why: 'a recording device id of this PC' },
+  ]),
 
   // sounds (the sound files themselves are an option of the export)
   [SOUNDS_FILE]: area('sounds', [

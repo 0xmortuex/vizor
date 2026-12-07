@@ -1,0 +1,64 @@
+/* ptt: push-to-talk on the Audio page, Microphone tab (PttCard.tsx). Theme variables only. */
+.ptt-state {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ptt-p {
+  margin: 0;
+}
+.ptt-key,
+.ptt-capture,
+.ptt-device-row,
+.ptt-delay {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ptt-kbd {
+  display: inline-block;
+  min-width: 2.2em;
+  padding: 3px 10px;
+  border: 1px solid var(--edge-control);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  text-align: center;
+}
+.ptt-capture {
+  padding: 4px 8px;
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius);
+}
+.ptt-refused {
+  font-weight: 600;
+}
+.ptt-delay input {
+  width: 96px;
+}
+.ptt-device-row select {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.ptt-debug summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+.ptt-raw {
+  max-height: 260px;
+  overflow: auto;
+  margin: 6px 0 0;
+  padding: 8px;
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.ptt-card .ds-setting-row > select {
+  flex: 0 1 260px;
+  min-width: 0;
+}

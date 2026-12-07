@@ -56,6 +56,7 @@ import { vexlink } from './vexlink' // bridge
 import { dnd } from './dnd' // dnd
 import { obs } from './obs' // obs
 import { dlpause } from './dlpause' // dlpause
+import { ptt } from './ptt' // ptt
 
 export const en = {
   common,
@@ -114,5 +115,6 @@ export const en = {
   dnd, // dnd
   obs, // obs
   vexlink, // bridge
-  dlpause // dlpause
+  dlpause, // dlpause
+  ptt, // ptt
 } as const
