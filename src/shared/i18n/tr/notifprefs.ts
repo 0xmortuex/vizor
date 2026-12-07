@@ -54,6 +54,8 @@ export const notifprefs = {
   'kind.battery.desc': 'Kablosuz bir cihazın pili azaldı (Pil sayfasında açtıysanız dolduğunda da).',
   'kind.auto-backup.title': 'Otomatik yedekleme başarısız',
   'kind.auto-backup.desc': 'Otomatik bir ayar yedeği alınamadı ya da hasarlı bir dosya yedeğe alınmadı.',
+  'kind.kill-clip.title': 'CS2 öldürme klibi kaydedildi', // cs2clips
+  'kind.kill-clip.desc': 'OBS, CS2’de kendi öldürmenizin klibini kaydetti (Ayarlar › CS2 öldürme klipleri).', // cs2clips
   'ex.boost-ready.title': 'Örnek oyun başladı: hızlandırma hazır',
   'ex.boost-ready.body': 'Bu bir örnektir. Oyunu hızlandırmak için Vizor\'u açıp Uygula\'ya basın.',
   'ex.profile.title': 'Örnek oyun: profil uygulandı',
@@ -82,6 +84,8 @@ export const notifprefs = {
   'ex.battery.body': 'Bu bir örnektir. %15 kaldı.',
   'ex.auto-backup.title': 'Otomatik yedekleme başarısız',
   'ex.auto-backup.body': 'Bu bir örnektir. Yedek klasörüne yazılamadı.',
+  'ex.kill-clip.title': 'CS2 klibi kaydedildi: 2 öldürme', // cs2clips
+  'ex.kill-clip.body': 'Bu bir örnektir. OBS, de_mirage haritasında tekrar oynatma arabelleğini kaydetti.', // cs2clips
   'search.title': 'Bildirimler',
   'search.kw': 'bildirimler, bildirim, uyarılar, açılır pencere, sessiz, bildirimleri kapat, zil'
 } satisfies AreaTranslation<typeof en>

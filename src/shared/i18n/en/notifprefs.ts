@@ -56,6 +56,8 @@ export const notifprefs = {
   'kind.battery.desc': "A wireless device's battery is low (or full, if you turned that on in Battery).",
   'kind.auto-backup.title': 'Automatic backup failed',
   'kind.auto-backup.desc': 'An automatic settings backup could not be made, or a damaged file was left out of it.',
+  'kind.kill-clip.title': 'CS2 kill clip saved', // cs2clips
+  'kind.kill-clip.desc': 'OBS saved a clip of your own CS2 kill (Settings › CS2 kill clips).', // cs2clips
   // "Show an example" (a sample, not a real event)
   'ex.boost-ready.title': 'Example game started: boost ready',
   'ex.boost-ready.body': 'This is an example. Open Vizor and press Apply to boost the game.',
@@ -85,6 +87,8 @@ export const notifprefs = {
   'ex.battery.body': 'This is an example. 15% left.',
   'ex.auto-backup.title': 'Automatic backup failed',
   'ex.auto-backup.body': 'This is an example. The backup folder could not be written to.',
+  'ex.kill-clip.title': 'CS2 clip saved: 2 kills', // cs2clips
+  'ex.kill-clip.body': 'This is an example. OBS saved the replay buffer on de_mirage.', // cs2clips
   // search
   'search.title': 'Notifications',
   'search.kw': 'notifications, toasts, windows notifications, alerts, popups, mute, quiet, turn off notifications, bell'

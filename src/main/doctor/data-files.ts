@@ -35,6 +35,7 @@ import { SCENES_FILE, SCENES_FILE_VERSION, scenesFileSchema, MAX_SCENES } from '
 import { MAX_PROFILES, PROFILES_FILE, PROFILES_FILE_VERSION, profilesFileSchema } from '../../shared/profiles' // profiles
 import { OPTIMIZE_FILE, OPTIMIZE_FILE_VERSION, optimizeFileSchema } from '../../shared/optimize' // optimize
 import { DLPAUSE_FILE, DLPAUSE_FILE_VERSION, dlPauseFileSchema } from '../../shared/dlpause' // dlpause
+import { CS2CLIPS_FILE, CS2CLIPS_FILE_VERSION, cs2ClipsFileSchema } from '../../shared/cs2clips' // cs2clips
 import { LAUNCH_FILE, LAUNCH_FILE_VERSION, launchFileSchema, MAX_LAUNCH_EXES } from '../../shared/launch' // launch
 // saferun: begin
 import { SAFERUN_FILE, SAFERUN_FILE_VERSION, saferunFileSchema } from '../../shared/saferun'
@@ -673,6 +674,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // dlpause: end
+  // cs2clips: begin
+  {
+    name: CS2CLIPS_FILE,
+    get label(): string {
+      return t('cs2clips.files.label')
+    },
+    required: false,
+    currentVersion: CS2CLIPS_FILE_VERSION,
+    describe(_v, raw) {
+      const d = cs2ClipsFileSchema.parse(raw)
+      return [t(d.enabled ? 'cs2clips.files.on' : 'cs2clips.files.off'), t('cs2clips.files.summary', { count: d.clips.length })]
+    }
+  },
+  // cs2clips: end
   // launch: begin
   {
     name: LAUNCH_FILE,

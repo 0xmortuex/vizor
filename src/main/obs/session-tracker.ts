@@ -15,6 +15,12 @@ interface Running {
 
 export class ObsSessionTracker {
   private readonly games = new Map<string, Running>()
+  private readonly clipListeners: ((path: string) => void)[] = [] // cs2clips
+
+  /** cs2clips: called with every clip OBS saved (the CS2 kill clips learn their file this way). */
+  onClip(fn: (path: string) => void): void {
+    this.clipListeners.push(fn)
+  }
 
   /** A game's session started. */
   start(gameId: string, connected: boolean): void {
@@ -33,6 +39,7 @@ export class ObsSessionTracker {
 
   /** A clip was saved: it belongs to every game running now. */
   clip(path: string): void {
+    for (const fn of this.clipListeners) fn(path) // cs2clips
     for (const g of this.games.values()) {
       g.clipCount++
       g.clips = [...g.clips, path].slice(-OBS_MAX_CLIPS)

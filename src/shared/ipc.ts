@@ -794,6 +794,33 @@ export interface ObsInvokeMap {
 export const OBS_INVOKE_CHANNELS = ['obs:get', 'obs:update', 'obs:setPassword', 'obs:connect', 'obs:disconnect', 'obs:scenes', 'obs:setHotkey', 'obs:saveClip', 'obs:showClips', 'obs:resetBroken'] as const satisfies readonly (keyof ObsInvokeMap)[]
 export type ObsChannel = (typeof OBS_INVOKE_CHANNELS)[number]
 // obs: end (types)
+// cs2clips: begin (types)
+import type { Cs2Clip, Cs2ClipsPatch, Cs2ClipsState } from './cs2clips'
+
+export interface Cs2ClipsInvokeMap {
+  /** The switches, CS2's cfg file, the listener and the newest clips (reads only). */
+  'cs2clips:get': { args: []; result: Cs2ClipsState }
+  /** Look for CS2 again. */
+  'cs2clips:refresh': { args: []; result: Cs2ClipsState }
+  /** On/off, the delay, "only multi-kills". */
+  'cs2clips:update': { args: [Cs2ClipsPatch]; result: Cs2ClipsState }
+  /** Write gamestate_integration_vizor.cfg into CS2's cfg folder. */
+  'cs2clips:install': { args: []; result: Cs2ClipsState }
+  /** Delete exactly the cfg file Vizor wrote. */
+  'cs2clips:remove': { args: []; result: Cs2ClipsState }
+  /** The kill clips saved between two times (ISO): a recap's session. */
+  'cs2clips:between': { args: [string, string]; result: Cs2Clip[] }
+  /** Show one kill clip in Explorer (by its id). */
+  'cs2clips:show': { args: [string]; result: void }
+  /** Safe mode only: the fake GSI feed sends this many own kills. */
+  'cs2clips:simulate': { args: [number]; result: Cs2ClipsState }
+  /** cs2clips.json could not be read: move it aside (never deleted) and use the defaults. */
+  'cs2clips:resetBroken': { args: []; result: Cs2ClipsState }
+}
+
+export const CS2CLIPS_INVOKE_CHANNELS = ['cs2clips:get', 'cs2clips:refresh', 'cs2clips:update', 'cs2clips:install', 'cs2clips:remove', 'cs2clips:between', 'cs2clips:show', 'cs2clips:simulate', 'cs2clips:resetBroken'] as const satisfies readonly (keyof Cs2ClipsInvokeMap)[]
+export type Cs2ClipsChannel = (typeof CS2CLIPS_INVOKE_CHANNELS)[number]
+// cs2clips: end (types)
 // hotkeys: begin (types)
 import type { HotkeyOverview } from './hotkey-registry'
 // hotkeys: end (types)
@@ -987,7 +1014,7 @@ export const DLPAUSE_INVOKE_CHANNELS = ['dlpause:get', 'dlpause:set', 'dlpause:o
 export type DlPauseChannel = (typeof DLPAUSE_INVOKE_CHANNELS)[number]
 // dlpause: end (types)
 
-export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, QpInvokeMap /* quickpanel */, QpPadInvokeMap /* pad */, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */, ObsInvokeMap /* obs */ { // all feature maps
+export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, QpInvokeMap /* quickpanel */, QpPadInvokeMap /* pad */, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */, ObsInvokeMap /* obs */, Cs2ClipsInvokeMap /* cs2clips */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'hotkeys:set': { args: [string, string | null]; result: HotkeyOverview } // hotkeyedit: new keys for one row (null = off), through the feature's own setter
   'app:info': { args: []; result: AppInfo }
@@ -1480,6 +1507,7 @@ export const INVOKE_CHANNELS = [
   ...DEVWATCH_INVOKE_CHANNELS, // devwatch: registered here
   ...PROFILES_INVOKE_CHANNELS, // profiles: registered here
   ...OBS_INVOKE_CHANNELS, // obs: registered here
+  ...CS2CLIPS_INVOKE_CHANNELS, // cs2clips: registered here
   ...OLDAPP_INVOKE_CHANNELS, // oldapp: registered here
   ...DRIVER_INVOKE_CHANNELS, // driver: registered here
   'hotkeys:overview', // hotkeys
@@ -1684,7 +1712,8 @@ export interface EventMap {
   'quickpanel:pad': QpPadSnapshot, // pad: event
   'obs:state': ObsState, // obs: event
   /** To the overlay window: the REC dot and OBS's skipped frames (null = draw nothing). */
-  'overlay:obs': ObsOverlay | null // obs: event
+  'overlay:obs': ObsOverlay | null, // obs: event
+  'cs2clips:state': Cs2ClipsState // cs2clips: event
 }
 
 export type EventChannel = keyof EventMap
@@ -1737,7 +1766,8 @@ export const EVENT_CHANNELS = [
   'quickpanel:pad', // pad: event
   'obs:state', // obs: event
   'overlay:obs', // obs: event
-  'vexlink:state' // bridge: event
+  'vexlink:state', // bridge: event
+  'cs2clips:state' // cs2clips: event
 ] as const satisfies readonly EventChannel[]
 
 /** What the preload puts on window.vizor. */

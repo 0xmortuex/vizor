@@ -40,7 +40,8 @@ export const NOTICE_PREFS: Readonly<Record<NoticeAbout, NoticePref>> = {
   'risky-skipped': { group: 'anticheat', safety: false },
   drivers: { group: 'anticheat', safety: false },
   battery: { group: 'devices', safety: false },
-  'auto-backup': { group: 'devices', safety: false } // autobackup
+  'auto-backup': { group: 'devices', safety: false }, // autobackup
+  'kill-clip': { group: 'games', safety: false } // cs2clips
 }
 
 export const noticePrefsSchema = z

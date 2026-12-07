@@ -36,6 +36,7 @@ import './entries-obs' // obs: Settings › OBS Studio
 import './entries-noise' // noise: noise suppression on the Voice changer tab
 import './entries-dlpause' // dlpause: Pause downloads while I play
 import './entries-latbadge' // latbadge: latency badges of the overlay
+import './entries-cs2clips' // cs2clips: Settings › CS2 kill clips
 
 // ---- Settings page
 registerSearch([

@@ -57,6 +57,7 @@ import { dnd } from './dnd' // dnd
 import { obs } from './obs' // obs
 import { dlpause } from './dlpause' // dlpause
 import { latbadge } from './latbadge' // latbadge
+import { cs2clips } from './cs2clips' // cs2clips
 
 export const en = {
   common,
@@ -117,4 +118,5 @@ export const en = {
   vexlink, // bridge
   dlpause, // dlpause
   latbadge, // latbadge
+  cs2clips // cs2clips
 } as const
