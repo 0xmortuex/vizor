@@ -255,6 +255,13 @@ import { FakeObs, fakeSocketFactory } from './obs/fake'
 import { webSocketFactory } from './obs/client'
 import { createObsHandlers } from './obs/handlers'
 // obs: end
+// cs2clips: begin
+import { CS2CLIPS_FILE } from '../shared/cs2clips'
+import { Cs2ClipsService } from './cs2clips/service'
+import { findCs2CfgDir, memoryCfgFs, realCfgFs } from './cs2clips/cfg'
+import { GsiListener } from './cs2clips/listener'
+import { createCs2ClipsHandlers } from './cs2clips/handlers'
+// cs2clips: end
 // recap: end (imports)
 // voicefx: end
 // dlpause: begin (imports)
@@ -1268,6 +1275,7 @@ export async function startApp(): Promise<void> {
   // Safe mode only: VIZOR_OBS_FAKE=recording makes the fake OBS record (with a few dropped frames) for screenshots.
   const obsFake = safeMode ? new FakeObs(process.env['VIZOR_OBS_FAKE'] === 'recording' ? { encodeLag: 0.02 } : {}) : null
   if (obsFake && process.env['VIZOR_OBS_FAKE'] === 'recording') obsFake.recording = true
+  const obsTracker = new ObsSessionTracker() // cs2clips
   const obsService = new ObsService({
     filePath: path.join(dataDir, OBS_FILE),
     safeMode,
@@ -1292,7 +1300,7 @@ export async function startApp(): Promise<void> {
       ...(sbOverlay?.ownHotkeysNamed() ?? []),
       ...(quickPanel?.ownHotkeysNamed() ?? []) // quickpanel
     ],
-    tracker: new ObsSessionTracker(),
+    tracker: obsTracker, // cs2clips: named, so the CS2 clips learn each clip's file
     push: (s) => send(mainWindow, 'obs:state', s),
     overlay: (o) => send(overlayWindow, 'overlay:obs', o),
     reportError: (message) => controller.reportError(message),
@@ -1301,6 +1309,44 @@ export async function startApp(): Promise<void> {
   obs = obsService
   app.once('will-quit', () => obsService.shutdown())
   // obs: end
+  // cs2clips: begin (CS2 kill clips through Valve's Game State Integration; saves OBS's replay buffer. Safe mode: the cfg file in memory, no port, a fake feed)
+  const cs2Clips = new Cs2ClipsService({
+    filePath: path.join(dataDir, CS2CLIPS_FILE),
+    safeMode,
+    cfgFs: safeMode ? memoryCfgFs() : realCfgFs,
+    findCfgDir: async () => {
+      if (!safeMode) return findCs2CfgDir({ fs: realDetectFs, env: process.env, steamPathFromRegistry: await readSteamPathFromRegistry() })
+      const fixture = process.env['VIZOR_LIBRARY_FIXTURE']
+      return fixture ? findCs2CfgDir(fixtureDetectContext(fixture)) : path.win32.join('C:/', 'Program Files (x86)', 'Steam', 'steamapps', 'common', 'Counter-Strike Global Offensive', 'game', 'csgo', 'cfg')
+    },
+    listener: (token, frame, refused) => (safeMode ? { listen: (port) => Promise.resolve(port), close: () => undefined } : new GsiListener({ token, frame, refused })),
+    obs: {
+      saveClip: () => obsService.saveClip(),
+      status: () => {
+        const s = obsService.state()
+        return { connected: s.conn === 'connected', replayBuffer: s.replayBuffer }
+      }
+    },
+    onObsClip: (fn) => obsTracker.onClip(fn),
+    push: (s) => send(mainWindow, 'cs2clips:state', s),
+    notify: (title, body) => {
+      recordNotice('info', title, body)
+      if (safeMode) {
+        // Safe mode shows nothing outside the app window.
+        console.log(`[safe mode] notification: ${title} - ${body}`)
+        return
+      }
+      toasts.show('kill-clip', title, body, () => openNotice('kill-clip'))
+    },
+    reportError: (message) => controller.reportError(message),
+    log: (line) => helperLog.info(line)
+  })
+  cs2Clips.start().catch((err: unknown) => {
+    helperLog.error(`cs2clips: start failed: ${(err as Error).message}`)
+    controller.reportError((err as Error).message)
+  })
+  app.once('will-quit', () => cs2Clips.shutdown())
+  // cs2clips: end
   // recap: begin (game recap after each game: own file recap.json; reads the session history and the ping monitor, measures nothing itself)
   const recapService = new RecapService({
     obs: obsService, // obs: clips and skipped frames per session
@@ -3213,6 +3259,15 @@ export async function startApp(): Promise<void> {
       }
     }),
     // obs: end
+    // cs2clips: begin
+    ...createCs2ClipsHandlers({
+      service: cs2Clips,
+      showInFolder: (file) => {
+        if (safeMode) throw new Error(t('main.safe.nothingOpened'))
+        shell.showItemInFolder(file)
+      }
+    }),
+    // cs2clips: end
     ...createSboHandlers(sbOverlayService), // sboverlay: handlers
     ...createQpHandlers(quickPanelService), // quickpanel: handlers
     ...createQpPadHandlers(quickPanelPadService), // pad

@@ -1,0 +1,68 @@
+/* cs2clips: Settings › CS2 kill clips and the recap's kill clips. Theme variables only. */
+.cs2-p {
+  margin: 0;
+}
+
+.cs2-h {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.cs2-lines {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.cs2-line {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.cs2-line > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cs2-adv {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--edge-card);
+}
+
+.cs2-adv .cs2-delay {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 160px;
+  max-width: 220px;
+}
+
+.cs2-clips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.cs2-clip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  min-height: 32px;
+}
+
+.cs2-path {
+  overflow-wrap: anywhere;
+}
+
+.cs2-recap {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}

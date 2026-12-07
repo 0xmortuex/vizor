@@ -22,6 +22,7 @@ export type NoticeAbout =
   | 'recap' // the game recap after a game
   | 'battery' // a device battery is low
   | 'auto-backup' // autobackup: an automatic backup failed or left out a damaged file
+  | 'kill-clip' // cs2clips: a clip of the person's own CS2 kill was saved
 
 export interface NoticeTarget {
   page: PageId
@@ -44,7 +45,8 @@ const TARGETS: Readonly<Record<NoticeAbout, { page: PageId; anchor?: string; per
   'risky-skipped': { page: 'games', perGame: true },
   recap: { page: 'dashboard', anchor: 'recap.card', perGame: false },
   battery: { page: 'battery', perGame: false },
-  'auto-backup': { page: 'settings', anchor: 'settings.autobackup', perGame: false } // autobackup
+  'auto-backup': { page: 'settings', anchor: 'settings.autobackup', perGame: false }, // autobackup
+  'kill-clip': { page: 'settings', anchor: 'cs2clips.card', perGame: false } // cs2clips
 }
 
 export const NOTICE_ABOUT = Object.keys(TARGETS) as NoticeAbout[]

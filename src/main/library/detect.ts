@@ -124,7 +124,8 @@ export function parseSteamPathFromReg(stdout: string): string | null {
   return value ? win.normalize(value.replace(/\//g, '\\')) : null
 }
 
-function steamLibraries(ctx: DetectContext, steamPath: string, problems: string[]): string[] {
+// cs2clips: exported (the CS2 clips feature finds CS2 through the same library list)
+export function steamLibraries(ctx: DetectContext, steamPath: string, problems: string[]): string[] {
   const libs: string[] = [steamPath]
   const file = win.join(steamPath, 'steamapps', 'libraryfolders.vdf')
   let text: string | null

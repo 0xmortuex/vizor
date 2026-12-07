@@ -22,6 +22,7 @@ import './dlpause/dlpause.css' // dlpause
 import { AsyncButton, Button, Card, Notice, Switch } from '../components/ui'
 import './recap.css'
 import { ObsRecapLines } from './obs/ObsRecapLines' // obs
+import { Cs2RecapClips } from './cs2clips/Cs2RecapClips' // cs2clips
 
 /** The recap file's state; follows the main process. */
 function useRecap(): { snapshot: RecapSnapshot | null; error: string | null } {
@@ -186,6 +187,7 @@ function RecapBody({ recap, sessions }: { recap: Recap; sessions: readonly Sessi
       <RecapSlowdowns recap={recap} /> {/* lagwhy */}
       <DlPauseSuggestion recap={recap} /> {/* dlpause */}
       <ObsRecapLines obs={recap.obs} gameId={recap.gameId} sessionId={recap.sessionId} /> {/* obs */}
+      <Cs2RecapClips startedAt={recap.startedAt} endedAt={recap.endedAt} /> {/* cs2clips */}
       {recap.boostCheck && <BoostSection check={recap.boostCheck} />}
       <Level min="advanced">
         <SessionChart recap={recap} sessions={sessions} />
