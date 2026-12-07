@@ -4,9 +4,9 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
-## 2.4.37
+## 2.4.37 - 2026-12-07
 
-Sekiz yeni özellik geldi; ayrıca Vizor artık kendini güncelleyebiliyor.
+Büyük bir güncelleme: Vizor artık kendini güncelleyebiliyor, ayarlarınızı kendiliğinden yedekliyor, oyunlarınızı sizin için başlatıyor ve bilgisayarınızı tek tıkla iyileştiriyor.
 
 ### Güncellemeler
 - Vizor açılırken yeni bir sürüm olup olmadığına bakar ve bulursa arka planda indirir. Siz Yüklemek için yeniden başlat'a tıklamadan hiçbir şey yüklenmez. Otomatik denetimi Ayarlar › Güncellemeler bölümünden kapatabilirsiniz.
@@ -15,18 +15,44 @@ Sekiz yeni özellik geldi; ayrıca Vizor artık kendini güncelleyebiliyor.
 
 ### Oyunlar
 - Bu oyunu oynadığımda: Oyunlar sayfasında her oyun için çözünürlük, görünüm, göz koruma, nişangah ve hızlandırma seçin. Oyun başlayınca Vizor bunları açar, oyun kapanınca her şeyi eski haline getirir; uygulama çökmüş olsa bile. Gelişmiş düzeyde bir mikrofon hazır ayarı da ekleyebilirsiniz.
+- Vizor'dan oynayın: Oyunlar ve Kitaplık sayfalarındaki Oyna düğmesi önce oyunun profilini ve hızlandırmasını hazırlar, sonra oyunu Steam, Epic, Riot, Roblox ya da oyunun kendi programıyla başlatır. Oyunu kapattığınızda her şey bir kez eski haline döner.
 - Son oyun özeti: bir oyun kapandığında Genel bakış sayfası oynama süresini, ortalama FPS'yi, %1 low değerini ve ping'i gösterir. Hızlandırma açıksa, hızlandırmasız oynadığınız son oyunlara göre gerçekten işe yarayıp yaramadığını da söyler.
 
 ### Ağ
 - Bağlantımı düzelt: neyin çalışmadığını seçin (Discord, Roblox, bir oyun ya da her şey). Vizor internetinizi, DNS'i ve ilgili sunucuları denetler, olası nedeni bulur ve tek bir çözüm önerir, ardından yeniden test eder. Siz düzeltme düğmesine basmadan hiçbir şey değişmez.
+- Ağ sayfası artık Temel düzeyde: Bağlantımı düzelt, sade bir değerlendirmeyle canlı ping ve hangi DNS'i kullandığınız.
 
 ### Ses
 - Ses değiştiricide ses hazır ayarları: Doğal, Robot, Telsiz, Kalın, Sincap ve Yankı / Mağara. Her birini kulaklığınızda önizleyebilirsiniz; önizleme görüşmeye asla gönderilmez.
 - Oyun içi ses paneli: bir tuşu basılı tuttuğunuzda (varsayılan Ctrl+Shift+S; siz açana kadar kapalıdır) ses paneli pedleriniz oyunun üzerinde görünür. Bir pede tıklayın ya da rakamına basın. Kenarlıksız ve pencereli oyunlarda çalışır, özel tam ekranda çalışmaz.
 - Ses aygıtı bağlantı kopmaları: Vizor, USB kulaklığınızın ya da başka bir ses cihazınızın bağlantısının ne sıklıkla koptuğunu sayar. Bu günde ikiden fazla olursa o cihaz için USB güç tasarrufunu kapatmayı önerir. Değişikliği Doktor › Geçmiş bölümünden geri alabilirsiniz.
+- Kulaklığınız yeniden bağlandıktan sonra mikrofonda Başlat'a basmak artık çalışıyor: Vizor önce cihazlarınızı yeniden arar ve bir hata koduyla durmak yerine eksik cihazın adını söyler.
+- Ses değiştirici artık daha hızlı bir Windows ses yolu kullanıyor: mikrofondan görüşmeye yaklaşık 400 ms yerine yaklaşık 40–60 ms.
 
 ### Nişangah
-- Paylaşım kodları: bir arkadaşınızın gönderdiği nişangah kodunu yapıştırın, önizlemeye bakın, bir ad verin ve kitaplığınıza kaydedin. Tasarımcı artık Gelişmiş düzeyde; Temel düzeyde kayıtlı nişangahlarınızdan birini seçersiniz.
+- Paylaşım kodları: bir arkadaşınızın gönderdiği nişangah kodunu yapıştırın, önizlemeye bakın, bir ad verin ve kitaplığınıza kaydedin. Tam tasarımcı Gelişmiş düzeyde.
+- Temel düzeyde kendiniz yapın: bir şekil seçin, ardından boyut, kalınlık ve rengi canlı önizlemeyle ayarlayın.
+
+### Ekran
+- Eski çözünürlüğünüze dönerken artık en yüksek yenileme hızı değil, tam olarak önceki yenileme hızınız geri gelir.
+- NVIDIA özel bir çözünürlüğü reddettiğinde Vizor nedenini gösterir ve başka bir yenileme hızını denemenizi sağlar. Kendiliğinden asla yeniden denemez.
+- Renk görme: döteranopi, protanopi ve tritanopi için hazır ayarlar ve Düşman görünürlüğü. Varsayılan olarak kapalıdır; Vizor kapanınca renkler eski haline döner.
+- Oyun içi gösterge artık temanızın renklerini kullanıyor. Klasik seçeneği eski görünümü geri getirir.
+
+### Bilgisayarınız
+- Bilgisayarımı iyileştir: Genel bakış'taki tek bir düğme önce bir plan gösterir, yalnızca işaretlediklerinizi değiştirir ve her şeyi tek tıkla geri alır. Başlangıç uygulamaları listelenir ama sizin yerinize asla işaretlenmez.
+- Asla dokunma: eklediğiniz programları İyileştir asla önermez ve hızlandırma asla kapatmaz.
+- Ekran kartı sürücüsü denetimi: NVIDIA sürücünüzü ve daha yenisinin olup olmadığını görün, NVIDIA'nın sayfasına bağlantıyla. Vizor hiçbir şey yüklemez.
+- Başlangıç seçenekleri: tepside gizli ya da pencere açık başlatın; isterseniz Windows'a giriş yaptıktan sonra 15–60 saniye bekletin.
+- Eski Game Control Center ya da yönetici görevi hâlâ bilgisayarınızdaysa Vizor onu kaldırmayı önerir. Ayarlarınız korunur.
+
+### Ayarlar ve güvenlik
+- Ayarlarımı yedekle: her şeyi tek bir dosyaya kaydedin ve başka bir bilgisayarda geri yükleyin. Geri yükleme önce neyin değişeceğini gösterir, yazmadan önce her dosyayı denetler ve önce mevcut ayarlarınızı kaydeder.
+- Otomatik yedekler: varsayılan olarak haftalık, oyun geçmişi dahil, son 5 yedek saklanır.
+- Vizor artık eski dosyanın yerine koymadan önce her dosyayı diske yazmayı bitiriyor; böylece bir çökme ya da elektrik kesintisi artık bir dosyayı boş bırakamaz.
+- Bildirimler: her türü Ayarlar'dan açıp kapatın. Bir bildirime tıklamak artık ilgili sayfayı açıyor.
+- Tüm klavye kısayolları: Ayarlar'daki tek bir liste Vizor'un her kısayolunu gösterir ve başka bir program aynı tuşu kullanıyorsa uyarır.
+- Hile önleyici engelleme listesi uyarısı artık yalnızca oyunlarınızdan biri buna ihtiyaç duyduğunda görünüyor ve hangi Windows ayarını değiştirmeniz gerektiğini tam olarak söylüyor.
 
 ### Veri klasörü
 - Vizor verilerini artık %APPDATA%\vizor klasöründe tutuyor. Game Control Center kullandıysanız verileriniz %APPDATA%\game-control-center klasöründen bir kez buraya kopyalanır ve her dosya denetlenir. Eski klasör korunur. Kopyalama başarısız olursa hiçbir şey silinmez ve Vizor eski klasörü kullanmaya devam eder; nedenini Doktor sayfası gösterir.

@@ -5,9 +5,9 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
-## 2.4.37
+## 2.4.37 - 2026-12-07
 
-Eight new features, and Vizor can now update itself.
+A big one: Vizor can now update itself, back up your settings on its own, start your games for you and tune your PC in one click.
 
 ### Updates
 - Vizor looks for a new version when it starts and downloads it in the background. Nothing is installed until you click Restart to install. You can turn automatic checking off in Settings › Updates.
@@ -16,18 +16,44 @@ Eight new features, and Vizor can now update itself.
 
 ### Games
 - When I play this game: on the Games page, pick a resolution, picture look, eye protection, crosshair and boost for each game. Vizor switches them on when the game starts and puts everything back when it closes, even after a crash. In Advanced you can add a microphone preset.
+- Play from Vizor: a Play button on the Games and Library pages gets the game's profile and boost ready first, then starts it through Steam, Epic, Riot, Roblox or the game's own program. Everything goes back once when you close it.
 - Last game recap: when a game closes, the Dashboard shows play time, average FPS, 1% low and ping. If boost was on, it also tells you whether boost actually helped compared with your recent games without it.
 
 ### Network
 - Fix my connection: tell Vizor what isn't working (Discord, Roblox, a game or everything). It checks your internet, DNS and the servers involved, finds the likely cause and offers one fix, then tests again. Nothing changes until you press the fix button.
+- The Network page is now in Basic: Fix my connection, a live ping with a plain verdict, and which DNS you use.
 
 ### Sound
 - Voice presets in the voice changer: Natural, Robot, Radio, Deep, Chipmunk and Echo / Cave. Preview each one in your headphones; the preview is never sent to your call.
 - Soundboard overlay in game: hold a key (Ctrl+Shift+S by default, off until you switch it on) to show your soundboard pads over the game, then click a pad or press its number. Works in borderless and windowed games, not in exclusive fullscreen.
 - Audio device disconnects: Vizor counts how often your USB headset or another audio device drops out. If it happens more than twice a day, it offers to turn off USB power saving for that device. You can undo it in Doctor › History.
+- After your headset reconnects, pressing Start on the microphone now works: Vizor looks for your devices again first and names a missing one instead of failing with an error code.
+- The voice changer now uses a faster Windows audio path: about 40–60 ms from mic to call instead of about 400 ms.
 
 ### Crosshair
-- Share codes: paste a crosshair code from a friend, check the preview, give it a name and save it to your library. The designer is now in Advanced; in Basic you pick from your saved crosshairs.
+- Share codes: paste a crosshair code from a friend, check the preview, give it a name and save it to your library. The full designer is in Advanced.
+- Make your own in Basic: pick a shape, then size, thickness and colour, with a live preview.
+
+### Screen
+- Going back to your old resolution now restores the exact refresh rate too, not the highest one.
+- When NVIDIA refuses a custom resolution, Vizor shows the reason and lets you try another refresh rate. It never retries on its own.
+- Colour vision: presets for deuteranopia, protanopia and tritanopia, plus Enemy visibility. Off by default; colours go back when Vizor closes.
+- The in-game overlay now uses your theme's colours. Classic brings back the old look.
+
+### Your PC
+- Optimize my PC: one button on the Dashboard shows a plan first, changes only what you tick, and undoes everything with one click. Start-up apps are listed but never ticked for you.
+- Never touch: programs you add are never suggested by Optimize and never closed by boost.
+- Graphics driver check: see your NVIDIA driver and whether a newer one exists, with a link to NVIDIA's page. Vizor never installs anything.
+- Start options: start hidden in the tray or with the window open, and optionally wait 15–60 seconds after you sign in to Windows.
+- If the old Game Control Center or its admin task is still on your PC, Vizor offers to remove it. Your settings stay.
+
+### Settings and safety
+- Back up my settings: save everything to one file and restore it on another PC. Restore shows what will change first, checks every file before writing, and saves your current settings first.
+- Automatic backups: weekly by default, game history included, keeping the last 5.
+- Vizor now finishes writing each file to disk before replacing the old one, so a crash or power cut can no longer leave a file empty.
+- Notifications: turn each kind on or off in Settings. Clicking a notification now opens the page it is about.
+- All keyboard shortcuts: one list in Settings shows every Vizor hotkey and warns when another program already uses it.
+- The anti-cheat block-list warning now only appears when one of your games needs it, and tells you exactly which Windows setting to change.
 
 ### Data folder
 - Vizor now keeps its data in %APPDATA%\vizor. If you used Game Control Center, your data is copied there once from %APPDATA%\game-control-center, and every file is checked. The old folder is kept. If the copy fails, nothing is deleted and Vizor keeps using the old folder; the Doctor page says why.
