@@ -39,6 +39,8 @@ import { CaptureLog, noFramesVerdict, plainDiagnosis, shapeTestResult, todoForSt
 import { describeWhy, FpsTargetChooser, gameOwningPid, runningGameAmong, type TargetProbe, type TargetWhy } from './overlay/fps-target'
 import type { FpsCaptureStats, FpsDiagnosis, FpsDiagState, FpsTestResult } from '../shared/fps-diag'
 import type { WeakReason } from '../shared/weak-names'
+import { PresentModeTracker } from './overlay/present-mode-tracker' // latbadge
+import type { PresentModeView } from '../shared/present-mode' // latbadge
 // sessions: begin
 import { emptyApplied, type Applied, type SessionSummary } from '../shared/sessions'
 // sessions: end
@@ -326,6 +328,7 @@ export class AppController {
   /** Profiles whose program name is weak: lower-case exe -> was it seen inside the game's own folder. */
   private weakSeen = new Map<string, 'inside' | 'outside'>()
   private readonly fpsTracker = new FpsTracker()
+  private readonly presentModes = new PresentModeTracker() // latbadge
   /** Why there are no FPS numbers while no capture is running. */
   private fpsReason: FpsReason = FPS_REASONS.hidden
   /** The program (lower-case exe name) the capture was asked for; null = no capture running or starting. */
@@ -407,6 +410,7 @@ export class AppController {
       if (e.type === 'fps.frames') {
         if (this.fpsExe !== null) {
           this.fpsTracker.add(e.streams, this.nowMs())
+          this.presentModes.add(e.streams, this.nowMs()) // latbadge
           this.d.frames?.onFrames(this.fpsExe, e.streams) // extras
         }
       } else if (e.type === 'fps.stats') {
@@ -1581,6 +1585,7 @@ export class AppController {
     this.fpsProgram = null
     this.fpsStats = null
     this.fpsTracker.reset()
+    this.presentModes.reset() // latbadge
     this.fpsReason = this.d.helper.isConnected() ? FPS_REASONS.startingCapture : FPS_REASONS.waitingHelper
     this.fpsLog.add(this.nowMs(), `app: capture requested for ${key} (PID ${pid}); helper ${this.d.helper.status.state}${this.d.helper.status.elevated === false ? ', NOT elevated' : ''}`)
     this.d.ui.statusChanged()
@@ -1612,6 +1617,7 @@ export class AppController {
     this.fpsExe = null
     this.fpsFailedExe = null
     this.fpsTracker.reset()
+    this.presentModes.reset() // latbadge
     this.fpsReason = reason
     this.fpsLog.add(this.nowMs(), `app: capture ended: ${reason.long}`)
     this.d.ui.statusChanged()
@@ -1625,6 +1631,7 @@ export class AppController {
     this.fpsLog.add(this.nowMs(), `app: capture stopped: ${reason.long}`)
     this.fpsExe = null
     this.fpsTracker.reset()
+    this.presentModes.reset() // latbadge
     const client = this.d.helper.connectedClient()
     if (client) void client.request({ type: 'fps.stop' }).catch((e: unknown) => this.reportError(t('main.ctrl.stopFps', { error: msg(e) })))
   }
@@ -1645,6 +1652,16 @@ export class AppController {
     const snap = this.fpsTracker.snapshot(this.nowMs(), this.noFramesNow().reason)
     return { fps: snap.fps, low1: snap.low1, low01: snap.low01, source: snap.pid === null ? null : `${this.followedName(snap.pid) ?? this.fpsExe}, PID ${snap.pid}` }
   }
+
+  // latbadge: begin
+  /** The PresentMode most of the game's frames used over the last ~2 s, null while no capture shows FPS. */
+  currentPresentMode(): PresentModeView | null {
+    if (this.fpsExe === null) return null
+    const now = this.nowMs()
+    const snap = this.fpsTracker.snapshot(now, this.noFramesNow().reason)
+    return snap.fps.value === null ? null : this.presentModes.view(snap.pid, now)
+  }
+  // latbadge: end
 
   /** The specific state of the FPS capture, with the facts behind it. */
   fpsDiagnosis(): FpsDiagnosis {

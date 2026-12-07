@@ -74,7 +74,7 @@ describe('the CSV as PresentMon prints it', () => {
     expect(p.feedRow('\uFEFF' + HEADER + '\r')).toBeNull()
     expect(p.hasHeader()).toBe(true)
     expect(p.frameTimeColumn()).toBe('FrameTime')
-    expect(p.feedRow(row('Game.exe', 4242, 16.667) + '\r')).toEqual({ app: 'Game.exe', pid: 4242, swapChain: '0x0000A1', ms: 16.667 })
+    expect(p.feedRow(row('Game.exe', 4242, 16.667) + '\r')).toEqual({ app: 'Game.exe', pid: 4242, swapChain: '0x0000A1', ms: 16.667, presentMode: 'Hardware: Independent Flip' }) // latbadge: presentMode
   })
 
   it('reads the 1.x lower-case msBetweenPresents column', () => {
@@ -86,7 +86,7 @@ describe('the CSV as PresentMon prints it', () => {
   it('keeps NA rows as rows (counted) without a frame time', () => {
     const p = new PresentMonParser()
     p.feedRow(HEADER)
-    expect(p.feedRow(row('Game.exe', 4242, 'NA'))).toEqual({ app: 'Game.exe', pid: 4242, swapChain: '0x0000A1', ms: null })
+    expect(p.feedRow(row('Game.exe', 4242, 'NA'))).toEqual({ app: 'Game.exe', pid: 4242, swapChain: '0x0000A1', ms: null, presentMode: 'Hardware: Independent Flip' }) // latbadge: presentMode
     expect(p.feed(row('Game.exe', 4242, 'NA'))).toBeNull()
   })
 
@@ -130,7 +130,7 @@ describe('a capture with fake PresentMon output', () => {
     await settle()
     const all = k.frames.flat()
     expect(all).toHaveLength(1)
-    expect(all[0]).toEqual({ pid: 5000, swapChain: '0x0000A1', frametimesMs: [10, 10] })
+    expect(all[0]).toEqual({ pid: 5000, swapChain: '0x0000A1', frametimesMs: [10, 10], modes: [{ mode: 'Hardware: Independent Flip', n: 2 }] }) // latbadge: modes
     expect(cap.stats()).toMatchObject({ rows: 3, matchedRows: 2, usableFrames: 2 })
     expect(cap.averageFps()).toBeCloseTo(100)
     cap.stop()
@@ -140,7 +140,7 @@ describe('a capture with fake PresentMon output', () => {
     const { child, cap, k } = capture('Game.exe', 4242)
     child.out(HEADER, row('<unknown>', 4242, 20), row('<unknown>', 999, 20))
     await settle()
-    expect(k.frames.flat()).toEqual([{ pid: 4242, swapChain: '0x0000A1', frametimesMs: [20] }])
+    expect(k.frames.flat()).toEqual([{ pid: 4242, swapChain: '0x0000A1', frametimesMs: [20], modes: [{ mode: 'Hardware: Independent Flip', n: 1 }] }]) // latbadge: modes
     expect(cap.stats().apps.map((a) => a.name)).toEqual(['<unknown>'])
     cap.stop()
   })

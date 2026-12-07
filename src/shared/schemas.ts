@@ -159,7 +159,9 @@ export const settingsSchema = z.object({
     showGpu: z.boolean(),
     showClock: z.boolean(),
     /** ovtheme: the card's colours, 'theme' (absent, the default) or the fixed 'classic' look (src/shared/overlay-look.ts). */
-    colors: z.enum(OVERLAY_COLOR_MODES).optional()
+    colors: z.enum(OVERLAY_COLOR_MODES).optional(),
+    /** latbadge: the latency badges (present mode). Absent: on in Advanced and Debug, off in Basic (src/shared/present-mode.ts). */
+    showLatencyBadges: z.boolean().optional(), // latbadge
   }),
   gamma: z.object({
     hotkey: acceleratorSchema,

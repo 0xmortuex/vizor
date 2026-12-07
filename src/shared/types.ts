@@ -6,6 +6,7 @@ import type { GamePreset } from './preset-schema'
 import type { GameChildView } from './game-tree'
 import type { CrosshairStatus, GammaPresetId } from './schemas'
 import type { ThrottleSensor } from './throttle' // throttle
+import type { PresentModeView } from './present-mode' // latbadge
 
 export interface ProcessInfo {
   pid: number
@@ -229,6 +230,8 @@ export interface OverlayMetrics {
   sensors: SensorReading
   /** Frame times (ms, oldest first) of the game's own swap chain since the previous push, for the frame-time graph. Absent while there are none. */
   frametimesMs?: number[]
+  /** latbadge: the present-mode badge. Absent while the badges are off; null while no mode is known (no FPS yet). */
+  presentMode?: PresentModeView | null
 }
 
 /** Editing commands the renderer may ask the main process to run on the focused field. */

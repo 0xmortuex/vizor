@@ -32,10 +32,12 @@ export interface PresentMonRow {
   swapChain: string
   /** Null for NA, zero, negative or absurd frame times. */
   ms: number | null
+  /** latbadge: the PresentMode column ("Hardware: Independent Flip", ...), null when the CSV has no such column or the cell is empty. */
+  presentMode?: string | null
 }
 
 export class PresentMonParser {
-  private cols: { frameTime: number; pid: number; swapChain: number; app: number; frameTimeName: string; count: number } | null = null
+  private cols: { frameTime: number; pid: number; swapChain: number; app: number; frameTimeName: string; count: number; presentMode: number } | null = null // latbadge: presentMode
 
   /**
    * Feed one CSV line. Returns the row for a data line, null for the header, for blank lines and
@@ -59,16 +61,18 @@ export class PresentMonParser {
         const missing = [frameTime < 0 ? 'FrameTime' : '', pid < 0 ? 'ProcessID' : '', swapChain < 0 ? 'SwapChainAddress' : ''].filter((s) => s !== '')
         throw new Error(`PresentMon's CSV header lacks the column(s) ${missing.join(', ')} (header: ${text.slice(0, 200)})`)
       }
-      this.cols = { frameTime, pid, swapChain, app, frameTimeName: fields[frameTime] ?? 'FrameTime', count: fields.length }
+      this.cols = { frameTime, pid, swapChain, app, frameTimeName: fields[frameTime] ?? 'FrameTime', count: fields.length, presentMode: lower.indexOf('presentmode') } // latbadge: presentMode
       return null
     }
     const msRaw = Number(fields[this.cols.frameTime])
     const pidRaw = Number(fields[this.cols.pid])
+    const presentMode = this.cols.presentMode < 0 ? null : (fields[this.cols.presentMode] ?? '').trim() || null // latbadge
     return {
       app: (fields[this.cols.app] ?? '').trim(),
       pid: Number.isInteger(pidRaw) && pidRaw > 0 ? pidRaw : null,
       swapChain: fields[this.cols.swapChain] ?? '',
-      ms: Number.isFinite(msRaw) && msRaw > 0 && msRaw < 10000 ? msRaw : null
+      ms: Number.isFinite(msRaw) && msRaw > 0 && msRaw < 10000 ? msRaw : null,
+      presentMode // latbadge
     }
   }
 
@@ -86,6 +90,11 @@ export class PresentMonParser {
   /** The header's own spelling of the frame time column ("FrameTime"), null before the header. */
   frameTimeColumn(): string | null {
     return this.cols?.frameTimeName ?? null
+  }
+
+  /** latbadge: whether the header has the PresentMode column. */
+  hasPresentMode(): boolean {
+    return (this.cols?.presentMode ?? -1) >= 0
   }
 
   /** How many columns the header has, 0 before the header. */

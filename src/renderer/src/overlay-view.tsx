@@ -6,6 +6,7 @@ import { useI18n } from './i18n'
 import type { OverlayCardLook } from '../../shared/overlay-look' // ovtheme
 import type { ObsOverlay } from '../../shared/obs' // obs
 import { ObsOverlayRows } from './overlay-obs' // obs
+import { presentModeRow } from './overlay-latbadge' // latbadge
 
 type OverlaySettings = AppData['settings']['overlay']
 
@@ -34,6 +35,8 @@ interface Row {
   title?: string
   /** ovtheme: a reading that was lost (drawn in the theme's problem colour). */
   bad?: boolean
+  /** latbadge: a value drawn in the theme's good or warning colour. */
+  tone?: 'good' | 'warn'
 }
 
 /** A value with its unit, or the short reason the value is missing (never a bare "n/a"). */
@@ -59,6 +62,7 @@ export function overlayRows(settings: OverlaySettings, metrics: OverlayMetrics |
       rows.push(metricRow(t('overlay.row.low01'), metrics.fpsLow01, plain, waiting, na))
     }
   }
+  if (metrics?.presentMode !== undefined) rows.push(presentModeRow(metrics.presentMode, t)) // latbadge
   if (settings.showPing) {
     const ping = metrics?.ping
     rows.push(
@@ -108,7 +112,7 @@ export function OverlayCard({ settings, metrics, now, look, obs = null }: { sett
       {overlayRows(settings, metrics, now, i18n).map((r) => (
         <div className="ov-row" key={r.k} title={r.title}>
           <span className="ov-k">{r.k}</span>
-          <span className={r.why ? `ov-v ov-why${r.bad ? ' ov-bad' : ''}` : 'ov-v'}>{r.v}</span>
+          <span className={r.why ? `ov-v ov-why${r.bad ? ' ov-bad' : ''}` : `ov-v${r.tone ? ` ov-${r.tone}` : ''}` /* latbadge: tone */}>{r.v}</span>
         </div>
       ))}
       {obs && <ObsOverlayRows obs={obs} />} {/* obs */}

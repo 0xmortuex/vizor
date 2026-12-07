@@ -14,6 +14,7 @@ import type { FpsCaptureStats, FpsFollowed } from '../shared/fps-diag'
 import type { FpsFrameStream } from '../main/helper/protocol'
 import { StatsAccumulator } from '../main/overlay/fps-diag'
 import { PresentMonParser, sameProgram } from '../main/overlay/presentmon'
+import { PRESENT_MODE_MAX_LENGTH, pushModeRun } from '../shared/present-mode' // latbadge
 
 /** What a capture needs from the process: two output streams, a way to end it, and its events. */
 export interface CaptureChild extends EventEmitter {
@@ -219,7 +220,15 @@ export class PresentMonCapture {
         stream = { pid: row.pid, swapChain: row.swapChain.slice(0, 64), frametimesMs: [] }
         this.batch.set(key, stream)
       }
-      if (stream.frametimesMs.length < MAX_FRAMES_PER_STREAM) stream.frametimesMs.push(Math.round(row.ms * 1000) / 1000)
+      if (stream.frametimesMs.length < MAX_FRAMES_PER_STREAM) {
+        stream.frametimesMs.push(Math.round(row.ms * 1000) / 1000)
+        // latbadge: begin (each frame's PresentMode, as runs; only when the CSV has the column, so every frame has one)
+        if (this.parser.hasPresentMode()) {
+          stream.modes ??= []
+          pushModeRun(stream.modes, (row.presentMode ?? '').slice(0, PRESENT_MODE_MAX_LENGTH))
+        }
+        // latbadge: end
+      }
     } catch (err) {
       this.failure = (err as Error).message
       this.opts.sink.log(`stopping: ${this.failure}`)
