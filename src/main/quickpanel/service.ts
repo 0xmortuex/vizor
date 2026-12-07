@@ -177,6 +177,12 @@ export class QuickPanelService {
     return f.enabled && f.hotkey !== null ? [{ name: t('quickpanel.hotkeyName'), accelerator: f.hotkey }] : []
   }
 
+  /** corekeys: the keys the open panel takes (arrows, Enter, Esc; as the hotkey list counts them). Only while it is on. */
+  navKeysNamed(): AppHotkey[] {
+    const f = this.store.get()
+    return f.enabled && f.hotkey !== null ? QP_NAV_KEYS.map((key) => ({ name: t('quickpanel.navName'), accelerator: key })) : []
+  }
+
   // ---- settings ------------------------------------------------------------------------------------
 
   set(patch: QpPatch): QpSnapshot {

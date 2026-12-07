@@ -230,6 +230,7 @@ export const main = {
   'hotkeys.clash2': '{first} ve {second} aynı kısayol tuşunu kullanıyor; farklı tuşlar seçin.',
   'hotkeys.clash3': '{first}, {second} ve {third} aynı kısayol tuşunu kullanıyor; farklı tuşlar seçin.',
   'hotkeys.taken': '{keys} başka bir uygulama tarafından kullanılıyor; Ayarlar\'dan başka bir tuş seçin.',
+  'hotkeys.usedBy': '{key} zaten {name} için kullanılıyor.', // corekeys
 
   'windows.batteryBar': '{app} pil çubuğu',
 

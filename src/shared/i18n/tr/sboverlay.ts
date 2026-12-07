@@ -5,6 +5,7 @@ import type { sboverlay as en } from '../en/sboverlay'
 export const sboverlay = {
   // main process
   hotkeyName: 'oyun içi ses paneli basılı tutma tuşu',
+  digitName: 'oyun içi ses panelinin ped tuşları (basılı tutma tuşu basılıyken)', // corekeys
   'files.label': 'Oyun içi ses paneli ayarları',
   'files.on': 'Açık',
   'files.off': 'Kapalı',

@@ -4,6 +4,7 @@ import type { AreaCatalog } from '../types'
 export const quickpanel = {
   // main process
   hotkeyName: 'the quick panel key',
+  navName: "the quick panel's arrow, Enter and Esc keys (while it is open)", // corekeys
   'files.label': 'Quick panel settings',
   'files.on': 'Switched on',
   'files.off': 'Switched off',

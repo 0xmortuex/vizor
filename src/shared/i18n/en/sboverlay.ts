@@ -4,6 +4,7 @@ import type { AreaCatalog } from '../types'
 export const sboverlay = {
   // main process
   hotkeyName: 'the soundboard overlay hold key',
+  digitName: "the soundboard overlay's pad keys (while its hold key is held)", // corekeys
   'files.label': 'Soundboard overlay settings',
   'files.on': 'Switched on',
   'files.off': 'Switched off',

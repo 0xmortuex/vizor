@@ -205,7 +205,8 @@ import { IspService } from './netq/isp-service'
 import { realRouteRunner } from './netq/route'
 // isp: end (imports)
 // sessions: begin (play-session history and the quick actions)
-import { collectBindings, ownerLabel } from '../shared/sound-hotkeys'
+import { collectBindings, ownerLabel, type AppHotkey } from '../shared/sound-hotkeys' // corekeys: AppHotkey
+import { coreHotkeyRefusal } from '../shared/core-hotkeys' // corekeys
 import { SESSIONS_FILE } from '../shared/sessions'
 import { QUICK_FILE } from '../shared/quick-actions'
 import { QuickService } from './quick/service'
@@ -1546,6 +1547,23 @@ export async function startApp(): Promise<void> {
     quickPanel?.applyHotkey() // quickpanel: ... and the quick panel's key
     obs?.applyHotkey() // obs: ... and the OBS clip key
   }
+  // corekeys: begin (every other Vizor key, for the overlay/gamma/crosshair keys' check in settings:update)
+  const coreHotkeyOthers = (): AppHotkey[] => {
+    const soundsFile = sounds?.service.snapshot().file
+    return [
+      ...(soundsFile ? collectBindings(soundsFile).map((b) => ({ name: ownerLabel(soundsFile, b.owner, t), accelerator: b.accelerator })) : []),
+      ...(quick?.ownHotkeysNamed() ?? []),
+      ...(voice?.ownHotkeysNamed() ?? []),
+      ...(screenColor?.ownHotkeysNamed() ?? []),
+      ...(voiceFx?.ownHotkeysNamed() ?? []),
+      ...(sbOverlay?.ownHotkeysNamed() ?? []),
+      ...(sbOverlay?.digitKeysNamed() ?? []),
+      ...(quickPanel?.ownHotkeysNamed() ?? []),
+      ...(quickPanel?.navKeysNamed() ?? []),
+      ...(obs?.ownHotkeysNamed() ?? []),
+    ]
+  }
+  // corekeys: end
 
   const commit = (next: AppData): AppData => {
     controller.dataChanged()
@@ -3116,6 +3134,8 @@ export async function startApp(): Promise<void> {
     'status:get': () => controller.getStatus(),
     'settings:update': (patch) => {
       const before = store.get().settings
+      const refusal = coreHotkeyRefusal(before, { ...before, ...patch }, coreHotkeyOthers(), t) // corekeys: a key another Vizor action uses is refused
+      if (refusal) throw new Error(refusal) // corekeys
       const next = store.update((d) => applySettingsPatch(d, patch))
       const s = next.settings
       if (before.overlay.hotkey !== s.overlay.hotkey || before.gamma.hotkey !== s.gamma.hotkey || before.crosshair.hotkey !== s.crosshair.hotkey) applyHotkeys()
