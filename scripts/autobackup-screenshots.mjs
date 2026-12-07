@@ -1,6 +1,6 @@
 // autobackup: screenshots of the automatic backups in Settings › Back up and restore (dark and light,
 // English and Turkish, Basic and Advanced + Debug, and "Restore this one" opening the usual preview).
-//  - Runs the BUILT app (out/, `pnpm build:app` first) with GCC_SAFE_MODE=1 and a throwaway data folder.
+//  - Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1 and a throwaway data folder.
 //  - sessions.json is zero-filled on purpose: the backup is still made and names it.
 //  - VIZOR_AUTOBACKUP_NO_AUTO=1: no backup by itself; one is made with autobackup:runNow.
 //  - Closes the app it started, by its PID.
@@ -20,7 +20,7 @@ const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'demo-data.js
 fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(demo, null, 2))
 fs.writeFileSync(path.join(dataDir, 'sessions.json'), '\u0000'.repeat(8192))
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir, VIZOR_AUTOBACKUP_NO_AUTO: '1' }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir, VIZOR_AUTOBACKUP_NO_AUTO: '1' }
 delete env.ELECTRON_RENDERER_URL
 const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: [root], env, cwd: root })
 const pid = app.process().pid

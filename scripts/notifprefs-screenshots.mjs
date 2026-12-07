@@ -1,5 +1,5 @@
 // notifprefs: screenshots of Settings > Notifications (dark, light, Turkish, Debug).
-//  - Runs the BUILT app (out/, `pnpm build:app` first) with GCC_SAFE_MODE=1 and a throwaway data folder,
+//  - Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1 and a throwaway data folder,
 //    like scripts/foundation-screenshots.mjs. Settings are changed through settings:update, the live path.
 //  - Two kinds are turned off (the anti-cheat warning, so its "you won't be told" line shows, and the recap).
 //  - Closes the app it started, by its PID.
@@ -18,7 +18,7 @@ const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-notifprefs-'))
 const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'demo-data.json'), 'utf8'))
 fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(demo, null, 2))
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
 delete env.ELECTRON_RENDERER_URL
 const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: [root], env, cwd: root })
 const pid = app.process().pid

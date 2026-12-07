@@ -1,7 +1,7 @@
 // cbfilter: screenshots of the Screen page's colour-vision card (off, on with a preset, Advanced with the hotkey,
 // Turkish). The colour effect itself is not in the pictures: Windows applies it after the screen is composed, and
 // safe mode keeps the matrix in memory anyway.
-//  - Runs the BUILT app (out/, `pnpm build:app` first) with GCC_SAFE_MODE=1 and a throwaway data folder.
+//  - Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1 and a throwaway data folder.
 //  - Closes the app it started, by its PID.
 // Run: node scripts/cbfilter-screenshots.mjs   (--out <dir> saves elsewhere; default docs/screenshots)
 import fs from 'node:fs'
@@ -19,7 +19,7 @@ const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'demo-data.js
 Object.assign(demo.settings, { language: 'en', uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', startMinimized: false })
 fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(demo, null, 2))
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
 delete env.ELECTRON_RENDERER_URL
 const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: [root], env, cwd: root })
 const pid = app.process().pid

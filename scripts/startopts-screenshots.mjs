@@ -25,7 +25,7 @@ const check = (ok, what) => {
   if (!ok) failures.push(what)
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
 delete env.ELECTRON_RENDERER_URL
 const exe = path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe')
 

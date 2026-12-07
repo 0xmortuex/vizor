@@ -1,7 +1,7 @@
 // Screenshots of the overlays following the app's theme (ovtheme): the in-game overlay in a dark, a light, a
 // coloured and the OLED (highest-contrast) theme plus Classic, the soundboard overlay in two themes, and the
 // "Overlay colours" setting on the Overlay page (English and Turkish).
-//  - Runs the BUILT app (out/, `pnpm build:app` first) with GCC_SAFE_MODE=1 and a throwaway data folder,
+//  - Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1 and a throwaway data folder,
 //    like scripts/f-sboverlay-screenshots.mjs. Settings are changed through settings:update, the live path,
 //    so the open overlay windows redraw the way they do when the theme changes in Settings.
 //  - The overlay windows are transparent; for the picture only, a busy striped "game" is painted behind the
@@ -75,7 +75,7 @@ fs.writeFileSync(
   })
 )
 
-const env = { ...process.env, GCC_SAFE_MODE: '1', GCC_DATA_DIR: dataDir }
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
 delete env.ELECTRON_RENDERER_URL
 const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: [root], env, cwd: root })
 const pid = app.process().pid
