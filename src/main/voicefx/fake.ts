@@ -34,10 +34,16 @@ export interface FakeVoiceFxOptions {
   // vfxpresets: end
   /** noise: rnnoise "did not load": hello has this noiseError and no "noise" feature, and set refuses noise: true. */
   noiseError?: string
+  // dfn: begin
+  /** deep_filter_ladspa "did not load": hello has this deepfilterError and no "deepfilter" feature, and set refuses it. */
+  deepfilterError?: string
+  /** hello.version (default '1.0.0-fake'). */
+  version?: string
+  // dfn: end
 }
 
-/** vfxpresets: the features the fake engine reports by default (engine 1.3.0; vfxlat: "latency"; noise: "noise"). */
-export const FAKE_FEATURES = ['effects', 'preview', 'stats', 'latency', 'noise']
+/** vfxpresets: the features the fake engine reports by default (engine 1.4.0; vfxlat: "latency"; noise: "noise"; dfn: "deepfilter"). */
+export const FAKE_FEATURES = ['effects', 'preview', 'stats', 'latency', 'noise', 'deepfilter']
 
 export const FAKE_INPUTS = ['Microsoft Sound Mapper - Input', 'Microphone (Fake USB Mic)']
 export const FAKE_OUTPUTS = ['Microsoft Sound Mapper - Output', 'Speakers (Fake)', 'CABLE Input (VB-Audio Virtual C']
@@ -60,7 +66,7 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
   private speaking = false
   private previewing = false // vfxpresets
   private preview: NodeJS.Timeout | null = null // vfxpresets
-  private noise = { on: false, strength: 100 } // noise
+  private noise = { on: false, strength: 100, suppressor: 'rnnoise', attenLimit: 100, loaded: false } // noise; dfn: suppressor, attenLimit, loaded
   private exited = false
   private meter: NodeJS.Timeout | null = null
   private speech: NodeJS.Timeout | null = null
@@ -120,7 +126,7 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
     switch (cmd) {
       case 'hello':
         if (this.opts.silent) return
-        this.send({ event: 'hello', id, version: '1.0.0-fake', protocol: this.opts.protocol ?? VOICEFX_PROTOCOL, features: this.features(), audio: 'fake', error: null, noiseError: this.opts.noiseError ?? null })
+        this.send({ event: 'hello', id, version: this.opts.version ?? '1.0.0-fake', protocol: this.opts.protocol ?? VOICEFX_PROTOCOL, features: this.features(), audio: 'fake', error: null, noiseError: this.opts.noiseError ?? null, ...(this.has('deepfilter') || this.opts.deepfilterError ? { deepfilterError: this.opts.deepfilterError ?? null } : {}) }) // dfn: version, deepfilterError
         if (this.opts.garbage) this.stdout.write('this is not json\n{"event":"level"}\n')
         return
       case 'devices':
@@ -152,8 +158,26 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
         const ns = m['noiseStrength']
         if (nz !== undefined && typeof nz !== 'boolean') return fail('noise must be true or false')
         if (ns !== undefined && (typeof ns !== 'number' || ns < 0 || ns > 100)) return fail('noiseStrength must be a number from 0 to 100')
-        if (nz === true && this.opts.noiseError) return fail(this.opts.noiseError)
-        if (typeof nz === 'boolean') this.noise.on = nz
+        // dfn: begin (engine 1.4.0: "suppressor" and "attenLimit")
+        const sup = m['suppressor']
+        const al = m['attenLimit']
+        let on = typeof nz === 'boolean' ? nz : undefined
+        let kind = this.noise.suppressor
+        if (sup !== undefined) {
+          if (!this.has('deepfilter') && !this.opts.deepfilterError) return fail('unknown key suppressor')
+          if (nz !== undefined) return fail('give noise or suppressor, not both')
+          if (sup !== 'off' && sup !== 'rnnoise' && sup !== 'deepfilter') return fail('suppressor must be "off", "rnnoise" or "deepfilter"')
+          on = sup !== 'off'
+          if (sup !== 'off') kind = sup
+        }
+        if (al !== undefined && (typeof al !== 'number' || al < 0 || al > 100)) return fail('attenLimit must be a number from 0 to 100')
+        if (on === true && kind === 'deepfilter' && this.opts.deepfilterError) return fail(this.opts.deepfilterError)
+        if (on === true && kind === 'rnnoise' && this.opts.noiseError) return fail(this.opts.noiseError)
+        if (on !== undefined) this.noise.on = on
+        this.noise.suppressor = kind
+        if (on === true && kind === 'deepfilter') this.noise.loaded = true
+        if (typeof al === 'number') this.noise.attenLimit = al
+        // dfn: end
         if (typeof ns === 'number') this.noise.strength = ns
         // noise: end
         if (typeof m['monitor'] === 'boolean') this.monitor = m['monitor']
@@ -238,7 +262,7 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
           // noise: engine 1.3.0 numbers
           ...(this.has('noise')
             ? {
-                noise: { on: this.noise.on, strength: this.noise.strength, delayMs: this.noise.on ? 10 : 0, msAvg: this.noise.on ? 0.3 : 0, msMax: this.noise.on ? 0.9 : 0, speech: this.noise.on && this.running ? 0.82 : null },
+                noise: this.noiseStats(), // dfn: moved into noiseStats()
                 cpuPercent: this.running ? 4.2 : null
               }
             : {})
@@ -260,10 +284,26 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
     return this.features().includes(feature)
   }
 
-  /** noise: an engine whose rnnoise did not load does not list "noise". */
+  /** noise: an engine whose rnnoise did not load does not list "noise". dfn: nor "deepfilter" when its DLL did not. */
   private features(): string[] {
     const f = this.opts.features ?? FAKE_FEATURES
-    return this.opts.noiseError ? f.filter((x) => x !== 'noise') : f
+    return f.filter((x) => !(x === 'noise' && this.opts.noiseError) && !(x === 'deepfilter' && this.opts.deepfilterError))
+  }
+
+  /** noise: engine 1.3.0's numbers; dfn: engine 1.4.0's for DeepFilterNet (40 ms, no voice probability, the model load). */
+  private noiseStats(): Record<string, unknown> {
+    const n = this.noise
+    const deep = this.has('deepfilter') && n.suppressor === 'deepfilter'
+    const base = {
+      on: n.on,
+      strength: n.strength,
+      delayMs: n.on ? (deep ? 40 : 10) : 0,
+      msAvg: n.on ? (deep ? 0.05 : 0.3) : 0,
+      msMax: n.on ? (deep ? 0.4 : 0.9) : 0,
+      speech: n.on && !deep && this.running ? 0.82 : null
+    }
+    if (!this.has('deepfilter')) return base
+    return { ...base, suppressor: n.suppressor, attenLimit: n.attenLimit, underruns: 0, loadMs: n.loaded ? 590.2 : null }
   }
   // vfxpresets: end
 

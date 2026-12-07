@@ -8,7 +8,7 @@
 import { z } from 'zod'
 
 /** Engine features (hello.features) this app uses. */
-export type VoiceFxFeature = 'effects' | 'preview' | 'stats' | 'latency' | 'noise' // vfxlat: latency (engine 1.2.0); noise: noise (1.3.0)
+export type VoiceFxFeature = 'effects' | 'preview' | 'stats' | 'latency' | 'noise' | 'deepfilter' // vfxlat: latency (engine 1.2.0); noise: noise (1.3.0); dfn: deepfilter (1.4.0)
 
 export const VOICEFX_EFFECT_KEYS = ['crackle', 'bass', 'pitch', 'robot', 'robotFreq', 'radio', 'echo', 'echoDelay'] as const
 export type VoiceFxEffectKey = (typeof VOICEFX_EFFECT_KEYS)[number]
@@ -139,13 +139,23 @@ export interface VoiceFxNoiseStats {
   on: boolean
   /** 0..100 */
   strength: number
-  /** The delay it adds while on (one 10 ms RNNoise frame), else 0. */
+  /** The delay it adds while on (RNNoise one 10 ms frame; dfn: DeepFilterNet 40 ms, plus 10 ms per underrun), else 0. */
   delayMs: number
   /** Time per block (average, recent maximum). */
   msAvg: number
   msMax: number
   /** RNNoise's voice probability for the last frame (0..1), null while it is not in the path. */
   speech: number | null
+  // dfn: begin (engine 1.4.0; null or absent from 1.3.0)
+  /** The suppressor chosen ("rnnoise" or "deepfilter"), on or not. */
+  suppressor?: string | null
+  /** DeepFilterNet's attenuation limit in dB (100 = no limit). */
+  attenLimit?: number | null
+  /** DeepFilterNet frames not finished in time since the engine started (each a 10 ms gap and 10 ms more delay). */
+  underruns?: number | null
+  /** How long DeepFilterNet's model took to load; null until it was first turned on. */
+  loadMs?: number | null
+  // dfn: end
 }
 
 /** noise: the delay noise suppression adds now (0 when off or from an older engine). */

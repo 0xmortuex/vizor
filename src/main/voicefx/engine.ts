@@ -10,7 +10,7 @@
  */
 import { EventEmitter } from 'node:events'
 import { StringDecoder } from 'node:string_decoder'
-import { VOICEFX_PROTOCOL, type VoiceFxDevices, type VoiceFxPhase, type VoiceFxVoice } from '../../shared/voicefx'
+import { VOICEFX_PROTOCOL, type VoiceFxDevices, type VoiceFxPhase, type VoiceFxSuppressor, type VoiceFxVoice } from '../../shared/voicefx' // dfn: VoiceFxSuppressor
 import { defaultSpawn, taskkillTree, type EngineChild, type LaunchSpec } from '../mic/engine-manager'
 import { maskSecrets } from '../mic/protocol'
 import { parseVoiceFxLine, type VoiceFxCommand, type VoiceFxEvent } from './protocol'
@@ -51,18 +51,39 @@ export interface VoiceFxEngineStatus {
   previewing: boolean
   /** noise: why the running engine has no noise suppression (hello.noiseError), or null. */
   noiseError: string | null
+  /** dfn: why the running engine has no Strong suppression (hello.deepfilterError), or null. */
+  deepfilterError: string | null
 }
 
 /** noise: the noise suppression values of a set or start command. */
 export interface VoiceFxNoiseParams {
   noise?: boolean
   noiseStrength?: number
+  /** dfn: which suppressor noise uses; sent together with noise (an engine 1.4.0 gets them as one "suppressor"). */
+  suppressor?: VoiceFxSuppressor
+  /** dfn: DeepFilterNet's attenuation limit in dB. */
+  attenLimit?: number
 }
 
-/** noise: the values an engine without the "noise" feature is sent: none (it would ignore them). */
-function noiseForEngine(p: VoiceFxNoiseParams, features: readonly string[]): VoiceFxNoiseParams {
-  if (!features.includes('noise')) return {}
-  return { ...(p.noise !== undefined ? { noise: p.noise } : {}), ...(p.noiseStrength !== undefined ? { noiseStrength: p.noiseStrength } : {}) }
+type NoiseCommand = { noise?: boolean; noiseStrength?: number; suppressor?: 'off' | VoiceFxSuppressor; attenLimit?: number }
+
+/**
+ * noise: the values an engine without the "noise" feature is sent: none (it would ignore them).
+ * dfn: an engine with "deepfilter" (1.4.0) gets on/off and the choice as one "suppressor" ("off" keeps its
+ * choice) and the attenuation limit; an older one only noise and the strength. The service has refused
+ * Strong for an older engine before this (VoiceFxService.requireNoise), so nothing is quietly swapped.
+ */
+function noiseForEngine(p: VoiceFxNoiseParams, features: readonly string[]): NoiseCommand {
+  const deep = features.includes('deepfilter') // dfn
+  if (!features.includes('noise') && !deep) return {}
+  const out: NoiseCommand = {}
+  // dfn: begin
+  if (deep && p.noise !== undefined) out.suppressor = p.noise ? (p.suppressor ?? 'rnnoise') : 'off'
+  else if (p.noise !== undefined) out.noise = p.noise
+  if (deep && p.attenLimit !== undefined) out.attenLimit = p.attenLimit
+  // dfn: end
+  if (p.noiseStrength !== undefined) out.noiseStrength = p.noiseStrength
+  return out
 }
 
 export interface VoiceFxEngineEvents {
@@ -108,6 +129,7 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
   private readonly log: VoiceFxLogLine[] = []
   // vfxpresets: end
   private noiseError: string | null = null // noise
+  private deepfilterError: string | null = null // dfn
   private restarts = 0
   private seq = 0
   private pending = new Map<number, Pending>()
@@ -150,7 +172,8 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
       voices: this.voices,
       features: [...this.features],
       previewing: this.previewing,
-      noiseError: this.noiseError // noise
+      noiseError: this.noiseError, // noise
+      deepfilterError: this.deepfilterError // dfn
     }
   }
 
@@ -188,8 +211,8 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
 
   async start(input: string, output: string, params: { crackle: number; bass: number; monitorVolume: number } & Partial<VoiceFxEffects> & VoiceFxNoiseParams): Promise<void> {
     await this.ensure()
-    const { monitorVolume, noise, noiseStrength, ...effects } = params
-    await this.request('state', { cmd: 'set', ...effectsForEngine(effects, this.features), ...noiseForEngine({ noise, noiseStrength }, this.features), monitorVolume })
+    const { monitorVolume, noise, noiseStrength, suppressor, attenLimit, ...effects } = params // dfn: suppressor, attenLimit
+    await this.request('state', { cmd: 'set', ...effectsForEngine(effects, this.features), ...noiseForEngine({ noise, noiseStrength, suppressor, attenLimit }, this.features), monitorVolume })
     const st = await this.request('state', { cmd: 'start', input, output })
     if (!st.running) throw new Error(st.error ?? t('audio.vfx.error.didNotStart'))
     this.wanted = { input, output }
@@ -214,11 +237,11 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
       if (params.monitor === true) throw new Error(t('audio.vfx.error.startFirst'))
       return
     }
-    const { monitor, monitorVolume, noise, noiseStrength, ...effects } = params
+    const { monitor, monitorVolume, noise, noiseStrength, suppressor, attenLimit, ...effects } = params // dfn: suppressor, attenLimit
     await this.request('state', {
       cmd: 'set',
       ...effectsForEngine(effects, this.features),
-      ...noiseForEngine({ noise, noiseStrength }, this.features), // noise
+      ...noiseForEngine({ noise, noiseStrength, suppressor, attenLimit }, this.features), // noise; dfn: suppressor, attenLimit
       ...(monitor !== undefined ? { monitor } : {}),
       ...(monitorVolume !== undefined ? { monitorVolume } : {})
     })
@@ -348,6 +371,7 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
       this.version = hello.version
       this.features = hello.features // vfxpresets
       this.noiseError = hello.noiseError // noise
+      this.deepfilterError = hello.deepfilterError // dfn
       if (hello.protocol !== VOICEFX_PROTOCOL) throw new Error(t('audio.vfx.error.protocol', { engine: String(hello.protocol), app: String(VOICEFX_PROTOCOL) }))
       if (hello.error !== null) throw new Error(t('audio.vfx.error.noAudio', { message: hello.error }))
     } catch (err) {

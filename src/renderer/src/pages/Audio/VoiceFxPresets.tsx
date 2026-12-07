@@ -13,6 +13,7 @@ import { estimatedDelayMs, liveDelayMs, noiseDelayMs, presetFor, VOICEFX_EFFECT_
 import { errorMessage, invoke } from '../../api'
 import { SectionHeader, StatusChip, TileGrid } from '../../components/ds'
 import { Button, Card, Field, Notice } from '../../components/ui'
+import { NoiseSuppressorDebug } from './VoiceFxNoise' // dfn
 import { useI18n } from '../../i18n'
 import { Level } from '../../levels'
 import './VoiceFxPresets.css'
@@ -247,6 +248,7 @@ function DebugBody(): ReactNode {
               </>
             )}
             {/* noise: end */}
+            <NoiseSuppressorDebug stats={s} /> {/* dfn */}
             <dt>{t('audio.vfx.debug.rate')}</dt>
             <dd>{t('audio.vfx.fx.hz', { value: fmt.number(s.rate) })}</dd>
             <dt>{t('audio.vfx.debug.block')}</dt>
