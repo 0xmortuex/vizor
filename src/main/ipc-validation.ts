@@ -57,6 +57,7 @@ import { optimizeIpcArgSchemas } from './optimize/ipc-schemas' // optimize: impo
 import { backupIpcArgSchemas } from './settings-backup/ipc-schemas' // backup: import
 import { launchIpcArgSchemas } from './launch/ipc-schemas' // launch: import
 import { autoBackupIpcArgSchemas } from './settings-backup/auto-ipc' // autobackup: import
+import { startOptsIpcArgSchemas } from './startopts/ipc-schemas' // startopts: import
 // netq: begin
 import { netqGameServerSchema, netqSettingsSchema, netqTargetInputSchema } from '../shared/netq'
 // netq: end
@@ -210,6 +211,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...backupIpcArgSchemas, // backup: registered here
   ...launchIpcArgSchemas, // launch: registered here
   ...autoBackupIpcArgSchemas, // autobackup: registered here
+  ...startOptsIpcArgSchemas, // startopts: registered here
   // netq: begin
   'netq:get': none,
   'netq:subscribe': z.tuple([z.boolean()]),

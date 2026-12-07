@@ -169,7 +169,7 @@ export const crosshair = {
   'settings.noneChosen': 'None chosen',
   'settings.defaultDeleted': 'The default crosshair was deleted. The hotkey will say so until you pick another.',
   'settings.startMinimized': 'Start with the app minimised to the tray',
-  'settings.startMinimizedDesc': 'The same setting as under Settings, Appearance and startup: the window stays hidden at start and the hotkey still works.',
+  'settings.startMinimizedDesc': 'The same setting as Settings › Startup › Open Vizor minimised when I open it myself: the window stays hidden when you open the app and the hotkey still works.',
   'settings.display': 'Display',
   'settings.displayHint': 'Automatic uses the display of the game window that is in front when the crosshair shows (read only), otherwise the main display.',
   'settings.automatic': 'Automatic',

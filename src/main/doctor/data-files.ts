@@ -68,6 +68,7 @@ import { DEVWATCH_FILE, DEVWATCH_FILE_VERSION, devWatchFileSchema, isFixInEffect
 import { OLDAPP_FILE, OLDAPP_FILE_VERSION, oldAppFileSchema } from '../../shared/oldapp' // oldapp
 import { DRIVER_FILE, DRIVER_FILE_VERSION, driverFileSchema } from '../../shared/driver' // driver
 import { AUTO_BACKUP_FILE, AUTO_BACKUP_FILE_VERSION, autoBackupFileSchema } from '../../shared/auto-backup' // autobackup
+import { STARTOPTS_FILE, STARTOPTS_FILE_VERSION, startOptsFileSchema } from '../../shared/startopts' // startopts
 import { t } from '../i18n'
 
 export type DataFileInspection =
@@ -554,6 +555,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // driver: end
+  // startopts: begin
+  {
+    name: STARTOPTS_FILE,
+    get label(): string {
+      return t('startopts.files.label')
+    },
+    required: false,
+    currentVersion: STARTOPTS_FILE_VERSION,
+    describe(_v, raw) {
+      const d = startOptsFileSchema.parse(raw)
+      return [t(d.loginWindow === 'window' ? 'startopts.loginWindow.window' : 'startopts.loginWindow.tray'), d.delaySec === 0 ? t('startopts.delay.off') : t('startopts.delay.seconds', { seconds: d.delaySec })]
+    }
+  },
+  // startopts: end
   // optimize: begin
   {
     name: OPTIMIZE_FILE,

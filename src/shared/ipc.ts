@@ -871,6 +871,21 @@ export const LAUNCH_INVOKE_CHANNELS = ['launch:get', 'launch:play', 'launch:undo
 export type LaunchChannel = (typeof LAUNCH_INVOKE_CHANNELS)[number]
 // launch: end (types)
 
+// startopts: begin (types; merged into InvokeMap by this interface declaration)
+import type { StartOptsPatch, StartOptsState } from './startopts'
+
+export interface InvokeMap {
+  /** The start options: how Vizor opens at sign-in and how long it waits first (reads only). */
+  'startopts:get': { args: []; result: StartOptsState }
+  'startopts:update': { args: [StartOptsPatch]; result: StartOptsState }
+  /** start-options.json could not be read: move it aside (never deleted) and use the defaults. */
+  'startopts:resetBroken': { args: []; result: StartOptsState }
+}
+
+export const STARTOPTS_INVOKE_CHANNELS = ['startopts:get', 'startopts:update', 'startopts:resetBroken'] as const satisfies readonly (keyof InvokeMap)[]
+export type StartOptsChannel = (typeof STARTOPTS_INVOKE_CHANNELS)[number]
+// startopts: end (types)
+
 export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'app:info': { args: []; result: AppInfo }
@@ -1366,6 +1381,7 @@ export const INVOKE_CHANNELS = [
   ...LAUNCH_INVOKE_CHANNELS, // launch: registered here
   ...NOTIFPREFS_INVOKE_CHANNELS, // notifprefs: registered here
   ...AUTOBACKUP_INVOKE_CHANNELS, // autobackup: registered here
+  ...STARTOPTS_INVOKE_CHANNELS, // startopts: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',

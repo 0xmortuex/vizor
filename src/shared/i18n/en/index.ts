@@ -50,6 +50,7 @@ import { datamove } from './datamove' // rename
 import { notifprefs } from './notifprefs' // notifprefs
 import { autobackup } from './autobackup' // autobackup
 import { nevertouch } from './nevertouch' // nevertouch
+import { startopts } from './startopts' // startopts
 
 export const en = {
   common,
@@ -102,5 +103,6 @@ export const en = {
   launch, // launch
   notifprefs, // notifprefs
   autobackup, // autobackup
-  nevertouch // nevertouch
+  nevertouch, // nevertouch
+  startopts // startopts
 } as const
