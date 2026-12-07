@@ -281,6 +281,12 @@ describe('failures and damaged files are never silent', () => {
     expect(notices).toHaveLength(1)
   })
 
+  it('backups turned off: the Doctor says so without calling it a problem (it is a choice, not a fault)', () => {
+    fs.writeFileSync(path.join(dataDir, 'auto-backup.json'), JSON.stringify(file({}, { frequency: 'off' })))
+    const { auto } = harness()
+    expect(auto.doctorCheck()).toMatchObject({ status: 'pass', detail: 'Automatic backups are off.' })
+  })
+
   it('a zero-filled sessions.json: the backup is still made, and the notice names the file', async () => {
     write('sessions.json', '\u0000'.repeat(4096))
     const { auto } = harness()

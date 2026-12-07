@@ -313,7 +313,7 @@ export class AutoBackupService {
     const when = (iso: string): string => fmt().date(new Date(iso), { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
     if (s.loadError) return { id, group: 'data', title, status: 'warn', detail: t('autobackup.doc.loadError', { error: s.loadError }), todo: t('autobackup.doc.loadErrorTodo') }
     if (s.lastFailure) return { id, group: 'data', title, status: 'fail', detail: t('autobackup.doc.failed', { at: when(s.lastFailure.at), reason: s.lastFailure.reason }), todo: t('autobackup.doc.failedTodo') }
-    if (s.settings.frequency === 'off') return { id, group: 'data', title, status: 'warn', detail: t('autobackup.doc.off'), todo: t('autobackup.doc.offTodo') }
+    if (s.settings.frequency === 'off') return { id, group: 'data', title, status: 'pass', detail: t('autobackup.doc.off'), todo: t('autobackup.doc.offTodo') } // the user's choice, not a fault
     if (s.lastDamaged.length > 0) {
       return { id, group: 'data', title, status: 'warn', detail: t('autobackup.doc.damaged', { files: s.lastDamaged.map((d) => d.name).join(', ') }), todo: t('autobackup.doc.damagedTodo') }
     }
