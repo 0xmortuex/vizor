@@ -144,6 +144,12 @@ export const recap = {
   'slow.debug.values': 'value {value}, normal {normal}, {seconds} s',
   'slow.debug.recorded': 'Recording: frames {frames}, lag detective {lag}, ping {ping}, Black Box {blackBox}, throttle {throttle}',
   // lagwhy: end
+  // recapsafe: begin
+  'slow.count': { one: '1 moment slowed you down.', other: '{count} moments slowed you down.' },
+  'slow.failed.read-failed': 'Vizor could not read what was recorded during this game, so this part of the recap is missing: {reason}',
+  'slow.failedLog': 'Game recap for {game}: what slowed it down was left out. Vizor could not read what was recorded: {reason}',
+  'chip.failed': 'Could not be read',
+  // recapsafe: end
   brokenTitle: 'The recap file could not be used',
   keepCopy: 'Keep a copy and start fresh',
   'err.noRecap': 'There is no recap for that session.',

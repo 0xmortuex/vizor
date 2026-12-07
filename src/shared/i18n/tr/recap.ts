@@ -145,6 +145,12 @@ export const recap = {
   'slow.debug.values': 'değer {value}, normal {normal}, {seconds} sn',
   'slow.debug.recorded': 'Kayıt: kareler {frames}, lag dedektifi {lag}, ping {ping}, Kara Kutu {blackBox}, kısılma {throttle}',
   // lagwhy: end
+  // recapsafe: begin
+  'slow.count': { one: 'Oyununuzu 1 an yavaşlattı.', other: 'Oyununuzu {count} an yavaşlattı.' },
+  'slow.failed.read-failed': 'Vizor bu oyun sırasında kaydedilenleri okuyamadı, bu yüzden özetin bu bölümü eksik: {reason}',
+  'slow.failedLog': '{game} oyun özeti: oyunu neyin yavaşlattığı eklenmedi. Vizor kaydedilenleri okuyamadı: {reason}',
+  'chip.failed': 'Okunamadı',
+  // recapsafe: end
   brokenTitle: 'Özet dosyası kullanılamadı',
   keepCopy: 'Kopyasını tut ve yeniden başla',
   'err.noRecap': 'Bu oturum için bir özet yok.',

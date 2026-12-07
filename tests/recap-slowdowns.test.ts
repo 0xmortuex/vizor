@@ -231,7 +231,7 @@ describe('in the recap', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-lagwhy-'))
     try {
       const rec = session({ summary: null })
-      const svc = new RecapService({ filePath: path.join(dir, 'recap.json'), now: () => GAME_START, history: () => [rec], emit: () => {}, notify: () => {}, slowdowns: () => ({ lagDetective: false, blackBox: true }) })
+      const svc = new RecapService({ filePath: path.join(dir, 'recap.json'), now: () => GAME_START, history: () => [rec], emit: () => {}, notify: () => {}, log: () => {}, slowdowns: () => ({ lagDetective: false, blackBox: true }) })
       const r = svc.sessionFinished(rec, false)
       expect(r.slowdowns).toMatchObject({ status: 'no-data', hints: ['frames', 'lag-off', 'ping-off'] })
       const onDisk = recapFileSchema.parse(JSON.parse(fs.readFileSync(path.join(dir, 'recap.json'), 'utf8')))

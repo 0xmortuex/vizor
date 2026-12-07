@@ -15,12 +15,13 @@ import {
   recapNotice,
   recapSnapshot,
   type Recap,
+  type RecapPing, // recapsafe
   type RecapFile,
   type RecapSettings,
   type RecapSnapshot
 } from '../../shared/recap'
 import type { NetqTargetData } from '../../shared/netq'
-import type { SlowdownInputs } from '../../shared/recap-slowdowns' // lagwhy
+import { buildSlowdowns, slowdownsFailure, type RecapSlowdowns, type SlowdownInputs, type SlowdownsFailure } from '../../shared/recap-slowdowns' // lagwhy; recapsafe
 import type { SessionRecord } from '../../shared/sessions'
 import type { RecapObs } from '../../shared/obs' // obs
 import { fmt, t } from '../i18n'
@@ -52,6 +53,8 @@ export interface RecapDeps {
    * reading, for "What slowed you down". Without it the recap has no such section.
    */
   slowdowns?: () => SlowdownInputs,
+  /** recapsafe: write a line to the app log (used when what was recorded could not be read). */
+  log: (line: string) => void,
   /** obs: what OBS did during a session (clips, skipped frames); collected by the OBS service. */
   obs?: { gameStarted(gameId: string): void; take(gameId: string): RecapObs | null }
 }
@@ -96,7 +99,8 @@ export class RecapService {
    * Raises when recap.json cannot be written (the caller reports it).
    */
   sessionFinished(rec: SessionRecord, notify: boolean): Recap {
-    const recap = buildRecap(rec, this.d.history(), this.ping.take(rec.gameId), this.d.slowdowns?.(), this.d.obs?.take(rec.gameId) ?? null) // lagwhy: slowdowns; obs
+    const ping = this.ping.take(rec.gameId) // recapsafe
+    const recap: Recap = { ...buildRecap(rec, this.d.history(), ping, undefined, this.d.obs?.take(rec.gameId) ?? null), ...this.slowdownsOf(rec, ping) } // lagwhy: slowdowns; obs; recapsafe
     this.store.update((f) => addRecap(f, recap))
     this.changed()
     if (notify && this.store.get().settings.notify) {
@@ -105,6 +109,24 @@ export class RecapService {
     }
     return recap
   }
+
+  // recapsafe: begin
+  /**
+   * "What slowed you down", or why it is missing. When reading what was recorded (lag detective, Black Box)
+   * fails, the recap is still kept: the failure is stored in it (shown on the card, after a restart too) and logged.
+   */
+  private slowdownsOf(rec: SessionRecord, ping: RecapPing | null): { slowdowns?: RecapSlowdowns; slowdownsError?: SlowdownsFailure } {
+    const read = this.d.slowdowns
+    if (!read) return {}
+    try {
+      return { slowdowns: buildSlowdowns(rec, ping, read()) }
+    } catch (err) {
+      const failure = slowdownsFailure('read-failed', err)
+      this.d.log(t('recap.slow.failedLog', { game: rec.gameName, reason: failure.reason }))
+      return { slowdownsError: failure }
+    }
+  }
+  // recapsafe: end
 
   dismiss(gameId: string, sessionId: string): RecapSnapshot {
     const next = dismissRecap(this.store.get(), gameId, sessionId)

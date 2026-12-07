@@ -114,6 +114,28 @@ export const recapSlowdownsSchema = z
   .strict()
 export type RecapSlowdowns = z.infer<typeof recapSlowdownsSchema>
 
+// recapsafe: begin
+/** Why a recap has no "What slowed you down": what was recorded could not be read when the game ended. */
+export const SLOWDOWN_FAILURES = ['read-failed'] as const
+export type SlowdownFailureCode = (typeof SLOWDOWN_FAILURES)[number]
+/** Longest kept reason (the error's own text). */
+export const SLOWDOWN_FAILURE_REASON_MAX = 500
+export const slowdownsFailureSchema = z
+  .object({
+    code: z.enum(SLOWDOWN_FAILURES),
+    /** The error's own message, as it was raised. */
+    reason: z.string().max(SLOWDOWN_FAILURE_REASON_MAX)
+  })
+  .strict()
+export type SlowdownsFailure = z.infer<typeof slowdownsFailureSchema>
+
+/** A failure from whatever was thrown, with the reason cut to fit recap.json. */
+export function slowdownsFailure(code: SlowdownFailureCode, err: unknown): SlowdownsFailure {
+  const reason = err instanceof Error ? err.message : String(err)
+  return { code, reason: reason.slice(0, SLOWDOWN_FAILURE_REASON_MAX) }
+}
+// recapsafe: end
+
 /** What the main process knows at the end of the game besides the session record. */
 export interface SlowdownInputs {
   /** The lag detective's switch while the game ran (null when unknown). */
@@ -369,6 +391,39 @@ export function momentHints(w: Words, m: SlowdownMoment): string[] {
 export function hintText(t: Translate, h: SlowdownHint): string {
   return t(`recap.slow.hint.${h}`)
 }
+
+// recapsafe: begin
+/** The plain-words line shown where "What slowed you down" would be. */
+export function slowdownsFailureText(t: Translate, f: SlowdownsFailure): string {
+  return t(`recap.slow.failed.${f.code}`, { reason: f.reason })
+}
+
+/**
+ * What the section shows. Advanced lists the moments itself, so the summary is only shown without a list.
+ * Basic shows the summary; once "See why" opens the list (which starts with the worst moment), the summary
+ * only counts the moments instead of repeating the worst one.
+ */
+export interface SlowdownView {
+  summary: 'full' | 'count' | null
+  /** Basic's "See why" button. */
+  toggle: boolean
+  list: boolean
+  footHints: readonly SlowdownHint[]
+}
+
+export function slowdownView(s: RecapSlowdowns, advanced: boolean, open: boolean): SlowdownView {
+  const hasMore = s.moments.length > 0 || s.status === 'no-data'
+  const list = advanced ? s.moments.length > 0 || s.hints.length > 0 : hasMore && open
+  const summary = advanced ? (s.status !== 'some' ? 'full' : null) : list && s.status === 'some' && s.moments.length > 0 ? 'count' : 'full'
+  const footHints = s.status === 'no-data' || advanced ? s.hints : []
+  return { summary, toggle: !advanced && hasMore, list, footHints }
+}
+
+/** Basic's line while the list is open: how many moments, without repeating the first one. */
+export function slowdownCount(t: Translate, s: RecapSlowdowns): string {
+  return t('recap.slow.count', { count: s.total })
+}
+// recapsafe: end
 
 /** Basic's one line. */
 export function slowdownSummary(w: Words, s: RecapSlowdowns): string {

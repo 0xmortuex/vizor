@@ -323,7 +323,7 @@ describe('the recap service with recap.json', () => {
   function open(history: SessionRecord[] = []) {
     const notes: string[] = []
     const emitted: unknown[] = []
-    const svc = new RecapService({ filePath: path.join(dir, 'recap.json'), now: () => 1000, history: () => history, emit: (s) => emitted.push(s), notify: (title, body) => notes.push(`${title} | ${body}`) })
+    const svc = new RecapService({ filePath: path.join(dir, 'recap.json'), now: () => 1000, history: () => history, emit: (s) => emitted.push(s), notify: (title, body) => notes.push(`${title} | ${body}`), log: () => {} })
     return { svc, notes, emitted }
   }
 

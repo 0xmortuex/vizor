@@ -6,7 +6,7 @@
  */
 import { useId, useState, type ReactNode } from 'react'
 import type { Recap } from '../../../shared/recap'
-import { hintText, momentHints, momentSentence, slowdownSummary, whenText, type RecapSlowdowns, type SlowdownMoment } from '../../../shared/recap-slowdowns'
+import { hintText, momentHints, momentSentence, slowdownCount, slowdownSummary, slowdownsFailureText, slowdownView, whenText, type RecapSlowdowns, type SlowdownMoment } from '../../../shared/recap-slowdowns' // recapsafe: slowdownCount, slowdownsFailureText, slowdownView
 import { useI18n } from '../i18n'
 import { Level, useLevel } from '../levels'
 import { useApp } from '../state'
@@ -77,6 +77,21 @@ export function RecapSlowdowns({ recap }: { recap: Recap }): ReactNode {
   const headId = useId()
   const listId = useId()
   const s = recap.slowdowns
+  // recapsafe: begin (what was recorded could not be read when the game ended: say so, at every level)
+  if (!s && recap.slowdownsError) {
+    return (
+      <section className="recap-slow" aria-labelledby={headId}>
+        <div className="row between">
+          <h3 id={headId} className="recap-h">
+            {t('recap.slow.title')}
+          </h3>
+          <StatusChip tone="warn">{t('recap.chip.failed')}</StatusChip>
+        </div>
+        <p className="recap-p">{slowdownsFailureText(t, recap.slowdownsError)}</p>
+      </section>
+    )
+  }
+  // recapsafe: end
   if (!s) {
     return (
       <Level min="advanced">
@@ -86,11 +101,10 @@ export function RecapSlowdowns({ recap }: { recap: Recap }): ReactNode {
   }
   const advanced = allows('advanced')
   const chip = chipOf(t, s)
-  const hasMore = s.moments.length > 0 || s.status === 'no-data'
-  const showList = advanced ? s.moments.length > 0 || s.hints.length > 0 : hasMore && open
-  // Advanced shows the list itself, so the one-line summary is only repeated when there is no list.
-  const showSummary = !advanced || s.status !== 'some'
-  const footHints = s.status === 'no-data' ? s.hints : advanced ? s.hints : []
+  // recapsafe: what is shown (the open list in Basic no longer repeats its first moment in the summary)
+  const view = slowdownView(s, advanced, open)
+  const showList = view.list
+  const footHints = view.footHints
   return (
     <section className="recap-slow" aria-labelledby={headId}>
       <div className="row between">
@@ -99,8 +113,8 @@ export function RecapSlowdowns({ recap }: { recap: Recap }): ReactNode {
         </h3>
         <StatusChip tone={chip.tone}>{chip.text}</StatusChip>
       </div>
-      {showSummary && <p className="recap-p">{slowdownSummary(i18n, s)}</p>}
-      {!advanced && hasMore && (
+      {view.summary !== null && <p className="recap-p">{view.summary === 'count' ? slowdownCount(t, s) : slowdownSummary(i18n, s)}</p>}
+      {view.toggle && (
         <div className="btn-row">
           <Button size="small" variant="ghost" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
             {open ? t('recap.slow.hideWhy') : t('recap.slow.seeWhy')}
