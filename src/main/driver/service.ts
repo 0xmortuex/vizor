@@ -122,6 +122,15 @@ export class DriverService {
     return this.view()
   }
 
+  // nvprofile: begin
+  /** The adapters' vendors (the same detection, kept for a minute; no lookup). Raises when they cannot be read. */
+  async gpuVendors(): Promise<string[]> {
+    await this.detect(false)
+    if (this.detection?.error) throw new Error(this.detection.error)
+    return (this.detection?.value?.gpus ?? []).map((g) => g.vendor)
+  }
+  // nvprofile: end
+
   setTrack(track: DriverTrack): DriverSnapshot {
     this.store.update((f) => ({ ...f, track }))
     return this.view()

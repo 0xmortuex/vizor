@@ -987,6 +987,22 @@ export const DLPAUSE_INVOKE_CHANNELS = ['dlpause:get', 'dlpause:set', 'dlpause:o
 export type DlPauseChannel = (typeof DLPAUSE_INVOKE_CHANNELS)[number]
 // dlpause: end (types)
 
+// nvprofile: begin (types; merged into InvokeMap by this interface declaration)
+import type { NvChoice, NvProfileSnapshot } from './nvprofile'
+
+export interface InvokeMap {
+  /** One game's NVIDIA driver settings (and the global shader cache). Reads only; nothing on a PC without an NVIDIA card. */
+  'nvprofile:get': { args: [gameId: string]; result: NvProfileSnapshot }
+  /** Change one group of settings: journal first, written by the admin helper, read back. */
+  'nvprofile:set': { args: [gameId: string, choice: NvChoice]; result: NvProfileSnapshot }
+  /** Undo one of Vizor's changes to this game's settings (the History entry), to exactly what it was. */
+  'nvprofile:undo': { args: [gameId: string, entryId: string]; result: NvProfileSnapshot }
+}
+
+export const NVPROFILE_INVOKE_CHANNELS = ['nvprofile:get', 'nvprofile:set', 'nvprofile:undo'] as const satisfies readonly (keyof InvokeMap)[]
+export type NvProfileChannel = (typeof NVPROFILE_INVOKE_CHANNELS)[number]
+// nvprofile: end (types)
+
 export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, QpInvokeMap /* quickpanel */, QpPadInvokeMap /* pad */, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */, ObsInvokeMap /* obs */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'hotkeys:set': { args: [string, string | null]; result: HotkeyOverview } // hotkeyedit: new keys for one row (null = off), through the feature's own setter
@@ -1492,6 +1508,7 @@ export const INVOKE_CHANNELS = [
   ...STARTOPTS_INVOKE_CHANNELS, // startopts: registered here
   ...VEXLINK_INVOKE_CHANNELS, // bridge: registered here
   ...DLPAUSE_INVOKE_CHANNELS, // dlpause: registered here
+  ...NVPROFILE_INVOKE_CHANNELS, // nvprofile: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',

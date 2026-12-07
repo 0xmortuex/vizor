@@ -47,6 +47,10 @@ import { isUsbInstanceId } from '../shared/devwatch'
 import { buildUsbPowerSetScript, parseUsbPowerSetOutput } from '../main/devwatch/usb-power'
 // devwatch: end
 import { buildDoSetScript, doSetCommandSchema, parseDoSetOutput } from '../main/dlpause/policy' // dlpause
+// nvprofile: begin
+import { applyDrs } from '../main/nvprofile/nvapi'
+import { opsProblem, type NvOp, type NvScope } from '../shared/nvprofile'
+// nvprofile: end
 // oldapp: begin
 import { deleteOldHelperTask, type CommandRunner as OldTaskRunner } from '../main/oldapp/detect'
 // oldapp: end
@@ -152,6 +156,10 @@ export interface HandlerContext {
   /** Runs the dlpause.doSet script (tests replace it; the real one is runPowerShell). */
   doSetRun?: (script: string) => Promise<string>
   // dlpause: end
+  // nvprofile: begin
+  /** Writes NVIDIA driver profile settings (tests replace it; the real one is applyDrs through NVAPI). */
+  nvApply?: typeof applyDrs
+  // nvprofile: end
   // zapret: begin
   /** Registers/removes the logon task. Absent in tests that do not exercise it. */
   autostart?: Pick<BypassAutostart, 'enable' | 'disable'>
@@ -249,6 +257,10 @@ export class HelperHandlers {
       case 'legacy.helperTask.delete':
         return deleteOldHelperTask(this.ctx.oldTaskRun ?? ((file, args) => runFile(file, args)), (line) => this.ctx.log?.(line))
       // oldapp: end
+      // nvprofile: begin (only the setting ids allowed for that profile, each once; checked again here)
+      case 'nvprofile.apply':
+        return this.nvApply(cmd.exe, cmd.scope, cmd.ops)
+      // nvprofile: end
     }
   }
 
@@ -333,6 +345,16 @@ export class HelperHandlers {
     return result
   }
   // devwatch: end
+
+  // nvprofile: begin
+  private nvApply(exe: string, scope: NvScope, ops: NvOp[]): HelperResults['nvprofile.apply'] {
+    const problem = opsProblem(scope, ops)
+    if (problem !== null) throw new Error(`nvprofile.apply: ${problem}`)
+    const result = (this.ctx.nvApply ?? applyDrs)(exe, scope, ops)
+    this.ctx.log?.(`nvprofile.apply ${scope === 'base' ? 'Base Profile' : exe}: ${ops.map((o) => (o.op === 'set' ? `0x${o.id.toString(16)}=${o.value}` : `0x${o.id.toString(16)} removed`)).join(', ')}${result.created ? ' (profile created)' : ''}`)
+    return result
+  }
+  // nvprofile: end
 
   // dlpause: begin
   private async doSet(value: number | null, removeEmptyKey: boolean): Promise<HelperResults['dlpause.doSet']> {

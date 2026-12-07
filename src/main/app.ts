@@ -393,6 +393,12 @@ import { createDriverHandlers } from './driver/handlers'
 import { DRIVER_FETCH_TIMEOUT_MS, DRIVER_MAX_RESPONSE_BYTES } from './driver/nvidia'
 import { DriverService } from './driver/service'
 // driver: end
+// nvprofile: begin (imports: NVIDIA driver profile settings per game)
+import { NvProfileService } from './nvprofile/service'
+import { MemoryDrs, realDrsBackend } from './nvprofile/backend'
+import { readDrs } from './nvprofile/nvapi'
+import { createNvProfileHandlers } from './nvprofile/handlers'
+// nvprofile: end
 // saferun: begin
 import { SAFERUN_DIR, SAFERUN_FILE } from '../shared/saferun'
 import { createSaferunHandlers } from './saferun/handlers'
@@ -2038,6 +2044,19 @@ export async function startApp(): Promise<void> {
     safeRefusal: () => t('main.safe.nothingOpened')
   })
   // driver: end
+  // nvprofile: begin (per-game NVIDIA driver settings: read in the app, written by the admin helper, journal first; safe mode: a made-up driver in memory)
+  const nvProfile = new NvProfileService({
+    safeMode,
+    gpuVendors: () => driverService.gpuVendors(),
+    games: () => store.get().games,
+    backend: safeMode ? new MemoryDrs({ seedEveryGame: true }) : realDrsBackend(readDrs, (exe, scope, ops) => helper.request({ type: 'nvprofile.apply', exe, scope, ops }, 60_000)),
+    recorder: journal,
+    journalEntries: () => journal.entries(),
+    undoEntry: (entryId) => restoreService.undoOne(entryId),
+    log: (line) => helperLog.info(line)
+  })
+  restoreService.register(nvProfile.owner())
+  // nvprofile: end
   // doctor: begin
   // Read-only checks, backup/restore of the app's own data files and a masked diagnostics report.
   // VIZOR_DOCTOR_DIR (safe mode only) replaces the file dialogs: reports and backups are written to / read from that folder.
@@ -3196,6 +3215,7 @@ export async function startApp(): Promise<void> {
       await shell.openExternal(STEAM_DOWNLOADS_URL)
     }),
     // dlpause: end
+    ...createNvProfileHandlers(nvProfile), // nvprofile: handlers
     ...createBackupHandlers(settingsBackup), // backup: handlers
     ...createAutoBackupHandlers(autoBackup), // autobackup: handlers
     ...createLaunchHandlers(launchService, pickLaunchExe), // launch: handlers

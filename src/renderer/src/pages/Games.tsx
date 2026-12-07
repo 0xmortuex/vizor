@@ -14,6 +14,7 @@ import { GameSceneChoice } from '../components/ScenesPanel' // scenes
 import { GameAntiCheat } from '../components/AntiCheatPanel' // acgate
 import { GameRunSheet } from '../components/RunSheetPanel' // conductor
 import { GameProfilePanel } from './GameProfilePanel' // profiles
+import { NvProfileCard } from './nvprofile/NvProfileCard' // nvprofile
 import { PlayButton, PlayNotices, usePlay } from '../components/PlayButton' // launch
 import { ForecastSummary, ForecastView, useForecast } from '../components/ForecastPanel' // forecast
 import { gateModeLabel, resolveGateMode } from '../../../shared/acgate' // acgate
@@ -226,6 +227,7 @@ function GameOptions({ game, config, locked, change, running }: { game: GameProf
       </div>
       <p className="small muted game-start-note">{t('games.rows.startChoices')}</p>
       <GameProfilePanel game={game} running={running} /> {/* profiles: "When I play this game" */}
+      <NvProfileCard game={game} /> {/* nvprofile: NVIDIA driver settings (nothing without an NVIDIA card) */}
       <details className="game-disclosure">
         <summary>{t('games.rows.more')}</summary>
         <div className="stack game-more">
