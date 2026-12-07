@@ -23,6 +23,7 @@ import { BottleneckForGame } from '../components/BottleneckCard'
 import { GUIDE_TARGETS } from './guide-logic'
 // guide: end
 import { SetupChecksCard } from '../components/SetupChecksCard' // setup
+import { SchedCard } from './schedab/SchedCard' // schedab
 
 function ProcessPicker({ title, exclude, onPick, onClose }: { title: string; exclude: string[]; onPick: (name: string) => void; onClose: () => void }): ReactNode {
   const { run } = useApp()
@@ -386,6 +387,11 @@ export function BoostPage(): ReactNode {
         <Level min="advanced"><div data-search-id="boost.tuning"><AdvancedBoost gameId={gameId} gameName={game.name} model={advanced} /></div></Level>
       </div>
       {/* boost2: end */}
+      {/* schedab: begin */}
+      <div style={{ marginTop: 16 }}>
+        <Level min="advanced"><SchedCard gameId={gameId} gameName={game.name} /></Level>
+      </div>
+      {/* schedab: end */}
       {/* tune: begin */}
       <div style={{ marginTop: 16 }}>
         <Level min="advanced"><AutoTuneCard gameId={gameId} gameName={game.name} /></Level>

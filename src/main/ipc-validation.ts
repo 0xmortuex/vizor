@@ -65,6 +65,7 @@ import { vexLinkIpcArgSchemas } from './vexbridge/ipc-schemas' // bridge: import
 import { dlPauseIpcArgSchemas } from './dlpause/ipc-schemas' // dlpause: import
 import { msiModeIpcArgSchemas } from './msimode/ipc-schemas' // msimode: import
 import { pttIpcArgSchemas } from './ptt/ipc-schemas' // ptt: import
+import { schedabIpcArgSchemas } from './schedab/ipc-schemas' // schedab: import
 // netq: begin
 import { netqGameServerSchema, netqSettingsSchema, netqTargetInputSchema } from '../shared/netq'
 // netq: end
@@ -228,7 +229,8 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...vexLinkIpcArgSchemas, // bridge: registered here
   ...dlPauseIpcArgSchemas, // dlpause: registered here
   ...msiModeIpcArgSchemas, // msimode: registered here
-  ...pttIpcArgSchemas // ptt: registered here
+  ...pttIpcArgSchemas, // ptt: registered here
+  ...schedabIpcArgSchemas // schedab: registered here
   // netq: begin
   'netq:get': none,
   'netq:subscribe': z.tuple([z.boolean()]),

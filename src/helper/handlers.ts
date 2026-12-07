@@ -51,6 +51,7 @@ import { buildDoSetScript, doSetCommandSchema, parseDoSetOutput } from '../main/
 import { isPciInstanceId } from '../shared/msimode'
 import { buildRestorePointScript, buildSetScript as buildMsiSetScript, msiSetCommandSchema, parseRestorePointOutput, parseSetOutput as parseMsiSetOutput } from '../main/msimode/registry'
 // msimode: end
+import { buildSchedSetScript, parseSchedSetOutput, schedSetCommandSchema } from '../main/schedab/registry' // schedab
 // oldapp: begin
 import { deleteOldHelperTask, type CommandRunner as OldTaskRunner } from '../main/oldapp/detect'
 // oldapp: end
@@ -160,6 +161,10 @@ export interface HandlerContext {
   /** Runs the msimode.set and msimode.restorePoint scripts (tests replace it; the real one is runPowerShell). */
   msiRun?: (script: string, timeoutMs: number) => Promise<string>
   // msimode: end
+  // schedab: begin
+  /** Runs the sched.set script (tests replace it; the real one is runPowerShell). */
+  schedSetRun?: (script: string) => Promise<string>
+  // schedab: end
   // zapret: begin
   /** Registers/removes the logon task. Absent in tests that do not exercise it. */
   autostart?: Pick<BypassAutostart, 'enable' | 'disable'>
@@ -259,6 +264,10 @@ export class HelperHandlers {
       case 'msimode.restorePoint':
         return this.msiRestorePoint()
       // msimode: end
+      // schedab: begin (the key and value name are constants in the script; only a checked DWORD or null comes from the app)
+      case 'sched.set':
+        return this.schedSet(cmd.value)
+      // schedab: end
       // oldapp: begin (the task name is a constant; nothing from the app is part of the command)
       case 'legacy.helperTask.delete':
         return deleteOldHelperTask(this.ctx.oldTaskRun ?? ((file, args) => runFile(file, args)), (line) => this.ctx.log?.(line))
@@ -374,6 +383,14 @@ export class HelperHandlers {
     return result
   }
   // msimode: end
+  // schedab: begin
+  private async schedSet(value: number | null): Promise<HelperResults['sched.set']> {
+    const { value: v } = schedSetCommandSchema.parse({ value })
+    const result = parseSchedSetOutput(await (this.ctx.schedSetRun ?? runPowerShell)(buildSchedSetScript(v)))
+    this.ctx.log?.(`sched.set: ${JSON.stringify(result.before)} -> ${JSON.stringify(result.after)}`)
+    return result
+  }
+  // schedab: end
 
   // zapret: begin
   private requireAutostart(): Pick<BypassAutostart, 'enable' | 'disable'> {

@@ -1,0 +1,45 @@
+/* schedab: "Foreground scheduling" on the Game boost page (SchedCard.tsx). Theme variables only. */
+.schedab-p {
+  margin: 0;
+}
+.schedab-state {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.schedab-presets {
+  display: grid;
+  gap: 2px;
+}
+.schedab-bits {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+}
+.schedab-more summary {
+  cursor: pointer;
+  padding: 6px 0;
+  color: var(--text-muted);
+}
+.schedab-ab {
+  padding-top: 12px;
+  border-top: 1px solid var(--edge-card);
+}
+.schedab-ab h4 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+}
+.schedab-pick {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+  max-width: 520px;
+}
+.schedab-debug {
+  margin: 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}

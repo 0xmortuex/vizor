@@ -40,6 +40,7 @@ import './entries-cs2clips' // cs2clips: Settings › CS2 kill clips
 import './entries-msimode' // msimode: the MSI mode card in Doctor
 import './entries-ptt' // ptt: push to talk
 import './entries-adshide' // adshide
+import './entries-schedab' // schedab: Foreground scheduling
 
 // ---- Settings page
 registerSearch([

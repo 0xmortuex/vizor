@@ -61,6 +61,7 @@ import { cs2clips } from './cs2clips' // cs2clips
 import { msimode } from './msimode' // msimode
 import { ptt } from './ptt' // ptt
 import { adshide } from './adshide' // adshide
+import { schedab } from './schedab' // schedab
 
 export const en = {
   common,
@@ -124,5 +125,6 @@ export const en = {
   cs2clips, // cs2clips
   msimode, // msimode
   ptt, // ptt
-  adshide // adshide
+  adshide, // adshide
+  schedab // schedab
 } as const

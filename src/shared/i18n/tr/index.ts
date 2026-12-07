@@ -63,6 +63,7 @@ import { cs2clips } from './cs2clips' // cs2clips
 import { msimode } from './msimode' // msimode
 import { ptt } from './ptt' // ptt
 import { adshide } from './adshide' // adshide
+import { schedab } from './schedab' // schedab
 
 export const tr = {
   common,
@@ -126,5 +127,6 @@ export const tr = {
   cs2clips, // cs2clips
   msimode, // msimode
   ptt, // ptt
-  adshide // adshide
+  adshide, // adshide
+  schedab // schedab
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

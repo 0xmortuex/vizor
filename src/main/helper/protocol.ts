@@ -22,6 +22,7 @@ import { PRESENT_MODE_MAX_LENGTH, type ModeRun } from '../../shared/present-mode
 // msimode: begin
 import { DWORD_MAX as MSI_DWORD_MAX, pciInstanceIdSchema, type MsiValue, type RestorePointResult } from '../../shared/msimode'
 // msimode: end
+import type { SchedState } from '../../shared/schedab' // schedab
 
 /** Lines longer than this close the connection. */
 export const MAX_LINE_BYTES = 64 * 1024
@@ -72,6 +73,9 @@ export const helperCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('msimode.set'), instanceId: pciInstanceIdSchema, value: z.number().int().min(0).max(MSI_DWORD_MAX).nullable() }).strict(),
   z.object({ type: z.literal('msimode.restorePoint') }).strict(),
   // msimode: end
+  // schedab: begin (ONE registry value: Win32PrioritySeparation under the HKLM PriorityControl key; value null = remove it (only to put back a PC that had none). The helper only runs buildSchedSetScript)
+  z.object({ type: z.literal('sched.set'), value: z.number().int().min(0).max(4294967295).nullable() }).strict(),
+  // schedab: end
   // oldapp: begin (no fields: deletes ONLY the scheduled task named exactly "Game Control Center Helper", the pre-rename helper task)
   z.object({ type: z.literal('legacy.helperTask.delete') }).strict()
   // oldapp: end
@@ -133,6 +137,10 @@ export interface HelperResults {
   'msimode.set': { before: MsiValue; after: MsiValue }
   'msimode.restorePoint': RestorePointResult
   // msimode: end
+  // schedab: begin
+  /** The value before and as read back after. */
+  'sched.set': { before: SchedState; after: SchedState }
+  // schedab: end
   // oldapp: begin
   'legacy.helperTask.delete': { removed: boolean }
   // oldapp: end
