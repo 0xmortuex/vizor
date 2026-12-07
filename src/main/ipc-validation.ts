@@ -238,7 +238,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...coreParkIpcArgSchemas, // corepark: registered here
   ...nvProfileIpcArgSchemas, // nvprofile: registered here
   ...cpuLimitIpcArgSchemas, // cpulimit: registered here
-  ...limiterIpcArgSchemas // limiter: registered here
+  ...limiterIpcArgSchemas, // limiter: registered here
   // netq: begin
   'netq:get': none,
   'netq:subscribe': z.tuple([z.boolean()]),
