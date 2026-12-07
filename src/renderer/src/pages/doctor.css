@@ -15,7 +15,7 @@
 
 .doctor-row {
   display: grid;
-  grid-template-columns: 74px 1fr;
+  grid-template-columns: minmax(74px, max-content) 1fr; /* wide enough for the longest badge (Turkish "Sorun yok") */
   gap: 12px;
   padding: 10px 0;
   border-top: 1px solid var(--panel-border);

@@ -123,8 +123,12 @@ export function parseAcTable(raw: unknown, t: Translate): AcTable {
     }
   }
   // uxfix: begin (an expectedBy line must name a product of the table)
-  for (const e of [...Object.values(r.data.system).flatMap((x) => x.expectedBy), ...r.data.memoryIntegrity.neededBy]) { // hvci: memoryIntegrity.neededBy
-    if (!r.data.products.some((p) => p.id === e.product)) throw new Error(t('games.acTable.invalid', { problem: `system.expectedBy: unknown product "${e.product}"` }))
+  const named = [
+    ...Object.values(r.data.system).flatMap((x) => x.expectedBy.map((e) => ({ e, where: 'system.expectedBy' }))),
+    ...r.data.memoryIntegrity.neededBy.map((e) => ({ e, where: 'memoryIntegrity.neededBy' })) // hvci
+  ]
+  for (const { e, where } of named) {
+    if (!r.data.products.some((p) => p.id === e.product)) throw new Error(t('games.acTable.invalid', { problem: `${where}: unknown product "${e.product}"` }))
   }
   // uxfix: end
   for (const d of r.data.drivers) {
