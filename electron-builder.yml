@@ -10,6 +10,8 @@ files:
   - resources/**
   # PresentMon.exe is shipped as a real file in resources\presentmon (extraResources), not inside the asar.
   - '!resources/presentmon/**'
+  # Licence notices of software inside the bundled engines (RNNoise in vizor-voice-engine.exe), shipped beside them.
+  - '!resources/notices/**'
 extraResources:
   - from: resources/presentmon
     to: presentmon
@@ -19,6 +21,8 @@ extraResources:
     to: engine/vizor-filter-engine.exe
   - from: engine-bundle/vizor-voice-engine.exe
     to: engine/vizor-voice-engine.exe
+  - from: resources/notices
+    to: engine/notices
 asarUnpack:
   - node_modules/koffi/**
 win:

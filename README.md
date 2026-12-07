@@ -180,4 +180,4 @@ Read [docs/DESIGN.md](docs/DESIGN.md) for levels, navigation, search registratio
 
 Vizor's repository is licensed under [GNU GPL version 3](LICENSE).
 
-Third-party dependencies and separately supplied engine binaries retain their own licenses. PresentMon, Zapret, WinDivert, VB-Audio Virtual Cable and Soundpad retain their respective notices and terms. Check the notices accompanying a distributed build. This repository's license does not relicense those components or publish private engine sources.
+Third-party dependencies and separately supplied engine binaries retain their own licenses. PresentMon, Zapret, WinDivert, VB-Audio Virtual Cable, Soundpad and RNNoise (BSD-3-Clause, used for noise suppression inside the voice engine; notice in `resources/notices`) retain their respective notices and terms. Check the notices accompanying a distributed build. This repository's license does not relicense those components or publish private engine sources.
