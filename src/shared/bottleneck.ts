@@ -65,6 +65,8 @@ export const COMMON_CAPS = [24, 30, 40, 45, 48, 50, 60, 72, 75, 90, 100, 120, 14
 /** One sample covers `w` seconds (1 until samples were merged). Null = that reading was not available. */
 export interface BnSample {
   w: number
+  /** The PC clock (ms) when this sample was taken (lagwhy; absent on older samples). A merged sample keeps the first. */
+  at?: number
   frames: number
   meanMs: number | null
   /** Slowest 1% of the frames in this interval, ms. */
@@ -190,6 +192,7 @@ export function mergeSamples(a: BnSample, b: BnSample): BnSample {
   const min = (x: number | null, y: number | null): number | null => (x === null ? y : y === null ? x : Math.min(x, y))
   return {
     w,
+    ...(a.at !== undefined ? { at: a.at } : b.at !== undefined ? { at: b.at } : {}), // lagwhy
     frames: a.frames + b.frames,
     meanMs: avg(a.meanMs, b.meanMs),
     p99Ms: max(a.p99Ms, b.p99Ms),
@@ -218,7 +221,7 @@ export function throttleCore(s: BnSample): ThCore {
 /** The run as seconds for the throttle summary; `play` marks the same steady-state seconds the verdict uses. */
 export function throttleSeries(samples: readonly BnSample[]): ThSecond[] {
   const steady = new Set<BnSample>(steadyStateSamples(samples))
-  return samples.map((s) => ({ w: s.w, play: steady.has(s), core: throttleCore(s), thr: s.thr ?? null }))
+  return samples.map((s) => ({ w: s.w, ...(s.at !== undefined ? { at: s.at } : {}), play: steady.has(s), core: throttleCore(s), thr: s.thr ?? null })) // lagwhy: at
 }
 // throttle: end
 

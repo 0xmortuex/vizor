@@ -13,6 +13,7 @@ import { i18nFor } from './i18n'
 import { CONFIDENCE_LEVELS, MAX_PER_SIDE, METRICS, MIN_PER_SIDE, MIN_SESSION_MS, OVERALL, enough, evaluateMetric, overallOf, usableSession, type MetricId } from './regression'
 import { END_REASONS, type SessionRecord } from './sessions'
 import { durationText } from './sessions-logic'
+import { buildSlowdowns, recapSlowdownsSchema, type SlowdownInputs } from './recap-slowdowns' // lagwhy
 
 export const RECAP_FILE = 'recap.json'
 export const RECAP_FILE_VERSION = 1
@@ -62,7 +63,15 @@ export const recapPingSchema = z
     /** Answers at or above the spike threshold (the network page's "spiky" rule applied to the median). */
     spikes: z.number().int().min(0),
     spikeThresholdMs: msSchema.nullable(),
-    verdict: z.enum(['unknown', 'good', 'fair', 'spiky', 'slow', 'losing'])
+    verdict: z.enum(['unknown', 'good', 'fair', 'spiky', 'slow', 'losing']),
+    // lagwhy: begin (optional, so older recaps still load)
+    /** The longest stretch of answers at or above the spike threshold (at least two in a row), or null. */
+    worst: z
+      .object({ at: isoSchema, seconds: z.number().int().min(1).max(1_000_000), peakMs: msSchema, samples: z.number().int().min(2) })
+      .strict()
+      .nullable()
+      .optional()
+    // lagwhy: end
   })
   .strict()
 export type RecapPing = z.infer<typeof recapPingSchema>
@@ -114,6 +123,8 @@ export const recapSchema = z
     ping: recapPingSchema.nullable(),
     /** null: the boost was off in this session. */
     boostCheck: recapBoostCheckSchema.nullable(),
+    /** "What slowed you down" (lagwhy; absent on recaps made before it existed). */
+    slowdowns: recapSlowdownsSchema.optional(),
     /** Hidden from the Dashboard (still listed per game). */
     dismissed: z.boolean()
   })
@@ -189,8 +200,11 @@ export function boostCheck(rec: SessionRecord, history: readonly SessionRecord[]
   }
 }
 
-/** The recap of a finished session. `ping` is what the monitor measured during it (null when it did not run). */
-export function buildRecap(rec: SessionRecord, history: readonly SessionRecord[], ping: RecapPing | null): Recap {
+/**
+ * The recap of a finished session. `ping` is what the monitor measured during it (null when it did not run).
+ * `slow` (lagwhy) adds "What slowed you down"; without it the recap has no such section.
+ */
+export function buildRecap(rec: SessionRecord, history: readonly SessionRecord[], ping: RecapPing | null, slow?: SlowdownInputs): Recap {
   const m = rec.summary
   return {
     sessionId: rec.id,
@@ -205,6 +219,7 @@ export function buildRecap(rec: SessionRecord, history: readonly SessionRecord[]
     fps: m && m.frames > 0 ? { frames: m.frames, avgFps: m.avgFps, low1Fps: m.low1Fps, low01Fps: m.low01Fps, spikes: m.spikes, maxFrametimeMs: m.maxFrametimeMs } : null,
     ping,
     boostCheck: boostCheck(rec, history),
+    ...(slow ? { slowdowns: buildSlowdowns(rec, ping, slow) } : {}), // lagwhy
     dismissed: false
   }
 }

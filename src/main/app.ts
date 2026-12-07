@@ -761,6 +761,7 @@ export async function startApp(): Promise<void> {
         }
         // flight: end
         frames.onSystem(framesFixture ? [FRAMES_FIXTURE_EXE] : runningExes, {
+          at: Date.now(), // lagwhy: the throttle view's worst stretch gets a wall time for the recap
           cpu: m.cpuLoad.value,
           maxCore: m.cpuMaxCore?.value ?? null,
           gpu: m.gpuLoad.value,
@@ -1227,7 +1228,17 @@ export async function startApp(): Promise<void> {
         return
       }
       toasts.show('recap', title, body, () => openNotice('recap')) // uxfix; notifprefs: kind
+    },
+    // lagwhy: begin (what was recording, and the Black Box tab reading the incident's own neighbourhood view uses)
+    slowdowns: () => {
+      const blackBoxOn = blackbox.snapshot().settings.enabled
+      return {
+        lagDetective: sessionsService.snapshot().lag.enabled,
+        blackBox: blackBoxOn,
+        tabCause: (inc) => (blackBoxOn ? tabCulpritFor(i18nFor(mainLanguage()), eventsAround(blackbox.dir, inc.at, NEIGHBOURHOOD_SECONDS * 1000, { kinds: ['perf.tabcost'], limit: 10 }), inc) : null)
+      }
     }
+    // lagwhy: end
   })
   const recapSessionHooks = sessionHooksWithRecap(diarySessionHooks, sessionsService, recapService, (m) => controller.reportError(m))
   // recap: end

@@ -20,6 +20,8 @@ interface Run {
   /** The newest sample time taken from the target. */
   lastAt: number
   samples: (number | null)[]
+  /** The PC clock (ms) of each sample, same order (lagwhy). */
+  times: number[]
 }
 
 function pickTarget(gameId: string, targets: readonly NetqTargetData[]): NetqTargetData | null {
@@ -32,7 +34,51 @@ export function spikeThreshold(medianMs: number): number {
   return Math.max(medianMs * VERDICT_LIMITS.spikyP95Ratio, medianMs + VERDICT_LIMITS.spikyP95ExtraMs)
 }
 
-export function summarizePing(target: NonNullable<Run['target']>, samples: readonly (number | null)[]): RecapPing | null {
+// lagwhy: begin
+/**
+ * The longest stretch of consecutive answers at or above `threshold` (two or more; a lost probe ends it),
+ * with when it started, how long it lasted and its peak. Its length is first-to-last plus one usual gap
+ * between samples. Null when there is no such stretch or the times are missing.
+ */
+export function worstStretch(samples: readonly (number | null)[], times: readonly number[], threshold: number | null): RecapPing['worst'] {
+  if (threshold === null || times.length !== samples.length || samples.length < 2) return null
+  const gaps: number[] = []
+  for (let i = 1; i < times.length; i++) {
+    const g = (times[i] as number) - (times[i - 1] as number)
+    if (g > 0) gaps.push(g)
+  }
+  const gap = median(gaps) ?? 0
+  let best: { from: number; to: number; peak: number } | null = null
+  let from = -1
+  let peak = 0
+  const close = (to: number): void => {
+    if (from < 0 || to - from < 1) return
+    const len = (times[to] as number) - (times[from] as number)
+    const bestLen = best === null ? -1 : (times[best.to] as number) - (times[best.from] as number)
+    if (len > bestLen || (len === bestLen && best !== null && peak > best.peak)) best = { from, to, peak }
+  }
+  for (let i = 0; i < samples.length; i++) {
+    const v = samples[i]
+    if (v !== null && v !== undefined && v >= threshold) {
+      if (from < 0) {
+        from = i
+        peak = v
+      } else peak = Math.max(peak, v)
+      continue
+    }
+    close(i - 1)
+    from = -1
+  }
+  close(samples.length - 1)
+  const b = best as { from: number; to: number; peak: number } | null
+  if (b === null) return null
+  const startMs = times[b.from] as number
+  const seconds = Math.max(1, Math.round(((times[b.to] as number) - startMs + gap) / 1000))
+  return { at: new Date(startMs).toISOString(), seconds, peakMs: Math.round(b.peak * 10) / 10, samples: b.to - b.from + 1 }
+}
+// lagwhy: end
+
+export function summarizePing(target: NonNullable<Run['target']>, samples: readonly (number | null)[], times: readonly number[] = []): RecapPing | null {
   if (samples.length === 0) return null
   const stats = qualityStats(samples.map((ms) => ({ at: 0, ms })))
   const ok = samples.filter((v): v is number => v !== null)
@@ -54,7 +100,8 @@ export function summarizePing(target: NonNullable<Run['target']>, samples: reado
     jitterMs: stats.jitter,
     spikes: threshold === null ? 0 : ok.filter((v) => v >= threshold).length,
     spikeThresholdMs: threshold,
-    verdict: verdictFor(stats).kind
+    verdict: verdictFor(stats).kind,
+    worst: worstStretch(samples, times, threshold) // lagwhy
   }
 }
 
@@ -63,7 +110,7 @@ export class RecapPingTracker {
 
   /** A game started: collect from now on. A game already tracked keeps its run. */
   start(gameId: string, nowMs: number): void {
-    if (!this.runs.has(gameId)) this.runs.set(gameId, { startedMs: nowMs, target: null, lastAt: nowMs - 1, samples: [] })
+    if (!this.runs.has(gameId)) this.runs.set(gameId, { startedMs: nowMs, target: null, lastAt: nowMs - 1, samples: [], times: [] })
   }
 
   tracking(gameId: string): boolean {
@@ -79,6 +126,7 @@ export class RecapPingTracker {
       if (switchTo) {
         run.target = { id: pick.id, label: pick.label, host: pick.host, method: pick.method, source: pick.source }
         run.samples = []
+        run.times = [] // lagwhy
         run.lastAt = run.startedMs - 1
       }
       const target = targets.find((t) => t.id === run.target?.id)
@@ -86,9 +134,11 @@ export class RecapPingTracker {
       for (const s of target.samples) {
         if (s.at <= run.lastAt || s.at < run.startedMs) continue
         run.samples.push(s.ms)
+        run.times.push(s.at) // lagwhy
         run.lastAt = s.at
       }
       if (run.samples.length > MAX_RUN_SAMPLES) run.samples.splice(0, run.samples.length - MAX_RUN_SAMPLES)
+      if (run.times.length > MAX_RUN_SAMPLES) run.times.splice(0, run.times.length - MAX_RUN_SAMPLES) // lagwhy
     }
   }
 
@@ -97,6 +147,6 @@ export class RecapPingTracker {
     const run = this.runs.get(gameId)
     this.runs.delete(gameId)
     if (!run || run.target === null) return null
-    return summarizePing(run.target, run.samples)
+    return summarizePing(run.target, run.samples, run.times) // lagwhy: times
   }
 }

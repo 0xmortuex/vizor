@@ -177,12 +177,12 @@ function ExportIncidentButton({ sessionId, incidentId }: { sessionId: string; in
 }
 // flight: end
 
-function IncidentRow({ incident, sessionId }: { incident: LagIncident; sessionId: string | null }): ReactNode {
+function IncidentRow({ incident, sessionId, startOpen = false }: { incident: LagIncident; sessionId: string | null; startOpen?: boolean }): ReactNode { // lagwhy: startOpen
   const { t, fmt, locale } = useI18n()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(startOpen) // lagwhy
   const Icon = incident.causes[0] ? CAUSE_ICON[incident.causes[0].kind] : CircleHelp
   return (
-    <li className="lag-incident">
+    <li className="lag-incident" id={`lag-inc-${incident.id}`} /* lagwhy: id */>
       <button type="button" className="lag-head" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Icon size={18} aria-hidden="true" />
         <span className="lag-headline">{incident.headline}</span>
@@ -254,7 +254,7 @@ function IncidentRow({ incident, sessionId }: { incident: LagIncident; sessionId
 }
 
 /** The Incidents list in a session's detail. */
-export function LagIncidentList({ incidents, sessionId = null }: { incidents: readonly LagIncident[] | undefined; sessionId?: string | null }): ReactNode {
+export function LagIncidentList({ incidents, sessionId = null, openId = null }: { incidents: readonly LagIncident[] | undefined; sessionId?: string | null; openId?: string | null }): ReactNode { // lagwhy: openId
   const { t } = useI18n()
   if (!incidents || incidents.length === 0) {
     return (
@@ -274,8 +274,9 @@ export function LagIncidentList({ incidents, sessionId = null }: { incidents: re
         </div>
       )}
       <ul className="lag-list">
+        {/* lagwhy: an incident the game recap's Details link asked for starts open */}
         {incidents.map((inc) => (
-          <IncidentRow key={inc.id} incident={inc} sessionId={sessionId} />
+          <IncidentRow key={inc.id} incident={inc} sessionId={sessionId} startOpen={inc.id === openId} />
         ))}
       </ul>
     </section>
