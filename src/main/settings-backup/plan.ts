@@ -58,6 +58,7 @@ import { AUTO_BACKUP_FILE } from '../../shared/auto-backup' // autobackup
 import { OBS_FILE, OBS_SECRET_FILE } from '../../shared/obs' // obs
 import { BRIDGE_FILE, VEXLINK_FILE } from '../../shared/vexlink' // bridge
 import { DLPAUSE_FILE } from '../../shared/dlpause' // dlpause
+import { FOOTEQ_FILE } from '../../shared/footeq' // footeq
 
 /** An i18n key under `backup.why.*`: the reason shown in the Debug list. */
 export type ExclusionReason = 'devices' | 'undo' | 'measured' | 'log' | 'journal' | 'zapret' | 'localModel' | 'display' | 'setup' | 'token' | 'cache' | 'self' | 'paths' | 'schedule' /* autobackup */ | 'live' /* bridge */
@@ -156,6 +157,10 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   [LAUNCH_FILE]: excluded('paths'), // program paths picked on this PC for starting games
   [BRIDGE_FILE]: excluded('live'), // bridge: what Vizor tells Vex right now (rewritten while it runs)
   [DLPAUSE_FILE]: excluded('undo'), // dlpause: holds the Windows download limit to put back on this PC (a copy on another PC would put back the wrong value)
+  [FOOTEQ_FILE]: area('audio', [
+    { path: ['connected'], empty: false, why: 'whether Equalizer APO on this PC has the Include line of Vizor (another PC connects itself)' },
+    { path: ['device'], empty: null, why: 'a playback device of this PC' }
+  ]), // footeq: the Game EQ preset and custom bands
   [AUTO_BACKUP_FILE]: excluded('schedule'), // autobackup: this PC's automatic backup folder and what its runs did
   [GUIDE_FILE]: excluded('setup') // the setup wizard and tour progress of this PC
 }

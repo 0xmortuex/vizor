@@ -19,6 +19,7 @@ import { AudioStrip } from './AudioStrip'
 import { HotkeysTab } from './Hotkeys'
 import { GamePresetsCard, TestMicCard } from './MicTools'
 import { MixerTab } from './MixerTab' // mixer
+import { FootEqCard } from '../footeq/FootEqCard' // footeq
 import { RoutingTab } from './Routing'
 import { VoiceFxTab } from './VoiceFx' // voicefx
 import { DevWatchNotice } from '../DevWatch/DevWatchPanel' // devwatch
@@ -163,6 +164,7 @@ export function AudioPage(): ReactNode {
         </div>
       )}
       {audioTab === 'mixer' && <div data-search-id="audio.mixer"><MixerTab run={run} /></div>}
+      {audioTab === 'mixer' && <div style={{ marginTop: 16 }}><FootEqCard /></div>} {/* footeq: Game EQ through Equalizer APO */}
       {audioTab === 'routing' && <RoutingTab mic={snap} sounds={ss} onSounds={sounds.setSnap} run={run} />}
       {audioTab === 'hotkeys' && <div data-search-id="audio.hotkeys"><HotkeysTab sounds={ss} onSounds={sounds.setSnap} run={run} /></div>}
       {audioTab === 'voicefx' && <VoiceFxTab run={run} micRunning={snap.status.running} />}

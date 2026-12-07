@@ -28,6 +28,7 @@ import { describeEntries, MIXER_MAX_ENTRIES_PER_RULE, mixerRuleEntrySchema } fro
 import { voiceFxPresetIdSchema } from './voicefx-effects'
 // profaudio: end
 import { obsWantedCode, profileObsSchema } from './obs' // obs
+import { eqPresetIdSchema } from './footeq' // footeq
 
 export const PROFILES_FILE = 'game-profiles.json'
 export const PROFILES_FILE_VERSION = 1
@@ -37,7 +38,7 @@ export const MAX_PROFILES = 500
 export const MAX_PROFILE_LOG = 300
 
 /** The order steps are applied in. They are put back in the reverse order. */
-export const PROFILE_STEP_KINDS = ['resolution', 'filter', 'eye', 'mic', 'output', 'voice', 'boost', 'obs'] as const // profaudio: output, voice; obs: last, so it is put back first
+export const PROFILE_STEP_KINDS = ['resolution', 'filter', 'eye', 'mic', 'output', 'voice', 'eq', 'boost', 'obs'] as const // profaudio: output, voice; footeq: eq; obs: last, so it is put back first
 export type ProfileStepKind = (typeof PROFILE_STEP_KINDS)[number]
 // volmerge: begin
 /**
@@ -128,7 +129,9 @@ export const profileSettingsSchema = z
     /** 'on' = apply this game's boost (its preset, Safe when none is chosen). */
     boost: z.literal('on').nullable(),
     /** obs: start recording / the replay buffer and switch scene in OBS (optional: files from before have no key). */
-    obs: profileObsSchema.nullable().optional()
+    obs: profileObsSchema.nullable().optional(),
+    /** footeq: the Game EQ preset through Equalizer APO (optional: files from before have no key). */
+    eq: z.object({ preset: eqPresetIdSchema }).strict().nullable().optional()
   })
   .strict()
 export type ProfileSettings = z.infer<typeof profileSettingsSchema>
@@ -279,6 +282,8 @@ export function wantedCode(kind: ProfileStepKind, p: ProfileSettings): string {
     // profaudio: end
     case 'obs': // obs
       return p.obs ? obsWantedCode(p.obs) : ''
+    case 'eq': // footeq
+      return p.eq ? `eq ${p.eq.preset}` : ''
   }
 }
 

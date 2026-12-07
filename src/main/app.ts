@@ -265,6 +265,12 @@ import { sessionHooksWithDlPause } from './dlpause/hooks'
 import { createDlPauseHandlers } from './dlpause/handlers'
 import { DLPAUSE_FILE, STEAM_DOWNLOADS_URL } from '../shared/dlpause'
 // dlpause: end (imports)
+// footeq: begin (imports)
+import { FootEqService } from './footeq/service'
+import { fakeEapoFinder, realEapoFinder } from './footeq/eapo'
+import { createFootEqHandlers } from './footeq/handlers'
+import { EAPO_DOWNLOAD_URL, FOOTEQ_FILE } from '../shared/footeq'
+// footeq: end (imports)
 import { GuideService } from './guide/service' // guide: import
 import { HEARTBEAT_MS, SessionsService } from './sessions/service'
 import { readSessionContext } from './sessions/context' // regress
@@ -3046,6 +3052,23 @@ export async function startApp(): Promise<void> {
   // hotkeys: end
   // profiles: begin (game profiles: every step goes through the services above; safe mode uses their memory backends)
   const outputDevices = safeMode ? new MemoryOutputDeviceBackend() : new PowerShellOutputDeviceBackend() // profaudio: safe mode never touches the real default device
+  // footeq: begin (Game EQ through Equalizer APO; only after Connect: vizor.txt and one Include line. Safe mode: a pretend EAPO folder in the data folder)
+  const footEq = new FootEqService({
+    filePath: path.join(dataDir, FOOTEQ_FILE),
+    finder: safeMode
+      ? fakeEapoFinder(process.env['VIZOR_EAPO_FAKE'] === 'missing' ? null : path.join(dataDir, 'eapo-fake', 'config'), () => ['{sample-speakers}', '{sample-headset}'])
+      : realEapoFinder(),
+    output: outputDevices,
+    safeMode,
+    log: (line) => helperLog.info(line),
+    changed: () => {
+      footEq.state().then(
+        (s) => send(mainWindow, 'footeq:state', s),
+        (err: unknown) => helperLog.error(`footeq: state not sent: ${(err as Error).message}`)
+      )
+    }
+  })
+  // footeq: end
   const profiles = new ProfileEngine({
     filePath: path.join(dataDir, PROFILES_FILE),
     backend: createProfileBackend({
@@ -3058,7 +3081,8 @@ export async function startApp(): Promise<void> {
       voice: voiceLikeOf(voiceFxService),
       mixer: mixerService as MixerService,
       // profaudio: end
-      obs: obsService // obs
+      obs: obsService, // obs
+      eq: footEq // footeq
     }),
     recorder: journal,
     now: () => new Date(),
@@ -3196,6 +3220,12 @@ export async function startApp(): Promise<void> {
       await shell.openExternal(STEAM_DOWNLOADS_URL)
     }),
     // dlpause: end
+    // footeq: begin
+    ...createFootEqHandlers(footEq, async () => {
+      if (safeMode) throw new Error(t('footeq.err.safeMode'))
+      await shell.openExternal(EAPO_DOWNLOAD_URL)
+    }),
+    // footeq: end
     ...createBackupHandlers(settingsBackup), // backup: handlers
     ...createAutoBackupHandlers(autoBackup), // autobackup: handlers
     ...createLaunchHandlers(launchService, pickLaunchExe), // launch: handlers

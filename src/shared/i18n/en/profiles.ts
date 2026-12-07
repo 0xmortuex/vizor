@@ -30,6 +30,7 @@ export const profiles = {
   'kind.mic': 'Microphone preset',
   'kind.boost': 'Boost',
   'kind.obs': 'OBS', // obs
+  'kind.eq': 'Game EQ', // footeq
 
   'value.filterOff': 'Picture filter off',
   'value.eyeOn': 'On, strength {level}',

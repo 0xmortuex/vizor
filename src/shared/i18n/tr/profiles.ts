@@ -31,6 +31,7 @@ export const profiles = {
   'kind.mic': 'Mikrofon ön ayarı',
   'kind.boost': 'Hızlandırma',
   'kind.obs': 'OBS', // obs
+  'kind.eq': 'Oyun EQ', // footeq
 
   'value.filterOff': 'Görüntü filtresi kapalı',
   'value.eyeOn': 'Açık, güç {level}',

@@ -987,6 +987,37 @@ export const DLPAUSE_INVOKE_CHANNELS = ['dlpause:get', 'dlpause:set', 'dlpause:o
 export type DlPauseChannel = (typeof DLPAUSE_INVOKE_CHANNELS)[number]
 // dlpause: end (types)
 
+// footeq: begin (types; merged into InvokeMap and EventMap by these interface declarations)
+import type { EqPresetId, FootEqPatch, FootEqState } from './footeq'
+
+export interface InvokeMap {
+  /** Game EQ through Equalizer APO: the preset, what was found of EAPO, whether Vizor's line is in config.txt. */
+  'footeq:get': { args: []; result: FootEqState }
+  /** Look for Equalizer APO again (after installing it). */
+  'footeq:refresh': { args: []; result: FootEqState }
+  /** Write vizor.txt and add the one Include line to EAPO's config.txt (a copy is kept first). */
+  'footeq:connect': { args: []; result: FootEqState }
+  /** Remove exactly that line and empty vizor.txt. */
+  'footeq:disconnect': { args: []; result: FootEqState }
+  /** The preset now (written to vizor.txt when connected). */
+  'footeq:choose': { args: [EqPresetId]; result: FootEqState }
+  /** The custom preset's bands or the device filter. */
+  'footeq:update': { args: [FootEqPatch]; result: FootEqState }
+  /** Open Equalizer APO's download page. */
+  'footeq:openDownload': { args: []; result: void }
+  /** footeq.json could not be read: move it aside (never deleted) and start fresh. */
+  'footeq:resetBroken': { args: []; result: FootEqState }
+}
+
+export const FOOTEQ_INVOKE_CHANNELS = ['footeq:get', 'footeq:refresh', 'footeq:connect', 'footeq:disconnect', 'footeq:choose', 'footeq:update', 'footeq:openDownload', 'footeq:resetBroken'] as const satisfies readonly (keyof InvokeMap)[]
+export type FootEqChannel = (typeof FOOTEQ_INVOKE_CHANNELS)[number]
+
+export interface EventMap {
+  /** The Game EQ changed (also when a game profile switched the preset). */
+  'footeq:state': FootEqState
+}
+// footeq: end (types)
+
 export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, QpInvokeMap /* quickpanel */, QpPadInvokeMap /* pad */, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */, ObsInvokeMap /* obs */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'hotkeys:set': { args: [string, string | null]; result: HotkeyOverview } // hotkeyedit: new keys for one row (null = off), through the feature's own setter
@@ -1492,6 +1523,7 @@ export const INVOKE_CHANNELS = [
   ...STARTOPTS_INVOKE_CHANNELS, // startopts: registered here
   ...VEXLINK_INVOKE_CHANNELS, // bridge: registered here
   ...DLPAUSE_INVOKE_CHANNELS, // dlpause: registered here
+  ...FOOTEQ_INVOKE_CHANNELS, // footeq: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',
@@ -1737,7 +1769,8 @@ export const EVENT_CHANNELS = [
   'quickpanel:pad', // pad: event
   'obs:state', // obs: event
   'overlay:obs', // obs: event
-  'vexlink:state' // bridge: event
+  'vexlink:state', // bridge: event
+  'footeq:state' // footeq: event
 ] as const satisfies readonly EventChannel[]
 
 /** What the preload puts on window.vizor. */

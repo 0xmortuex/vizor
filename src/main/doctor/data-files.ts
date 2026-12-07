@@ -35,6 +35,7 @@ import { SCENES_FILE, SCENES_FILE_VERSION, scenesFileSchema, MAX_SCENES } from '
 import { MAX_PROFILES, PROFILES_FILE, PROFILES_FILE_VERSION, profilesFileSchema } from '../../shared/profiles' // profiles
 import { OPTIMIZE_FILE, OPTIMIZE_FILE_VERSION, optimizeFileSchema } from '../../shared/optimize' // optimize
 import { DLPAUSE_FILE, DLPAUSE_FILE_VERSION, dlPauseFileSchema } from '../../shared/dlpause' // dlpause
+import { FOOTEQ_FILE, FOOTEQ_FILE_VERSION, footEqFileSchema } from '../../shared/footeq' // footeq
 import { LAUNCH_FILE, LAUNCH_FILE_VERSION, launchFileSchema, MAX_LAUNCH_EXES } from '../../shared/launch' // launch
 // saferun: begin
 import { SAFERUN_FILE, SAFERUN_FILE_VERSION, saferunFileSchema } from '../../shared/saferun'
@@ -673,6 +674,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // dlpause: end
+  // footeq: begin
+  {
+    name: FOOTEQ_FILE,
+    get label(): string {
+      return t('footeq.files.label')
+    },
+    required: false,
+    currentVersion: FOOTEQ_FILE_VERSION,
+    describe(_v, raw) {
+      const d = footEqFileSchema.parse(raw)
+      return [t('footeq.files.summary', { preset: t(`footeq.preset.${d.active}`) }), t(d.connected ? 'footeq.files.connected' : 'footeq.files.notConnected')]
+    }
+  },
+  // footeq: end
   // launch: begin
   {
     name: LAUNCH_FILE,

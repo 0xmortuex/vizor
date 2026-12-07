@@ -21,6 +21,7 @@ import type { ExactMode, ScreenState, Size } from '../../shared/screen'
 import { currentLook, filterModeSchema, filterParamsSchema, type FilterMode, type FilterParams, type LookKey, type ScreenColorState } from '../../shared/screen-color'
 import type { RestoreResult } from '../../shared/types'
 import { obsTokenSchema, type ObsToken, type ProfileObs } from '../../shared/obs' // obs
+import { eqPresetIdSchema, type EqPresetId } from '../../shared/footeq' // footeq
 import type { ProfileBackend, StepPlan } from './engine'
 import { t } from '../i18n'
 
@@ -109,6 +110,17 @@ export interface ObsLike {
   profileNow(token: ObsToken): string
 }
 // obs: end
+// footeq: begin
+/** The Game EQ through Equalizer APO (src/main/footeq/service.ts). */
+export interface EqLike {
+  activePreset(): EqPresetId
+  /** Raises with the reason when the preset cannot be changed now (Vizor is not connected to EAPO). */
+  profileReady(): Promise<void>
+  profileApply(id: EqPresetId): Promise<void>
+  profileRestore(id: EqPresetId): Promise<void>
+}
+const eqTokenSchema = z.object({ before: eqPresetIdSchema }).strict()
+// footeq: end
 
 export interface ProfileBackendDeps {
   resolution: ResolutionLike
@@ -121,6 +133,7 @@ export interface ProfileBackendDeps {
   mixer: MixerLike
   // profaudio: end
   obs?: ObsLike // obs
+  eq?: EqLike // footeq
 }
 
 const sizeCode = (s: Size): string => `${s.width} x ${s.height}`
@@ -195,6 +208,8 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
         throw new Error(`${kind} is read with codeNowAsync`)
       case 'obs': // obs: read through the OBS service (plan/current), never here
         return ''
+      case 'eq': // footeq
+        return `eq ${needEq().activePreset()}`
     }
   }
   // profaudio: begin
@@ -218,6 +233,12 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
     }
   }
   // profaudio: end
+  // footeq: begin
+  const needEq = (): EqLike => {
+    if (!d.eq) throw new Error(t('footeq.err.notReady'))
+    return d.eq
+  }
+  // footeq: end
   // obs: begin
   const needObs = (): ObsLike => {
     if (!d.obs) throw new Error(t('obs.err.notReady'))
@@ -248,6 +269,8 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
         if (!p.voice.on) return t('profiles.value.voiceOff')
         return p.voice.preset ? t('profiles.value.voiceOnPreset', { preset: t(`audio.vfx.preset.${p.voice.preset}`) }) : t('profiles.value.voiceOn')
       // profaudio: end
+      case 'eq': // footeq
+        return p.eq ? t(`footeq.preset.${p.eq.preset}`) : ''
       case 'obs': // obs
         return p.obs ? [p.obs.start === 'record' ? t('obs.profile.startRecord') : p.obs.start === 'replay' ? t('obs.profile.startReplay') : null, p.obs.scene !== null ? t('obs.profile.sceneValue', { scene: p.obs.scene }) : null].filter((x) => x !== null).join(', ') : ''
     }
@@ -296,6 +319,12 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
         return { already: r.already, before: r.before, after, afterText }
       }
       // obs: end
+      // footeq: begin (not connected to EAPO: a failure with the reason, not a quiet skip)
+      if (kind === 'eq') {
+        if (!p.eq) throw new Error('no Game EQ choice')
+        await needEq().profileReady()
+      }
+      // footeq: end
       const before = codeNow(kind, game.id)
       let already = before === after
       if (kind === 'filter' && p.filter?.kind === 'profile') {
@@ -395,6 +424,13 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
           if (!p.obs) throw new Error('no OBS choice')
           return { ...(await needObs().profileApply(p.obs)) }
         }
+        case 'eq': {
+          // footeq
+          if (!p.eq) throw new Error('no Game EQ choice')
+          const token = { before: needEq().activePreset() }
+          await needEq().profileApply(p.eq.preset)
+          return token
+        }
       }
     },
 
@@ -472,6 +508,11 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
         // profaudio: end
         case 'obs': // obs: after a restart too: OBS kept running, so what Vizor started is stopped now
           return needObs().profileUndo(obsTokenSchema.parse(token))
+        case 'eq': {
+          // footeq: after a restart too: vizor.txt stayed on the disk, so the preset from before is written back now
+          await needEq().profileRestore(eqTokenSchema.parse(token).before)
+          return null
+        }
       }
     },
 
