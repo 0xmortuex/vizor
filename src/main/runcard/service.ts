@@ -62,7 +62,8 @@ export interface RunCardDeps {
   redact: (text: string) => string
   chooseSavePath: (defaultName: string) => Promise<string | null>
   chooseOpenPath: () => Promise<string | null>
-  copyText: (text: string) => void
+  /** Electron's clipboard write is asynchronous; a failure rejects. */
+  copyText: (text: string) => Promise<void>
 }
 
 export class RunCardService {
@@ -154,7 +155,7 @@ export class RunCardService {
   async copyCode(sessionId: string, user: CardUserInput, include: CardInclude): Promise<string> {
     const made = await this.make(sessionId, user, include)
     if (made.code === null) throw new RunCardError(made.codeProblem ?? t('runcard.err.tooBigForCode'))
-    this.d.copyText(made.code)
+    await this.d.copyText(made.code)
     return made.code
   }
 

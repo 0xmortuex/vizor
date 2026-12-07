@@ -2221,11 +2221,11 @@ export async function startApp(): Promise<void> {
       const r = mainWindow && !mainWindow.isDestroyed() ? await dialog.showOpenDialog(mainWindow, options) : await dialog.showOpenDialog(options)
       return r.canceled || !r.filePaths[0] ? null : r.filePaths[0]
     },
-    copyText: (text) => {
+    copyText: async (text) => {
       // Safe mode only: a probe names a file to receive the text, so the person's real clipboard is not touched.
       const sink = safeMode ? process.env['VIZOR_RUNCARD_CLIPBOARD_FILE'] : undefined
       if (sink) fs.writeFileSync(sink, text, 'utf8')
-      else clipboard.writeText(text)
+      else await clipboard.writeText(text)
     }
   })
   // runcard: end
@@ -2811,7 +2811,9 @@ export async function startApp(): Promise<void> {
     loc,
     language: () => mainLanguage(),
     settings: () => store.get().settings,
-    onPick: (soundId) => sbOverlayService.pick(soundId, 'mouse').catch((err: unknown) => controller.reportError((err as Error).message))
+    onPick: (soundId) => {
+      void sbOverlayService.pick(soundId, 'mouse').catch((err: unknown) => controller.reportError((err as Error).message))
+    }
   })
   const sbOverlayService: SbOverlayService = new SbOverlayService({
     filePath: path.join(dataDir, SBO_FILE),
@@ -2873,7 +2875,9 @@ export async function startApp(): Promise<void> {
     loc,
     language: () => mainLanguage(),
     settings: () => store.get().settings,
-    onActivate: (tileId) => quickPanelService.activate(tileId, 'mouse').catch((err: unknown) => controller.reportError((err as Error).message)),
+    onActivate: (tileId) => {
+      void quickPanelService.activate(tileId, 'mouse').catch((err: unknown) => controller.reportError((err as Error).message))
+    },
     onClose: () => quickPanelService.closeFromWindow()
   })
   const quickPanelService: QuickPanelService = new QuickPanelService({

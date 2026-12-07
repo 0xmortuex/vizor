@@ -28,7 +28,9 @@ function make(over: Partial<RunCardDeps> = {}): RunCardService {
     redact: (t) => t,
     chooseSavePath: () => Promise.resolve(nextSave),
     chooseOpenPath: () => Promise.resolve(nextOpen),
-    copyText: (t) => copied.push(t),
+    copyText: async (t) => {
+      copied.push(t)
+    },
     ...over
   })
 }
