@@ -27,4 +27,15 @@ describe('readDns failure', () => {
     expect(msg).not.toContain('Get-DnsClientServerAddress')
     expect((err as ExecError).exitCode).toBe(1)
   })
+
+  it('overlapping reads share one PowerShell run, and each caller gets the failure', async () => {
+    const exec = await import('../src/main/exec')
+    const run = vi.mocked(exec.runPowerShell)
+    run.mockClear()
+    const results = await Promise.allSettled([readDns(), readDns(), readDns()])
+    expect(run).toHaveBeenCalledTimes(1)
+    expect(results.every((r) => r.status === 'rejected')).toBe(true)
+    await readDns().catch(() => undefined) // the next read after it finished runs again
+    expect(run).toHaveBeenCalledTimes(2)
+  })
 })

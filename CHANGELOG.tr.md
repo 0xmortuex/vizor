@@ -25,6 +25,7 @@ Vizor artık OBS ile çalışıyor, oyun özeti oyunun neden takıldığını s�
 
 ### Düzeltmeler
 - Windows DNS ayarlarınızı bildiremediğinde hata artık Vizor'un iç komut dosyasını göstermek yerine nedenini söylüyor.
+- Birkaç ağ sayfasını hızla açmak artık DNS okumasının zaman aşımına uğramasına yol açmıyor: aynı anda yapılan okumalar artık tek bir denetimi paylaşıyor.
 - Otomatik yedekleri kendiniz kapattıysanız Doktor artık uyarı göstermiyor.
 - Güncelleyici artık GitHub'da yeni adıyla vizor deposunu kullanıyor.
 

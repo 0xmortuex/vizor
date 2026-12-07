@@ -52,7 +52,20 @@ export function parseDnsJson(text: string): AdapterDns[] {
   return z.array(adapterDnsSchema).parse(JSON.parse(trimmed))
 }
 
-export async function readDns(): Promise<AdapterDns[]> {
+let dnsReading: Promise<AdapterDns[]> | null = null
+
+/**
+ * Reads that overlap share one PowerShell run: Windows answers network-adapter queries one at a time,
+ * so several pages reading at once queued up past the time limit. A failure reaches every caller.
+ */
+export function readDns(): Promise<AdapterDns[]> {
+  dnsReading ??= readDnsOnce().finally(() => {
+    dnsReading = null
+  })
+  return dnsReading
+}
+
+async function readDnsOnce(): Promise<AdapterDns[]> {
   let out: string
   try {
     out = await runPowerShell(READ_SCRIPT)

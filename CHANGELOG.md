@@ -26,6 +26,7 @@ OBS works with Vizor now, the game recap tells you why a game lagged, and a quic
 
 ### Fixes
 - When Windows can't report your DNS settings, the error now says why instead of showing Vizor's internal script.
+- Opening several network pages quickly no longer makes the DNS read time out: reads that overlap now share one check.
 - Doctor no longer warns when you turned automatic backups off yourself.
 - The updater now uses the renamed vizor repository on GitHub.
 
