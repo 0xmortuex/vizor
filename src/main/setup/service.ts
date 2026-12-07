@@ -5,6 +5,7 @@
 import type { SetupChecksReport } from '../../shared/setup-checks'
 import type { RegRead } from '../boost2/logic'
 import { parseStorage, type DiskFact } from '../health/parse'
+import type { HvciNeed } from '../../shared/hvci-advice' // hvci
 import { parseSetupFacts, setupChecks, type DisplayFact, type Fact, type GameLocation } from './checks'
 
 export interface SetupReaders {
@@ -24,6 +25,8 @@ export interface SetupServiceDeps {
   readers: SetupReaders
   now: () => Date
   log: (line: string) => void
+  /** hvci: the library games whose anti-cheat needs Memory integrity on. May raise (the row then says it could not be read). */
+  hvciNeeds: () => HvciNeed[]
 }
 
 export class SetupChecksService {
@@ -54,7 +57,8 @@ export class SetupChecksService {
       this.settle<DiskFact[]>('storage', async () => parseStorage(await r.storage())),
       this.settle('games', () => r.games())
     ])
-    const report: SetupChecksReport = { at: this.d.now().toISOString(), checks: setupChecks({ displays, facts, hvciRegistry, disks, games }) }
+    const hvciNeeds = this.d.hvciNeeds() // hvci (a broken anti-cheat table raises here, as it does at app start)
+    const report: SetupChecksReport = { at: this.d.now().toISOString(), checks: setupChecks({ displays, facts, hvciRegistry, disks, games, hvciNeeds }) }
     this.last = report
     return report
   }

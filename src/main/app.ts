@@ -288,6 +288,8 @@ import { AcGateService, loadAcTable } from './acgate/service'
 import { createSetupHandlers } from './setup/handlers'
 import { realSetupReaders } from './setup/readers'
 import { SetupChecksService } from './setup/service'
+import { hvciFixtureFrom, hvciFixtureReaders } from './setup/hvci-fixture' // hvci
+import { hvciNeeds, type HvciNeed } from '../shared/hvci-advice' // hvci
 // setup: end
 // conductor: begin (imports)
 import { createConductorHandlers } from './conductor/handlers'
@@ -1097,7 +1099,7 @@ export async function startApp(): Promise<void> {
   const advanced = new AdvancedBoostService({
     dataDir,
     ops: advancedOps,
-    reader: createRealReader(),
+    reader: createRealReader(() => libraryHvciNeeds()), // hvci (acgate is created just below; this runs only when the page reads)
     games: () => store.get().games,
     ownPids: new Set([process.pid]),
     runningPids: (gameId) => controller.runningGames().find((g) => g.gameId === gameId)?.pids ?? [],
@@ -1120,6 +1122,9 @@ export async function startApp(): Promise<void> {
         : readDriverFacts()
   })
   // acgate: end
+  // hvci: begin (the library games whose anti-cheat needs Memory integrity on; the advice never suggests turning it off for them)
+  const libraryHvciNeeds = (): HvciNeed[] => hvciNeeds(acgate.table, store.get().games.map((g) => ({ name: g.name, productId: acgate.profileForGame(g).productId })))
+  // hvci: end
   // tune: begin (Auto-tune: its own file autotune.json; every change still goes through the advanced boost above)
   const tune = new AutoTuneService({
     dataDir,
@@ -2144,11 +2149,17 @@ export async function startApp(): Promise<void> {
 
   // setup: begin (Boost page setup checks: read-only, also in safe mode; the fix buttons only open a Settings page through library:openSettingsPage)
   const setupChecks = new SetupChecksService({
-    readers: realSetupReaders(() =>
-      Promise.all(store.get().games.map(async (g) => ({ id: g.id, name: g.name, folders: g.presetId ? await library.installDirsFor(g.presetId) : [] })))
+    readers: ((r) => {
+      const fixture = hvciFixtureFrom(safeMode, process.env['VIZOR_HVCI_FIXTURE']) // hvci (safe mode only, for screenshots)
+      return fixture ? hvciFixtureReaders(r, fixture) : r
+    })(
+      realSetupReaders(() =>
+        Promise.all(store.get().games.map(async (g) => ({ id: g.id, name: g.name, folders: g.presetId ? await library.installDirsFor(g.presetId) : [] })))
+      )
     ),
     now: () => new Date(),
-    log: (line) => helperLog.info(line)
+    log: (line) => helperLog.info(line),
+    hvciNeeds: () => libraryHvciNeeds() // hvci
   })
   // setup: end
 

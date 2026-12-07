@@ -208,6 +208,22 @@
       "reviewed": "2026-10-14"
     }
   ],
+  "memoryIntegrity": {
+    "neededBy": [
+      {
+        "product": "vanguard",
+        "text": "Riot documents that Vanguard can stop its games (VALORANT, League of Legends and other Riot titles) with the error VAN: RESTRICTION when Memory integrity, HVCI, VBS or Core isolation needs attention, and asks to turn Memory integrity on and restart (hardware virtualization must be on in the BIOS/UEFI first). Vanguard On-Demand mode (June 2026) lists VBS and HVCI among its requirements.",
+        "source": "Riot Player Support, 'Error VAN: RESTRICTION: 5' (support.riotgames.com/riot/penalties/error-van-restriction-5, dated 2026-03-13) and 'Enabling Memory Integrity' (support.riotgames.com/riot/support-tools/enabling-memory-integrity, dated 2026-06-24); Tom's Hardware, 'Riot Vanguard adds an On-Demand mode' (2026-06-24).",
+        "reviewed": "2026-12-07"
+      },
+      {
+        "product": "faceit",
+        "text": "FACEIT says Memory integrity (HVCI) is needed when FACEIT Anti-Cheat asks for it (error 'Please enable Memory Integrity to continue'), and that it requires VBS with IOMMU for players above 3000 Elo, rolled out in waves until every player needs it. Turning Memory integrity off can make the client ask for it again.",
+        "source": "FACEIT Support, 'Error: Please enable Memory Integrity to continue' (support.faceit.com/hc/en-us/articles/8546882512284), 'Windows Security Requirements FAQ' (support.faceit.com/hc/en-us/articles/23117181142556) and 'CS2 Anti-Cheat Measures' (support.faceit.com/hc/en-us/articles/27611617036188). FACEIT's site refuses automated reading, so the wording comes from search-engine extracts of these pages. Other anti-cheats in this table (Easy Anti-Cheat, BattlEye, Ricochet, Javelin and others): no public statement found that they need Memory integrity, so they are not listed.",
+        "reviewed": "2026-12-07"
+      }
+    ]
+  },
   "system": {
     "testsigning": {
       "label": "Windows test-signing mode",

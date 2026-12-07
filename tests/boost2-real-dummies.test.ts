@@ -144,7 +144,7 @@ describe('read-only reads of this PC', () => {
   })
 
   it('the reader returns the topology and the info rows', async () => {
-    const reader = createRealReader()
+    const reader = createRealReader(() => [])
     const topo = await reader.topology()
     expect(topo.reliable).toBe(true)
     const rows = await reader.info(topo)

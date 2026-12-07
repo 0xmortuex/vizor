@@ -262,6 +262,9 @@ export const tune = {
   'info.hvci.notConfigured': 'not configured (off)',
   'info.hvci.advice':
     'A Windows security feature. It can cost a few percent in some CPU-bound games, and none in most. It protects against driver-level malware, so the trade is yours; this app never changes it.',
+  'info.hvci.adviceKeptOn': 'Kept on: it is needed for {games}. {why} Vizor does not suggest turning it off and never changes it.', // hvci
+  'info.hvci.adviceTurnOn': 'It is needed for {games}, but it is off. {why} To turn it on: Windows Security > Device security > Core isolation details > Memory integrity: On, then restart. Vizor never changes it.', // hvci
+  'info.hvci.adviceCheck': 'It is needed for {games}. {why} Check that it is on: Windows Security > Device security > Core isolation details > Memory integrity. Vizor never changes it.', // hvci
   'info.mode.title': 'Windows power mode (plugged in)',
   'info.mode.notSet': 'not set (Windows default)',
   'info.mode.best': 'Best performance',

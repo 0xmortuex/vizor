@@ -264,6 +264,9 @@ export const tune = {
   'info.hvci.notConfigured': 'yapılandırılmamış (kapalı)',
   'info.hvci.advice':
     'Bir Windows güvenlik özelliği. İşlemciye bağlı bazı oyunlarda yüzde birkaç performansa mal olabilir, çoğunda hiç etkisi yoktur. Sürücü düzeyindeki kötü amaçlı yazılımlara karşı korur; bu yüzden karar sizin. Bu uygulama onu hiçbir zaman değiştirmez.',
+  'info.hvci.adviceKeptOn': 'Açık tutuluyor: {games} için gerekli. {why} Vizor bunu kapatmanızı önermez ve hiçbir zaman değiştirmez.', // hvci
+  'info.hvci.adviceTurnOn': '{games} için gerekli, ancak kapalı. {why} Açmak için: Windows Güvenliği > Cihaz güvenliği > Çekirdek yalıtımı ayrıntıları > Bellek bütünlüğü: Açık, ardından yeniden başlatın. Vizor bunu hiçbir zaman değiştirmez.', // hvci
+  'info.hvci.adviceCheck': '{games} için gerekli. {why} Açık olduğunu kontrol edin: Windows Güvenliği > Cihaz güvenliği > Çekirdek yalıtımı ayrıntıları > Bellek bütünlüğü. Vizor bunu hiçbir zaman değiştirmez.', // hvci
   'info.mode.title': 'Windows güç modu (prize takılıyken)',
   'info.mode.notSet': 'ayarlanmamış (Windows varsayılanı)',
   'info.mode.best': 'En iyi performans',

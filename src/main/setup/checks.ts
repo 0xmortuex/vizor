@@ -11,6 +11,7 @@ import type { SetupCheck, SetupVerdict } from '../../shared/setup-checks'
 import type { DiskFact } from '../health/parse'
 import type { RegRead } from '../boost2/logic'
 import { fmt, t } from '../i18n'
+import { hvciGameList, hvciSources, hvciWhy, type HvciNeed } from '../../shared/hvci-advice' // hvci
 
 export type Fact<T> = { ok: true; value: T } | { ok: false; error: string }
 
@@ -192,11 +193,25 @@ export function ramSpeedCheck(ram: Fact<RamModule[]>): SetupCheck {
 /** Win32_DeviceGuard SecurityServicesRunning: 2 = hypervisor-enforced code integrity (memory integrity). */
 export const HVCI_SERVICE = 2
 
-export function memoryIntegrityCheck(guardRunning: Fact<number[]>, registry: Fact<RegRead>): SetupCheck {
+export function memoryIntegrityCheck(guardRunning: Fact<number[]>, registry: Fact<RegRead>, needs: readonly HvciNeed[] = []): SetupCheck {
   const id = 'memory-integrity'
   const title = t('boost.setup.hvci.title')
   const uri = 'ms-settings:windowsdefender'
   const regOn = registry.ok && registry.value.present && registry.value.data === 1
+  // hvci: begin (a library game whose anti-cheat needs it: never suggest turning it off)
+  if (needs.length > 0) {
+    const p = { games: hvciGameList(needs, t), why: hvciWhy(needs, t) }
+    const cite = (c: SetupCheck): SetupCheck => ({ ...c, source: hvciSources(needs, t) })
+    const on = guardRunning.ok ? guardRunning.value.includes(HVCI_SERVICE) : null
+    if (on === true) return cite(row(id, title, 'ok', t('boost.setup.hvci.keptOn', p)))
+    if (on === false && regOn) return cite(row(id, title, 'ok', t('boost.setup.hvci.keptOnPending', p)))
+    if (on === false) return cite(row(id, title, 'problem', t('boost.setup.hvci.neededOff', p), t('boost.setup.hvci.turnOnTodo'), uri))
+    // Windows Security's live state could not be read (guardRunning failed)
+    if (!guardRunning.ok && regOn) return cite(row(id, title, 'ok', t('boost.setup.hvci.keptOnRegistry', { ...p, error: guardRunning.error })))
+    if (!guardRunning.ok && registry.ok) return cite(row(id, title, 'unknown', t('boost.setup.hvci.neededUnsure', { ...p, error: guardRunning.error })))
+    return cite(row(id, title, 'unknown', t('boost.setup.hvci.neededUnreadable', { ...p, guard: guardRunning.ok ? '' : guardRunning.error, registry: registry.ok ? '' : registry.error })))
+  }
+  // hvci: end
   if (guardRunning.ok) {
     if (guardRunning.value.includes(HVCI_SERVICE)) return row(id, title, 'problem', t('boost.setup.hvci.on'), t('boost.setup.hvci.todo'), uri)
     if (regOn) return row(id, title, 'problem', t('boost.setup.hvci.pending'), t('boost.setup.hvci.todo'), uri)
@@ -270,6 +285,8 @@ export interface SetupSnapshot {
   hvciRegistry: Fact<RegRead>
   disks: Fact<DiskFact[]>
   games: Fact<GameLocation[]>
+  /** hvci: the library games whose anti-cheat needs Memory integrity on (empty: none). */
+  hvciNeeds: readonly HvciNeed[]
 }
 
 export function setupChecks(s: SetupSnapshot): SetupCheck[] {
@@ -277,7 +294,7 @@ export function setupChecks(s: SetupSnapshot): SetupCheck[] {
   return [
     ...refreshRateChecks(s.displays),
     ramSpeedCheck(fromScript((f) => f.ram)),
-    memoryIntegrityCheck(fromScript((f) => f.guardRunning), s.hvciRegistry),
+    memoryIntegrityCheck(fromScript((f) => f.guardRunning), s.hvciRegistry, s.hvciNeeds), // hvci: needs
     ...gameDiskChecks(s.games, fromScript((f) => f.partitions), s.disks)
   ]
 }
