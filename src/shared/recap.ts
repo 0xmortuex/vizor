@@ -13,7 +13,7 @@ import { i18nFor } from './i18n'
 import { CONFIDENCE_LEVELS, MAX_PER_SIDE, METRICS, MIN_PER_SIDE, MIN_SESSION_MS, OVERALL, enough, evaluateMetric, overallOf, usableSession, type MetricId } from './regression'
 import { END_REASONS, type SessionRecord } from './sessions'
 import { durationText } from './sessions-logic'
-import { buildSlowdowns, recapSlowdownsSchema, type SlowdownInputs } from './recap-slowdowns' // lagwhy
+import { buildSlowdowns, recapSlowdownsSchema, slowdownsFailureSchema, type SlowdownInputs } from './recap-slowdowns' // lagwhy; recapsafe: slowdownsFailureSchema
 import { recapObsSchema, type RecapObs } from './obs' // obs
 
 export const RECAP_FILE = 'recap.json'
@@ -126,6 +126,8 @@ export const recapSchema = z
     boostCheck: recapBoostCheckSchema.nullable(),
     /** "What slowed you down" (lagwhy; absent on recaps made before it existed). */
     slowdowns: recapSlowdownsSchema.optional(),
+    /** recapsafe: why `slowdowns` is missing (what was recorded could not be read when the game ended). */
+    slowdownsError: slowdownsFailureSchema.optional(),
     /** Hidden from the Dashboard (still listed per game). */
     dismissed: z.boolean(),
     /** obs: clips saved and OBS's skipped frames during the session; absent when OBS was not connected. */

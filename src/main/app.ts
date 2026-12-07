@@ -1277,6 +1277,7 @@ export async function startApp(): Promise<void> {
     now: () => Date.now(),
     history: () => sessionsService.snapshot().sessions,
     emit: (snapshot) => send(mainWindow, 'recap:snapshot', snapshot),
+    log: (line) => helperLog.error(line), // recapsafe
     notify: (title, body) => {
       recordNotice('info', title, body)
       if (safeMode) {
