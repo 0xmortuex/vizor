@@ -39,7 +39,8 @@ class FakePc {
     volumes: 'discord.exe 100%',
     // profaudio: end
     boost: 'boost off',
-    obs: 'obs' // obs
+    obs: 'obs', // obs
+    cpu: 'cpu unchanged' // corepark
   }
   failApply: ProfileStepKind | null = null
   failUndo: ProfileStepKind | null = null

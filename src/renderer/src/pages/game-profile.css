@@ -23,3 +23,15 @@
 /* volmerge: the app volume rule of a game (Advanced), the mixer's own rule */
 .gp-vol { display:flex; flex-direction:column; gap:8px; }
 .gp-vol-hint { margin:0; line-height:1.6; }
+/* corepark: the CPU values per side (Advanced) and the raw view (Debug) */
+.gp-cpu { display:flex; flex-direction:column; gap:10px; }
+.gp-cpu-table { border-collapse:collapse; width:100%; max-width:820px; table-layout:fixed; }
+.gp-cpu-table thead th:first-child { width:34%; }
+.gp-cpu-table th, .gp-cpu-table td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--edge-card); vertical-align:middle; }
+.gp-cpu-table thead th { color:var(--text-muted); font-weight:600; font-size:12px; }
+.gp-cpu-table tbody th { font-weight:500; color:var(--text); }
+.gp-cpu-table .input { width:100%; }
+.gp-cpu-hint { display:block; font-weight:400; }
+.gp-cpu-actions { gap:12px; align-items:center; flex-wrap:wrap; }
+.gp-cpu-debug { display:flex; flex-direction:column; gap:6px; }
+.gp-cpu-debug p { margin:0; overflow-wrap:anywhere; }

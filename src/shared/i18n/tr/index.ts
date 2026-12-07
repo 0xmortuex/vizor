@@ -64,6 +64,7 @@ import { msimode } from './msimode' // msimode
 import { ptt } from './ptt' // ptt
 import { adshide } from './adshide' // adshide
 import { schedab } from './schedab' // schedab
+import { corepark } from './corepark' // corepark
 
 export const tr = {
   common,
@@ -128,5 +129,6 @@ export const tr = {
   msimode, // msimode
   ptt, // ptt
   adshide, // adshide
-  schedab // schedab
+  schedab, // schedab
+  corepark // corepark
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

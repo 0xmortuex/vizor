@@ -41,6 +41,7 @@ import './entries-msimode' // msimode: the MSI mode card in Doctor
 import './entries-ptt' // ptt: push to talk
 import './entries-adshide' // adshide
 import './entries-schedab' // schedab: Foreground scheduling
+import './entries-corepark' // corepark: CPU choice of a game profile
 
 // ---- Settings page
 registerSearch([

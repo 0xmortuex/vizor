@@ -62,6 +62,7 @@ import { msimode } from './msimode' // msimode
 import { ptt } from './ptt' // ptt
 import { adshide } from './adshide' // adshide
 import { schedab } from './schedab' // schedab
+import { corepark } from './corepark' // corepark
 
 export const en = {
   common,
@@ -126,5 +127,6 @@ export const en = {
   msimode, // msimode
   ptt, // ptt
   adshide, // adshide
-  schedab // schedab
+  schedab, // schedab
+  corepark // corepark
 } as const
