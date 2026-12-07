@@ -27,6 +27,7 @@ import { NotificationsCard } from './NotificationsCard' // notifprefs
 import { NeverTouchCard } from './NeverTouchCard' // nevertouch
 import { StartupCard } from './startopts/StartupCard' // startopts
 import { ObsCard } from './obs/ObsCard' // obs
+import { VexLinkCard } from './vexlink/VexLinkCard' // bridge
 import { helperBasicActions, helperSummaryKey, hotkeyConflict, normalizeZapretDir, zapretDirProblem, type HotkeyOwner } from './settings-logic'
 
 export function SettingsPage(): ReactNode {
@@ -195,6 +196,8 @@ export function SettingsPage(): ReactNode {
         <HotkeysCard /> {/* hotkeys: every Vizor hotkey in one list, with its conflicts */}
 
         <ObsCard /> {/* obs: Settings › OBS Studio (Basic: connect; Advanced: clip key, overlay, address) */}
+
+        <VexLinkCard /> {/* bridge: Settings › Vex link ("Tell Vex what I'm playing") */}
 
         {/* voice: begin */}
         <Level min="advanced"><div className="span-all" data-search-id="hotkeys.voice.key"><VoicePanel /></div></Level> {/* hotkeys: anchor for the push-to-listen key */}

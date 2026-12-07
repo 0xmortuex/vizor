@@ -48,6 +48,7 @@ export class FakeObs {
   /** OBS is running (false: connections are refused). */
   running = true
   recording = false
+  streaming = false // bridge
   recordPaused = false
   replayActive = false
   /** OBS writes the replay buffer's settings (max_time_sec) only when it starts it. */
@@ -143,6 +144,8 @@ export class FakeObs {
         return ok({ obsVersion: '31.0.0', obsWebSocketVersion: this.opts.websocketVersion ?? '5.5.4', rpcVersion: 1, platform: 'windows' })
       case 'GetRecordStatus':
         return ok({ outputActive: this.recording, outputPaused: this.recordPaused, outputTimecode: '00:00:00.000', outputDuration: 0, outputBytes: 0 })
+      case 'GetStreamStatus': // bridge
+        return ok({ outputActive: this.streaming, outputReconnecting: false, outputTimecode: '00:00:00.000', outputDuration: 0, outputCongestion: 0, outputBytes: 0, outputSkippedFrames: 0, outputTotalFrames: 0 })
       case 'StartRecord':
         if (this.recording) return no(STATUS.OutputRunning, '')
         this.startRecording()
@@ -262,6 +265,15 @@ export class FakeObs {
     return outputPath
   }
 
+  // bridge: begin
+  /** The person starts or stops streaming in OBS. */
+  setStreaming(on: boolean): void {
+    this.emit('StreamStateChanged', { outputActive: false, outputState: on ? OUTPUT_STATE.Starting : OUTPUT_STATE.Stopping })
+    this.streaming = on
+    this.emit('StreamStateChanged', { outputActive: on, outputState: on ? OUTPUT_STATE.Started : OUTPUT_STATE.Stopped })
+  }
+  // bridge: end
+
   setReplay(on: boolean): void {
     this.emit('ReplayBufferStateChanged', { outputActive: false, outputState: on ? OUTPUT_STATE.Starting : OUTPUT_STATE.Stopping })
     this.replayActive = on
@@ -285,6 +297,7 @@ export class FakeObs {
     for (const c of [...this.conns]) this.drop(c, 1001, 'OBS is shutting down')
     this.running = false
     this.recording = false
+    this.streaming = false // bridge
     this.recordPaused = false
     this.replayActive = false
     this.replayConfigured = false

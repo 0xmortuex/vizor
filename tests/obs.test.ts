@@ -298,6 +298,24 @@ describe('what OBS reports', () => {
     h.svc.shutdown()
   })
 
+  // bridge: begin
+  it('streaming and recording for the Vex link: read at connect, followed by events, false while not connected', async () => {
+    const h = await harness({}, { overNetwork: false })
+    expect(h.svc.outputsNow()).toEqual({ recording: false, streaming: false })
+    h.fake.streaming = true
+    await h.svc.connect()
+    expect(h.svc.outputsNow()).toEqual({ recording: false, streaming: true })
+    h.fake.setStreaming(false)
+    await until(() => !h.svc.outputsNow().streaming)
+    h.fake.setStreaming(true)
+    h.fake.startRecording()
+    await until(() => h.svc.outputsNow().streaming && h.svc.outputsNow().recording)
+    h.svc.disconnect()
+    expect(h.svc.outputsNow()).toEqual({ recording: false, streaming: false })
+    h.svc.shutdown()
+  })
+  // bridge: end
+
   it("the replay buffer requests' documented failures are put in words (604 not available, 501 not running)", () => {
     const where = { host: 'localhost', port: 4455 }
     expect(obsErrorWords(new ObsRequestError('SaveReplayBuffer', STATUS.InvalidResourceState, 'Replay buffer is not available.'), where)).toContain('switched off')

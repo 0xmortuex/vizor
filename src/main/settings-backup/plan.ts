@@ -55,9 +55,10 @@ import { OPTIMIZE_FILE } from '../../shared/optimize'
 import type { BackupArea } from '../../shared/settings-backup'
 import { AUTO_BACKUP_FILE } from '../../shared/auto-backup' // autobackup
 import { OBS_FILE, OBS_SECRET_FILE } from '../../shared/obs' // obs
+import { BRIDGE_FILE, VEXLINK_FILE } from '../../shared/vexlink' // bridge
 
 /** An i18n key under `backup.why.*`: the reason shown in the Debug list. */
-export type ExclusionReason = 'devices' | 'undo' | 'measured' | 'log' | 'journal' | 'zapret' | 'localModel' | 'display' | 'setup' | 'token' | 'cache' | 'self' | 'paths' | 'schedule' /* autobackup */
+export type ExclusionReason = 'devices' | 'undo' | 'measured' | 'log' | 'journal' | 'zapret' | 'localModel' | 'display' | 'setup' | 'token' | 'cache' | 'self' | 'paths' | 'schedule' /* autobackup */ | 'live' /* bridge */
 
 /** A field inside an included file that belongs to this PC: its value in a backup is `empty`. */
 export interface MachineField {
@@ -88,6 +89,7 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   [SCENES_FILE]: area('settings', [{ path: ['active'], empty: null, why: 'the scene that is on now, with the undo record of what it changed on this PC' }]),
   [QP_FILE]: area('settings'), // quickpanel: the in-game quick panel's key and tiles
   [STARTOPTS_FILE]: area('settings'), // startopts: how Vizor opens at sign-in and the wait before starting (the login item itself is not a file)
+  [VEXLINK_FILE]: area('settings'), // bridge: the switch "Tell Vex what I'm playing"
   [OBS_FILE]: area('settings'), // obs: OBS's address, the clip key and the overlay switch (the password is in OBS_SECRET_FILE, never backed up)
   [UPDATES_FILE]: area('settings', [
     { path: ['lastCheckAt'], empty: null, why: 'when THIS PC last looked for an update' },
@@ -149,6 +151,7 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   [DRIVER_FILE]: excluded('measured'), // this PC's graphics driver and the last lookup
   [OPTIMIZE_FILE]: excluded('undo'), // the last Optimize run on this PC, kept to undo it
   [LAUNCH_FILE]: excluded('paths'), // program paths picked on this PC for starting games
+  [BRIDGE_FILE]: excluded('live'), // bridge: what Vizor tells Vex right now (rewritten while it runs)
   [AUTO_BACKUP_FILE]: excluded('schedule'), // autobackup: this PC's automatic backup folder and what its runs did
   [GUIDE_FILE]: excluded('setup') // the setup wizard and tour progress of this PC
 }
