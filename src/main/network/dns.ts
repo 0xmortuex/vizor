@@ -6,7 +6,7 @@
 import { z } from 'zod'
 import { ipv4Schema } from '../../shared/schemas'
 import type { DnsPresetId } from '../../shared/types'
-import { runPowerShell } from '../exec'
+import { describeExecFailure, ExecError, runPowerShell } from '../exec'
 
 export const dnsPresetIds = ['cloudflare', 'google', 'quad9', 'isp'] as const satisfies readonly DnsPresetId[]
 export type { DnsPresetId }
@@ -53,7 +53,18 @@ export function parseDnsJson(text: string): AdapterDns[] {
 }
 
 export async function readDns(): Promise<AdapterDns[]> {
-  return parseDnsJson(await runPowerShell(READ_SCRIPT))
+  let out: string
+  try {
+    out = await runPowerShell(READ_SCRIPT)
+  } catch (err) {
+    // The ExecError message starts with the whole script, which then filled the error toast.
+    // Say what failed and why; the exit code and stderr stay in the message.
+    if (err instanceof ExecError) {
+      throw new ExecError(`Windows did not report the DNS settings: ${describeExecFailure(err)}`, err.exitCode, err.stdout, err.stderr, err.signal, err.timedOut)
+    }
+    throw err
+  }
+  return parseDnsJson(out)
 }
 
 function checkIndex(interfaceIndex: number): number {
