@@ -1,0 +1,8 @@
+/* volmerge: the per-game rule editor (Audio › App volumes and the game profile panel) */
+.mixer-rule { padding: 10px 0; border-bottom: 1px solid var(--panel-border); }
+.mixer-rule:last-child { border-bottom: 0; }
+.mixer-rule-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.mixer-rule-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 4px 0; }
+.mixer-rule-app { min-width: 140px; font-weight: 600; }
+.mixer-rule-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.mixer-rule-add .input { min-width: 220px; }

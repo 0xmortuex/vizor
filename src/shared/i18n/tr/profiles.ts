@@ -140,18 +140,22 @@ export const profiles = {
   'ui.voiceHint': 'Ses sayfasındaki Ses değiştirici sekmesinde seçilen mikrofonu ve çıkışı kullanır.',
   'ui.voiceOnNow': 'Açık, ses şu anki ayarıyla',
   'ui.voicePresets': 'Bir ön ayarla açık',
+  // volmerge: begin
   'ui.volumesTitle': 'Uygulama ses düzeyleri',
-  'ui.volumesHint': 'Bu oyun çalışırken diğer programların ses düzeyi; oyun kapanınca geri alınır. Sonradan açılan bir program da ayarlanır. Bu, Ses › Uygulama ses düzeyleri sekmesindeki oyun kurallarından ayrıdır.',
-  'ui.volumesNone': 'Değiştirme: listede program yok.',
-  'ui.volumesSave': 'Uygulama ses düzeylerini kaydet',
-  'ui.volumesAdd': 'Bu oyunun uygulama ses düzeylerine bir program ekleyin',
-  'ui.volumesSaveAction': 'Oyun profilinin uygulama ses düzeylerini kaydetme',
+  'ui.volumesHint': 'Bu, Ses › Uygulama ses düzeyleri sekmesindeki bu oyunun kuralıyla aynı ayardır: burada yaptığınız değişiklik orada da görünür, oradaki de burada. Bu oyun çalışırken diğer programların ses düzeyi; oyun kapanınca tam olarak geri alınır.',
   'ui.volumesProblem': 'Ses çıkaran programlar listelenemedi: {error}',
+  'legacyVol.droppedTitle': '{game} için uygulama ses düzeyleri',
+  'legacyVol.moved': '{game} oyun profilindeki uygulama ses düzeyleri ({what}) artık Ses › Uygulama ses düzeyleri sekmesindeki kuraldır.',
+  'legacyVol.dropped': '{game} oyun profilinin kendi uygulama ses düzeyleri vardı ({what}). Ses › Uygulama ses düzeyleri sekmesindeki {game} kuralı ({kept}) korundu ve profildeki kopya kaldırıldı.',
+  'legacyVol.refused': '{game} oyun profilindeki uygulama ses düzeyleri ({what}) Ses › Uygulama ses düzeyleri sekmesinde kural olamadı ve kaldırıldı: {error}',
+  'legacyVol.notYet': '{game} oyun profilindeki uygulama ses düzeyleri ({what}) henüz Ses › Uygulama ses düzeyleri sekmesine taşınamadı: {error} Korunuyorlar ve bir sonraki başlatmada taşınacaklar.',
+  'legacyVol.noMixer': 'Uygulama ses düzeyleri hazır değil.',
+  // volmerge: end
   'search.output': 'Bir oyun için çıkış aygıtı',
   'search.outputKw': 'çıkış aygıtı, varsayılan aygıt, kayıttan yürütme aygıtı, kulaklık, hoparlör, oyuna göre, oyun profili, ses',
   'search.voice': 'Bir oyun için ses değiştirici',
   'search.voiceKw': 'ses değiştirici, ses ön ayarı, robot, telsiz, oyuna göre, oyun profili',
-  'search.volumes': 'Bir oyun için uygulama ses düzeyleri',
-  'search.volumesKw': 'uygulama ses düzeyleri, karıştırıcı, discord sesi, spotify sesi, daha sessiz, oyuna göre, oyun profili'
+  'search.volumes': 'Bir oyun için uygulama ses düzeyleri (Ses › Uygulama ses düzeyleri ile aynı)', // volmerge
+  'search.volumesKw': 'uygulama ses düzeyleri, karıştırıcı, discord sesi, spotify sesi, daha sessiz, oyuna göre, oyun profili, ses düzeyi kuralı'
   // profaudio: end
 } as const satisfies AreaTranslation<typeof en>

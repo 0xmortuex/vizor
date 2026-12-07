@@ -20,7 +20,7 @@ import type { ProcessInfo } from '../src/main/processes/list'
 import type { Scheduler } from '../src/main/processes/watcher'
 import { ProfileEngine, type ProfileBackend } from '../src/main/profiles/engine'
 import type { ChangeRecorder } from '../src/main/restore/types'
-import { PROFILES_FILE, wantedCode, type ProfileSettings, type ProfileStepKind } from '../src/shared/profiles'
+import { PROFILES_FILE, wantedCode, type ProfileSettings, type ProfileRecordKind } from '../src/shared/profiles'
 import { legacyDefaultData } from './legacy-data'
 
 const dirs: string[] = []
@@ -186,7 +186,7 @@ describe('Play: prepared before the game runs', () => {
 describe('game profile: held steps', () => {
   const recorder: ChangeRecorder = { begin: () => 'j', applied: () => undefined, failed: () => undefined, discard: () => undefined, reverted: () => undefined, amended: () => undefined }
   function engine(): { e: ProfileEngine; calls: string[] } {
-    const values: Record<ProfileStepKind, string> = { resolution: '1920 x 1080', filter: 'filter off', eye: 'eye off', mic: 'preset Natural', output: 'output Speakers', voice: 'voice off', volumes: '', boost: 'boost off', obs: 'obs' } // profaudio
+    const values: Record<ProfileRecordKind, string> = { resolution: '1920 x 1080', filter: 'filter off', eye: 'eye off', mic: 'preset Natural', output: 'output Speakers', voice: 'voice off', volumes: '', boost: 'boost off', obs: 'obs' } // profaudio (volmerge: volumes is a record kind only)
     const calls: string[] = []
     const backend: ProfileBackend = {
       plan: async (kind, p) => ({ already: values[kind] === wantedCode(kind, p), before: values[kind], after: wantedCode(kind, p), afterText: wantedCode(kind, p) }),
@@ -206,7 +206,7 @@ describe('game profile: held steps', () => {
     const e = new ProfileEngine({ filePath: path.join(tmp(), PROFILES_FILE), backend, recorder, now: () => new Date('2026-12-06T12:00:00Z'), safeMode: true, log: () => undefined, gateSkipped: () => new Set() })
     return { e, calls }
   }
-  const p: ProfileSettings = { resolution: { width: 1440, height: 1080 }, filter: null, eye: null, mic: null, output: null, voice: null, volumes: null, boost: 'on' } // profaudio: output, voice, volumes
+  const p: ProfileSettings = { resolution: { width: 1440, height: 1080 }, filter: null, eye: null, mic: null, output: null, voice: null, boost: 'on' } // profaudio: output, voice
   const A = { id: 'a', name: 'A' }
   const B = { id: 'b', name: 'B' }
 

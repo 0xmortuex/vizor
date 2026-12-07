@@ -1,16 +1,17 @@
 /**
  * profaudio: the sound choices of "When I play this game". Basic: the output device and the voice
- * changer. Advanced: app volumes (the mixer's entries: "discord.exe 60%"). Each starts as "Don't change".
- * The panel saves through `save` like its other choices.
+ * changer, each starting as "Don't change"; the panel saves them through `save` like its other choices.
+ * volmerge: Advanced shows the game's app volume rule, which is the mixer's (Audio › App volumes), not the profile's.
  */
 import { useEffect, useState, type ReactNode } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
-import type { MixerApp, MixerRuleEntry } from '../../../shared/mixer'
+import type { MixerSnapshot } from '../../../shared/mixer'
 import type { OutputDevicesState, ProfileSettings } from '../../../shared/profiles'
 import { VOICEFX_PRESET_IDS, type VoiceFxPresetId } from '../../../shared/voicefx-effects'
 import { errorMessage, invoke } from '../api'
-import { useI18n, useT } from '../i18n'
-import { Button, Field, Notice } from '../components/ui'
+import { useT } from '../i18n'
+import { Field, Notice } from '../components/ui'
+import { useApp } from '../state' // volmerge
+import { RuleEditor } from './Audio/MixerRuleEditor' // volmerge: the same editor as Audio › App volumes
 
 const KEEP = ''
 
@@ -94,122 +95,48 @@ export function VoiceField({ id, profile, disabled, save }: { id: string; profil
   )
 }
 
-const STEPS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
-
-/** App volumes for this game (Advanced): the same choices as a rule on Audio › App volumes, saved with the button. */
-export function VolumesEditor({ gameId, profile, disabled, save }: { gameId: string; profile: ProfileSettings; disabled: boolean; save: Save }): ReactNode {
-  const { t, fmt } = useI18n()
-  const saved = profile.volumes ?? []
-  const [rows, setRows] = useState<MixerRuleEntry[]>(saved)
-  const [adding, setAdding] = useState('')
-  const [apps, setApps] = useState<MixerApp[]>([])
-  const [listError, setListError] = useState<string | null>(null)
-  const savedKey = JSON.stringify(saved)
-  useEffect(() => setRows(JSON.parse(savedKey) as MixerRuleEntry[]), [savedKey])
+// volmerge: begin
+/**
+ * App volumes for this game (Advanced): the mixer's rule for the game, the very same one Audio › App volumes
+ * edits (mixer:saveRule). It is not a profile step: it is applied by the mixer when the game runs.
+ */
+export function GameVolumesRule({ gameId, gameName }: { gameId: string; gameName: string }): ReactNode {
+  const t = useT()
+  const { run } = useApp()
+  const [snap, setSnap] = useState<MixerSnapshot | null>(null)
+  const [readError, setReadError] = useState<string | null>(null)
   useEffect(() => {
     let alive = true
     invoke('mixer:snapshot').then(
       (s) => {
         if (!alive) return
-        setApps(s.apps)
-        setListError(s.problem)
+        setSnap(s)
+        setReadError(null)
       },
-      (err: unknown) => alive && setListError(errorMessage(err))
+      (err: unknown) => alive && setReadError(errorMessage(err))
     )
     return () => {
       alive = false
     }
   }, [])
-  const dirty = JSON.stringify(rows) !== savedKey
-  const listId = `gp-vol-apps-${gameId}`
-  const add = (): void => {
-    const exe = adding.trim().toLowerCase()
-    if (exe === '' || rows.some((r) => r.app === exe)) return
-    setRows([...rows, { app: exe, volume: 50 }])
-    setAdding('')
-  }
-  const change = (i: number, next: MixerRuleEntry): void => setRows(rows.map((x, j) => (j === i ? next : x)))
+  const problem = readError ?? snap?.problem ?? null
   return (
     <div className="gp-vol" data-search-id="games.profile.volumes" role="group" aria-labelledby={`gp-vol-title-${gameId}`}>
       <span className="label" id={`gp-vol-title-${gameId}`}>
         {t('profiles.ui.volumesTitle')}
       </span>
       <p className="small muted gp-vol-hint">{t('profiles.ui.volumesHint')}</p>
-      {listError !== null && <Notice tone="warn">{t('profiles.ui.volumesProblem', { error: listError })}</Notice>}
-      {rows.length === 0 && <p className="small muted gp-vol-hint">{t('profiles.ui.volumesNone')}</p>}
-      {rows.map((r, i) => (
-        <div key={r.app} className="gp-vol-line">
-          <span className="gp-vol-app">{r.app}</span>
-          <label className="small">
-            {t('audio.mixer.volume')}{' '}
-            <select
-              className="input"
-              aria-label={t('audio.mixer.volumeFor', { app: r.app })}
-              value={r.volume === undefined ? '' : String(r.volume)}
-              onChange={(e) => {
-                const { volume: _v, ...rest } = r
-                void _v
-                change(i, e.target.value === '' ? rest : { ...rest, volume: Number(e.target.value) })
-              }}
-            >
-              <option value="">{t('audio.mixer.leave')}</option>
-              {STEPS.map((n) => (
-                <option key={n} value={n}>
-                  {fmt.percent(n)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="small">
-            {t('audio.mixer.muteLabel')}{' '}
-            <select
-              className="input"
-              aria-label={t('audio.mixer.muteFor', { app: r.app })}
-              value={r.mute === undefined ? '' : r.mute ? 'mute' : 'unmute'}
-              onChange={(e) => {
-                const { mute: _m, ...rest } = r
-                void _m
-                change(i, e.target.value === '' ? rest : { ...rest, mute: e.target.value === 'mute' })
-              }}
-            >
-              <option value="">{t('audio.mixer.leave')}</option>
-              <option value="mute">{t('audio.mixer.muteIt')}</option>
-              <option value="unmute">{t('audio.mixer.unmute')}</option>
-            </select>
-          </label>
-          <Button size="small" variant="ghost" icon={Trash2} iconOnly aria-label={t('audio.mixer.removeFromRule', { app: r.app })} onClick={() => setRows(rows.filter((_, j) => j !== i))} />
-          {r.volume === undefined && r.mute === undefined && <span className="small muted">{t('audio.mixer.chooseOne')}</span>}
-        </div>
-      ))}
-      <div className="gp-vol-add">
-        <input
-          className="input"
-          list={listId}
-          placeholder={t('audio.mixer.programPlaceholder')}
-          aria-label={t('profiles.ui.volumesAdd')}
-          value={adding}
-          disabled={disabled}
-          onChange={(e) => setAdding(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') add()
-          }}
+      {problem !== null && <Notice tone="warn">{t('profiles.ui.volumesProblem', { error: problem })}</Notice>}
+      {snap !== null && (
+        <RuleEditor
+          gameId={gameId}
+          gameName={gameName}
+          saved={snap.rules[gameId]?.entries ?? []}
+          apps={snap.apps}
+          onSave={(id, entries) => void run(t('audio.mixer.saveRuleRun'), () => invoke('mixer:saveRule', { gameId: id, entries })).then((s) => s && setSnap(s))}
         />
-        <datalist id={listId}>
-          {apps
-            .filter((a) => a.protectedReason === null)
-            .map((a) => (
-              <option key={a.exe} value={a.exe}>
-                {a.name}
-              </option>
-            ))}
-        </datalist>
-        <Button size="small" icon={Plus} onClick={add} disabled={disabled || adding.trim() === ''}>
-          {t('audio.mixer.addProgram')}
-        </Button>
-        <Button size="small" variant="primary" disabled={disabled || !dirty || rows.some((r) => r.volume === undefined && r.mute === undefined)} onClick={() => void save({ volumes: rows.length === 0 ? null : rows })}>
-          {t('profiles.ui.volumesSave')}
-        </Button>
-      </div>
+      )}
     </div>
   )
 }
+// volmerge: end

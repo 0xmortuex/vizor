@@ -139,18 +139,22 @@ export const profiles = {
   'ui.voiceHint': 'Uses the microphone and output chosen on the Audio page, Voice changer tab.',
   'ui.voiceOnNow': 'On, with the voice as it is set',
   'ui.voicePresets': 'On with a preset',
+  // volmerge: begin (app volumes are the mixer's rule for the game, edited here or on Audio › App volumes)
   'ui.volumesTitle': 'App volumes',
-  'ui.volumesHint': 'The volume of other programs while this game runs, put back when it closes. A program that starts later is set too. This is separate from the game rules on Audio › App volumes.',
-  'ui.volumesNone': "Don't change: no program is listed.",
-  'ui.volumesSave': 'Save app volumes',
-  'ui.volumesAdd': 'Add a program to the app volumes of this game',
-  'ui.volumesSaveAction': 'Save the app volumes of the game profile',
+  'ui.volumesHint': "This is the same setting as this game's rule on Audio › App volumes: a change here shows there, and the other way round. The volume of other programs while this game runs, put back exactly when it closes.",
   'ui.volumesProblem': 'The programs making sound could not be listed: {error}',
+  'legacyVol.droppedTitle': 'App volumes of {game}',
+  'legacyVol.moved': 'The app volumes of the game profile for {game} ({what}) are now the rule on Audio › App volumes.',
+  'legacyVol.dropped': "The game profile for {game} had its own app volumes ({what}). The rule on Audio › App volumes for {game} ({kept}) was kept and the profile's copy was removed.",
+  'legacyVol.refused': 'The app volumes of the game profile for {game} ({what}) could not become a rule on Audio › App volumes and were removed: {error}',
+  'legacyVol.notYet': 'The app volumes of the game profile for {game} ({what}) could not be moved to Audio › App volumes yet: {error} They are kept and moved at the next start.',
+  'legacyVol.noMixer': 'The app volumes are not ready.',
+  // volmerge: end
   'search.output': 'Output device for a game',
   'search.outputKw': 'output device, default device, playback device, headset, speakers, headphones, per game, game profile, sound',
   'search.voice': 'Voice changer for a game',
   'search.voiceKw': 'voice changer, voice preset, robot, radio, per game, game profile',
-  'search.volumes': 'App volumes for a game',
-  'search.volumesKw': 'app volumes, mixer, discord volume, spotify volume, quieter, per game, game profile'
+  'search.volumes': 'App volumes for a game (same as Audio › App volumes)', // volmerge
+  'search.volumesKw': 'app volumes, mixer, discord volume, spotify volume, quieter, per game, game profile, volume rule'
   // profaudio: end
 } as const satisfies AreaCatalog

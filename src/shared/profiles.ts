@@ -10,8 +10,12 @@
  * profiled game that starts is NOT applied; the page and a notification say so. When the first game
  * closes its profile is put back; the second game's profile is applied the next time it starts.
  *
- * profaudio: three sound steps go with them: Windows' default output device, the voice changer (on/off
- * and a preset) and app volumes ("Discord 60%"), each through the feature that owns it.
+ * profaudio: two sound steps go with them: Windows' default output device and the voice changer (on/off
+ * and a preset), each through the feature that owns it.
+ * volmerge: a game's app volumes are NOT a profile step: they are the mixer's rule for that game (Audio ›
+ * App volumes), which the profile panel edits too. v2.4.38 had a `volumes` step; what it left behind is
+ * read only to be moved into the mixer rule at start-up (`legacyVolumes`) and to put back a step that
+ * was on when the app stopped (the `volumes` record kind).
  *
  * Pure module (schemas, wording, bounds): the main process and the renderer use the same code.
  */
@@ -20,7 +24,7 @@ import { MIC_PRESET_NAMES } from './mic'
 import { resolutionSizeSchema } from './screen'
 import { profileNameSchema } from './screen-color'
 // profaudio: begin
-import { describeEntries, MIXER_MAX_ENTRIES_PER_RULE, mixerRuleEntrySchema } from './mixer'
+import { describeEntries, MIXER_MAX_ENTRIES_PER_RULE, mixerRuleEntrySchema } from './mixer' // volmerge: only for the v2.4.38 `volumes` left-overs
 import { voiceFxPresetIdSchema } from './voicefx-effects'
 // profaudio: end
 import { obsWantedCode, profileObsSchema } from './obs' // obs
@@ -33,8 +37,17 @@ export const MAX_PROFILES = 500
 export const MAX_PROFILE_LOG = 300
 
 /** The order steps are applied in. They are put back in the reverse order. */
-export const PROFILE_STEP_KINDS = ['resolution', 'filter', 'eye', 'mic', 'output', 'voice', 'volumes', 'boost', 'obs'] as const // profaudio: output, voice, volumes; obs: last, so it is put back first
+export const PROFILE_STEP_KINDS = ['resolution', 'filter', 'eye', 'mic', 'output', 'voice', 'boost', 'obs'] as const // profaudio: output, voice; obs: last, so it is put back first
 export type ProfileStepKind = (typeof PROFILE_STEP_KINDS)[number]
+// volmerge: begin
+/**
+ * Kinds that are never applied any more but can still be in the file: a step that was on when v2.4.38
+ * stopped (put back at the next start, or from History) and the log lines about it.
+ */
+export const LEGACY_PROFILE_KINDS = ['volumes'] as const
+export const PROFILE_RECORD_KINDS = [...PROFILE_STEP_KINDS, ...LEGACY_PROFILE_KINDS] as const
+export type ProfileRecordKind = (typeof PROFILE_RECORD_KINDS)[number]
+// volmerge: end
 
 /** The looks a profile can pick ("Normal" is the filter off, which is its own choice). */
 export const PROFILE_LOOKS = ['vivid', 'dark', 'sharp', 'cine'] as const
@@ -89,11 +102,13 @@ export const profileVoiceSchema = z.union([
   z.object({ on: z.literal(true), preset: voiceFxPresetIdSchema.nullable() }).strict()
 ])
 export type ProfileVoice = z.infer<typeof profileVoiceSchema>
-
-/** App volumes: the mixer's rule entries ("discord.exe 60%", "spotify.exe muted"). */
-export const profileVolumesSchema = z.array(mixerRuleEntrySchema).min(1).max(MIXER_MAX_ENTRIES_PER_RULE)
-export type ProfileVolumes = z.infer<typeof profileVolumesSchema>
 // profaudio: end
+
+// volmerge: begin
+/** v2.4.38's app volumes of a profile (the mixer's rule entries). Read only to move them into the mixer rule. */
+export const legacyProfileVolumesSchema = z.array(mixerRuleEntrySchema).min(1).max(MIXER_MAX_ENTRIES_PER_RULE)
+export type LegacyProfileVolumes = z.infer<typeof legacyProfileVolumesSchema>
+// volmerge: end
 
 /**
  * One game's choices. null everywhere = "Don't change". The crosshair is not here: a game's crosshair
@@ -109,7 +124,6 @@ export const profileSettingsSchema = z
     // profaudio: begin (absent in files written before these steps existed: "Don't change")
     output: profileOutputSchema.nullable().default(null),
     voice: profileVoiceSchema.nullable().default(null),
-    volumes: profileVolumesSchema.nullable().default(null),
     // profaudio: end
     /** 'on' = apply this game's boost (its preset, Safe when none is chosen). */
     boost: z.literal('on').nullable(),
@@ -119,8 +133,25 @@ export const profileSettingsSchema = z
   .strict()
 export type ProfileSettings = z.infer<typeof profileSettingsSchema>
 
+// volmerge: begin
+/**
+ * A game's choices as game-profiles.json keeps them: a file from v2.4.38 can still hold `volumes` (null, or
+ * the app volumes waiting to be moved into the mixer rule at the next start). Never written by this version
+ * except to keep entries that could not be moved yet.
+ */
+export const storedProfileSettingsSchema = profileSettingsSchema.extend({ volumes: legacyProfileVolumesSchema.nullable().optional() }).strict()
+export type StoredProfileSettings = z.infer<typeof storedProfileSettingsSchema>
+
+/** The choices without the v2.4.38 left-over. */
+export function withoutLegacy(p: StoredProfileSettings): ProfileSettings {
+  const { volumes: _v, ...rest } = p
+  void _v
+  return rest
+}
+// volmerge: end
+
 export function emptyProfile(): ProfileSettings {
-  return { resolution: null, filter: null, eye: null, mic: null, output: null, voice: null, volumes: null, boost: null } // profaudio: output, voice, volumes
+  return { resolution: null, filter: null, eye: null, mic: null, output: null, voice: null, boost: null } // profaudio: output, voice
 }
 
 /** The kinds this profile changes, in apply order. */
@@ -135,7 +166,7 @@ export function isEmptyProfile(p: ProfileSettings): boolean {
 /** A step that is on: enough to put it back, even after a restart. */
 export const activeProfileStepSchema = z
   .object({
-    kind: z.enum(PROFILE_STEP_KINDS),
+    kind: z.enum(PROFILE_RECORD_KINDS), // volmerge: a v2.4.38 `volumes` step can still be on
     /** The value before, as a fixed code (see `valueCode`). */
     before: z.string().max(200),
     after: z.string().max(200),
@@ -151,7 +182,7 @@ export const activeProfileSchema = z
     gameId: z.string().min(1).max(80),
     gameName: z.string().max(80),
     startedAt: z.string().max(40),
-    steps: z.array(activeProfileStepSchema).max(PROFILE_STEP_KINDS.length)
+    steps: z.array(activeProfileStepSchema).max(PROFILE_RECORD_KINDS.length) // volmerge
   })
   .strict()
 export type ActiveProfile = z.infer<typeof activeProfileSchema>
@@ -184,7 +215,7 @@ export const profileLogEntrySchema = z
     gameId: z.string().max(80),
     gameName: z.string().max(80),
     event: z.enum(PROFILE_LOG_EVENTS),
-    kind: z.enum(PROFILE_STEP_KINDS).nullable(),
+    kind: z.enum(PROFILE_RECORD_KINDS).nullable(), // volmerge: older lines about `volumes`
     /** The value or the reason, already in words (an error message, "1920 x 1080"). */
     detail: z.string().max(600).nullable()
   })
@@ -195,7 +226,7 @@ export const profilesFileSchema = z
   .object({
     version: z.literal(PROFILES_FILE_VERSION),
     /** gameId -> the choices. */
-    profiles: z.record(z.string().min(1).max(80), profileSettingsSchema),
+    profiles: z.record(z.string().min(1).max(80), storedProfileSettingsSchema), // volmerge: may hold v2.4.38 `volumes`
     active: activeProfileSchema.nullable(),
     log: z.array(profileLogEntrySchema).max(MAX_PROFILE_LOG)
   })
@@ -245,20 +276,18 @@ export function wantedCode(kind: ProfileStepKind, p: ProfileSettings): string {
     case 'voice':
       if (!p.voice) return ''
       return p.voice.on ? (p.voice.preset ? `voice on ${p.voice.preset}` : 'voice on') : 'voice off'
-    case 'volumes':
-      return p.volumes ? volumesCode(p.volumes) : ''
     // profaudio: end
     case 'obs': // obs
       return p.obs ? obsWantedCode(p.obs) : ''
   }
 }
 
-// profaudio: begin
+// volmerge: begin
 /** "discord.exe 60%; spotify.exe muted": the mixer's wording, by program file name. */
 export function volumesCode(entries: readonly { app: string; volume?: number | undefined; mute?: boolean | undefined }[]): string {
   return describeEntries(entries.map((e) => ({ name: e.app, volume: e.volume, mute: e.mute }))).slice(0, 200)
 }
-// profaudio: end
+// volmerge: end
 
 /** Drop the oldest lines so the log fits. */
 export function appendLog(log: readonly ProfileLogEntry[], add: readonly ProfileLogEntry[]): ProfileLogEntry[] {

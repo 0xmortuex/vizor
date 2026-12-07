@@ -255,7 +255,7 @@ export const audio = {
   'mixer.putBackProblems': '{text}. Eski haline getirilemeyenler: {problems}',
   'mixer.ruleTitle': 'Oyun başına kural',
   'mixer.ruleIntro':
-    'Bir oyun çalışırken diğer uygulamalara ne olacağını seçin; örneğin Discord %60\'ta, tarayıcı sessiz. Vizor oyunun başladığını gördüğünde uygulanır, sonradan açılan uygulamalar da buna dahil olur ve oyun kapandığında her ses düzeyi tam olarak önceki haline döner. Her değişiklik Geçmiş\'te de listelenir.',
+    'Bir oyun çalışırken diğer uygulamalara ne olacağını seçin; örneğin Discord %60\'ta, tarayıcı sessiz. Vizor oyunun başladığını gördüğünde uygulanır, sonradan açılan uygulamalar da buna dahil olur ve oyun kapandığında her ses düzeyi tam olarak önceki haline döner. Her değişiklik Geçmiş\'te de listelenir. Aynı kural, Oyunlar sayfasında her oyunun "Bu oyunu oynadığımda" bölümünde de gösterilir.', // volmerge: last sentence
   'mixer.noGames': 'Henüz oyununuz yok. Oyunlar sayfasından bir oyun ekleyin, sonra kuralını burada oluşturun.',
   'mixer.saveRuleRun': 'Ses düzeyi kuralını kaydet',
 

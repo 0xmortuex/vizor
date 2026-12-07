@@ -1,17 +1,17 @@
 /**
  * How a game profile reaches the features that own each setting. Every step calls the existing
  * service (resolution, picture filter, eye protection, microphone, advanced boost; profaudio: the
- * default output device, the voice changer and the app mixer); none
+ * default output device and the voice changer; volmerge: the app mixer only to put back a v2.4.38 `volumes` step); none
  * of the logic of those features is repeated here. The services are narrow interfaces, so tests pass
  * fakes and the real classes fit.
  */
 import { z } from 'zod'
 import { PRESETS, type TweakId } from '../../shared/boost2'
 import { micSettingsSchema, type MicPresetName, type MicSettings } from '../../shared/mic'
-import { wantedCode, type ProfileSettings, type ProfileStepKind } from '../../shared/profiles'
+import { wantedCode, type ProfileRecordKind, type ProfileSettings, type ProfileStepKind } from '../../shared/profiles' // volmerge: ProfileRecordKind
 // profaudio: begin
-import { PROFILE_OUTPUT_ROLES, volumesCode, type OutputDeviceList, type ProfileOutputRole, type ProfileVolumes } from '../../shared/profiles'
-import { MIXER_MAX_ENTRIES_PER_RULE, mixerRuleEntrySchema, type MixerRuleEntry, type MixerSnapshot } from '../../shared/mixer'
+import { PROFILE_OUTPUT_ROLES, type OutputDeviceList, type ProfileOutputRole } from '../../shared/profiles'
+import { MIXER_MAX_ENTRIES_PER_RULE, mixerRuleEntrySchema, type MixerSnapshot } from '../../shared/mixer'
 import { effectsOf, presetFor, voiceFxEffectSchemas, type VoiceFxEffects, type VoiceFxPresetId } from '../../shared/voicefx-effects'
 import type { VoiceFxService } from '../voicefx/service'
 import type { MixerRestoreResult } from '../mixer/service'
@@ -90,12 +90,14 @@ export function voiceLikeOf(s: VoiceFxService): VoiceLike {
   }
 }
 
-/** The app mixer (MixerService), narrowed to what a profile uses. */
+/**
+ * volmerge: the app mixer (MixerService), only to put back a `volumes` step v2.4.38 left on (a crash, or
+ * History's Undo). App volumes per game are the mixer's own rule now; a profile never sets them.
+ */
 export interface MixerLike {
   snapshot(): Promise<MixerSnapshot>
-  profileStarted(gameId: string, gameName: string, entries: readonly MixerRuleEntry[]): Promise<{ changed: number; problems: string[] }>
-  profileEnded(gameId: string): Promise<MixerRestoreResult>
-  profileHolds(gameId: string): boolean
+  legacyProfileRelease(gameId: string): Promise<MixerRestoreResult>
+  legacyProfileHolds(gameId: string): boolean
 }
 // profaudio: end
 // obs: begin
@@ -137,6 +139,7 @@ const outputTokenSchema = z
   .object({ console: z.string().max(300).nullable(), multimedia: z.string().max(300).nullable(), name: z.string().max(120), wanted: z.string().max(300) })
   .strict()
 const voiceTokenSchema = z.object({ running: z.boolean(), effects: z.object(voiceFxEffectSchemas).strict() }).strict()
+// volmerge: v2.4.38's token of a `volumes` step, read only to put the step back
 const volumesTokenSchema = z.object({ gameId: z.string().min(1).max(80), apps: z.array(mixerRuleEntrySchema.shape.app).max(MIXER_MAX_ENTRIES_PER_RULE) }).strict()
 
 const nameOfDevice = (list: OutputDeviceList, id: string | null): string => (id === null ? 'none' : (list.devices.find((d) => d.id === id)?.name ?? id))
@@ -189,7 +192,6 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
       // profaudio: the sound steps read asynchronously (codeNowAsync)
       case 'output':
       case 'voice':
-      case 'volumes':
         throw new Error(`${kind} is read with codeNowAsync`)
       case 'obs': // obs: read through the OBS service (plan/current), never here
         return ''
@@ -201,7 +203,7 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
     const p = presetFor(d.voice.effects())
     return p === 'custom' ? 'voice on custom' : `voice on ${p}`
   }
-  const codeNowAsync = async (kind: ProfileStepKind, gameId: string | null, apps: readonly string[]): Promise<string> => {
+  const codeNowAsync = async (kind: ProfileRecordKind, gameId: string | null, apps: readonly string[]): Promise<string> => {
     switch (kind) {
       case 'output': {
         const list = await d.output.list()
@@ -209,7 +211,7 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
       }
       case 'voice':
         return voiceCode()
-      case 'volumes':
+      case 'volumes': // volmerge: a v2.4.38 step still on
         return volumesNow(await d.mixer.snapshot(), apps)
       default:
         return codeNow(kind, gameId)
@@ -245,8 +247,6 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
         if (!p.voice) return ''
         if (!p.voice.on) return t('profiles.value.voiceOff')
         return p.voice.preset ? t('profiles.value.voiceOnPreset', { preset: t(`audio.vfx.preset.${p.voice.preset}`) }) : t('profiles.value.voiceOn')
-      case 'volumes':
-        return p.volumes ? volumesCode(p.volumes) : ''
       // profaudio: end
       case 'obs': // obs
         return p.obs ? [p.obs.start === 'record' ? t('obs.profile.startRecord') : p.obs.start === 'replay' ? t('obs.profile.startReplay') : null, p.obs.scene !== null ? t('obs.profile.sceneValue', { scene: p.obs.scene }) : null].filter((x) => x !== null).join(', ') : ''
@@ -255,7 +255,7 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
 
   // profaudio: begin
   /** The plan of a sound step. A device that is not connected fails here, with its name. */
-  const planSound = async (kind: 'output' | 'voice' | 'volumes', p: ProfileSettings, after: string, afterText: string): Promise<StepPlan> => {
+  const planSound = async (kind: 'output' | 'voice', p: ProfileSettings, after: string, afterText: string): Promise<StepPlan> => {
     switch (kind) {
       case 'output': {
         const want = p.output
@@ -273,15 +273,6 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
         const already = v.on ? running && (v.preset === null || presetFor(d.voice.effects()) === v.preset) : !running
         return { already, before, after, afterText }
       }
-      case 'volumes': {
-        const entries: ProfileVolumes | null = p.volumes
-        if (!entries) throw new Error('no app volumes choice')
-        const snap = await d.mixer.snapshot()
-        const before = volumesNow(snap, entries.map((e) => e.app))
-        // Never "already": the rules must stay held for the whole game, so a program that is restarted
-        // or opened later during the game is set too. The mixer changes only what differs.
-        return { already: false, before, after, afterText }
-      }
     }
   }
   // profaudio: end
@@ -296,7 +287,7 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
         if (!d.color.state().file.profiles.some((x) => x.name === name)) throw new Error(t('profiles.err.filterProfileGone', { name }))
       }
       // profaudio: begin
-      if (kind === 'output' || kind === 'voice' || kind === 'volumes') return planSound(kind, p, after, afterText)
+      if (kind === 'output' || kind === 'voice') return planSound(kind, p, after, afterText)
       // profaudio: end
       // obs: begin
       if (kind === 'obs') {
@@ -398,12 +389,6 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
           }
           return token
         }
-        case 'volumes': {
-          const entries = p.volumes
-          if (!entries) throw new Error('no app volumes choice')
-          await d.mixer.profileStarted(game.id, game.name, entries)
-          return { gameId: game.id, apps: entries.map((e) => e.app) }
-        }
         // profaudio: end
         case 'obs': {
           // obs
@@ -476,9 +461,10 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
           return null
         }
         case 'volumes': {
+          // volmerge: restore-only: a step v2.4.38 applied and left on
           const { gameId } = volumesTokenSchema.parse(token)
-          const held = d.mixer.profileHolds(gameId)
-          const r = await d.mixer.profileEnded(gameId)
+          const held = d.mixer.legacyProfileHolds(gameId)
+          const r = await d.mixer.legacyProfileRelease(gameId)
           if (r.problems.length > 0) throw new Error(r.problems.join('; '))
           if (!held) return t('profiles.note.volumesAlreadyBack')
           return r.gone > 0 ? t('profiles.note.volumesGone', { count: r.gone }) : null

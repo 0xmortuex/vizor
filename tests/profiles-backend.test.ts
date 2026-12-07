@@ -109,7 +109,7 @@ function setup(): { engine: () => ProfileEngine; res: MemoryResolutionBackend; r
     throw new Error('not used in this test')
   }
   const voice: VoiceLike = { isRunning: unused, effects: unused, setPreset: unused, setEffects: unused, start: unused, stop: unused }
-  const mixer: MixerLike = { snapshot: unused, profileStarted: unused, profileEnded: unused, profileHolds: unused }
+  const mixer: MixerLike = { snapshot: unused, legacyProfileRelease: unused, legacyProfileHolds: unused }
   const backend = createProfileBackend({ resolution, color, mic, boost, output: new MemoryOutputDeviceBackend(), voice, mixer })
   const engine = (): ProfileEngine =>
     new ProfileEngine({ filePath: path.join(dir, PROFILES_FILE), backend, recorder: NO_RECORDER, now: () => new Date(), safeMode: true, log: () => undefined, gateSkipped: () => new Set() })
