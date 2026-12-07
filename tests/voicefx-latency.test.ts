@@ -30,7 +30,7 @@ describe('vfxlat: engine 1.2.0 live latency', () => {
   })
 
   it('the live delay is the measured stream delay plus the pitch shifter, null while stopped or from an older engine', () => {
-    const s: VoiceFxStats = { running: true, rate: 48000, blockMs: 10, procMsAvg: 1, procMsMax: 2, pitchDelayMs: 16.7, streamLatencyMs: { input: 23.4, output: 23.4 }, lastPreview: null, hostApi: 'WASAPI', measuredMs: 31.5 }
+    const s: VoiceFxStats = { running: true, rate: 48000, blockMs: 10, procMsAvg: 1, procMsMax: 2, pitchDelayMs: 16.7, streamLatencyMs: { input: 23.4, output: 23.4 }, lastPreview: null, hostApi: 'WASAPI', measuredMs: 31.5, noise: null, cpuPercent: null } // noise: noise, cpuPercent
     expect(liveDelayMs(s)).toBe(48.2)
     expect(liveDelayMs({ ...s, measuredMs: null })).toBeNull()
   })

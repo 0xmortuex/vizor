@@ -8,7 +8,7 @@
 import { z } from 'zod'
 
 /** Engine features (hello.features) this app uses. */
-export type VoiceFxFeature = 'effects' | 'preview' | 'stats' | 'latency' // vfxlat: latency (engine 1.2.0)
+export type VoiceFxFeature = 'effects' | 'preview' | 'stats' | 'latency' | 'noise' // vfxlat: latency (engine 1.2.0); noise: noise (1.3.0)
 
 export const VOICEFX_EFFECT_KEYS = ['crackle', 'bass', 'pitch', 'robot', 'robotFreq', 'radio', 'echo', 'echoDelay'] as const
 export type VoiceFxEffectKey = (typeof VOICEFX_EFFECT_KEYS)[number]
@@ -127,18 +127,42 @@ export interface VoiceFxStats {
   /** The live stream's microphone-to-output delay by its own clock (pitch shifter not included); null while stopped. */
   measuredMs: number | null
   // vfxlat: end
+  // noise: begin (engine 1.3.0, feature "noise"; null from older engines)
+  noise: VoiceFxNoiseStats | null
+  /** The engine process's CPU time since the previous stats, as a share of one core; null on the first. */
+  cpuPercent: number | null
+  // noise: end
 }
 
-/** Microphone to cable, estimated: device input and output latency plus the pitch shifter's delay. Null while stopped. */
+/** noise: the noise suppression stage's numbers. */
+export interface VoiceFxNoiseStats {
+  on: boolean
+  /** 0..100 */
+  strength: number
+  /** The delay it adds while on (one 10 ms RNNoise frame), else 0. */
+  delayMs: number
+  /** Time per block (average, recent maximum). */
+  msAvg: number
+  msMax: number
+  /** RNNoise's voice probability for the last frame (0..1), null while it is not in the path. */
+  speech: number | null
+}
+
+/** noise: the delay noise suppression adds now (0 when off or from an older engine). */
+export function noiseDelayMs(s: VoiceFxStats): number {
+  return s.noise?.delayMs ?? 0
+}
+
+/** Microphone to cable, estimated: device input and output latency plus the pitch shifter's and noise suppression's delay. Null while stopped. */
 export function estimatedDelayMs(s: VoiceFxStats): number | null {
   if (s.streamLatencyMs === null) return null
-  return Math.round((s.streamLatencyMs.input + s.streamLatencyMs.output + s.pitchDelayMs) * 10) / 10
+  return Math.round((s.streamLatencyMs.input + s.streamLatencyMs.output + s.pitchDelayMs + noiseDelayMs(s)) * 10) / 10
 }
 
-/** vfxlat: microphone to cable, measured live: the stream's own delay plus the pitch shifter's. Null while stopped or from an older engine. */
+/** vfxlat: microphone to cable, measured live: the stream's own delay plus the pitch shifter's and noise suppression's. Null while stopped or from an older engine. */
 export function liveDelayMs(s: VoiceFxStats): number | null {
   if (s.measuredMs === null) return null
-  return Math.round((s.measuredMs + s.pitchDelayMs) * 10) / 10
+  return Math.round((s.measuredMs + s.pitchDelayMs + noiseDelayMs(s)) * 10) / 10
 }
 
 export interface VoiceFxLogLine {

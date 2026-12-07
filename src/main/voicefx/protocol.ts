@@ -5,14 +5,14 @@
  * never an exception.
  */
 import type { VoiceFxDevices, VoiceFxVoice } from '../../shared/voicefx'
-import type { VoiceFxEffects, VoiceFxPreviewTiming, VoiceFxStats } from '../../shared/voicefx-effects' // vfxpresets
+import type { VoiceFxEffects, VoiceFxNoiseStats, VoiceFxPreviewTiming, VoiceFxStats } from '../../shared/voicefx-effects' // vfxpresets; noise: VoiceFxNoiseStats
 
 export type VoiceFxCommand =
   | { cmd: 'hello' }
   | { cmd: 'devices' }
   | { cmd: 'start'; input: string; output: string }
   | { cmd: 'stop' }
-  | ({ cmd: 'set'; monitor?: boolean; monitorVolume?: number } & Partial<VoiceFxEffects>)
+  | ({ cmd: 'set'; monitor?: boolean; monitorVolume?: number; noise?: boolean; noiseStrength?: number } & Partial<VoiceFxEffects>) // noise: noise, noiseStrength (1.3.0)
   | { cmd: 'voices' }
   | { cmd: 'speak'; text: string; voice: string | null; rate: number; output: string | null; hear: boolean }
   | { cmd: 'stopSpeaking' }
@@ -34,7 +34,7 @@ export interface VoiceFxEngineState {
 }
 
 export type VoiceFxEvent =
-  | { event: 'hello'; id?: number | string; version: string; protocol: number; error: string | null; features: string[] }
+  | { event: 'hello'; id?: number | string; version: string; protocol: number; error: string | null; features: string[]; noiseError: string | null } // noise: noiseError
   | ({ event: 'devices'; id?: number | string } & VoiceFxDevices)
   | ({ event: 'state'; id?: number | string } & VoiceFxEngineState)
   | { event: 'voices'; id?: number | string; voices: VoiceFxVoice[] }
@@ -91,7 +91,7 @@ export function parseVoiceFxLine(rawLine: string): ParsedVoiceFxLine {
       // vfxpresets: an engine older than 1.1.0 sends no features
       const features = value['features'] ?? []
       if (!isStringArray(features)) return bad('hello "features" must be an array of strings', line)
-      return { ok: true, event: { event: 'hello', ...id, version: value['version'], protocol, error: strOrNull(value['error']), features } }
+      return { ok: true, event: { event: 'hello', ...id, version: value['version'], protocol, error: strOrNull(value['error']), features, noiseError: strOrNull(value['noiseError']) } }
     }
     case 'devices': {
       const inputs = value['inputs']
@@ -180,6 +180,20 @@ function parseStats(value: Record<string, unknown>, id: { id?: number | string }
   const measured = value['measuredMs']
   if (measured !== undefined && measured !== null && !isNum(measured)) return bad('stats "measuredMs" must be a number or null', line)
   // vfxlat: end
+  // noise: begin (engine 1.3.0; absent from older engines)
+  const nz = value['noise']
+  let noise: VoiceFxNoiseStats | null = null
+  if (nz !== undefined && nz !== null) {
+    if (!isRecord(nz) || typeof nz['on'] !== 'boolean' || !isNum(nz['strength']) || !isNum(nz['delayMs']) || !isNum(nz['msAvg']) || !isNum(nz['msMax'])) {
+      return bad('stats "noise" has the wrong shape', line)
+    }
+    const speech = nz['speech']
+    if (speech !== undefined && speech !== null && !isNum(speech)) return bad('stats "noise.speech" must be a number or null', line)
+    noise = { on: nz['on'], strength: nz['strength'], delayMs: nz['delayMs'], msAvg: nz['msAvg'], msMax: nz['msMax'], speech: isNum(speech) ? speech : null }
+  }
+  const cpu = value['cpuPercent']
+  if (cpu !== undefined && cpu !== null && !isNum(cpu)) return bad('stats "cpuPercent" must be a number or null', line)
+  // noise: end
   return {
     ok: true,
     event: {
@@ -194,7 +208,9 @@ function parseStats(value: Record<string, unknown>, id: { id?: number | string }
       streamLatencyMs,
       lastPreview,
       hostApi: typeof hostApi === 'string' ? hostApi : null, // vfxlat
-      measuredMs: isNum(measured) ? measured : null // vfxlat
+      measuredMs: isNum(measured) ? measured : null, // vfxlat
+      noise, // noise
+      cpuPercent: isNum(cpu) ? cpu : null // noise
     }
   }
 }

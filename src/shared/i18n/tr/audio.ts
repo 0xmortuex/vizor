@@ -483,7 +483,7 @@ export const audio = {
   'vfx.debug.delayStopped': 'Ölçmek için ses değiştiriciyi başlatın.',
   // vfxlat: begin
   'vfx.debug.live': 'Mikrofondan kabloya, canlı ölçülen',
-  'vfx.debug.liveValue': '{total} (akış {stream} + perde kaydırıcı {pitch})',
+  'vfx.debug.liveValue': '{total} (akış {stream} + perde kaydırıcı {pitch} + gürültü engelleme {noise})', // noise: + gürültü engelleme
   'vfx.debug.hostApi': 'Ses sistemi',
   // vfxlat: end
   'vfx.debug.rate': 'Örnekleme hızı',
@@ -501,6 +501,26 @@ export const audio = {
   'vfx.debug.out': 'giden',
   'vfx.error.oldEngine': 'Bu motorda (sürüm {version}) yalnızca cızırtı ve bas var. Hazır ayarlar ve önizleme için motor sürümü 1.1.0 veya daha yenisi gerekir.',
   'vfx.error.preview': 'Önizleme çalınamadı: {message}',
+  // noise: begin
+  'vfx.noise.title': 'Gürültü engelleme',
+  'vfx.noise.desc': 'Klavye tıklamalarını, fan sesini ve diğer arka plan gürültüsünü sesiniz görüşmeye ulaşmadan önce temizler. Her hazır ayarla çalışır.',
+  'vfx.noise.strength': 'Gürültü engelleme gücü: {value}',
+  'vfx.noise.strengthDesc': 'Daha düşük bir değer oda sesinin bir kısmını bırakır; bu daha doğal duyulabilir. Açıkken 10 ms gecikme ekler.',
+  'vfx.noise.searchStrength': 'Gürültü engelleme gücü',
+  'vfx.noise.oldEngine': 'Bu motorda (sürüm {version}) gürültü engelleme yok. Motor sürümü 1.3.0 veya daha yenisi gerekir.',
+  'vfx.noise.unavailable': 'Gürültü engelleme kullanılamıyor: {message}',
+  'vfx.run.noise': 'Gürültü engelleme',
+  'vfx.error.noiseOldEngine': 'Bu motorda (sürüm {version}) gürültü engelleme yok. Motor sürümü 1.3.0 veya daha yenisi gerekir. Gürültü engellemeyi kapatın ya da motoru güncelleyin.',
+  'vfx.error.noiseUnavailable': 'Gürültü engelleme açılamadı: {message}',
+  'vfx.debug.noise': 'Gürültü engelleme',
+  'vfx.debug.noiseValue': '{state}, güç {strength}, +{delay}, blok başına {ms} (en fazla {max})',
+  'vfx.debug.noiseOn': 'açık',
+  'vfx.debug.noiseOff': 'kapalı',
+  'vfx.debug.speech': 'Gürültü engellemenin duyduğu ses',
+  'vfx.debug.cpu': 'Motorun işlemci kullanımı (tek çekirdeğin payı)',
+  'vfx.debug.cpuWaiting': 'Bir sonraki yenilemeden itibaren ölçülür.',
+  'kw.vfxNoise': 'gürültü engelleme, gürültü giderme, arka plan gürültüsü, klavye, tıklama, fan, uğultu, rnnoise, krisp',
+  // noise: end
   'kw.vfxPresets': 'ses hazır ayarı, ses değiştirici, robot, telsiz, kalın, sincap, yankı, mağara, önizleme',
   'kw.vfxEffects': 'perde, robot, telsiz, yankı, gecikme, cızırtı, bas, efekt',
   'kw.vfxDebug': 'protokol, gecikme, motor, hata ayıklama'

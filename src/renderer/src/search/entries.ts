@@ -30,6 +30,7 @@ import './entries-dnd' // dnd: Quiet while I play
 import './entries-quickpanel' // quickpanel
 import './entries-profaudio' // profaudio: sound choices of a game profile
 import './entries-obs' // obs: Settings › OBS Studio
+import './entries-noise' // noise: noise suppression on the Voice changer tab
 
 // ---- Settings page
 registerSearch([

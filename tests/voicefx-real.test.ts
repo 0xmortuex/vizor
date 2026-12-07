@@ -19,6 +19,12 @@ describe.skipIf(process.platform !== 'win32' || !fs.existsSync(exe))('vizor-voic
       expect(Array.isArray(devices.outputs)).toBe(true)
       expect(e.protocolProblems).toBe(0)
       expect(e.status().running).toBe(false)
+      // noise: engine 1.3.0 loads rnnoise.dll from inside the exe; turning it on needs no stream
+      if (e.status().features.includes('noise')) {
+        await e.set({ noise: true, noiseStrength: 60 })
+        expect((await e.stats())?.noise).toMatchObject({ on: true, strength: 60, delayMs: 10 })
+        await e.set({ noise: false })
+      }
     } finally {
       expect(await e.shutdown()).toEqual([])
     }

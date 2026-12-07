@@ -491,7 +491,7 @@ export const audio = {
   'vfx.debug.delayStopped': 'Start the voice changer to measure it.',
   // vfxlat: begin
   'vfx.debug.live': 'Microphone to cable, measured live',
-  'vfx.debug.liveValue': '{total} (stream {stream} + pitch shifter {pitch})',
+  'vfx.debug.liveValue': '{total} (stream {stream} + pitch shifter {pitch} + noise suppression {noise})', // noise: + noise suppression
   'vfx.debug.hostApi': 'Audio system',
   // vfxlat: end
   'vfx.debug.rate': 'Sample rate',
@@ -509,6 +509,26 @@ export const audio = {
   'vfx.debug.out': 'out',
   'vfx.error.oldEngine': 'This engine (version {version}) only has crackle and bass. The presets and the preview need engine version 1.1.0 or newer.',
   'vfx.error.preview': 'The preview did not play: {message}',
+  // noise: begin (noise suppression on the Voice changer tab; engine 1.3.0)
+  'vfx.noise.title': 'Noise suppression',
+  'vfx.noise.desc': 'Removes keyboard clicks, fans and other background noise before your voice reaches the call. Works with every preset.',
+  'vfx.noise.strength': 'Noise suppression strength: {value}',
+  'vfx.noise.strengthDesc': 'Lower keeps a little of the room sound, which can sound more natural. While on, it adds 10 ms of delay.',
+  'vfx.noise.searchStrength': 'Noise suppression strength',
+  'vfx.noise.oldEngine': 'This engine (version {version}) has no noise suppression. It needs engine version 1.3.0 or newer.',
+  'vfx.noise.unavailable': 'Noise suppression is not available: {message}',
+  'vfx.run.noise': 'Noise suppression',
+  'vfx.error.noiseOldEngine': 'This engine (version {version}) has no noise suppression. It needs engine version 1.3.0 or newer. Turn noise suppression off or update the engine.',
+  'vfx.error.noiseUnavailable': 'Noise suppression could not be turned on: {message}',
+  'vfx.debug.noise': 'Noise suppression',
+  'vfx.debug.noiseValue': '{state}, strength {strength}, +{delay}, {ms} per block (max {max})',
+  'vfx.debug.noiseOn': 'on',
+  'vfx.debug.noiseOff': 'off',
+  'vfx.debug.speech': 'Voice heard by noise suppression',
+  'vfx.debug.cpu': 'Engine CPU (share of one core)',
+  'vfx.debug.cpuWaiting': 'Measured from the next refresh.',
+  'kw.vfxNoise': 'noise suppression, noise cancelling, denoise, background noise, keyboard, clicks, fan, hum, rnnoise, krisp',
+  // noise: end
   'kw.vfxPresets': 'voice preset, voice changer, robot, radio, deep, chipmunk, echo, cave, preview',
   'kw.vfxEffects': 'pitch, robot, radio, echo, delay, crackle, bass, effect',
   'kw.vfxDebug': 'protocol, latency, delay, engine, debug'

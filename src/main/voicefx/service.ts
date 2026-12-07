@@ -17,6 +17,7 @@ import {
   resolveVoiceFxOutput,
   VOICEFX_FILE_VERSION,
   VOICEFX_MAX_PHRASES,
+  VOICEFX_NOISE_DEFAULTS, // noise
   voiceFxFileSchema,
   type VoiceFxFile,
   type VoiceFxPatch,
@@ -28,7 +29,7 @@ import { VersionedStore, type VersionedFileSpec } from '../versioned-store'
 import { checkAssignmentKey } from '../voice/key-check'
 import { t } from '../i18n'
 import { locateVoiceEngine } from './discovery'
-import { VoiceFxEngine, type VoiceFxEngineOptions } from './engine'
+import { VoiceFxEngine, type VoiceFxEngineOptions, type VoiceFxNoiseParams } from './engine'
 import { FakeVoiceFxChild } from './fake'
 // vfxpresets: begin
 import { effectsOf, needsEffectsEngine, VOICEFX_EXTRA_OFF, VOICEFX_EFFECT_KEYS, VOICEFX_PRESETS, type VoiceFxDebug, type VoiceFxEffects, type VoiceFxPresetId } from '../../shared/voicefx-effects'
@@ -39,7 +40,12 @@ export const VOICEFX_MIGRATIONS: Record<number, (raw: unknown) => unknown> = {
   1: (raw) => {
     if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error('voicefx.json version 1 is not an object')
     return { ...(raw as Record<string, unknown>), ...VOICEFX_EXTRA_OFF, version: 2 }
-  }
+  },
+  // noise: 2 -> 3 adds noise suppression, off: the voice sounds as before.
+  2: (raw) => {
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error('voicefx.json version 2 is not an object')
+    return { ...(raw as Record<string, unknown>), ...VOICEFX_NOISE_DEFAULTS, version: 3 }
+  },
 }
 
 export const VOICEFX_SPEC: VersionedFileSpec<VoiceFxFile> = {
@@ -164,8 +170,9 @@ export class VoiceFxService {
       // vfxpresets: begin
       engineFeatures: e.features,
       previewing: this.previewing,
-      sampleReady: this.sampleKey !== null && this.sampleKey === this.sampleNow().key
+      sampleReady: this.sampleKey !== null && this.sampleKey === this.sampleNow().key,
       // vfxpresets: end
+      noiseError: e.noiseError // noise
     }
   }
 
@@ -215,7 +222,8 @@ export class VoiceFxService {
       const output = resolveVoiceFxOutput(f.outputName, st.devices?.outputs ?? null)
       if (f.inputName === null || output === null) throw new Error(t('audio.vfx.error.pickDevices'))
       this.requireEffects(f) // vfxpresets
-      await this.engine.start(f.inputName, output, { ...effectsOf(f), monitorVolume: f.monitorVolume })
+      this.requireNoise(f.noiseSuppression) // noise
+      await this.engine.start(f.inputName, output, { ...effectsOf(f), monitorVolume: f.monitorVolume, noise: f.noiseSuppression, noiseStrength: f.noiseStrength })
     } catch (err) {
       this.serviceError = (err as Error).message
       this.push()
@@ -245,11 +253,14 @@ export class VoiceFxService {
   }
 
   async set(patch: VoiceFxPatch): Promise<VoiceFxSnapshot> {
+    this.requireNoise(patch.noiseSuppression === true) // noise: refused before it is saved
     const f = this.store.update((cur) => ({ ...cur, ...patch }))
-    const send: Partial<VoiceFxEffects> & { monitorVolume?: number } = {}
+    const send: Partial<VoiceFxEffects> & { monitorVolume?: number } & VoiceFxNoiseParams = {}
     // vfxpresets: every effect value, not only crackle and bass
     for (const k of VOICEFX_EFFECT_KEYS) if (patch[k] !== undefined) send[k] = patch[k]
     if (patch.monitorVolume !== undefined) send.monitorVolume = patch.monitorVolume
+    if (patch.noiseSuppression !== undefined) send.noise = patch.noiseSuppression // noise
+    if (patch.noiseStrength !== undefined) send.noiseStrength = patch.noiseStrength // noise
     if (VOICEFX_EFFECT_KEYS.some((k) => patch[k] !== undefined) && this.engine.status().phase === 'ready') this.requireEffects(f) // vfxpresets
     if (Object.keys(send).length > 0) await this.engine.set(send)
     this.push()
@@ -280,6 +291,14 @@ export class VoiceFxService {
     if (st.phase === 'ready' && needsEffectsEngine(v) && !st.features.includes('effects')) {
       throw new Error(t('audio.vfx.error.oldEngine', { version: st.version ?? '?' }))
     }
+  }
+
+  /** noise: an engine without the "noise" feature (older than 1.3.0, or rnnoise did not load) cannot turn noise suppression on. */
+  private requireNoise(on: boolean): void {
+    const st = this.engine.status()
+    if (!on || st.phase !== 'ready' || st.features.includes('noise')) return
+    if (st.noiseError !== null) throw new Error(t('audio.vfx.error.noiseUnavailable', { message: st.noiseError }))
+    throw new Error(t('audio.vfx.error.noiseOldEngine', { version: st.version ?? '?' }))
   }
 
   /** The preview sample: a short sentence in the app's language, spoken by the saved Speak voice (else the Windows default). */

@@ -9,7 +9,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Activity, Bot, ChevronsDown, ChevronsUp, Headphones, Mountain, Radio, RefreshCw, Smile, Square, type LucideIcon } from 'lucide-react'
 import type { VoiceFxSnapshot } from '../../../../shared/voicefx'
-import { estimatedDelayMs, liveDelayMs, presetFor, VOICEFX_EFFECT_RANGES, VOICEFX_PRESET_IDS, type VoiceFxDebug, type VoiceFxEffectKey, type VoiceFxPresetId } from '../../../../shared/voicefx-effects'
+import { estimatedDelayMs, liveDelayMs, noiseDelayMs, presetFor, VOICEFX_EFFECT_RANGES, VOICEFX_PRESET_IDS, type VoiceFxDebug, type VoiceFxEffectKey, type VoiceFxPresetId } from '../../../../shared/voicefx-effects'
 import { errorMessage, invoke } from '../../api'
 import { SectionHeader, StatusChip, TileGrid } from '../../components/ds'
 import { Button, Card, Field, Notice } from '../../components/ui'
@@ -216,13 +216,37 @@ function DebugBody(): ReactNode {
                 <dd>
                   {live === null || s.measuredMs === null
                     ? t('audio.vfx.debug.delayStopped')
-                    : t('audio.vfx.debug.liveValue', { total: ms(live), stream: ms(s.measuredMs), pitch: ms(s.pitchDelayMs) })}
+                    : t('audio.vfx.debug.liveValue', { total: ms(live), stream: ms(s.measuredMs), pitch: ms(s.pitchDelayMs), noise: ms(noiseDelayMs(s)) })}
                 </dd>
                 <dt>{t('audio.vfx.debug.hostApi')}</dt>
                 <dd>{s.hostApi}</dd>
               </>
             )}
             {/* vfxlat: end */}
+            {/* noise: begin */}
+            {s.noise && (
+              <>
+                <dt>{t('audio.vfx.debug.noise')}</dt>
+                <dd>
+                  {t('audio.vfx.debug.noiseValue', {
+                    state: s.noise.on ? t('audio.vfx.debug.noiseOn') : t('audio.vfx.debug.noiseOff'),
+                    strength: fmt.percent(s.noise.strength),
+                    delay: ms(s.noise.delayMs),
+                    ms: ms(s.noise.msAvg),
+                    max: ms(s.noise.msMax)
+                  })}
+                </dd>
+                {s.noise.speech !== null && (
+                  <>
+                    <dt>{t('audio.vfx.debug.speech')}</dt>
+                    <dd>{fmt.percent(Math.round(s.noise.speech * 100))}</dd>
+                  </>
+                )}
+                <dt>{t('audio.vfx.debug.cpu')}</dt>
+                <dd>{s.cpuPercent === null ? t('audio.vfx.debug.cpuWaiting') : fmt.percent(s.cpuPercent, 1)}</dd>
+              </>
+            )}
+            {/* noise: end */}
             <dt>{t('audio.vfx.debug.rate')}</dt>
             <dd>{t('audio.vfx.fx.hz', { value: fmt.number(s.rate) })}</dd>
             <dt>{t('audio.vfx.debug.block')}</dt>

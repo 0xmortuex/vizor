@@ -49,6 +49,20 @@ export interface VoiceFxEngineStatus {
   /** vfxpresets: hello.features of the running engine ([] when older than 1.1.0 or not started). */
   features: string[]
   previewing: boolean
+  /** noise: why the running engine has no noise suppression (hello.noiseError), or null. */
+  noiseError: string | null
+}
+
+/** noise: the noise suppression values of a set or start command. */
+export interface VoiceFxNoiseParams {
+  noise?: boolean
+  noiseStrength?: number
+}
+
+/** noise: the values an engine without the "noise" feature is sent: none (it would ignore them). */
+function noiseForEngine(p: VoiceFxNoiseParams, features: readonly string[]): VoiceFxNoiseParams {
+  if (!features.includes('noise')) return {}
+  return { ...(p.noise !== undefined ? { noise: p.noise } : {}), ...(p.noiseStrength !== undefined ? { noiseStrength: p.noiseStrength } : {}) }
 }
 
 export interface VoiceFxEngineEvents {
@@ -93,6 +107,7 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
   private previewReq: number | null = null
   private readonly log: VoiceFxLogLine[] = []
   // vfxpresets: end
+  private noiseError: string | null = null // noise
   private restarts = 0
   private seq = 0
   private pending = new Map<number, Pending>()
@@ -134,7 +149,8 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
       devices: this.devices,
       voices: this.voices,
       features: [...this.features],
-      previewing: this.previewing
+      previewing: this.previewing,
+      noiseError: this.noiseError // noise
     }
   }
 
@@ -170,10 +186,10 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
     return e.voices
   }
 
-  async start(input: string, output: string, params: { crackle: number; bass: number; monitorVolume: number } & Partial<VoiceFxEffects>): Promise<void> {
+  async start(input: string, output: string, params: { crackle: number; bass: number; monitorVolume: number } & Partial<VoiceFxEffects> & VoiceFxNoiseParams): Promise<void> {
     await this.ensure()
-    const { monitorVolume, ...effects } = params
-    await this.request('state', { cmd: 'set', ...effectsForEngine(effects, this.features), monitorVolume })
+    const { monitorVolume, noise, noiseStrength, ...effects } = params
+    await this.request('state', { cmd: 'set', ...effectsForEngine(effects, this.features), ...noiseForEngine({ noise, noiseStrength }, this.features), monitorVolume })
     const st = await this.request('state', { cmd: 'start', input, output })
     if (!st.running) throw new Error(st.error ?? t('audio.vfx.error.didNotStart'))
     this.wanted = { input, output }
@@ -193,15 +209,16 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
   }
 
   /** Effect and monitor settings. Sent only while the engine is up; a later start sends them again. */
-  async set(params: Partial<VoiceFxEffects> & { monitor?: boolean; monitorVolume?: number }): Promise<void> {
+  async set(params: Partial<VoiceFxEffects> & { monitor?: boolean; monitorVolume?: number } & VoiceFxNoiseParams): Promise<void> {
     if (this.phase !== 'ready') {
       if (params.monitor === true) throw new Error(t('audio.vfx.error.startFirst'))
       return
     }
-    const { monitor, monitorVolume, ...effects } = params
+    const { monitor, monitorVolume, noise, noiseStrength, ...effects } = params
     await this.request('state', {
       cmd: 'set',
       ...effectsForEngine(effects, this.features),
+      ...noiseForEngine({ noise, noiseStrength }, this.features), // noise
       ...(monitor !== undefined ? { monitor } : {}),
       ...(monitorVolume !== undefined ? { monitorVolume } : {})
     })
@@ -242,7 +259,9 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
       streamLatencyMs: e.streamLatencyMs,
       lastPreview: e.lastPreview,
       hostApi: e.hostApi, // vfxlat
-      measuredMs: e.measuredMs // vfxlat
+      measuredMs: e.measuredMs, // vfxlat
+      noise: e.noise, // noise
+      cpuPercent: e.cpuPercent // noise
     }
   }
 
@@ -328,6 +347,7 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
       const hello = await this.request('hello', { cmd: 'hello' }, this.o.startupTimeoutMs, true)
       this.version = hello.version
       this.features = hello.features // vfxpresets
+      this.noiseError = hello.noiseError // noise
       if (hello.protocol !== VOICEFX_PROTOCOL) throw new Error(t('audio.vfx.error.protocol', { engine: String(hello.protocol), app: String(VOICEFX_PROTOCOL) }))
       if (hello.error !== null) throw new Error(t('audio.vfx.error.noAudio', { message: hello.error }))
     } catch (err) {
