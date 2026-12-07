@@ -9,10 +9,10 @@ import os from 'node:os'
 import path from 'node:path'
 import net from 'node:net'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { authString } from '../src/main/obs/protocol'
-import { ObsClient, ObsError, webSocketFactory } from '../src/main/obs/client'
+import { CLOSE, OP, STATUS, authString } from '../src/main/obs/protocol'
+import { ObsClient, ObsError, ObsRequestError, webSocketFactory, type SocketFactory } from '../src/main/obs/client'
 import { FakeObs, fakeSocketFactory } from '../src/main/obs/fake'
-import { ObsService, dpapiSecretStore, memorySecretStore, type ObsServiceDeps } from '../src/main/obs/service'
+import { ObsService, dpapiSecretStore, memorySecretStore, obsErrorWords, type ObsServiceDeps } from '../src/main/obs/service'
 import { ObsSessionTracker } from '../src/main/obs/session-tracker'
 import { FrameCounter, obsLagLines, recentDrops, type ObsOverlay, type ObsState, type ProfileObs } from '../src/shared/obs'
 import { buildRecap } from '../src/shared/recap'
@@ -129,6 +129,34 @@ describe('obs-websocket v5 authentication', () => {
     await expect(ObsClient.connect({ url: `ws://127.0.0.1:${server.port}`, password: null, factory: webSocketFactory, timeoutMs: 300, onEvent: () => undefined, onClose: () => undefined })).rejects.toMatchObject({ code: 'too-old' })
   })
 
+  it('the documented close codes: 4010 UnsupportedRpcVersion is "too-old"', async () => {
+    // A server that answers Identify by closing with 4010, as obs-websocket does for an rpcVersion it cannot use.
+    const factory: SocketFactory = (_url, h) => {
+      setTimeout(() => {
+        h.open()
+        h.message(JSON.stringify({ op: OP.Hello, d: { obsWebSocketVersion: '5.5.4', rpcVersion: 1 } }))
+      }, 0)
+      return { send: () => setTimeout(() => h.close(CLOSE.UnsupportedRpcVersion, 'Requested RPC version is unsupported.'), 0), close: () => undefined }
+    }
+    await expect(ObsClient.connect({ url: 'ws://fake', password: null, factory, onEvent: () => undefined, onClose: () => undefined })).rejects.toMatchObject({ code: 'too-old' })
+  })
+
+  it('the fake closes like obs-websocket: 4010 for another rpcVersion, 4007 for a request before Identify', async () => {
+    const fake = new FakeObs()
+    const closes: number[] = []
+    const conn = fake.attach(
+      () => undefined,
+      (code) => closes.push(code)
+    )
+    conn.receive(JSON.stringify({ op: OP.Identify, d: { rpcVersion: 2 } }))
+    const conn2 = fake.attach(
+      () => undefined,
+      (code) => closes.push(code)
+    )
+    conn2.receive(JSON.stringify({ op: OP.Request, d: { requestType: 'GetVersion', requestId: '1' } }))
+    expect(closes).toEqual([4010, 4007])
+  })
+
   it('nothing listening is "refused"', async () => {
     const free = await new Promise<number>((resolve) => {
       const s = net.createServer().listen(0, '127.0.0.1', () => {
@@ -151,7 +179,8 @@ describe('connecting', () => {
     expect(s.conn).toBe('connected')
     expect(s.obsVersion).toBe('31.0.0')
     expect(s.scenes).toEqual(['Desktop', 'Game'])
-    expect(s.replaySeconds).toBe(30)
+    // OBS writes the replay buffer's length into its settings only once it has started it.
+    expect(s.replaySeconds).toBeNull()
     expect(s.file.autoConnect).toBe(true)
     expect(h.logs.join('\n')).not.toContain('pa55-word')
     expect(fs.readFileSync(path.join(dir, 'obs.json'), 'utf8')).not.toContain('pa55-word')
@@ -208,6 +237,20 @@ describe('connecting', () => {
     h.svc.shutdown()
   })
 
+  it('a "Kick" in OBS (4011 SessionInvalidated) is not reconnected automatically', async () => {
+    const h = await harness({}, { overNetwork: false })
+    await h.svc.connect()
+    h.fake.kickAll()
+    await until(() => h.svc.state().conn !== 'connected')
+    expect(h.svc.state().problem?.code).toBe('kicked')
+    await new Promise((r) => setTimeout(r, 150))
+    expect(h.svc.state().conn).toBe('error')
+    expect(h.fake.connections).toBe(0)
+    await h.svc.connect()
+    expect(h.svc.state().conn).toBe('connected')
+    h.svc.shutdown()
+  })
+
   it('Disconnect stops reconnecting', async () => {
     const h = await harness({}, { overNetwork: false })
     await h.svc.connect()
@@ -216,6 +259,50 @@ describe('connecting', () => {
     expect(s.file.autoConnect).toBe(false)
     await new Promise((r) => setTimeout(r, 100))
     expect(h.svc.state().conn).toBe('off')
+  })
+})
+
+describe('what OBS reports', () => {
+  it("scenes in the order of OBS's Scenes dock (GetSceneList lists them bottom-up, sceneIndex 0 = bottom)", async () => {
+    const h = await harness({ scenes: ['Top', 'Middle', 'Bottom'] }, { overNetwork: false })
+    const s = await h.svc.connect()
+    expect(s.scenes).toEqual(['Top', 'Middle', 'Bottom'])
+    h.svc.shutdown()
+  })
+
+  it('the replay buffer length is read from the replay_buffer output, whatever OBS calls it, once it has started', async () => {
+    const h = await harness({ replayOutputName: 'Tekrar Oynatma Arabelleği', replaySeconds: 45 }, { overNetwork: false })
+    expect((await h.svc.connect()).replaySeconds).toBeNull()
+    h.fake.setReplay(true)
+    await until(() => h.svc.state().replaySeconds === 45)
+    expect(h.fake.requests).toContain('GetOutputList')
+    h.svc.shutdown()
+
+    const off = await harness({ replayAvailable: false }, { overNetwork: false })
+    const s = await off.svc.connect()
+    expect(s.replayBuffer).toBeNull()
+    expect(s.replaySeconds).toBeNull()
+    off.svc.shutdown()
+  })
+
+  it('a paused recording still counts as recording (its event says outputActive: false)', async () => {
+    const h = await harness({}, { overNetwork: false })
+    await h.svc.connect()
+    h.fake.startRecording()
+    await until(() => h.svc.state().recording)
+    h.fake.pauseRecording()
+    await new Promise((r) => setTimeout(r, 30))
+    expect(h.svc.state().recording).toBe(true)
+    h.fake.stopRecording()
+    await until(() => !h.svc.state().recording)
+    h.svc.shutdown()
+  })
+
+  it("the replay buffer requests' documented failures are put in words (604 not available, 501 not running)", () => {
+    const where = { host: 'localhost', port: 4455 }
+    expect(obsErrorWords(new ObsRequestError('SaveReplayBuffer', STATUS.InvalidResourceState, 'Replay buffer is not available.'), where)).toContain('switched off')
+    expect(obsErrorWords(new ObsRequestError('SaveReplayBuffer', STATUS.OutputNotRunning, ''), where)).toContain('not running')
+    expect(obsErrorWords(new ObsRequestError('StartRecord', STATUS.OutputRunning, ''), where)).toContain('StartRecord')
   })
 })
 

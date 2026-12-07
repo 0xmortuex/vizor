@@ -18,7 +18,11 @@ export const OP = {
   RequestResponse: 7
 } as const
 
-/** Event subscription bits: General (ExitStarted), Scenes, Outputs. */
+/**
+ * Event subscription bits (protocol.md › EventSubscription): General (ExitStarted), Scenes
+ * (CurrentProgramSceneChanged, SceneListChanged), Outputs (RecordStateChanged, ReplayBufferStateChanged,
+ * ReplayBufferSaved). None of the high-volume bits (1 << 16 and up) is asked for.
+ */
 export const EVENT_SUBS = {
   General: 1 << 0,
   Scenes: 1 << 2,
@@ -26,23 +30,58 @@ export const EVENT_SUBS = {
 } as const
 export const OUR_EVENT_SUBS = EVENT_SUBS.General | EVENT_SUBS.Scenes | EVENT_SUBS.Outputs
 
-/** WebSocket close codes obs-websocket uses. */
+/** WebSocket close codes obs-websocket uses (protocol.md › WebSocketCloseCode). */
 export const CLOSE = {
   NotIdentified: 4007,
   AlreadyIdentified: 4008,
   AuthenticationFailed: 4009,
-  UnsupportedRpcVersion: 4010
+  UnsupportedRpcVersion: 4010,
+  /** The person pressed "Kick" in OBS's session list: "you must not automatically reconnect". */
+  SessionInvalidated: 4011
 } as const
 
-/** Request status codes the client looks at. */
+/** Request status codes the client looks at (protocol.md › RequestStatus). */
 export const STATUS = {
   Success: 100,
   UnknownRequestType: 204,
   OutputRunning: 500,
+  /** e.g. SaveReplayBuffer while the replay buffer is not running. */
   OutputNotRunning: 501,
   ResourceNotFound: 600,
+  /** The replay buffer requests answer this with "Replay buffer is not available." when it is switched off in OBS. */
   InvalidResourceState: 604
 } as const
+
+/** `outputState` in RecordStateChanged / ReplayBufferStateChanged (protocol.md › ObsOutputState). */
+export const OUTPUT_STATE = {
+  Starting: 'OBS_WEBSOCKET_OUTPUT_STARTING',
+  Started: 'OBS_WEBSOCKET_OUTPUT_STARTED',
+  Stopping: 'OBS_WEBSOCKET_OUTPUT_STOPPING',
+  Stopped: 'OBS_WEBSOCKET_OUTPUT_STOPPED',
+  Paused: 'OBS_WEBSOCKET_OUTPUT_PAUSED',
+  Resumed: 'OBS_WEBSOCKET_OUTPUT_RESUMED'
+} as const
+
+/**
+ * Whether an output runs after a state event, or null when the event does not settle it (starting,
+ * stopping, unknown). Read from `outputState`, not `outputActive`: obs-websocket sends
+ * `outputActive: false` for a paused recording, which is still recording.
+ */
+export function outputRunsAfter(outputState: unknown): boolean | null {
+  switch (outputState) {
+    case OUTPUT_STATE.Started:
+    case OUTPUT_STATE.Resumed:
+    case OUTPUT_STATE.Paused:
+      return true
+    case OUTPUT_STATE.Stopped:
+      return false
+    default:
+      return null
+  }
+}
+
+/** The replay buffer output's kind in GetOutputList (its name is translated with OBS's language). */
+export const REPLAY_BUFFER_KIND = 'replay_buffer'
 
 /**
  * The authentication string: base64(sha256(base64(sha256(password + salt)) + challenge)).
@@ -54,6 +93,8 @@ export function authString(password: string, salt: string, challenge: string): s
 }
 
 export interface HelloData {
+  /** Sent by newer obs-websocket versions only. */
+  obsStudioVersion?: string
   obsWebSocketVersion: string
   rpcVersion: number
   authentication?: { challenge: string; salt: string }

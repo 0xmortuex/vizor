@@ -117,6 +117,7 @@ export const obs = {
   'err.too-old': 'Bu OBS çok eski: Vizor için OBS 28 veya daha yenisi (obs-websocket 5) gerekir. Lütfen OBS’i güncelleyin. ({detail})',
   'err.timeout': 'OBS, {host}:{port} adresinde zamanında yanıt vermedi. ({detail})',
   'err.closed': 'OBS bağlantısı kapandı. ({detail})',
+  'err.kicked': 'OBS, Vizor bağlantısını kesti (OBS › Araçlar › WebSocket Sunucu Ayarları’nda Kick). Vizor kendiliğinden yeniden bağlanmaz; yeniden bağlanmak için Bağlan’a basın.', // obscheck
   'err.secret': 'Kayıtlı OBS parolası bu Windows hesabında okunamıyor. Lütfen yeniden girin. ({detail})',
   'err.other': 'OBS’e ulaşılamadı: {detail}',
   'err.request': 'OBS {request} isteğini reddetti: {comment}',

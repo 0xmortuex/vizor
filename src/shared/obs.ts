@@ -74,6 +74,8 @@ export const OBS_ERROR_CODES = [
   'timeout',
   /** The connection closed (OBS quit, the server was switched off). */
   'closed',
+  /** The person disconnected Vizor in OBS's session list ("Kick"): Vizor does not reconnect by itself. */
+  'kicked', // obscheck
   /** The password could not be decrypted on this PC (another Windows account, a reinstall). */
   'secret',
   'other'
