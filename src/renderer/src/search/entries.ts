@@ -47,6 +47,7 @@ import './entries-nvprofile' // nvprofile: NVIDIA driver settings on the Games p
 import './entries-cpulimit' // cpulimit: Keep background apps light while playing
 import './entries-limiter' // limiter: the loudness limiter and the max volume cap
 import './entries-footeq' // footeq: Game EQ through Equalizer APO
+import './entries-mate' // mate: Clean up teammates (noise suppression on what you hear)
 
 // ---- Settings page
 registerSearch([

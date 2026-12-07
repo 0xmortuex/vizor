@@ -7,6 +7,7 @@
 import { EventEmitter } from 'node:events'
 import { PassThrough, Writable } from 'node:stream'
 import { VOICEFX_PROTOCOL } from '../../shared/voicefx'
+import { isVirtualOutput, TEAMMATES_SUPPRESSORS, type TeammatesSuppressor } from '../../shared/teammates' // mate
 import type { EngineChild } from '../mic/engine-manager'
 
 export interface FakeVoiceFxOptions {
@@ -40,10 +41,12 @@ export interface FakeVoiceFxOptions {
   /** hello.version (default '1.0.0-fake'). */
   version?: string
   // dfn: end
+  /** mate: the second cable Windows lists (Clean up teammates): VB-Audio Hi-Fi Cable, the A+B pack, or none (default). */
+  teammateCable?: 'hifi' | 'ab' | 'none'
 }
 
 /** vfxpresets: the features the fake engine reports by default (engine 1.4.0; vfxlat: "latency"; noise: "noise"; dfn: "deepfilter"). */
-export const FAKE_FEATURES = ['effects', 'preview', 'stats', 'latency', 'noise', 'deepfilter']
+export const FAKE_FEATURES = ['effects', 'preview', 'stats', 'latency', 'noise', 'deepfilter', 'incoming'] // mate: incoming (1.5.0)
 
 export const FAKE_INPUTS = ['Microsoft Sound Mapper - Input', 'Microphone (Fake USB Mic)']
 export const FAKE_OUTPUTS = ['Microsoft Sound Mapper - Output', 'Speakers (Fake)', 'CABLE Input (VB-Audio Virtual C']
@@ -51,6 +54,12 @@ export const FAKE_VOICES = [
   { name: 'Microsoft Zira Desktop', engine: 'sapi', language: 'en-US' },
   { name: 'Microsoft Tolga', engine: 'winrt', language: 'tr-TR' }
 ] as const
+
+// mate: begin (the second cables' two ends, as WASAPI names them)
+export const FAKE_HIFI = { recording: 'Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)', playback: 'Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)' }
+export const FAKE_CABLE_A = { recording: 'CABLE-A Output (VB-Audio Cable A)', playback: 'CABLE-A Input (VB-Audio Cable A)' }
+export const FAKE_CABLE_B = { recording: 'CABLE-B Output (VB-Audio Cable B)', playback: 'CABLE-B Input (VB-Audio Cable B)' }
+// mate: end
 
 let nextPid = 900000
 
@@ -68,6 +77,7 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
   private preview: NodeJS.Timeout | null = null // vfxpresets
   private noise = { on: false, strength: 100, suppressor: 'rnnoise', attenLimit: 100, loaded: false } // noise; dfn: suppressor, attenLimit, loaded
   private exited = false
+  private incoming = { running: false, input: null as string | null, output: null as string | null, suppressor: 'rnnoise' as TeammatesSuppressor } // mate
   private meter: NodeJS.Timeout | null = null
   private speech: NodeJS.Timeout | null = null
   private buffer = ''
@@ -95,8 +105,45 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
   }
 
   private outputs(): string[] {
-    return this.opts.noCable ? FAKE_OUTPUTS.filter((o) => !o.startsWith('CABLE')) : [...FAKE_OUTPUTS]
+    const base = this.opts.noCable ? FAKE_OUTPUTS.filter((o) => !o.startsWith('CABLE')) : [...FAKE_OUTPUTS]
+    return [...base, ...this.secondCables().map((c) => c.playback)] // mate
   }
+
+  // mate: begin
+  private secondCables(): { recording: string; playback: string }[] {
+    const k = this.opts.teammateCable ?? 'none'
+    return k === 'hifi' ? [FAKE_HIFI] : k === 'ab' ? [FAKE_CABLE_A, FAKE_CABLE_B] : []
+  }
+
+  private inputs(): string[] {
+    return [...FAKE_INPUTS, ...this.secondCables().map((c) => c.recording)]
+  }
+
+  /** Engine 1.5.0's "incoming" event: the delay is the suppressor's, the stream 21.3 ms. */
+  private incomingEvent(id: unknown): object {
+    const i = this.incoming
+    const delay = !i.running ? 0 : i.suppressor === 'rnnoise' ? 10 : i.suppressor === 'deepfilter' ? 40 : 0
+    const measured = i.running ? 21.3 : null
+    return {
+      event: 'incoming',
+      ...(id === undefined ? {} : { id }),
+      running: i.running,
+      input: i.input,
+      output: i.output,
+      suppressor: i.suppressor,
+      attenLimit: 100,
+      error: null,
+      level: i.running ? 0.35 : 0,
+      stats: { rate: 48000, blockMs: 10, procMsAvg: i.running ? 0.39 : 0, procMsMax: i.running ? 0.84 : 0, loadPercent: i.running ? 3.9 : 0, delayMs: delay, streamLatencyMs: i.running ? { input: 10, output: 10 } : null, measuredMs: measured, addedMs: measured === null ? null : measured + delay, underruns: 0, loadMs: null, inputOverflows: 0, outputUnderflows: 0 }
+    }
+  }
+
+  /** Tests: the incoming stream dies by itself (the cable was removed), as the real engine reports it. */
+  dropIncoming(): void {
+    this.incoming.running = false
+    this.send({ ...this.incomingEvent(undefined), error: "the teammates' audio stream stopped by itself (was a device unplugged or the cable removed?)" })
+  }
+  // mate: end
 
   private send(obj: object): void {
     if (!this.exited) this.stdout.write(`${JSON.stringify(obj)}\n`)
@@ -130,14 +177,14 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
         if (this.opts.garbage) this.stdout.write('this is not json\n{"event":"level"}\n')
         return
       case 'devices':
-        this.send({ event: 'devices', id, inputs: FAKE_INPUTS, outputs: this.outputs(), defaultInput: FAKE_INPUTS[1], defaultOutput: 'Speakers (Fake)' })
+        this.send({ event: 'devices', id, inputs: this.inputs(), outputs: this.outputs(), defaultInput: FAKE_INPUTS[1], defaultOutput: 'Speakers (Fake)' })
         return
       case 'voices':
         this.send({ event: 'voices', id, voices: FAKE_VOICES })
         return
       case 'start': {
         if (this.speaking) return fail('text-to-speech is playing; stop it first')
-        if (!FAKE_INPUTS.includes(String(m['input']))) return fail(`the input device "${String(m['input'])}" was not found`)
+        if (!this.inputs().includes(String(m['input']))) return fail(`the input device "${String(m['input'])}" was not found`)
         if (!this.outputs().includes(String(m['output']))) return fail(`the output device "${String(m['output'])}" was not found`)
         this.running = true
         this.meter ??= setInterval(() => this.send({ event: 'level', level: 0.2 + Math.random() * 0.3 }), 100)
@@ -269,6 +316,34 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
         })
         return
       // vfxpresets: end
+      // mate: begin (engine 1.5.0)
+      case 'incomingStart':
+      case 'incomingSet': {
+        if (!this.has('incoming')) return fail(`unknown command '${String(cmd)}'`)
+        const sup = m['suppressor']
+        if (sup !== undefined && !(TEAMMATES_SUPPRESSORS as readonly unknown[]).includes(sup)) return fail('suppressor must be "off", "rnnoise" or "deepfilter"')
+        if (sup === 'deepfilter' && this.opts.deepfilterError) return fail(this.opts.deepfilterError)
+        if (sup === 'rnnoise' && this.opts.noiseError) return fail(this.opts.noiseError)
+        if (cmd === 'incomingStart') {
+          const input = String(m['input'])
+          const output = String(m['output'])
+          if (isVirtualOutput(output)) return fail(`the output "${output}" is a virtual cable; the cleaned voices would go into a call or back into the cable. Choose your headphones or speakers`)
+          if (/cable output \(vb-audio virtual cable\)/i.test(input)) return fail(`"${input}" is the voice changer's cable; use a second cable (Hi-Fi Cable or CABLE-A) for the voice app's output`)
+          if (!this.inputs().includes(input)) return fail(`the input device "${input}" was not found`)
+          if (!this.outputs().includes(output)) return fail(`the output device "${output}" was not found`)
+          this.incoming = { ...this.incoming, running: true, input, output }
+        }
+        if (typeof sup === 'string') this.incoming.suppressor = sup as TeammatesSuppressor
+        this.send(this.incomingEvent(id))
+        return
+      }
+      case 'incomingStop':
+      case 'incomingStatus':
+        if (!this.has('incoming')) return fail(`unknown command '${String(cmd)}'`)
+        if (cmd === 'incomingStop') this.incoming = { ...this.incoming, running: false, input: null, output: null }
+        this.send(this.incomingEvent(id))
+        return
+      // mate: end
       case 'quit':
         if (!this.opts.ignoreQuit) setImmediate(() => this.exit(0))
         return

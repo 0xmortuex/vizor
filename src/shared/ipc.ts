@@ -1175,6 +1175,33 @@ export interface EventMap {
 }
 // footeq: end (types)
 
+// mate: begin (types; Clean up teammates, merged into InvokeMap and EventMap by these interface declarations)
+import type { TeammatesPatch, TeammatesSnapshot } from './teammates'
+
+export interface InvokeMap {
+  /** The card opened (true) or closed: opening starts its engine (no audio) so the cables are listed; level updates while open. */
+  'teammates:subscribe': { args: [boolean]; result: TeammatesSnapshot }
+  /** On: start cable -> suppressor -> output (refused with the reason when a cable or device is missing). Off: stop. */
+  'teammates:setEnabled': { args: [boolean]; result: TeammatesSnapshot }
+  /** The suppressor (live) or the devices (the path restarts with them when it runs). */
+  'teammates:set': { args: [TeammatesPatch]; result: TeammatesSnapshot }
+  /** List the devices again (after installing the cable). */
+  'teammates:refreshDevices': { args: []; result: TeammatesSnapshot }
+  /** teammates.json could not be read: move it aside (never deleted) and start fresh. */
+  'teammates:resetBroken': { args: []; result: TeammatesSnapshot }
+  /** Open VB-Audio's cable page in the browser (Vizor installs nothing). */
+  'teammates:openCablePage': { args: []; result: void }
+}
+
+export const TEAMMATES_INVOKE_CHANNELS = ['teammates:subscribe', 'teammates:setEnabled', 'teammates:set', 'teammates:refreshDevices', 'teammates:resetBroken', 'teammates:openCablePage'] as const satisfies readonly (keyof InvokeMap)[]
+export type TeammatesChannel = (typeof TEAMMATES_INVOKE_CHANNELS)[number]
+
+export interface EventMap {
+  /** Clean up teammates changed (also the level and latency, once a second while its card is open). */
+  'teammates:state': TeammatesSnapshot
+}
+// mate: end (types)
+
 export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, QpInvokeMap /* quickpanel */, QpPadInvokeMap /* pad */, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */, ObsInvokeMap /* obs */, Cs2ClipsInvokeMap /* cs2clips */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'hotkeys:set': { args: [string, string | null]; result: HotkeyOverview } // hotkeyedit: new keys for one row (null = off), through the feature's own setter
@@ -1689,6 +1716,7 @@ export const INVOKE_CHANNELS = [
   ...CPULIMIT_INVOKE_CHANNELS, // cpulimit: registered here
   ...LIMITER_INVOKE_CHANNELS, // limiter: registered here
   ...FOOTEQ_INVOKE_CHANNELS, // footeq: registered here
+  ...TEAMMATES_INVOKE_CHANNELS, // mate: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',
@@ -1938,7 +1966,8 @@ export const EVENT_CHANNELS = [
   'vexlink:state', // bridge: event
   'cs2clips:state', // cs2clips: event
   'ptt:state', // ptt: event
-  'footeq:state' // footeq: event
+  'footeq:state', // footeq: event
+  'teammates:state', // mate: event
 ] as const satisfies readonly EventChannel[]
 
 /** What the preload puts on window.vizor. */

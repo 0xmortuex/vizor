@@ -6,6 +6,7 @@
  */
 import type { VoiceFxDevices, VoiceFxSuppressor, VoiceFxVoice } from '../../shared/voicefx' // dfn: VoiceFxSuppressor
 import type { VoiceFxEffects, VoiceFxNoiseStats, VoiceFxPreviewTiming, VoiceFxStats } from '../../shared/voicefx-effects' // vfxpresets; noise: VoiceFxNoiseStats
+import { TEAMMATES_SUPPRESSORS, type TeammatesEngineState, type TeammatesSuppressor } from '../../shared/teammates' // mate
 
 export type VoiceFxCommand =
   | { cmd: 'hello' }
@@ -22,6 +23,12 @@ export type VoiceFxCommand =
   | { cmd: 'prepareSample'; text: string; voice: string | null }
   | { cmd: 'stats' }
   // vfxpresets: end
+  // mate: begin (engine 1.5.0, feature "incoming": Clean up teammates)
+  | { cmd: 'incomingStart'; input: string; output: string; suppressor: TeammatesSuppressor }
+  | { cmd: 'incomingStop' }
+  | { cmd: 'incomingSet'; suppressor: TeammatesSuppressor }
+  | { cmd: 'incomingStatus' }
+  // mate: end
   | { cmd: 'quit' }
 
 export interface VoiceFxEngineState {
@@ -46,6 +53,7 @@ export type VoiceFxEvent =
   | { event: 'sampleReady'; id?: number | string; error: string | null }
   | ({ event: 'stats'; id?: number | string } & VoiceFxStats)
   // vfxpresets: end
+  | ({ event: 'incoming'; id?: number | string } & TeammatesEngineState) // mate
 
 export type ParsedVoiceFxLine = { ok: true; event: VoiceFxEvent } | { ok: false; message: string; sample: string }
 
@@ -142,6 +150,8 @@ export function parseVoiceFxLine(rawLine: string): ParsedVoiceFxLine {
     case 'stats':
       return parseStats(value, id, line)
     // vfxpresets: end
+    case 'incoming': // mate
+      return parseIncoming(value, id, line)
     default:
       return bad(`unknown event "${name.slice(0, 40)}"`, line)
   }
@@ -237,3 +247,52 @@ function parseStats(value: Record<string, unknown>, id: { id?: number | string }
   }
 }
 // vfxpresets: end
+
+// mate: begin (engine 1.5.0: the "incoming" event of Clean up teammates)
+function parseIncoming(value: Record<string, unknown>, id: { id?: number | string }, line: string): ParsedVoiceFxLine {
+  if (typeof value['running'] !== 'boolean') return bad('incoming without a boolean "running"', line)
+  const sup = value['suppressor']
+  if (typeof sup !== 'string' || !(TEAMMATES_SUPPRESSORS as readonly string[]).includes(sup)) return bad('incoming "suppressor" must be off, rnnoise or deepfilter', line)
+  for (const k of ['input', 'output', 'error']) {
+    const v = value[k]
+    if (v !== null && v !== undefined && typeof v !== 'string') return bad(`incoming "${k}" must be null or a string`, line)
+  }
+  const st = value['stats']
+  if (!isRecord(st)) return bad('incoming without "stats"', line)
+  for (const k of ['blockMs', 'procMsAvg', 'procMsMax', 'loadPercent', 'delayMs', 'underruns', 'inputOverflows', 'outputUnderflows']) {
+    if (!isNum(st[k])) return bad(`incoming stats without a number "${k}"`, line)
+  }
+  for (const k of ['measuredMs', 'addedMs']) {
+    const v = st[k]
+    if (v !== null && v !== undefined && !isNum(v)) return bad(`incoming stats "${k}" must be a number or null`, line)
+  }
+  const level = value['level']
+  const n = (k: string): number => st[k] as number
+  const opt = (k: string): number | null => (isNum(st[k]) ? (st[k] as number) : null)
+  return {
+    ok: true,
+    event: {
+      event: 'incoming',
+      ...id,
+      running: value['running'],
+      input: strOrNull(value['input']),
+      output: strOrNull(value['output']),
+      suppressor: sup as TeammatesSuppressor,
+      error: strOrNull(value['error']),
+      level: isNum(level) ? Math.max(0, Math.min(1, level)) : 0,
+      stats: {
+        blockMs: n('blockMs'),
+        procMsAvg: n('procMsAvg'),
+        procMsMax: n('procMsMax'),
+        loadPercent: n('loadPercent'),
+        delayMs: n('delayMs'),
+        measuredMs: opt('measuredMs'),
+        addedMs: opt('addedMs'),
+        underruns: n('underruns'),
+        inputOverflows: n('inputOverflows'),
+        outputUnderflows: n('outputUnderflows')
+      }
+    }
+  }
+}
+// mate: end

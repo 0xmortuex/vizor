@@ -323,6 +323,11 @@ import { fakeEapoFinder, realEapoFinder } from './footeq/eapo'
 import { createFootEqHandlers } from './footeq/handlers'
 import { EAPO_DOWNLOAD_URL, FOOTEQ_FILE } from '../shared/footeq'
 // footeq: end (imports)
+// mate: begin (imports)
+import { TeammatesService } from './teammates/service'
+import { createTeammatesHandlers } from './teammates/handlers'
+import { TEAMMATES_FILE, VB_AUDIO_CABLES_URL } from '../shared/teammates'
+// mate: end (imports)
 import { GuideService } from './guide/service' // guide: import
 import { HEARTBEAT_MS, SessionsService } from './sessions/service'
 import { readSessionContext } from './sessions/context' // regress
@@ -2929,6 +2934,17 @@ export async function startApp(): Promise<void> {
   voiceFx = voiceFxService
   voiceFxService.applyHotkey()
   // voicefx: end
+  // mate: begin (Clean up teammates: its own voice engine process; carries on at start when it was on)
+  const teammates = new TeammatesService({
+    filePath: path.join(dataDir, TEAMMATES_FILE),
+    safeMode,
+    launch: () => voiceFxService.launchSpec(),
+    log: (line) => helperLog.info(line),
+    push: (s) => send(mainWindow, 'teammates:state', s),
+    ...(safeMode && process.env['VIZOR_FAKE_TEAMMATE_CABLE'] ? { fakeCable: process.env['VIZOR_FAKE_TEAMMATE_CABLE'] as 'hifi' | 'ab' | 'none' } : {})
+  })
+  void teammates.init() // shows and logs its own failure
+  // mate: end
   // nlcontrol: begin (plain sentences -> a plan to confirm; every step is an action the app already has)
   const nlFake = safeMode && process.env['VIZOR_NLCONTROL_FAKE'] === '1'
   const nlGate = (gameId: string, features: readonly GateFeature[]): { decision: GateDecision; name: string | null } => {
@@ -3486,6 +3502,12 @@ export async function startApp(): Promise<void> {
       await shell.openExternal(EAPO_DOWNLOAD_URL)
     }),
     // footeq: end
+    // mate: begin
+    ...createTeammatesHandlers(teammates, async () => {
+      if (safeMode) throw new Error(t('audio.mate.error.safeModeLink'))
+      await shell.openExternal(VB_AUDIO_CABLES_URL)
+    }),
+    // mate: end
     ...createBackupHandlers(settingsBackup), // backup: handlers
     ...createAutoBackupHandlers(autoBackup), // autobackup: handlers
     ...createLaunchHandlers(launchService, pickLaunchExe), // launch: handlers
@@ -3995,6 +4017,13 @@ export async function startApp(): Promise<void> {
         problems.push(t('audio.vfx.error.quit', { error: (err as Error).message }))
       }
       // voicefx: end
+      // mate: begin (the teammates engine, the same way)
+      try {
+        problems.push(...(await teammates.shutdown()))
+      } catch (err) {
+        problems.push(t('audio.vfx.error.quit', { error: (err as Error).message }))
+      }
+      // mate: end
       // dlpause: begin (the Windows download limit back as it was)
       try {
         problems.push(...(await dlPause.shutdown()))

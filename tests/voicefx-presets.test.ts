@@ -214,7 +214,7 @@ describe('vfxpresets: engine client (fake engine, no audio)', () => {
   it('reads the features; preview answers at once and ends with previewed', async () => {
     const { e, children } = engine({ previewMs: 50 })
     await e.ensure()
-    expect(e.status().features).toEqual(['effects', 'preview', 'stats', 'latency', 'noise', 'deepfilter']) // vfxlat: engine 1.2.0; noise: 1.3.0; dfn: 1.4.0
+    expect(e.status().features).toEqual(['effects', 'preview', 'stats', 'latency', 'noise', 'deepfilter', 'incoming']) // vfxlat: engine 1.2.0; noise: 1.3.0; dfn: 1.4.0; mate: 1.5.0
     const done: (string | null)[] = []
     e.on('previewed', (err) => done.push(err))
     await e.preview({ text: 'hello', voice: null, effects: VOICEFX_PRESETS.robot })
