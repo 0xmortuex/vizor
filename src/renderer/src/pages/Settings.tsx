@@ -27,6 +27,7 @@ import { NotificationsCard } from './NotificationsCard' // notifprefs
 import { NeverTouchCard } from './NeverTouchCard' // nevertouch
 import { StartupCard } from './startopts/StartupCard' // startopts
 import { ObsCard } from './obs/ObsCard' // obs
+import { SelfUsageLine } from './SelfUsageLine' // light
 import { helperBasicActions, helperSummaryKey, hotkeyConflict, normalizeZapretDir, zapretDirProblem, type HotkeyOwner } from './settings-logic'
 
 export function SettingsPage(): ReactNode {
@@ -62,6 +63,7 @@ export function SettingsPage(): ReactNode {
     <div className="page">
       <PageHead title={t('settings.title')} sub={lv.allows('debug') ? t('settings.sub', { app: APP_NAME, version: info.version, dev: info.isDev ? t('settings.subDev') : '' }) : `${APP_NAME} ${info.version}`} />
       <Level min="debug"><p className="small muted">{t('settings.data.folder')}: {info.dataDir}</p></Level>
+      <Level min="debug"><SelfUsageLine /></Level> {/* light */}
       <OldAppCard searchId="oldapp.card" /> {/* oldapp */}
       <div className="grid cols-2">
 <Card searchId="p.settings.settings.settings.appearance.title" title={t('settings.appearance.title')} icon={Palette}>

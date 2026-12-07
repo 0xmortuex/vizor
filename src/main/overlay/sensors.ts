@@ -13,6 +13,7 @@ import type { Metric, SensorReading } from '../../shared/types'
 import { runFile, runPowerShell } from '../exec'
 import { fmt, t } from '../i18n'
 import { CpuUtilitySampler, GpuEngineSampler } from './counters'
+import { NvidiaSmiStream } from './nvidia-stream' // light
 // bottleneck: begin
 import { CoreLoadSampler } from './core-counters'
 // bottleneck: end
@@ -164,6 +165,8 @@ export interface SensorDeps {
   /** The older "% Processor Time" estimate, used only when the counter cannot be read. */
   legacyCpuLoad: () => Promise<number>
   nvidiaSmi: (extraFields?: readonly string[]) => Promise<string> // throttle: extra fields
+  /** light: ends the nvidia-smi that nvidiaSmi keeps running, when there is one. */
+  nvidiaStop?: () => void
   lhmPresent: () => Promise<boolean>
   lhmSensors: () => Promise<LhmSensor[]>
   now: () => number
@@ -176,14 +179,16 @@ export function realSensorDeps(localPath: (english: string) => string, onProblem
   // throttle: begin
   let fields: Promise<string[]> | null = null
   // throttle: end
+  const nvidia = new NvidiaSmiStream({ exe: NVIDIA_SMI, now }) // light
   return {
     cpu: new CpuUtilitySampler({ localPath, now }),
     gpu: new GpuEngineSampler({ localPath, now }),
     cores: new CoreLoadSampler({ localPath, now }), // bottleneck
     hasNvidia: fs.existsSync(NVIDIA_SMI),
     legacyCpuLoad: async () => (await si.currentLoad()).currentLoad,
-    nvidiaSmi: async (extra = []) =>
-      (await runFile(NVIDIA_SMI, [`--query-gpu=${['utilization.gpu', 'temperature.gpu', 'clocks.sm', 'clocks.max.sm', ...extra].join(',')}`, '--format=csv,noheader,nounits'], 5000)).stdout, // throttle: extra fields
+    // light: one nvidia-smi in its loop mode while the overlay reads, not a new one every second
+    nvidiaSmi: (extra = []) => nvidia.read(['utilization.gpu', 'temperature.gpu', 'clocks.sm', 'clocks.max.sm', ...extra]), // throttle: extra fields
+    nvidiaStop: () => nvidia.stop(), // light
     // throttle: begin
     nvidiaFields: () => {
       fields ??= runFile(NVIDIA_SMI, ['--help-query-gpu'], 10_000).then((r) => pickThrottleFields(r.stdout))
@@ -222,6 +227,7 @@ export class SensorReader {
     this.deps.cpu.stop()
     this.deps.gpu.stop()
     this.deps.cores?.stop() // bottleneck
+    this.deps.nvidiaStop?.() // light
   }
 
   async read(): Promise<SensorReading> {

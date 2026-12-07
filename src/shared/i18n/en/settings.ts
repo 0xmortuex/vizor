@@ -41,6 +41,15 @@ export const settings = {
   'data.title': 'Data and storage',
   'data.folder': 'Data folder',
   'data.folderDesc': 'Your games, profiles and settings are saved here.',
+  // light: begin
+  'self.minute': '{app} uses {memory} MB memory, {cpu}% CPU (last minute)',
+  'self.seconds': '{app} uses {memory} MB memory, {cpu}% CPU (last {seconds} s)',
+  'self.first': '{app} uses {memory} MB memory; CPU is shown from the next reading',
+  'self.note': 'Main process, windows, graphics and utility processes. Helper programs Vizor starts are not counted.',
+  'self.failed': 'Could not read Vizor’s own memory and CPU use: {error}',
+  'self.search': 'Vizor’s own memory and CPU use',
+  'self.kw': 'memory, ram, cpu, usage, resources, performance, heavy, light, own, self, diagnostics',
+  // light: end
   'search.helperSetup': 'Set up the admin helper',
   'search.helperStart': 'Start the admin helper',
   'search.helperLog': 'Open the admin helper log',

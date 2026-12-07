@@ -42,6 +42,15 @@ export const settings = {
   'data.title': 'Veriler ve depolama',
   'data.folder': 'Veri klasörü',
   'data.folderDesc': 'Oyunlarınız, profilleriniz ve ayarlarınız burada saklanır.',
+  // light: begin
+  'self.minute': '{app} {memory} MB bellek, %{cpu} işlemci kullanıyor (son bir dakika)',
+  'self.seconds': '{app} {memory} MB bellek, %{cpu} işlemci kullanıyor (son {seconds} sn)',
+  'self.first': '{app} {memory} MB bellek kullanıyor; işlemci kullanımı bir sonraki ölçümden itibaren gösterilir',
+  'self.note': 'Ana işlem, pencereler, grafik ve yardımcı işlemler. Vizor’un başlattığı yardımcı programlar sayılmaz.',
+  'self.failed': 'Vizor’un kendi bellek ve işlemci kullanımı okunamadı: {error}',
+  'self.search': 'Vizor’un kendi bellek ve işlemci kullanımı',
+  'self.kw': 'bellek, ram, işlemci, cpu, kullanım, kaynak, performans, ağır, hafif, tanılama',
+  // light: end
   'search.helperSetup': 'Yönetici yardımcısını kur',
   'search.helperStart': 'Yönetici yardımcısını başlat',
   'search.helperLog': 'Yönetici yardımcısının günlüğünü aç',

@@ -938,6 +938,7 @@ export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMa
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'hotkeys:set': { args: [string, string | null]; result: HotkeyOverview } // hotkeyedit: new keys for one row (null = off), through the feature's own setter
   'app:info': { args: []; result: AppInfo }
+  'app:selfUsage': { args: []; result: import('./self-usage').SelfUsage } // light: Vizor's own memory and CPU (Debug line)
   /** The language the app is shown in now (the setting, or the Windows display language when there is none). */
   'i18n:get': { args: []; result: Language }
   'window:minimize': { args: []; result: void }
@@ -1304,6 +1305,7 @@ export type InvokeChannel = keyof InvokeMap
 
 export const INVOKE_CHANNELS = [
   'app:info',
+  'app:selfUsage', // light
   'i18n:get',
   'window:minimize',
   'window:toggleMaximize',
