@@ -237,7 +237,7 @@ export function soundsReports(snap: SoundsSnapshot, svc?: SoundsHotkeySetters): 
 }
 
 /** hotkeyedit: a key whose setting may be empty (null = off). */
-function clearable(set: HotkeySetter | undefined): Pick<HotkeyEntry, 'edit' | 'set'> {
+export function clearable(set: HotkeySetter | undefined): Pick<HotkeyEntry, 'edit' | 'set'> {
   return set ? { edit: 'change-or-clear', set } : {}
 }
 

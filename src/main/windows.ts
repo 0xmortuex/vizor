@@ -13,7 +13,7 @@ export interface RendererLocation {
   rendererDir: string
 }
 
-export function pageUrl(loc: RendererLocation, page: 'index' | 'overlay' | 'crosshair' | 'taskbar' | 'sboverlay'): string { // sboverlay: its page
+export function pageUrl(loc: RendererLocation, page: 'index' | 'overlay' | 'crosshair' | 'taskbar' | 'sboverlay' | 'quickpanel'): string { // sboverlay: its page; quickpanel: its page
   if (loc.devServerUrl) return page === 'index' ? `${loc.devServerUrl}/` : `${loc.devServerUrl}/${page}.html`
   return pathToFileURL(path.join(loc.rendererDir, `${page}.html`)).href
 }
@@ -232,3 +232,36 @@ export function createSbOverlayWindow(opts: { preload: string; loc: RendererLoca
   return win
 }
 // sboverlay: end
+// quickpanel: begin
+/**
+ * The quick panel: as the soundboard overlay's window (transparent, frameless, always on top at the screen-saver
+ * level, NOT focusable, not in the taskbar), so a click on a tile never takes the focus from the game. Its own
+ * preload gives it only its view, the tile message and the close message.
+ */
+export function createQuickPanelWindow(opts: { preload: string; loc: RendererLocation }): BrowserWindow {
+  const win = new BrowserWindow({
+    width: 400,
+    height: 240,
+    transparent: true,
+    frame: false,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    focusable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    hasShadow: false,
+    show: false,
+    title: `${APP_NAME} quick panel`,
+    backgroundColor: '#00000000',
+    webPreferences: { ...securePrefs(opts.preload), backgroundThrottling: false }
+  })
+  win.setAlwaysOnTop(true, 'screen-saver')
+  const url = pageUrl(opts.loc, 'quickpanel')
+  lockDown(win, url)
+  void win.loadURL(url)
+  return win
+}
+// quickpanel: end

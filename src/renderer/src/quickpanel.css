@@ -1,0 +1,183 @@
+/* The quick panel window. Its colours, font and corners come from overlayCardLook() (src/shared/overlay-look.ts)
+   as --ov-* variables on the card, so every text is readable over any game picture. The sizes match panelSize()
+   in src/shared/quickpanel.ts: 12px padding, a 30px head, a 34px foot, 148 x 88 tiles, 8px gaps. */
+html,
+body.qp-body,
+body.qp-body #root {
+  background: transparent;
+  overflow: hidden;
+  margin: 0;
+}
+
+.qp-card {
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100vh;
+  padding: 12px;
+  border-radius: var(--ov-radius);
+  background: var(--ov-surface);
+  border: 1px solid var(--ov-edge);
+  color: var(--ov-text);
+  font-family: var(--ov-font);
+  text-shadow: var(--ov-shadow);
+  display: grid;
+  grid-template-rows: 30px 1fr 34px;
+}
+
+.qp-card[data-ov-style='hud'] {
+  corner-shape: bevel;
+}
+
+.qp-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.qp-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ov-label);
+  letter-spacing: 0.02em;
+}
+
+.qp-close {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid var(--ov-edge);
+  background: transparent;
+  color: var(--ov-text);
+  cursor: pointer;
+}
+
+.qp-close:hover,
+.qp-close:focus-visible {
+  border-color: var(--ov-label);
+}
+
+.qp-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--qp-cols), 148px);
+  grid-auto-rows: 88px;
+  gap: 8px;
+}
+
+.qp-tile {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: calc(var(--ov-radius) - 4px);
+  border: 1px solid var(--ov-edge);
+  border-left: 4px solid var(--ov-edge);
+  background: transparent;
+  color: var(--ov-text);
+  font: inherit;
+  text-align: left;
+  text-shadow: inherit;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.qp-tile.is-on {
+  border-left-color: var(--ov-label);
+}
+
+.qp-tile:hover {
+  border-color: var(--ov-label);
+}
+
+/* The tile the arrow keys are on: a ring as wide as the app's focus ring, in the label colour. */
+.qp-tile.is-focus {
+  outline: 2px solid var(--ov-label);
+  outline-offset: 2px;
+  border-color: var(--ov-label);
+}
+
+.qp-tile.is-unavailable {
+  border-style: dashed;
+  border-left-style: solid;
+  cursor: default;
+}
+
+.qp-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ov-label);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qp-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.qp-state-text {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qp-tile:not(.is-on) .qp-state-text {
+  color: var(--ov-muted);
+}
+
+.qp-tile.is-on .qp-state-text,
+.qp-tile.is-busy .qp-state-text {
+  color: var(--ov-text);
+}
+
+.qp-pill {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--ov-label);
+  color: var(--ov-label);
+}
+
+.qp-reason {
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--ov-muted);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.qp-foot {
+  align-self: end;
+  font-size: 12px;
+  color: var(--ov-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qp-foot.is-problem {
+  color: var(--ov-bad);
+  font-weight: 600;
+}
+
+.qp-empty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ov-muted);
+}

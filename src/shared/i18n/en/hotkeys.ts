@@ -25,6 +25,7 @@ export const hotkeys = {
   'feature.gamma': 'Gamma light',
   'feature.screen': 'Screen filter',
   'feature.quick': 'Quick actions',
+  'feature.quickpanel': 'Quick panel', // quickpanel
   'feature.sounds': 'Soundboard',
   'feature.sboverlay': 'Soundboard overlay',
   'feature.voicefx': 'Voice changer',
@@ -43,6 +44,7 @@ export const hotkeys = {
   'action.categoryNext': 'Play the next sound in “{name}”',
   'action.categoryRandom': 'Play a random sound in “{name}”',
   'action.sboHold': 'Hold to show the soundboard overlay',
+  'action.quickpanel': 'Open or close the quick panel', // quickpanel
   'action.voicefx': 'Start or stop the voice changer',
   'action.voicePush': 'Listen for a voice command',
   'action.search': 'Go to the search',

@@ -27,6 +27,7 @@ import './entries-h-cbfilter' // cbfilter: colour-vision presets on the Screen p
 import './entries-autobackup' // autobackup
 import './entries-startopts' // startopts: Settings › Startup
 import './entries-dnd' // dnd: Quiet while I play
+import './entries-quickpanel' // quickpanel
 
 // ---- Settings page
 registerSearch([

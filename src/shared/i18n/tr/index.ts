@@ -43,6 +43,7 @@ import { devwatch } from './devwatch' // devwatch
 import { oldapp } from './oldapp' // oldapp
 import { driver } from './driver' // driver
 import { sboverlay } from './sboverlay' // sboverlay
+import { quickpanel } from './quickpanel' // quickpanel
 import { profiles } from './profiles' // profiles
 import { hotkeys } from './hotkeys' // hotkeys
 import { optimize } from './optimize' // optimize
@@ -95,6 +96,7 @@ export const tr = {
   devwatch, // devwatch
   driver, // driver
   sboverlay, // sboverlay
+  quickpanel, // quickpanel
   netfix, // netfix
   netbasic, // netbasic
   profiles, // profiles

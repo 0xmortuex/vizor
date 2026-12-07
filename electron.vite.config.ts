@@ -21,7 +21,8 @@ export default defineConfig({
           // sounds: begin
           'sounds-engine': resolve(__dirname, 'src/preload/sounds-engine.ts'),
           // sounds: end
-          sboverlay: resolve(__dirname, 'src/preload/sboverlay.ts') // sboverlay: the overlay window's own preload
+          sboverlay: resolve(__dirname, 'src/preload/sboverlay.ts'), // sboverlay: the overlay window's own preload
+          quickpanel: resolve(__dirname, 'src/preload/quickpanel.ts'), // quickpanel: the panel window's own preload
         },
         output: { format: 'cjs' }
       }
@@ -40,7 +41,8 @@ export default defineConfig({
           // sounds: begin
           'sounds-engine': resolve(__dirname, 'src/renderer/sounds-engine.html'),
           // sounds: end
-          sboverlay: resolve(__dirname, 'src/renderer/sboverlay.html') // sboverlay: the soundboard overlay
+          sboverlay: resolve(__dirname, 'src/renderer/sboverlay.html'), // sboverlay: the soundboard overlay
+          quickpanel: resolve(__dirname, 'src/renderer/quickpanel.html'), // quickpanel: the in-game quick panel
         }
       }
     }

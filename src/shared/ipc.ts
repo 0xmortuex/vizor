@@ -639,6 +639,23 @@ export interface SboInvokeMap {
 export const SBO_INVOKE_CHANNELS = ['sboverlay:get', 'sboverlay:set', 'sboverlay:setHotkey', 'sboverlay:preview', 'sboverlay:resetBroken'] as const satisfies readonly (keyof SboInvokeMap)[]
 export type SboChannel = (typeof SBO_INVOKE_CHANNELS)[number]
 // sboverlay: end (types)
+// quickpanel: begin (types)
+import type { QpPatch, QpSnapshot } from './quickpanel'
+
+export interface QpInvokeMap {
+  'quickpanel:get': { args: []; result: QpSnapshot }
+  'quickpanel:set': { args: [QpPatch]; result: QpSnapshot }
+  /** Set or clear the panel's hotkey; refused with the reason when it is reserved or another Vizor action uses it. */
+  'quickpanel:setHotkey': { args: [string | null]; result: QpSnapshot }
+  /** Open (true) or close (false) the panel from the page, without the hotkey (also in safe mode). */
+  'quickpanel:open': { args: [boolean]; result: QpSnapshot }
+  /** quickpanel.json could not be read: move it aside (never deleted) and start with the defaults. */
+  'quickpanel:resetBroken': { args: []; result: QpSnapshot }
+}
+
+export const QP_INVOKE_CHANNELS = ['quickpanel:get', 'quickpanel:set', 'quickpanel:setHotkey', 'quickpanel:open', 'quickpanel:resetBroken'] as const satisfies readonly (keyof QpInvokeMap)[]
+export type QpChannel = (typeof QP_INVOKE_CHANNELS)[number]
+// quickpanel: end (types)
 
 // deps: begin (types)
 import type { DepId, DepLink, DepStatus } from './deps'
@@ -886,7 +903,7 @@ export const STARTOPTS_INVOKE_CHANNELS = ['startopts:get', 'startopts:update', '
 export type StartOptsChannel = (typeof STARTOPTS_INVOKE_CHANNELS)[number]
 // startopts: end (types)
 
-export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */ { // all feature maps
+export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, QpInvokeMap /* quickpanel */, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'hotkeys:set': { args: [string, string | null]; result: HotkeyOverview } // hotkeyedit: new keys for one row (null = off), through the feature's own setter
   'app:info': { args: []; result: AppInfo }
@@ -1370,6 +1387,7 @@ export const INVOKE_CHANNELS = [
   ...VOICEFX_INVOKE_CHANNELS, // voicefx: registered here
   ...RECAP_INVOKE_CHANNELS, // recap: registered here
   ...SBO_INVOKE_CHANNELS, // sboverlay: registered here
+  ...QP_INVOKE_CHANNELS, // quickpanel: registered here
   ...NETFIX_INVOKE_CHANNELS, // netfix: registered here
   ...NL_INVOKE_CHANNELS, // nlcontrol: registered here
   ...DEVWATCH_INVOKE_CHANNELS, // devwatch: registered here
@@ -1571,7 +1589,8 @@ export interface EventMap {
   /** About ten a second while the voice changer runs and its tab is open. */
   'voicefx:level': VoiceFxLevel, // voicefx: event
   'recap:snapshot': RecapSnapshot, // recap: event
-  'sboverlay:state': SboSnapshot // sboverlay: event
+  'sboverlay:state': SboSnapshot, // sboverlay: event
+  'quickpanel:state': QpSnapshot, // quickpanel: event
 }
 
 export type EventChannel = keyof EventMap
@@ -1619,7 +1638,8 @@ export const EVENT_CHANNELS = [
   'voicefx:state', // voicefx: event
   'voicefx:level', // voicefx: event
   'recap:snapshot', // recap: event
-  'sboverlay:state' // sboverlay: event
+  'sboverlay:state', // sboverlay: event
+  'quickpanel:state', // quickpanel: event
 ] as const satisfies readonly EventChannel[]
 
 /** What the preload puts on window.vizor. */

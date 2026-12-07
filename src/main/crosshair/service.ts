@@ -76,6 +76,11 @@ export class CrosshairService {
     }
   }
 
+  /** quickpanel: the id of the stock or saved crosshair on screen now, or null (hidden, or an unsaved design). */
+  shownPresetId(): string | null {
+    return this.visible ? this.presetId : null
+  }
+
   // ---- what the owner and the controller call ------------------------------------------------
 
   /** The hotkey and the tray: hide when visible, otherwise show the default crosshair. */

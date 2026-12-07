@@ -1,0 +1,50 @@
+/* Overlay page › Quick panel card. Theme variables only. */
+.qp-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.qp-tile-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--edge-card);
+}
+
+.qp-tile-row .check-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.qp-move {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.qp-diag {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.qp-diag > div {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) 1fr;
+  gap: 12px;
+}
+
+.qp-diag dt {
+  color: var(--text-muted);
+}
+
+.qp-diag dd {
+  margin: 0;
+  word-break: break-word;
+}
