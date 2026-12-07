@@ -162,10 +162,10 @@ try {
   await sleep(500)
   await shotCard('debug')
 
-  // "Change" on the soundboard overlay row opens the Audio page at its hold key.
+  // "Open its page" on the soundboard overlay row opens the Audio page at its hold key.
   await set({ uiLevel: 'basic', uiDebug: false })
   await card().scrollIntoViewIfNeeded()
-  await card().getByRole('button', { name: /soundboard overlay/i }).click()
+  await card().getByRole('button', { name: /^Open the setting page of: .*soundboard overlay/i }).click() // hotkeyedit: the row also has a recorder and Clear
   await sleep(1800)
   const hit = await win.locator('[data-search-id="sboverlay.key"][data-search-hit="true"]').count()
   console.log('change -> sboverlay.key highlighted:', hit > 0)

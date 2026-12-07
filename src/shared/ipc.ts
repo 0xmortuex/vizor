@@ -888,6 +888,7 @@ export type StartOptsChannel = (typeof STARTOPTS_INVOKE_CHANNELS)[number]
 
 export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
+  'hotkeys:set': { args: [string, string | null]; result: HotkeyOverview } // hotkeyedit: new keys for one row (null = off), through the feature's own setter
   'app:info': { args: []; result: AppInfo }
   /** The language the app is shown in now (the setting, or the Windows display language when there is none). */
   'i18n:get': { args: []; result: Language }
@@ -1376,6 +1377,7 @@ export const INVOKE_CHANNELS = [
   ...OLDAPP_INVOKE_CHANNELS, // oldapp: registered here
   ...DRIVER_INVOKE_CHANNELS, // driver: registered here
   'hotkeys:overview', // hotkeys
+  'hotkeys:set', // hotkeyedit
   ...OPTIMIZE_INVOKE_CHANNELS, // optimize: registered here
   ...BACKUP_INVOKE_CHANNELS, // backup: registered here
   ...LAUNCH_INVOKE_CHANNELS, // launch: registered here

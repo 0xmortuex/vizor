@@ -207,6 +207,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...profilesIpcArgSchemas, // profiles: registered here
   ...driverIpcArgSchemas, // driver: registered here
   'hotkeys:overview': none, // hotkeys
+  'hotkeys:set': z.tuple([z.string().min(1).max(200), acceleratorSchema.nullable()]), // hotkeyedit
   ...optimizeIpcArgSchemas, // optimize: registered here
   ...backupIpcArgSchemas, // backup: registered here
   ...launchIpcArgSchemas, // launch: registered here

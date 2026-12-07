@@ -2787,13 +2787,19 @@ export async function startApp(): Promise<void> {
     safeMode,
     simulatedTaken: safeMode ? parseSimulatedTaken(process.env['VIZOR_HOTKEYS_TAKEN']) : []
   })
-  hotkeyRegistry.report('core', () => coreReports(store.get().settings, controller.hotkeyProblems))
-  hotkeyRegistry.report('quick', () => quickReports(quickService.state()))
-  hotkeyRegistry.report('sounds', () => soundsReports(soundsRuntime.service.snapshot()))
-  hotkeyRegistry.report('voice', () => voiceReports(voiceService.state()))
-  hotkeyRegistry.report('screen', () => screenReports(colorService.state()))
-  hotkeyRegistry.report('voicefx', () => voiceFxReports(voiceFxService.snapshot()))
-  hotkeyRegistry.report('sboverlay', () => sboReports(sbOverlayService.snapshot()))
+  // hotkeyedit: each report carries its feature's own setter (the one its page uses), for editing in the list
+  const saveCoreHotkey = (feature: 'overlay' | 'gamma' | 'crosshair', hotkey: string): unknown => {
+    const s = store.get().settings
+    const patch = feature === 'overlay' ? { overlay: { ...s.overlay, hotkey } } : feature === 'gamma' ? { gamma: { ...s.gamma, hotkey } } : { crosshair: { ...s.crosshair, hotkey } }
+    return handlers['settings:update'](patch)
+  }
+  hotkeyRegistry.report('core', () => coreReports(store.get().settings, controller.hotkeyProblems, saveCoreHotkey))
+  hotkeyRegistry.report('quick', () => quickReports(quickService.state(), (id, a) => quickService.setHotkey(id, a)))
+  hotkeyRegistry.report('sounds', () => soundsReports(soundsRuntime.service.snapshot(), soundsRuntime.service))
+  hotkeyRegistry.report('voice', () => voiceReports(voiceService.state(), (a) => voiceService.setPushKey(a)))
+  hotkeyRegistry.report('screen', () => screenReports(colorService.state(), (a) => colorService.setHotkey(a)))
+  hotkeyRegistry.report('voicefx', () => voiceFxReports(voiceFxService.snapshot(), (a) => voiceFxService.setHotkey(a)))
+  hotkeyRegistry.report('sboverlay', () => sboReports(sbOverlayService.snapshot(), (a) => sbOverlayService.setHotkey(a)))
   hotkeyRegistry.report('app', () => appReports())
   // hotkeys: end
   // profiles: begin (game profiles: every step goes through the services above; safe mode uses their memory backends)
@@ -2939,6 +2945,7 @@ export async function startApp(): Promise<void> {
     ...createRecapHandlers(recapService), // recap: handlers
     ...createSboHandlers(sbOverlayService), // sboverlay: handlers
     'hotkeys:overview': () => hotkeyRegistry.overview(), // hotkeys
+    'hotkeys:set': (id, accelerator) => hotkeyRegistry.set(id, accelerator), // hotkeyedit
     'i18n:get': () => mainLanguage(),
     'app:info': () => ({ appName: APP_NAME, version: app.getVersion(), safeMode, dataDir, isDev: !app.isPackaged }),
     'window:minimize': () => mainWindow?.minimize(),
