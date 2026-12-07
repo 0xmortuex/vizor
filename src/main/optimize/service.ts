@@ -15,6 +15,7 @@ import type { TweakId } from '../../shared/boost2'
 import { tweakIdSchema } from '../../shared/boost2'
 import type { DoctorCheck } from '../../shared/doctor'
 import type { StartupList } from '../../shared/extras'
+import type { NeverTouchEntry } from '../../shared/never-touch' // nevertouch
 import {
   OPTIMIZE_FILE_VERSION,
   inApplyOrder,
@@ -75,6 +76,8 @@ export interface OptimizeDeps {
   log: (line: string) => void
   /** Something changed that other pages show (games, boost settings). */
   changed?: () => void
+  /** nevertouch: the owner's never-touch list (data.json settings). Absent: none. */
+  neverTouch?: () => readonly NeverTouchEntry[]
 }
 
 const msg = (err: unknown): string => (err instanceof Error ? err.message : String(err))
@@ -127,7 +130,8 @@ export class OptimizeService {
       doctor,
       helperConnected: this.d.helperConnected(),
       problems,
-      safeMode: this.d.safeMode
+      safeMode: this.d.safeMode,
+      neverTouch: this.d.neverTouch?.() ?? [] // nevertouch
     })
     return this.plan
   }

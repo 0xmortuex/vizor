@@ -16,6 +16,7 @@ import { findGameChildren, TREE_CACHE_MS, type GameChild } from './processes/gam
 import type { BypassManager } from './bypass/manager'
 import { boostSessionSchema, executeBoost, restoreBoost, type BoostOps, type BoostSession } from './boost/executor'
 import { buildBoostPlan, isEmptyPlan, PROTECTED_EXES } from './boost/plan'
+import { neverTouchOf } from '../shared/never-touch' // nevertouch
 import type { GammaController } from './gamma/controller'
 import type { HelperConnection } from './helper/connection'
 import { readJsonFile, removeFile, writeJsonFile } from './json-file'
@@ -1393,14 +1394,14 @@ export class AppController {
           suspendApps: skip.has('boost-suspend') ? [] : game.boost.suspendApps
         }
       }
-      const plan = buildBoostPlan(gated, processes, plans, this.d.ownPids, children)
+      const plan = buildBoostPlan(gated, processes, plans, this.d.ownPids, children, neverTouchOf(this.data.settings)) // nevertouch
       const left = [...skip].filter((f) => f === 'boost-priority' || f === 'boost-suspend')
       const why = this.isProtected(game) ? t('games.notify.leftOutProtected', { game: game.name }) : t('games.notify.leftOutRisky')
       plan.warnings.push(t('games.notify.leftOut', { why, features: featureList(left, t) }))
       return plan
     }
     // acgate: end
-    return buildBoostPlan(game, processes, plans, this.d.ownPids, children)
+    return buildBoostPlan(game, processes, plans, this.d.ownPids, children, neverTouchOf(this.data.settings)) // nevertouch
   }
 
   async applyBoost(gameId: string): Promise<void> {

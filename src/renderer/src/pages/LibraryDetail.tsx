@@ -26,6 +26,8 @@ import { useApp } from '../state'
 import { AsyncButton, Badge, Button, Card, CheckRow, Modal, Notice, PageHead, Segmented, Spinner } from '../components/ui'
 import { CrosshairGameChoice, CrosshairNote } from '../components/CrosshairGame'
 import { AntiCheatPanel } from '../components/AntiCheatPanel' // acgate
+import { BoostAppRow } from './NeverTouchCard' // nevertouch
+import { matchProgram, neverTouchOf } from '../../../shared/never-touch' // nevertouch
 import { GameNativeHelper } from './crosshair/NativeHelpers'
 import { DEFAULT_CROSSHAIR_SPEC, findCrosshair } from '../../../shared/crosshair-presets'
 
@@ -357,12 +359,14 @@ export function LibraryDetail({
   const why = (list: { exe: string; why: string }[], exe: string): string | null => list.find((s) => s.exe.toLowerCase() === exe.toLowerCase())?.why ?? null
 
   const canCreate = profileExe !== null && (generic ? name.trim() !== '' : true)
-  const full: PresetSelection | null = profileExe ? { ...ticks, presetId: preset.id, exe: profileExe, name: generic ? name.trim() : name.trim() || preset.name } : null
+  // nevertouch: programs on the never-touch list are not put in the game's boost lists
+  const keep = (n: string): boolean => matchProgram(neverTouchOf(data.settings), n) === null
+  const full: PresetSelection | null = profileExe ? { ...ticks, closeApps: ticks.closeApps.filter(keep), suspendApps: ticks.suspendApps.filter(keep), presetId: preset.id, exe: profileExe, name: generic ? name.trim() : name.trim() || preset.name } : null
 
   const ticked = [
     ticks.bypassProfileId ? t('library.tick.bypass') : null,
-    ticks.closeApps.length ? t('library.tick.close', { n: ticks.closeApps.length }) : null,
-    ticks.suspendApps.length ? t('library.tick.suspend', { n: ticks.suspendApps.length }) : null,
+    ticks.closeApps.filter(keep).length ? t('library.tick.close', { n: ticks.closeApps.filter(keep).length }) : null,
+    ticks.suspendApps.filter(keep).length ? t('library.tick.suspend', { n: ticks.suspendApps.filter(keep).length }) : null,
     ticks.raisePriority ? t('library.tick.priority') : null,
     ticks.powerPlan !== 'none' ? t(`library.tick.power.${ticks.powerPlan}`) : null,
     ticks.gammaPreset !== 'off' ? t(`library.tick.gamma.${ticks.gammaPreset}`) : null,
@@ -473,14 +477,14 @@ export function LibraryDetail({
               <span className="label">{t('library.boost.close')}</span>
               {closeNames.length === 0 && <span className="muted small">{t('library.noSuggestion')}</span>}
               {closeNames.map((e) => (
-                <CheckRow key={e} label={e} mono desc={why(preset.boost.closeSuggestions, e) ?? t('library.boost.fromProfile')} checked={ticks.closeApps.some((x) => x.toLowerCase() === e.toLowerCase())} onChange={(v) => setTicks({ ...ticks, closeApps: toggle(ticks.closeApps, e, v), suspendApps: v ? toggle(ticks.suspendApps, e, false) : ticks.suspendApps })} />
+                <BoostAppRow key={e} exe={e} kind="close" desc={why(preset.boost.closeSuggestions, e) ?? t('library.boost.fromProfile')} checked={ticks.closeApps.some((x) => x.toLowerCase() === e.toLowerCase())} onChange={(v) => setTicks((cur) => ({ ...cur, closeApps: toggle(cur.closeApps, e, v), suspendApps: v ? toggle(cur.suspendApps, e, false) : cur.suspendApps }))} />
               ))}
             </div>
             <div className="field">
               <span className="label">{t('library.boost.suspend')}</span>
               {suspendNames.length === 0 && <span className="muted small">{t('library.noSuggestion')}</span>}
               {suspendNames.map((e) => (
-                <CheckRow key={e} label={e} mono desc={why(preset.boost.suspendSuggestions, e) ?? t('library.boost.fromProfile')} checked={ticks.suspendApps.some((x) => x.toLowerCase() === e.toLowerCase())} onChange={(v) => setTicks({ ...ticks, suspendApps: toggle(ticks.suspendApps, e, v), closeApps: v ? toggle(ticks.closeApps, e, false) : ticks.closeApps })} />
+                <BoostAppRow key={e} exe={e} kind="suspend" desc={why(preset.boost.suspendSuggestions, e) ?? t('library.boost.fromProfile')} checked={ticks.suspendApps.some((x) => x.toLowerCase() === e.toLowerCase())} onChange={(v) => setTicks((cur) => ({ ...cur, suspendApps: toggle(cur.suspendApps, e, v), closeApps: v ? toggle(cur.closeApps, e, false) : cur.closeApps }))} />
               ))}
             </div>
             <CheckRow

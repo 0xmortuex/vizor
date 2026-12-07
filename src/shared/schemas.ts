@@ -11,6 +11,7 @@ import { OVERLAY_COLOR_MODES } from './overlay-look' // ovtheme
 import { UI_LEVELS } from './levels'
 import { NAV_LAYOUTS } from './nav'
 import { noticePrefsSchema } from './notice-prefs' // notifprefs
+import { neverTouchListSchema } from './never-touch' // nevertouch
 
 export * from './crosshair-schema'
 
@@ -165,7 +166,9 @@ export const settingsSchema = z.object({
     custom: gammaSettingsSchema
   }),
   pingTargets: z.array(pingTargetSchema).min(1).max(8),
-  crosshair: crosshairSettingsSchema
+  crosshair: crosshairSettingsSchema,
+  /** nevertouch: programs Optimize never suggests and the boost never closes or pauses (src/shared/never-touch.ts). Absent: none. */
+  neverTouch: neverTouchListSchema.optional(),
 })
 export type Settings = z.infer<typeof settingsSchema>
 

@@ -24,6 +24,7 @@ import { UpdatesCard } from './updates/UpdatesCard' // whatsnew
 import { OldAppCard } from './oldapp/OldAppCard' // oldapp
 import { BackupCard } from './backup/BackupCard' // backup
 import { NotificationsCard } from './NotificationsCard' // notifprefs
+import { NeverTouchCard } from './NeverTouchCard' // nevertouch
 import { helperBasicActions, helperSummaryKey, hotkeyConflict, normalizeZapretDir, zapretDirProblem, type HotkeyOwner } from './settings-logic'
 
 export function SettingsPage(): ReactNode {
@@ -213,6 +214,7 @@ export function SettingsPage(): ReactNode {
 
         {/* blackbox: begin */}
         <Level min="advanced"><BlackBoxSettingsCard /></Level>
+        <NeverTouchCard /> {/* nevertouch */}
         {/* blackbox: end */}
 
         <Card min="advanced" title={t('settings.zapret.title')} icon={FolderCog} className="span-all" searchId="settings.zapret">

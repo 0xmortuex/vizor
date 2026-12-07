@@ -2,6 +2,9 @@
  * Builds the boost preview: exactly what would be closed, suspended,
  * re-prioritised and switched, computed from the current process list.
  * Pure: nothing here touches the system.
+ *
+ * `neverTouch` is the owner's never-touch list: a program on it is never closed or paused, whatever the
+ * game's lists say; the preview says so in its warnings.
  */
 import type { GameProfile } from '../../shared/schemas'
 import type { AppAction, BoostPlan, PowerPlanChange } from '../../shared/types'
@@ -10,35 +13,13 @@ import { groupByName } from '../processes/list'
 import { choosePlan, type PowerPlan } from '../power/powercfg'
 import type { GameChild } from '../processes/game-tree'
 import { t } from '../i18n'
+import { ALWAYS_LEFT_ALONE_EXES, isAlwaysLeftAlone, matchProgram, type NeverTouchEntry } from '../../shared/never-touch' // nevertouch
 
-/** Never closed or suspended, whatever the profile says. */
-export const PROTECTED_EXES: ReadonlySet<string> = new Set(
-  [
-    'system',
-    'registry',
-    'smss.exe',
-    'csrss.exe',
-    'wininit.exe',
-    'winlogon.exe',
-    'services.exe',
-    'lsass.exe',
-    'lsaiso.exe',
-    'svchost.exe',
-    'dwm.exe',
-    'explorer.exe',
-    'fontdrvhost.exe',
-    'sihost.exe',
-    'ctfmon.exe',
-    'audiodg.exe',
-    'conhost.exe',
-    'msmpeng.exe',
-    'securityhealthservice.exe',
-    'winws.exe',
-    'vizor.exe',
-    'game control center.exe',
-    'electron.exe'
-  ].map((s) => s.toLowerCase())
-)
+/**
+ * Never closed or suspended, whatever the profile says (src/shared/never-touch.ts, shown read-only on the
+ * Never touch card). Anti-cheat programs are matched by name prefix there too (`isAlwaysLeftAlone`).
+ */
+export const PROTECTED_EXES: ReadonlySet<string> = new Set(ALWAYS_LEFT_ALONE_EXES)
 
 export type { BoostPlan }
 
@@ -52,7 +33,8 @@ export function buildBoostPlan(
   processes: readonly ProcessInfo[],
   plans: readonly PowerPlan[],
   ownPids: ReadonlySet<number>,
-  children: readonly GameChild[] = []
+  children: readonly GameChild[] = [],
+  neverTouch: readonly NeverTouchEntry[] = []
 ): BoostPlan {
   const warnings: string[] = []
   const groups = groupByName(processes.filter((p) => !ownPids.has(p.pid)))
@@ -75,8 +57,12 @@ export function buildBoostPlan(
         warnings.push(kind === 'close' ? t('boost.warn.gameItselfClose', { name }) : t('boost.warn.gameItselfSuspend', { name }))
         continue
       }
-      if (PROTECTED_EXES.has(key)) {
+      if (isAlwaysLeftAlone(key)) {
         warnings.push(kind === 'close' ? t('boost.warn.protectedClose', { name }) : t('boost.warn.protectedSuspend', { name }))
+        continue
+      }
+      if (matchProgram(neverTouch, name)) {
+        warnings.push(kind === 'close' ? t('nevertouch.boost.leftClose', { name }) : t('nevertouch.boost.leftSuspend', { name }))
         continue
       }
       const g = byName.get(key)
@@ -93,7 +79,7 @@ export function buildBoostPlan(
   if (game.boost.enabled && game.boost.raisePriority) {
     // A child only counts when it is in the current process list, is not this app and is not on the protected list.
     const running = new Set(processes.map((p) => p.pid))
-    const kids = children.filter((c) => running.has(c.pid) && !ownPids.has(c.pid) && !PROTECTED_EXES.has(c.name.toLowerCase()) && !gamePids.includes(c.pid))
+    const kids = children.filter((c) => running.has(c.pid) && !ownPids.has(c.pid) && !isAlwaysLeftAlone(c.name) && !gamePids.includes(c.pid))
     if (gamePids.length > 0 || kids.length > 0) {
       priority = { pids: [...gamePids, ...kids.map((c) => c.pid)], to: 'high' }
       if (kids.length > 0) {
