@@ -42,6 +42,7 @@ import { AutoTuneService } from './boost2/tune-service'
 import { QuickTestService } from './boost2/quick-service' // quick
 import { AppController } from './controller'
 import { CrosshairService, type CrosshairDriver, type DisplayProvider } from './crosshair/service'
+import { ADS_VK, AdsHideWatcher, FakeAdsButtonSource } from './crosshair/ads-hide' // adshide
 import { runEditCommand } from './edit'
 import { GammaController, gammaRestoreSchema, type GammaDevice } from './gamma/controller'
 import { listenForHelper } from './helper/host'
@@ -998,9 +999,24 @@ export async function startApp(): Promise<void> {
     displays: displayProvider,
     scheduler: realScheduler,
     reportError: (m) => controller.reportError(m),
-    changed: () => controller.notifyChanged(),
+    changed: () => {
+      controller.notifyChanged()
+      syncAdsHide() // adshide
+    },
     runningPids: () => controller.runningGames().flatMap((g) => g.pids)
   })
+  // adshide: begin (hide the crosshair while a mouse button is held; read-only polling, safe mode reads nothing)
+  const adsHide = new AdsHideWatcher({
+    source: safeMode ? new FakeAdsButtonSource() : { isDown: (b) => isKeyDown(ADS_VK[b]) },
+    scheduler: realScheduler,
+    now: () => performance.now(),
+    setHidden: (hidden) => {
+      if (crosshairWindow && !crosshairWindow.isDestroyed()) crosshairWindow.setOpacity(hidden ? 0 : 1)
+    },
+    reportError: (m) => controller.reportError(m)
+  })
+  const syncAdsHide = (): void => adsHide.sync(store.get().settings.crosshair.adsHide, crosshairService.status().visible)
+  // adshide: end
 
   // sessions: begin (play-session history: own file sessions.json; nothing leaves this PC)
   let lagRecorder: LagRecorder | null = null // lag: set below, once the controller exists
@@ -1701,6 +1717,7 @@ export async function startApp(): Promise<void> {
     send(overlayWindow, 'overlay:settings', next.settings.overlay)
     send(overlayWindow, 'overlay:look', overlayLookOf(next.settings)) // ovtheme
     crosshairService.refresh()
+    syncAdsHide() // adshide
     return next
   }
 

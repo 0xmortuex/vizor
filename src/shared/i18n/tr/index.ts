@@ -62,6 +62,7 @@ import { latbadge } from './latbadge' // latbadge
 import { cs2clips } from './cs2clips' // cs2clips
 import { msimode } from './msimode' // msimode
 import { ptt } from './ptt' // ptt
+import { adshide } from './adshide' // adshide
 
 export const tr = {
   common,
@@ -124,5 +125,6 @@ export const tr = {
   latbadge, // latbadge
   cs2clips, // cs2clips
   msimode, // msimode
-  ptt // ptt
+  ptt, // ptt
+  adshide // adshide
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }
