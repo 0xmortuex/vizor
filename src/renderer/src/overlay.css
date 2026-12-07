@@ -70,3 +70,12 @@ body.overlay-body {
 .ov-bad-v {
   color: var(--ov-bad);
 }
+
+/* latbadge: the present-mode badge in the theme's good or warning colour (readable over any game, overlay-look.ts). */
+.ov-v.ov-good {
+  color: var(--ov-good);
+}
+
+.ov-v.ov-warn {
+  color: var(--ov-warn);
+}

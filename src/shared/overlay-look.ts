@@ -22,7 +22,7 @@ export function overlayLookOf(s: Settings): OverlayLookInput {
 }
 
 /** The text colours of the card: values, the labels (accent), the reasons and a lost reading. */
-export const OVERLAY_TEXT_ROLES = ['text', 'label', 'muted', 'bad'] as const
+export const OVERLAY_TEXT_ROLES = ['text', 'label', 'muted', 'bad', 'good', 'warn'] as const // latbadge: good, warn (the present-mode badge)
 export type OverlayTextRole = (typeof OVERLAY_TEXT_ROLES)[number]
 
 export interface OverlayPalette extends Record<OverlayTextRole, string> {
@@ -37,14 +37,14 @@ export const OVERLAY_TEXT_RATIO = 4.5
 
 /** The app's own dark and light themes (their values are in styles.css; tests/overlay-look.test.ts compares). */
 const APP_THEMES: Record<'dark' | 'light', Omit<OverlayPalette, 'alpha'>> = {
-  dark: { surface: '#161a25', text: '#eef0f6', label: '#a99dff', muted: '#a3abbf', bad: '#fb7185' },
-  light: { surface: '#ffffff', text: '#141826', label: '#4c3bd6', muted: '#48506a', bad: '#be123c' }
+  dark: { surface: '#161a25', text: '#eef0f6', label: '#a99dff', muted: '#a3abbf', bad: '#fb7185', good: '#4ade80', warn: '#fbbf24' }, // latbadge: good, warn
+  light: { surface: '#ffffff', text: '#141826', label: '#4c3bd6', muted: '#48506a', bad: '#be123c', good: '#166534', warn: '#92400e' } // latbadge: good, warn
 }
 
 function themeColours(id: ThemeId, mode: ThemeContrast): Omit<OverlayPalette, 'alpha'> {
   if (id === 'dark' || id === 'light') return APP_THEMES[id]
   const p = vizorPalette(id, mode)
-  return { surface: p.PANEL, text: p.FG, label: p.ACC_TEXT, muted: p.MUTED, bad: p.STATUS.danger.color }
+  return { surface: p.PANEL, text: p.FG, label: p.ACC_TEXT, muted: p.MUTED, bad: p.STATUS.danger.color, good: p.STATUS.ok.color, warn: p.STATUS.warn.color } // latbadge: good, warn
 }
 
 /**
@@ -86,6 +86,8 @@ const CLASSIC: OverlayCardLook = {
     '--ov-label': '#9be9f7',
     '--ov-muted': '#d6dbea',
     '--ov-bad': '#d6dbea',
+    '--ov-good': '#86efac', // latbadge
+    '--ov-warn': '#fcd34d', // latbadge
     '--ov-font': "'Cascadia Mono', Consolas, monospace",
     '--ov-shadow': '0 1px 2px rgba(0, 0, 0, 0.6)',
     '--ov-radius': '12px'
@@ -111,6 +113,8 @@ export function overlayCardLook(look: OverlayLookInput, colors: OverlayColorMode
       '--ov-label': p.label,
       '--ov-muted': p.muted,
       '--ov-bad': p.bad,
+      '--ov-good': p.good, // latbadge
+      '--ov-warn': p.warn, // latbadge
       '--ov-font': family === null ? "'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif" : `'${family}', 'Segoe UI', sans-serif`,
       // a shadow helps light text; under dark text it only smudges
       '--ov-shadow': isDarkTheme(look.theme) ? '0 1px 2px rgba(0, 0, 0, 0.5)' : 'none',

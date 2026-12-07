@@ -20,6 +20,8 @@ import { QuietPlay } from './quiet-play' // dnd
 import { APP_MODEL_ID, APP_NAME, DATA_FILE, GAMMA_RESTORE_FILE, HELPER_LOG_FILE, HELPER_SESSION_FILE } from '../shared/app'
 import type { EventChannel, EventMap } from '../shared/ipc'
 import { APP_DATA_VERSION, type AppData } from '../shared/schemas'
+import { dominantPresentMode, latencyBadgesOn } from '../shared/present-mode' // latbadge
+import { effectiveLevel, levelAllows } from '../shared/levels' // latbadge
 import { themeWindowBackground } from '../shared/themes'
 import { overlayLookOf } from '../shared/overlay-look' // ovtheme
 import { identityRamp } from '../shared/gamma-curve'
@@ -825,7 +827,8 @@ export async function startApp(): Promise<void> {
         fpsSource: fps.source,
         ping: first ? { label: first.label, ms: first.stats.last } : null,
         sensors: sensorsNow,
-        ...(recentFrames.length > 0 ? { frametimesMs: recentFrames } : {}) // extras
+        ...(recentFrames.length > 0 ? { frametimesMs: recentFrames } : {}), // extras
+        ...(latencyBadgesOn(store.get().settings.overlay.showLatencyBadges, levelAllows(effectiveLevel(store.get().settings), 'advanced')) ? { presentMode: latbadgeFixture !== null ? dominantPresentMode([{ ms: 16, mode: latbadgeFixture }]) : controller.currentPresentMode() } : {}) // latbadge
       }
       send(overlayWindow, 'overlay:metrics', metrics)
       send(mainWindow, 'overlay:metrics', metrics) // the Overlay page shows the same numbers and reasons
@@ -1067,6 +1070,8 @@ export async function startApp(): Promise<void> {
   const frames = new FrameCollector(os.cpus().length) // bottleneck: logical processors
   // VIZOR_FRAMES_FIXTURE=1 (safe mode only): synthetic frames so the Overlay page's graph can be shown without a game.
   const framesFixture = safeMode && process.env['VIZOR_FRAMES_FIXTURE'] === '1'
+  // latbadge: VIZOR_LATBADGE_FIXTURE=<PresentMode value> (safe mode only): a fixed present mode so the badge can be shown without a game.
+  const latbadgeFixture = safeMode ? (process.env['VIZOR_LATBADGE_FIXTURE'] ?? null) : null
   let fixtureTick = 0
   // throttle: begin (VIZOR_THROTTLE_FIXTURE=1, safe mode only: made-up throttle readings for screenshots)
   const throttleFixture = safeMode && process.env['VIZOR_THROTTLE_FIXTURE'] === '1'

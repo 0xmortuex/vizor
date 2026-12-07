@@ -18,6 +18,7 @@ import { POWER_SETTINGS, powerSettingKeySchema } from '../../shared/boost2'
 import { usbInstanceIdSchema } from '../../shared/devwatch'
 // devwatch: end
 import type { DoState } from '../../shared/dlpause' // dlpause
+import { PRESENT_MODE_MAX_LENGTH, type ModeRun } from '../../shared/present-mode' // latbadge
 
 /** Lines longer than this close the connection. */
 export const MAX_LINE_BYTES = 64 * 1024
@@ -130,6 +131,8 @@ export interface FpsFrameStream {
   pid: number
   swapChain: string
   frametimesMs: number[]
+  /** latbadge: each frame's PresentMode as runs, covering exactly the frames above. Absent when the CSV has no PresentMode column. */
+  modes?: ModeRun[]
 }
 
 export type HelperEvent =
@@ -177,7 +180,22 @@ const helperEventSchema = z.discriminatedUnion('type', [
     .object({
       type: z.literal('fps.frames'),
       streams: z
-        .array(z.object({ pid: z.number().int().positive(), swapChain: z.string().max(64), frametimesMs: z.array(z.number()).max(4000) }).strict())
+        .array(
+          z
+            .object({
+              pid: z.number().int().positive(),
+              swapChain: z.string().max(64),
+              frametimesMs: z.array(z.number()).max(4000),
+              // latbadge: begin
+              modes: z
+                .array(z.object({ mode: z.string().max(PRESENT_MODE_MAX_LENGTH), n: z.number().int().positive() }).strict())
+                .max(4000)
+                .optional()
+              // latbadge: end
+            })
+            .strict()
+            .refine((s) => s.modes === undefined || s.modes.reduce((a, r) => a + r.n, 0) === s.frametimesMs.length, { message: 'the present modes must cover exactly the frames' }) // latbadge
+        )
         .max(16)
     })
     .strict(),
