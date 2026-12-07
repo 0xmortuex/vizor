@@ -100,7 +100,7 @@ export function VoiceField({ id, profile, disabled, save }: { id: string; profil
  * App volumes for this game (Advanced): the mixer's rule for the game, the very same one Audio › App volumes
  * edits (mixer:saveRule). It is not a profile step: it is applied by the mixer when the game runs.
  */
-export function GameVolumesRule({ gameId, gameName }: { gameId: string; gameName: string }): ReactNode {
+export function GameVolumesRule({ gameId, gameName, onRule }: { gameId: string; gameName: string; onRule?: (has: boolean) => void }): ReactNode {
   const t = useT()
   const { run } = useApp()
   const [snap, setSnap] = useState<MixerSnapshot | null>(null)
@@ -133,7 +133,13 @@ export function GameVolumesRule({ gameId, gameName }: { gameId: string; gameName
           gameName={gameName}
           saved={snap.rules[gameId]?.entries ?? []}
           apps={snap.apps}
-          onSave={(id, entries) => void run(t('audio.mixer.saveRuleRun'), () => invoke('mixer:saveRule', { gameId: id, entries })).then((s) => s && setSnap(s))}
+          onSave={(id, entries) =>
+            void run(t('audio.mixer.saveRuleRun'), () => invoke('mixer:saveRule', { gameId: id, entries })).then((s) => {
+              if (!s) return
+              setSnap(s)
+              onRule?.((s.rules[id]?.entries.length ?? 0) > 0)
+            })
+          }
         />
       )}
     </div>

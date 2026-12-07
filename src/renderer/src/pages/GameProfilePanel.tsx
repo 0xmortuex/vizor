@@ -65,6 +65,18 @@ export function GameProfilePanel({ game, running }: { game: GameProfile; running
   const [screen, setScreen] = useState<ScreenState | null>(null)
   const [color, setColor] = useState<ScreenColorState | null>(null)
   const [readProblem, setReadProblem] = useState<string | null>(null)
+  // The game's app volume rule (Audio › App volumes) counts as something chosen for this game.
+  const [hasVolumeRule, setHasVolumeRule] = useState(false)
+  useEffect(() => {
+    let alive = true
+    invoke('mixer:snapshot').then(
+      (m) => alive && setHasVolumeRule((m.rules[game.id]?.entries.length ?? 0) > 0),
+      (err: unknown) => alive && setReadProblem(errorMessage(err))
+    )
+    return () => {
+      alive = false
+    }
+  }, [game.id])
   useEffect(() => {
     let alive = true
     Promise.all([invoke('screen:get'), invoke('screen:colorGet')]).then(
@@ -95,7 +107,7 @@ export function GameProfilePanel({ game, running }: { game: GameProfile; running
   const lastRun = state ? lastRunOf([...state.log].reverse(), game.id) : []
   const busyLine = running && lastRun[0]?.event === 'busy' ? lastRun[0] : null
   const applyFailures = lastRun.filter((e) => e.event === 'apply-failed')
-  const empty = isEmptyProfile(profile) && !game.crosshair?.show
+  const empty = isEmptyProfile(profile) && !game.crosshair?.show && !hasVolumeRule
   const chip = empty
     ? { tone: 'off' as const, text: t('profiles.ui.chipNone') }
     : stuck
@@ -222,7 +234,7 @@ export function GameProfilePanel({ game, running }: { game: GameProfile; running
       </div>
       {/* volmerge: the mixer's rule for this game (Audio › App volumes), not a profile step */}
       <Level min="advanced">
-        <GameVolumesRule gameId={game.id} gameName={game.name} />
+        <GameVolumesRule gameId={game.id} gameName={game.name} onRule={setHasVolumeRule} />
       </Level>
       <p className="small muted gp-note">{t('profiles.ui.rule')}</p>
 
