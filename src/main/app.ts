@@ -1258,7 +1258,8 @@ export async function startApp(): Promise<void> {
       ...(voice?.ownHotkeysNamed() ?? []),
       ...(screenColor?.ownHotkeysNamed() ?? []),
       ...(voiceFx?.ownHotkeysNamed() ?? []),
-      ...(sbOverlay?.ownHotkeysNamed() ?? [])
+      ...(sbOverlay?.ownHotkeysNamed() ?? []),
+      ...(quickPanel?.ownHotkeysNamed() ?? []) // quickpanel
     ],
     tracker: new ObsSessionTracker(),
     push: (s) => send(mainWindow, 'obs:state', s),
@@ -2889,7 +2890,8 @@ export async function startApp(): Promise<void> {
       ...voiceService.ownHotkeysNamed(),
       ...voiceFxService.ownHotkeysNamed(),
       ...colorService.ownHotkeysNamed(),
-      ...sbOverlayService.ownHotkeysNamed()
+      ...sbOverlayService.ownHotkeysNamed(),
+      ...(obs?.ownHotkeysNamed() ?? []) // obs
     ],
     read: () => readQpInput(qpWire),
     execute: (action) => executeQpAction(qpWire, action),
