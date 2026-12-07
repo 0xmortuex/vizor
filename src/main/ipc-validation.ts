@@ -70,6 +70,7 @@ import { coreParkIpcArgSchemas } from './corepark/handlers' // corepark: import
 import { nvProfileIpcArgSchemas } from './nvprofile/ipc-schemas' // nvprofile: import
 import { cpuLimitIpcArgSchemas } from './cpulimit/ipc-schemas' // cpulimit: import
 import { limiterIpcArgSchemas } from './limiter/ipc-schemas' // limiter: import
+import { footEqIpcArgSchemas } from './footeq/ipc-schemas' // footeq: import
 // netq: begin
 import { netqGameServerSchema, netqSettingsSchema, netqTargetInputSchema } from '../shared/netq'
 // netq: end
@@ -239,6 +240,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...nvProfileIpcArgSchemas, // nvprofile: registered here
   ...cpuLimitIpcArgSchemas, // cpulimit: registered here
   ...limiterIpcArgSchemas, // limiter: registered here
+  ...footEqIpcArgSchemas, // footeq: registered here
   // netq: begin
   'netq:get': none,
   'netq:subscribe': z.tuple([z.boolean()]),

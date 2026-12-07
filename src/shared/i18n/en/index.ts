@@ -66,6 +66,7 @@ import { corepark } from './corepark' // corepark
 import { nvprofile } from './nvprofile' // nvprofile
 import { cpulimit } from './cpulimit' // cpulimit
 import { limiter } from './limiter' // limiter
+import { footeq } from './footeq' // footeq
 
 export const en = {
   common,
@@ -134,5 +135,6 @@ export const en = {
   corepark, // corepark
   nvprofile, // nvprofile
   cpulimit, // cpulimit
-  limiter // limiter
+  limiter, // limiter
+  footeq // footeq
 } as const

@@ -31,6 +31,7 @@ export const profiles = {
   'kind.boost': 'Boost',
   'kind.obs': 'OBS', // obs
   'kind.cpu': 'CPU', // corepark
+  'kind.eq': 'Game EQ', // footeq
 
   'value.filterOff': 'Picture filter off',
   'value.eyeOn': 'On, strength {level}',

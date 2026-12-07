@@ -68,6 +68,7 @@ import { corepark } from './corepark' // corepark
 import { nvprofile } from './nvprofile' // nvprofile
 import { cpulimit } from './cpulimit' // cpulimit
 import { limiter } from './limiter' // limiter
+import { footeq } from './footeq' // footeq
 
 export const tr = {
   common,
@@ -136,5 +137,6 @@ export const tr = {
   corepark, // corepark
   nvprofile, // nvprofile
   cpulimit, // cpulimit
-  limiter // limiter
+  limiter, // limiter
+  footeq // footeq
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

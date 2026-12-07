@@ -23,6 +23,7 @@ import type { RestoreResult } from '../../shared/types'
 import { obsTokenSchema, type ObsToken, type ProfileObs } from '../../shared/obs' // obs
 import { cpuTokenSchema } from '../../shared/corepark' // corepark
 import type { CoreParkService } from '../corepark/service' // corepark
+import { eqPresetIdSchema, type EqPresetId } from '../../shared/footeq' // footeq
 import type { ProfileBackend, StepPlan } from './engine'
 import { t } from '../i18n'
 
@@ -113,6 +114,17 @@ export interface ObsLike {
 // obs: end
 /** corepark: the CPU step (src/main/corepark/service.ts). */
 export type CpuLike = Pick<CoreParkService, 'plan' | 'apply' | 'undo' | 'current'> // corepark
+// footeq: begin
+/** The Game EQ through Equalizer APO (src/main/footeq/service.ts). */
+export interface EqLike {
+  activePreset(): EqPresetId
+  /** Raises with the reason when the preset cannot be changed now (Vizor is not connected to EAPO). */
+  profileReady(): Promise<void>
+  profileApply(id: EqPresetId): Promise<void>
+  profileRestore(id: EqPresetId): Promise<void>
+}
+const eqTokenSchema = z.object({ before: eqPresetIdSchema }).strict()
+// footeq: end
 
 export interface ProfileBackendDeps {
   resolution: ResolutionLike
@@ -126,6 +138,7 @@ export interface ProfileBackendDeps {
   // profaudio: end
   obs?: ObsLike // obs
   cpu?: CpuLike // corepark
+  eq?: EqLike // footeq
 }
 
 const sizeCode = (s: Size): string => `${s.width} x ${s.height}`
@@ -201,6 +214,8 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
       case 'obs': // obs: read through the OBS service (plan/current), never here
       case 'cpu': // corepark: read through the CPU service (plan/current), never here
         return ''
+      case 'eq': // footeq
+        return `eq ${needEq().activePreset()}`
     }
   }
   // profaudio: begin
@@ -224,6 +239,12 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
     }
   }
   // profaudio: end
+  // footeq: begin
+  const needEq = (): EqLike => {
+    if (!d.eq) throw new Error(t('footeq.err.notReady'))
+    return d.eq
+  }
+  // footeq: end
   // obs: begin
   const needObs = (): ObsLike => {
     if (!d.obs) throw new Error(t('obs.err.notReady'))
@@ -260,6 +281,8 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
         if (!p.voice.on) return t('profiles.value.voiceOff')
         return p.voice.preset ? t('profiles.value.voiceOnPreset', { preset: t(`audio.vfx.preset.${p.voice.preset}`) }) : t('profiles.value.voiceOn')
       // profaudio: end
+      case 'eq': // footeq
+        return p.eq ? t(`footeq.preset.${p.eq.preset}`) : ''
       case 'obs': // obs
         return p.obs ? [p.obs.start === 'record' ? t('obs.profile.startRecord') : p.obs.start === 'replay' ? t('obs.profile.startReplay') : null, p.obs.scene !== null ? t('obs.profile.sceneValue', { scene: p.obs.scene }) : null].filter((x) => x !== null).join(', ') : ''
       case 'cpu': // corepark
@@ -317,6 +340,12 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
         return { already: r.already, before: r.before, after: r.after, afterText }
       }
       // corepark: end
+      // footeq: begin (not connected to EAPO: a failure with the reason, not a quiet skip)
+      if (kind === 'eq') {
+        if (!p.eq) throw new Error('no Game EQ choice')
+        await needEq().profileReady()
+      }
+      // footeq: end
       const before = codeNow(kind, game.id)
       let already = before === after
       if (kind === 'filter' && p.filter?.kind === 'profile') {
@@ -421,6 +450,13 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
           if (!p.cpu) throw new Error('no CPU choice')
           return { ...(await needCpu().apply(p.cpu, game.name)) }
         }
+        case 'eq': {
+          // footeq
+          if (!p.eq) throw new Error('no Game EQ choice')
+          const token = { before: needEq().activePreset() }
+          await needEq().profileApply(p.eq.preset)
+          return token
+        }
       }
     },
 
@@ -500,6 +536,11 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
           return needObs().profileUndo(obsTokenSchema.parse(token))
         case 'cpu': // corepark: after a restart too: the values stay in the power plan until they are put back
           return needCpu().undo(cpuTokenSchema.parse(token))
+        case 'eq': {
+          // footeq: after a restart too: vizor.txt stayed on the disk, so the preset from before is written back now
+          await needEq().profileRestore(eqTokenSchema.parse(token).before)
+          return null
+        }
       }
     },
 

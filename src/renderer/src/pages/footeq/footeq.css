@@ -1,0 +1,55 @@
+/* footeq: Audio › App volumes › Game EQ and the Game EQ field of a game profile. Theme variables only. */
+.footeq {
+  gap: 12px;
+}
+
+.footeq-p {
+  margin: 0;
+}
+
+.footeq-preset {
+  display: grid;
+  gap: 6px;
+  max-width: 560px;
+}
+
+.footeq-sub {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--edge-card);
+}
+
+.footeq-sub h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.footeq-bands {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.4fr) repeat(3, minmax(70px, 1fr)) auto;
+  gap: 6px 8px;
+  align-items: center;
+  max-width: 620px;
+}
+
+.footeq-band {
+  display: contents;
+}
+
+.footeq-debug {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.footeq-debug dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.footeq-sub .field {
+  max-width: 560px;
+}

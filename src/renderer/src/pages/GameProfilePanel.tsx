@@ -35,6 +35,7 @@ import { AsyncButton, Button, Field, Notice } from '../components/ui'
 import './game-profile.css'
 import { ObsGameFields } from './obs/ObsGameFields' // obs
 import { CpuDetails, CpuField } from './GameProfileCpu' // corepark
+import { GameEqField } from './footeq/FootEqCard' // footeq
 
 const KEEP = ''
 
@@ -219,6 +220,7 @@ export function GameProfilePanel({ game, running }: { game: GameProfile; running
         <OutputField id={id('output')} profile={profile} disabled={!state} save={save} />
         <VoiceField id={id('voice')} profile={profile} disabled={!state} save={save} />
         {/* profaudio: end */}
+        <GameEqField id={id('eq')} preset={profile.eq?.preset ?? null} disabled={!state} save={(preset) => void save({ eq: preset === null ? null : { preset } })} /> {/* footeq */}
         <Level min="advanced">
           <Field label={t('profiles.kind.mic')} htmlFor={id('mic')} hint={t('profiles.ui.micHint')} searchId="games.profile.mic">
             <select id={id('mic')} className="input" value={profile.mic ?? KEEP} disabled={!state} onChange={(e) => void save({ mic: e.target.value === KEEP ? null : (e.target.value as MicPresetName) })}>

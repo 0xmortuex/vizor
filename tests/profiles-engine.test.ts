@@ -40,7 +40,8 @@ class FakePc {
     // profaudio: end
     boost: 'boost off',
     obs: 'obs', // obs
-    cpu: 'cpu unchanged' // corepark
+    cpu: 'cpu unchanged', // corepark
+    eq: 'eq flat' // footeq
   }
   failApply: ProfileStepKind | null = null
   failUndo: ProfileStepKind | null = null

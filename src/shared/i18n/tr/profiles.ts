@@ -32,6 +32,7 @@ export const profiles = {
   'kind.boost': 'Hızlandırma',
   'kind.obs': 'OBS', // obs
   'kind.cpu': 'İşlemci (CPU)', // corepark
+  'kind.eq': 'Oyun EQ', // footeq
 
   'value.filterOff': 'Görüntü filtresi kapalı',
   'value.eyeOn': 'Açık, güç {level}',

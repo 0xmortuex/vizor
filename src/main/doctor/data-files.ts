@@ -41,6 +41,7 @@ import { PTT_FILE, PTT_FILE_VERSION, pttFileSchema } from '../../shared/ptt' // 
 import { COREPARK_FILE, COREPARK_FILE_VERSION, coreParkFileSchema } from '../../shared/corepark' // corepark
 import { CPULIMIT_FILE, CPULIMIT_FILE_VERSION, cpuLimitFileSchema } from '../../shared/cpulimit' // cpulimit
 import { LIMITER_FILE, LIMITER_FILE_VERSION, limiterFileSchema } from '../../shared/limiter' // limiter
+import { FOOTEQ_FILE, FOOTEQ_FILE_VERSION, footEqFileSchema } from '../../shared/footeq' // footeq
 import { LAUNCH_FILE, LAUNCH_FILE_VERSION, launchFileSchema, MAX_LAUNCH_EXES } from '../../shared/launch' // launch
 // saferun: begin
 import { SAFERUN_FILE, SAFERUN_FILE_VERSION, saferunFileSchema } from '../../shared/saferun'
@@ -770,6 +771,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // limiter: end
+  // footeq: begin
+  {
+    name: FOOTEQ_FILE,
+    get label(): string {
+      return t('footeq.files.label')
+    },
+    required: false,
+    currentVersion: FOOTEQ_FILE_VERSION,
+    describe(_v, raw) {
+      const d = footEqFileSchema.parse(raw)
+      return [t('footeq.files.summary', { preset: t(`footeq.preset.${d.active}`) }), t(d.connected ? 'footeq.files.connected' : 'footeq.files.notConnected')]
+    }
+  },
+  // footeq: end
   // launch: begin
   {
     name: LAUNCH_FILE,
