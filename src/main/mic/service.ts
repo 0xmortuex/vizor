@@ -118,6 +118,8 @@ export class MicService {
   private notice: { kind: 'restarted' | 'stillSilent'; text: string } | null = null
   /** The device the last refused start could not find (see missingDevice). Cleared by a start that worked and by Stop. */
   private startMissing: MicMissingDevice | null = null
+  /** The loudest input and output level per second, last 10 seconds, for the Start/Stop log lines. */
+  private recent: { second: number; mic: number; out: number }[] = []
 
   constructor(private readonly deps: MicServiceDeps) {
     this.inputWatch = new InputWatch(deps.noInputMs ?? 10000)
@@ -141,6 +143,7 @@ export class MicService {
       this.push()
     })
     this.manager.on('meters', (m) => {
+      this.noteLevels(m)
       this.watchInput(m)
       if (this.subscribed) deps.pushMeters(m)
     })
@@ -329,10 +332,33 @@ export class MicService {
       }
       this.deps.log('mic: started on the second try, after a device refresh')
     }
+    this.deps.log(`mic: started (input ${String(this.store.get().settings.input_name)}, output ${String(this.store.get().settings.output_name)})`)
     if (this.startMissing !== null) {
       this.startMissing = null
       this.push()
     }
+  }
+
+  private noteLevels(m: MicMeters): void {
+    const second = Math.floor((this.deps.now ?? Date.now)() / 1000)
+    const last = this.recent[this.recent.length - 1]
+    if (last && last.second === second) {
+      last.mic = Math.max(last.mic, m.mic_db)
+      last.out = Math.max(last.out, m.out_db)
+      return
+    }
+    this.recent.push({ second, mic: m.mic_db, out: m.out_db })
+    this.recent = this.recent.filter((r) => r.second > second - 10)
+  }
+
+  /** "input max -23.4 dB, output max -18.0 dB in the last 10 s", or a note that no meters came. */
+  private recentLevels(): string {
+    const second = Math.floor((this.deps.now ?? Date.now)() / 1000)
+    const rows = this.recent.filter((r) => r.second > second - 10)
+    if (rows.length === 0) return 'no level readings from the engine in the last 10 s'
+    const mic = Math.max(...rows.map((r) => r.mic))
+    const out = Math.max(...rows.map((r) => r.out))
+    return `input max ${mic.toFixed(1)} dB, output max ${out.toFixed(1)} dB in the last 10 s`
   }
 
   /**
@@ -354,6 +380,7 @@ export class MicService {
   }
 
   async stop(): Promise<void> {
+    this.deps.log(`mic: stopped (${this.recentLevels()})`)
     this.cancelAutoStartWait() // an explicit Stop also ends the wait for a device at app start
     this.notice = null // the user took over: what the app did by itself is no longer news
     this.startMissing = null

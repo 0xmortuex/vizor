@@ -217,6 +217,23 @@ describe('service with the fake engine', () => {
     expect(JSON.parse(fs.readFileSync(path.join(dir, 'mic.json'), 'utf8')).settings.preset).toBe('Loud')
   })
 
+  it('logs Start and Stop, with the loudest input and output level of the last 10 s at Stop', async () => {
+    const { s, meters, logs } = service()
+    s.subscribe(true)
+    await s.start()
+    expect(logs.some((l) => l.startsWith('mic: started (input '))).toBe(true)
+    await waitFor(() => meters.length > 3, 5000, 'meters')
+    await s.stop()
+    const stopped = logs.find((l) => l.startsWith('mic: stopped ('))
+    expect(stopped).toMatch(/^mic: stopped \(input max -?\d+\.\d dB, output max -?\d+\.\d dB in the last 10 s\)$/)
+  })
+
+  it('says so at Stop when no level readings came in', async () => {
+    const { s, logs } = service()
+    await s.stop()
+    expect(logs).toContain('mic: stopped (no level readings from the engine in the last 10 s)')
+  })
+
   it('hands the engine its own settings file with --settings, written from mic.json', async () => {
     const { s, dir } = service()
     await s.set({ target: -12 })
