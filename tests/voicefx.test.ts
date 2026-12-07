@@ -46,7 +46,7 @@ describe('voicefx line protocol', () => {
   it('reads every event the engine sends', () => {
     expect(parseVoiceFxLine('{"event":"hello","id":1,"version":"1.0.0","protocol":1,"audio":"MME","error":null}')).toEqual({
       ok: true,
-      event: { event: 'hello', id: 1, version: '1.0.0', protocol: 1, error: null, features: [] }
+      event: { event: 'hello', id: 1, version: '1.0.0', protocol: 1, error: null, features: [], noiseError: null } // noise: noiseError
     })
     const d = parseVoiceFxLine('\ufeff{"event":"devices","id":2,"inputs":["Mic "],"outputs":["CABLE Input (VB-Audio Virtual C"],"defaultInput":"Mic ","defaultOutput":null}')
     expect(d).toEqual({ ok: true, event: { event: 'devices', id: 2, inputs: ['Mic '], outputs: ['CABLE Input (VB-Audio Virtual C'], defaultInput: 'Mic ', defaultOutput: null } })
@@ -341,7 +341,7 @@ describe('voicefx service', () => {
     s.addPhrase('ben geldim')
     s.removePhrase('gg wp')
     const saved = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>
-    expect(saved).toMatchObject({ version: 2, crackle: 10, bass: 90, ttsRate: 3, ttsHear: false, phrases: ['ben geldim'] })
+    expect(saved).toMatchObject({ version: 3, crackle: 10, bass: 90, ttsRate: 3, ttsHear: false, phrases: ['ben geldim'] })
   })
 
   it('a broken file is not overwritten until "start fresh"', async () => {

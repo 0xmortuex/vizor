@@ -10,14 +10,16 @@ import { isCableLabel } from './sound-devices'
 import { VOICEFX_EXTRA_OFF, voiceFxEffectSchemas, type VoiceFxPresetId } from './voicefx-effects' // vfxpresets
 
 export const VOICEFX_FILE = 'voicefx.json'
-/** 2: the preset effects (pitch, robot, robotFreq, radio, echo, echoDelay); see VOICEFX_MIGRATIONS. */
-export const VOICEFX_FILE_VERSION = 2
+/** 2: the preset effects (pitch, robot, robotFreq, radio, echo, echoDelay); 3: noise suppression (noise); see VOICEFX_MIGRATIONS. */
+export const VOICEFX_FILE_VERSION = 3
 /** The line protocol version of vizor-voice-engine.exe this app speaks. */
 export const VOICEFX_PROTOCOL = 1
 export const VOICEFX_ENGINE_EXE = 'vizor-voice-engine.exe'
 
 /** Vizor's defaults (V_SLIDERS and the monitor slider). */
 export const VOICEFX_DEFAULTS = { crackle: 35, bass: 40, monitorVolume: 30 } as const
+/** noise: noise suppression starts off; at full strength once turned on (engine 1.3.0, feature "noise"). */
+export const VOICEFX_NOISE_DEFAULTS = { noiseSuppression: false, noiseStrength: 100 } as const
 /** Not F6 (Vizor's key): a bare function key is taken from every other program while this app runs. */
 export const VOICEFX_DEFAULT_HOTKEY = 'CommandOrControl+Shift+F6'
 export const VOICEFX_MAX_PHRASES = 50
@@ -45,6 +47,11 @@ export const voiceFxFileSchema = z
     echo: voiceFxEffectSchemas.echo,
     echoDelay: voiceFxEffectSchemas.echoDelay,
     // vfxpresets: end
+    // noise: begin (RNNoise on the microphone before the effects; independent of the preset)
+    noiseSuppression: z.boolean(),
+    /** How much of the cleaned voice replaces the untouched one (100 = all). */
+    noiseStrength: percent,
+    // noise: end
     monitorVolume: percent,
     ttsVoice: z.string().min(1).max(200).nullable(),
     ttsRate: rate,
@@ -67,6 +74,7 @@ export function createDefaultVoiceFxFile(): VoiceFxFile {
     crackle: VOICEFX_DEFAULTS.crackle,
     bass: VOICEFX_DEFAULTS.bass,
     ...VOICEFX_EXTRA_OFF, // vfxpresets
+    ...VOICEFX_NOISE_DEFAULTS, // noise
     monitorVolume: VOICEFX_DEFAULTS.monitorVolume,
     ttsVoice: null,
     ttsRate: 0,
@@ -92,6 +100,8 @@ export const voiceFxPatchSchema = z
     echo: voiceFxEffectSchemas.echo,
     echoDelay: voiceFxEffectSchemas.echoDelay,
     // vfxpresets: end
+    noiseSuppression: z.boolean(), // noise
+    noiseStrength: percent, // noise
     monitorVolume: percent,
     ttsVoice: z.string().min(1).max(200),
     ttsRate: rate,
@@ -165,6 +175,8 @@ export interface VoiceFxSnapshot {
   /** The preview sample is spoken and kept by the engine (the next preview starts at once). */
   sampleReady: boolean
   // vfxpresets: end
+  /** noise: why the running engine has no noise suppression (its hello.noiseError), or null. */
+  noiseError: string | null
 }
 
 export interface VoiceFxLevel {

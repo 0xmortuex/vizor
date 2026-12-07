@@ -32,10 +32,12 @@ export interface FakeVoiceFxOptions {
   /** The Windows default output is the cable: a preview is refused, like the real engine does. */
   defaultOutputIsCable?: boolean
   // vfxpresets: end
+  /** noise: rnnoise "did not load": hello has this noiseError and no "noise" feature, and set refuses noise: true. */
+  noiseError?: string
 }
 
-/** vfxpresets: the features the fake engine reports by default (engine 1.2.0; vfxlat: "latency"). */
-export const FAKE_FEATURES = ['effects', 'preview', 'stats', 'latency']
+/** vfxpresets: the features the fake engine reports by default (engine 1.3.0; vfxlat: "latency"; noise: "noise"). */
+export const FAKE_FEATURES = ['effects', 'preview', 'stats', 'latency', 'noise']
 
 export const FAKE_INPUTS = ['Microsoft Sound Mapper - Input', 'Microphone (Fake USB Mic)']
 export const FAKE_OUTPUTS = ['Microsoft Sound Mapper - Output', 'Speakers (Fake)', 'CABLE Input (VB-Audio Virtual C']
@@ -58,6 +60,7 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
   private speaking = false
   private previewing = false // vfxpresets
   private preview: NodeJS.Timeout | null = null // vfxpresets
+  private noise = { on: false, strength: 100 } // noise
   private exited = false
   private meter: NodeJS.Timeout | null = null
   private speech: NodeJS.Timeout | null = null
@@ -117,7 +120,7 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
     switch (cmd) {
       case 'hello':
         if (this.opts.silent) return
-        this.send({ event: 'hello', id, version: '1.0.0-fake', protocol: this.opts.protocol ?? VOICEFX_PROTOCOL, features: this.opts.features ?? FAKE_FEATURES, audio: 'fake', error: null })
+        this.send({ event: 'hello', id, version: '1.0.0-fake', protocol: this.opts.protocol ?? VOICEFX_PROTOCOL, features: this.features(), audio: 'fake', error: null, noiseError: this.opts.noiseError ?? null })
         if (this.opts.garbage) this.stdout.write('this is not json\n{"event":"level"}\n')
         return
       case 'devices':
@@ -142,11 +145,21 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
         this.meter = null
         this.send(this.state(id))
         return
-      case 'set':
+      case 'set': {
         if (m['monitor'] === true && !this.running) return fail('start the voice changer first')
+        // noise: begin (the engine's own checks)
+        const nz = m['noise']
+        const ns = m['noiseStrength']
+        if (nz !== undefined && typeof nz !== 'boolean') return fail('noise must be true or false')
+        if (ns !== undefined && (typeof ns !== 'number' || ns < 0 || ns > 100)) return fail('noiseStrength must be a number from 0 to 100')
+        if (nz === true && this.opts.noiseError) return fail(this.opts.noiseError)
+        if (typeof nz === 'boolean') this.noise.on = nz
+        if (typeof ns === 'number') this.noise.strength = ns
+        // noise: end
         if (typeof m['monitor'] === 'boolean') this.monitor = m['monitor']
         this.send(this.state(id))
         return
+      }
       case 'speak': {
         if (this.running) return fail('the voice changer is running; stop it first')
         const out = m['output']
@@ -221,7 +234,14 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
           streamLatencyMs: this.running ? { input: 46.4, output: 46.4 } : null,
           lastPreview: null,
           // vfxlat: engine 1.2.0 numbers
-          ...(this.has('latency') ? { hostApi: 'WASAPI', measuredMs: this.running ? 31.5 : null } : {})
+          ...(this.has('latency') ? { hostApi: 'WASAPI', measuredMs: this.running ? 31.5 : null } : {}),
+          // noise: engine 1.3.0 numbers
+          ...(this.has('noise')
+            ? {
+                noise: { on: this.noise.on, strength: this.noise.strength, delayMs: this.noise.on ? 10 : 0, msAvg: this.noise.on ? 0.3 : 0, msMax: this.noise.on ? 0.9 : 0, speech: this.noise.on && this.running ? 0.82 : null },
+                cpuPercent: this.running ? 4.2 : null
+              }
+            : {})
         })
         return
       // vfxpresets: end
@@ -237,7 +257,13 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
   private previewId: unknown = null
 
   private has(feature: string): boolean {
-    return (this.opts.features ?? FAKE_FEATURES).includes(feature)
+    return this.features().includes(feature)
+  }
+
+  /** noise: an engine whose rnnoise did not load does not list "noise". */
+  private features(): string[] {
+    const f = this.opts.features ?? FAKE_FEATURES
+    return this.opts.noiseError ? f.filter((x) => x !== 'noise') : f
   }
   // vfxpresets: end
 

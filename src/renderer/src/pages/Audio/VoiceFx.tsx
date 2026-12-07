@@ -8,6 +8,8 @@ import { pretty } from '../../format'
 import { useI18n, useT } from '../../i18n'
 import { DevicePicker } from '../Microphone'
 import { MoreEffectSliders, VoiceFxDebugCard, VoicePresets } from './VoiceFxPresets' // vfxpresets
+import { NoiseSuppression } from './VoiceFxNoise' // noise
+import type { DetailLevel } from '../../../../shared/levels' // noise
 
 type Run = <T>(label: string, action: () => Promise<T>, okText?: string) => Promise<T | undefined>
 
@@ -41,7 +43,7 @@ function useVoiceFx(): { snap: VoiceFxSnapshot | null; setSnap: (s: VoiceFxSnaps
 }
 
 /** A 0..100 slider that keeps its own value while dragging and saves shortly after the last move. */
-function PercentSlider({ label, desc, value, onSave }: { label: (v: string) => string; desc?: string; value: number; onSave: (v: number) => Promise<unknown> }): ReactNode {
+function PercentSlider({ label, desc, value, onSave, searchId, min }: { label: (v: string) => string; desc?: string; value: number; onSave: (v: number) => Promise<unknown>; searchId?: string; min?: DetailLevel }): ReactNode {
   const id = useId()
   const { fmt } = useI18n()
   const [draft, setDraft] = useState<number | null>(null)
@@ -55,7 +57,7 @@ function PercentSlider({ label, desc, value, onSave }: { label: (v: string) => s
   const shown = draft ?? value
   const text = fmt.percent(shown)
   return (
-    <Field label={label(text)} htmlFor={id} hint={desc}>
+    <Field label={label(text)} htmlFor={id} hint={desc} searchId={searchId} min={min}>
       <input
         id={id}
         type="range"
@@ -216,6 +218,7 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
             <div className="mic-bar" role="meter" aria-label={t('audio.vfx.changer.level')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((snap.running ? level : 0) * 100)}>
               <div className={`mic-bar-fill${level > 0.9 && snap.running ? ' warn' : ''}`} style={{ width: `${(snap.running ? level : 0) * 100}%` }} />
             </div>
+            <NoiseSuppression snap={snap} save={save} Slider={PercentSlider} /> {/* noise */}
             <SwitchRow searchId="p.sound.audio.voicefx.audio.vfx.monitor.title"
               title={t('audio.vfx.monitor.title')}
               desc={t('audio.vfx.monitor.desc')}

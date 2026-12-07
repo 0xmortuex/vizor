@@ -33,6 +33,7 @@ import './entries-light' // light
 import './entries-pad' // pad
 import './entries-profaudio' // profaudio: sound choices of a game profile
 import './entries-obs' // obs: Settings › OBS Studio
+import './entries-noise' // noise: noise suppression on the Voice changer tab
 
 // ---- Settings page
 registerSearch([
