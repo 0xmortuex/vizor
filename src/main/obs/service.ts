@@ -160,6 +160,7 @@ export class ObsService {
   private obsVersion: string | null = null
   private websocketVersion: string | null = null
   private recording = false
+  private streaming = false // bridge: OBS is streaming (the Vex link's "streamer")
   private replayBuffer: boolean | null = null
   private replaySeconds: number | null = null
   private scenes: string[] = []
@@ -225,6 +226,14 @@ export class ObsService {
   words(err: unknown): string {
     return obsErrorWords(err, this.where())
   }
+
+  // bridge: begin
+  /** Recording and streaming as OBS last said, while connected (the Vex link reads it once a second; nothing is asked of OBS). */
+  outputsNow(): { recording: boolean; streaming: boolean } {
+    const on = this.conn === 'connected'
+    return { recording: on && this.recording, streaming: on && this.streaming }
+  }
+  // bridge: end
 
   overlayPayload(): ObsOverlay | null {
     if (!this.store.get().overlay || this.conn !== 'connected') return null
@@ -413,6 +422,7 @@ export class ObsService {
   private async refreshOutputs(c: ObsClient): Promise<void> {
     const r = await c.request('GetRecordStatus')
     this.recording = r['outputActive'] === true
+    this.streaming = (await c.request('GetStreamStatus'))['outputActive'] === true // bridge
     try {
       const b = await c.request('GetReplayBufferStatus')
       this.replayBuffer = b['outputActive'] === true
@@ -453,6 +463,14 @@ export class ObsService {
         this.recording = runs
         break
       }
+      // bridge: begin
+      case 'StreamStateChanged': {
+        const runs = outputRunsAfter(data['outputState'])
+        if (runs === null) return
+        this.streaming = runs
+        break
+      }
+      // bridge: end
       case 'ReplayBufferStateChanged': {
         const runs = outputRunsAfter(data['outputState'])
         if (runs === null) return

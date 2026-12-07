@@ -93,6 +93,7 @@ export const backup = {
   'why.self': 'the backups themselves',
   'why.paths': 'program locations on this PC',
   'why.schedule': "this PC's automatic backup schedule, folder and runs", // autobackup
+  'why.live': 'what Vizor tells Vex right now; written again while Vizor runs', // bridge
   'why.zeroFilled': 'the file holds only zero bytes: a save was cut off (a crash or power cut)',
   'why.tokenKey': 'it has a key named "{key}"',
 

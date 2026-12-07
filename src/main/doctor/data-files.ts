@@ -72,6 +72,7 @@ import { DRIVER_FILE, DRIVER_FILE_VERSION, driverFileSchema } from '../../shared
 import { AUTO_BACKUP_FILE, AUTO_BACKUP_FILE_VERSION, autoBackupFileSchema } from '../../shared/auto-backup' // autobackup
 import { STARTOPTS_FILE, STARTOPTS_FILE_VERSION, startOptsFileSchema } from '../../shared/startopts' // startopts
 import { OBS_FILE, OBS_FILE_VERSION, obsFileSchema } from '../../shared/obs' // obs
+import { BRIDGE_FILE, BRIDGE_VERSION, bridgeFileSchema, VEXLINK_FILE, VEXLINK_FILE_VERSION, vexLinkFileSchema } from '../../shared/vexlink' // bridge
 import { t } from '../i18n'
 
 export type DataFileInspection =
@@ -614,6 +615,31 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // obs: end
+  // bridge: begin
+  {
+    name: VEXLINK_FILE,
+    get label(): string {
+      return t('vexlink.files.label')
+    },
+    required: false,
+    currentVersion: VEXLINK_FILE_VERSION,
+    describe(_v, raw) {
+      return [vexLinkFileSchema.parse(raw).enabled ? t('vexlink.files.on') : t('vexlink.files.off')]
+    }
+  },
+  {
+    name: BRIDGE_FILE,
+    get label(): string {
+      return t('vexlink.files.bridgeLabel')
+    },
+    required: false,
+    currentVersion: BRIDGE_VERSION,
+    describe(_v, raw) {
+      const d = bridgeFileSchema.parse(raw)
+      return [d.game?.running ? t('vexlink.files.game', { game: d.game.name }) : t('vexlink.files.noGame')]
+    }
+  },
+  // bridge: end
   // optimize: begin
   {
     name: OPTIMIZE_FILE,

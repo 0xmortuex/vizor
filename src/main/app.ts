@@ -391,6 +391,11 @@ import { createSaferunHandlers } from './saferun/handlers'
 import { fakeLauncher, realFeatureReader, realLauncher, type FakeMode } from './saferun/platform'
 import { SafeRunService } from './saferun/service'
 // saferun: end
+// bridge: begin (imports: "Tell Vex what I'm playing", vex-bridge.json for the Vex browser)
+import { BRIDGE_FILE, VEX_READS_FOLDER, VEXLINK_FILE } from '../shared/vexlink'
+import { VexLinkService } from './vexbridge/service'
+import { createVexLinkHandlers } from './vexbridge/handlers'
+// bridge: end
 // startopts: begin (start with Windows: open mode, the wait after sign-in, manual starts minimised)
 import { launchedAtLogin, showWindowAtStart, startDelayMs, STARTOPTS_FILE, waitLanguage } from '../shared/startopts'
 import { waitBeforeStart } from './startopts/gate'
@@ -1936,6 +1941,24 @@ export async function startApp(): Promise<void> {
     }
   })
   // scenes: end
+  // bridge: begin (Settings › Vex link: while on, vex-bridge.json says which game runs, the scene, OBS streaming / recording; docs/vex-bridge.md)
+  const scenesForBridge = sceneEngine
+  const vexLink = new VexLinkService({
+    settingsPath: path.join(dataDir, VEXLINK_FILE),
+    bridgePath: path.join(dataDir, BRIDGE_FILE),
+    vexPath: path.join(app.getPath('appData'), VEX_READS_FOLDER, BRIDGE_FILE),
+    safeMode,
+    now: () => Date.now(),
+    source: () => {
+      const o = obsService.outputsNow()
+      return { running: controller.runningGames(), profile: scenesForBridge.state().active?.sceneName ?? null, streaming: o.streaming, recording: o.recording }
+    },
+    log: (line) => helperLog.error(line),
+    push: (s) => send(mainWindow, 'vexlink:state', s)
+  })
+  vexLink.start()
+  app.once('will-quit', () => vexLink.shutdown()) // the last write says nothing is running
+  // bridge: end
   // devwatch: begin (read-only once a minute; the power-saving fix only on a click, through the admin helper, journal first)
   // Safe mode: a made-up headset and an in-memory setting; the real log, WMI and the helper are never touched.
   let devwatchSeq = 0
@@ -3184,6 +3207,7 @@ export async function startApp(): Promise<void> {
       return setLoginItem(app, on) // startopts: read back; a change Windows refused is raised in words
     },
     ...createStartOptsHandlers(startOpts), // startopts: handlers
+    ...createVexLinkHandlers(vexLink), // bridge: handlers
     'data:get': () => store.get(),
     'status:get': () => controller.getStatus(),
     'settings:update': (patch) => {

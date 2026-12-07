@@ -948,6 +948,27 @@ export const STARTOPTS_INVOKE_CHANNELS = ['startopts:get', 'startopts:update', '
 export type StartOptsChannel = (typeof STARTOPTS_INVOKE_CHANNELS)[number]
 // startopts: end (types)
 
+// bridge: begin (types; merged into InvokeMap and EventMap by these interface declarations)
+import type { VexLinkState } from './vexlink'
+
+export interface InvokeMap {
+  /** "Tell Vex what I'm playing": the switch and the last file written (reads only). */
+  'vexlink:get': { args: []; result: VexLinkState }
+  /** On: write vex-bridge.json from now on. Off: a last write says nothing is running. */
+  'vexlink:setEnabled': { args: [boolean]; result: VexLinkState }
+  /** vex-link.json could not be read: move it aside (never deleted) and use the defaults. */
+  'vexlink:resetBroken': { args: []; result: VexLinkState }
+}
+
+export interface EventMap {
+  /** The Vex link's card: a write, a failure or the switch changed. */
+  'vexlink:state': VexLinkState
+}
+
+export const VEXLINK_INVOKE_CHANNELS = ['vexlink:get', 'vexlink:setEnabled', 'vexlink:resetBroken'] as const satisfies readonly (keyof InvokeMap)[]
+export type VexLinkChannel = (typeof VEXLINK_INVOKE_CHANNELS)[number]
+// bridge: end (types)
+
 export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, QpInvokeMap /* quickpanel */, QpPadInvokeMap /* pad */, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */, ObsInvokeMap /* obs */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'hotkeys:set': { args: [string, string | null]; result: HotkeyOverview } // hotkeyedit: new keys for one row (null = off), through the feature's own setter
@@ -1451,6 +1472,7 @@ export const INVOKE_CHANNELS = [
   ...NOTIFPREFS_INVOKE_CHANNELS, // notifprefs: registered here
   ...AUTOBACKUP_INVOKE_CHANNELS, // autobackup: registered here
   ...STARTOPTS_INVOKE_CHANNELS, // startopts: registered here
+  ...VEXLINK_INVOKE_CHANNELS, // bridge: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',
@@ -1695,7 +1717,8 @@ export const EVENT_CHANNELS = [
   'quickpanel:state', // quickpanel: event
   'quickpanel:pad', // pad: event
   'obs:state', // obs: event
-  'overlay:obs' // obs: event
+  'overlay:obs', // obs: event
+  'vexlink:state' // bridge: event
 ] as const satisfies readonly EventChannel[]
 
 /** What the preload puts on window.vizor. */
