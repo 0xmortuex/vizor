@@ -10,6 +10,7 @@ import type { SetupCheck, SetupChecksReport, SetupVerdict } from '../../../share
 import { errorMessage, invoke } from '../api'
 import { useI18n, useT } from '../i18n'
 import { useApp } from '../state'
+import { useLevel } from '../levels' // hvci
 import { AsyncButton, Badge, Card, Notice, Spinner } from './ui'
 import '../pages/doctor.css'
 
@@ -18,6 +19,7 @@ const TONE: Record<SetupVerdict, 'ok' | 'warn' | 'default'> = { ok: 'ok', proble
 function Row({ check }: { check: SetupCheck }): ReactNode {
   const t = useT()
   const { run } = useApp()
+  const { allows } = useLevel() // hvci
   const uri = check.settingsUri
   return (
     <li className={`doctor-row ${check.status}`}>
@@ -28,6 +30,7 @@ function Row({ check }: { check: SetupCheck }): ReactNode {
         <strong>{check.title}</strong>
         <span className="small">{check.detail}</span>
         {check.todo && <span className="small doctor-todo">{t('boost.setup.card.howToFix', { todo: check.todo })}</span>}
+        {check.source && allows('debug') && <span className="small faint">{t('doctor.page.source')} {check.source}</span>} {/* hvci: the citation, Debug only */}
         {uri && (
           <div className="btn-row">
             <AsyncButton size="small" icon={ExternalLink} onRun={() => run(t('boost.setup.card.openRun'), () => invoke('library:openSettingsPage', uri))}>

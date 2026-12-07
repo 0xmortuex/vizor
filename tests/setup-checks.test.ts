@@ -218,7 +218,8 @@ describe('the script output', () => {
       facts: fail('powershell.exe timed out'),
       hvciRegistry: ok({ present: false }),
       disks: ok(disks('SSD', 'HDD')),
-      games: ok([{ id: 'g', name: 'G', folders: ['C:\\G'] }])
+      games: ok([{ id: 'g', name: 'G', folders: ['C:\\G'] }]),
+      hvciNeeds: [] // hvci
     }
     const rows = setupChecks(s)
     const byId = (id: string) => rows.find((r) => r.id === id)
@@ -252,7 +253,8 @@ describe('service', () => {
         }
       }),
       now: () => new Date('2026-12-01T10:00:00Z'),
-      log: (l) => logs.push(l)
+      log: (l) => logs.push(l),
+      hvciNeeds: () => [] // hvci
     })
     const r = await svc.get()
     const hz = r.checks.find((c) => c.id === 'refresh-rate')

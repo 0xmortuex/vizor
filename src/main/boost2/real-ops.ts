@@ -7,6 +7,7 @@
  * a shell). Nothing in this file is a generic "run this" channel.
  */
 import os from 'node:os'
+import { memoryIntegrityInfoAdvice, type HvciNeed } from '../../shared/hvci-advice' // hvci
 import { ExecError, runFile, runPowerShell } from '../exec'
 import { emptyWorkingSet } from '../tools/win32-tools'
 import {
@@ -210,7 +211,8 @@ export function powerModeInfo(mode: RegRead | { error: string }): { value: strin
   return { value: t(`tune.info.mode.${known}`), state: known === 'best' ? 'on' : 'off' }
 }
 
-export function createRealReader(): AdvancedReader {
+/** hvci: `hvciNeeds` lists the library games whose anti-cheat needs Memory integrity on; the row's advice then never suggests turning it off. */
+export function createRealReader(hvciNeeds: () => HvciNeed[]): AdvancedReader {
   return {
     processes: readProcessRows,
     activeScheme: async () => (await listPowerPlans()).find((p) => p.active)?.guid ?? null,
@@ -249,12 +251,13 @@ export function createRealReader(): AdvancedReader {
         advice: t('tune.info.hags.advice')
       })
       const hvci = await safe('HKLM\\SYSTEM\\CurrentControlSet\\Control\\DeviceGuard\\Scenarios\\HypervisorEnforcedCodeIntegrity', 'Enabled')
+      const hvciState = 'error' in hvci ? 'unknown' : hvci.present && hvci.data === 1 ? 'on' : 'off'
       rows.push({
         id: 'memoryIntegrity',
         title: t('tune.info.hvci.title'),
         value: 'error' in hvci ? t('tune.info.couldNotRead', { error: hvci.error }) : !hvci.present ? t('tune.info.hvci.notConfigured') : hvci.data === 1 ? t('tune.info.on') : t('tune.info.off'),
-        state: 'error' in hvci ? 'unknown' : hvci.present && hvci.data === 1 ? 'on' : 'off',
-        advice: t('tune.info.hvci.advice')
+        state: hvciState,
+        advice: memoryIntegrityInfoAdvice(hvciState, hvciNeeds(), t) ?? t('tune.info.hvci.advice') // hvci: a game that needs it changes the advice
       })
       const mode = await safe('HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power\\User\\PowerSchemes', 'ActiveOverlayAcPowerScheme')
       rows.push({

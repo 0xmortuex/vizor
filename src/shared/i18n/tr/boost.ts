@@ -255,6 +255,17 @@ export const boost = {
   'setup.hvci.offRegistry': 'Bellek bütünlüğü kayıt defterinde açılmamış. Windows Güvenliği\'nin anlık durumu okunamadı ({error}); bu yüzden bir ilke aracılığıyla yine de açık olabilir.',
   'setup.hvci.unreadableBoth': 'Bellek bütünlüğü okunamadı. Windows Güvenliği: {guard}. Kayıt defteri: {registry}.',
   'setup.hvci.todo': 'Bu bedava bir kazanç değil, bir ödünleşimdir. Bellek bütünlüğü, kötü amaçlı ve güvenlik açığı olan sürücülerin Windows çekirdeğine saldırmasını engeller; kapatmak bilgisayarınızı daha az korumalı hale getirir. Yine de denemek isterseniz: Windows Güvenliği > Cihaz güvenliği > Çekirdek yalıtımı ayrıntıları > Bellek bütünlüğü: Kapalı, ardından yeniden başlatın. Emin değilseniz açık bırakın.',
+  'setup.hvci.gameWithAc': '{game} ({anticheat})', // hvci
+  'setup.hvci.why.vanguard': 'Riot Vanguard, bellek bütünlüğü kapalıyken oyunu "VAN: RESTRICTION" hatasıyla başlatmayabilir; Riot oyunculardan bu ayarı açmalarını istiyor.', // hvci
+  'setup.hvci.why.faceit': 'FACEIT Anti-Cheat sizi "Please enable Memory Integrity to continue" uyarısıyla durdurabilir ve giderek daha çok oyuncu için sanallaştırma tabanlı güvenliği (VBS) zorunlu tutuyor.', // hvci
+  'setup.hvci.source': '{product}: {source} (son inceleme {date}).', // hvci
+  'setup.hvci.keptOn': 'Bellek bütünlüğü açık. {games} için gerekli olduğundan Vizor bunu kapatmanızı önermez. {why}', // hvci
+  'setup.hvci.keptOnPending': 'Bellek bütünlüğü ayarlarda açılmış ve bir sonraki yeniden başlatmada devreye girecek. {games} için gerekli olduğundan Vizor bunu kapatmanızı önermez. {why}', // hvci
+  'setup.hvci.keptOnRegistry': 'Bellek bütünlüğü kayıt defterinde açık. Windows Güvenliği\'nin anlık durumu okunamadı ({error}). {games} için gerekli olduğundan Vizor bunu kapatmanızı önermez. {why}', // hvci
+  'setup.hvci.neededOff': 'Bellek bütünlüğü kapalı, ancak {games} için açık olması gerekiyor. {why}', // hvci
+  'setup.hvci.neededUnsure': 'Bellek bütünlüğü kayıt defterinde açılmamış ve Windows Güvenliği\'nin anlık durumu okunamadı ({error}). {games} için açık olması gerekiyor. {why} Windows Güvenliği > Cihaz güvenliği > Çekirdek yalıtımı ayrıntıları > Bellek bütünlüğü bölümünden kontrol edin.', // hvci
+  'setup.hvci.neededUnreadable': 'Bellek bütünlüğü okunamadı. Windows Güvenliği: {guard}. Kayıt defteri: {registry}. {games} için açık olması gerekiyor. {why} Windows Güvenliği > Cihaz güvenliği > Çekirdek yalıtımı ayrıntıları > Bellek bütünlüğü bölümünden kontrol edin.', // hvci
+  'setup.hvci.turnOnTodo': 'Windows Güvenliği > Cihaz güvenliği > Çekirdek yalıtımı ayrıntıları bölümünü açın, Bellek bütünlüğünü Açık yapın ve bilgisayarı yeniden başlatın. Windows açmazsa önce BIOS/UEFI\'de donanım sanallaştırmasını (Intel VT-x / AMD SVM) açın ya da Windows\'un listelediği uyumsuz sürücüyü güncelleyin veya kaldırın. Vizor bu ayarı yalnızca okur, hiçbir zaman değiştirmez.', // hvci
   'setup.disk.title': 'Sabit diskteki oyunlar',
   'setup.disk.titleFor': '{game} oyununun sürücüsü',
   'setup.disk.noGames': 'Henüz oyun eklenmedi.',

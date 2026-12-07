@@ -101,7 +101,8 @@ export const acTableSchema = z.object({
   kernelDefaults: z.object({ claims: claimsSchema }),
   products: z.array(productSchema).max(60),
   drivers: z.array(driverEntrySchema).max(60),
-  system: z.object({ testsigning: systemEntrySchema, secureboot: systemEntrySchema, blocklist: systemEntrySchema })
+  system: z.object({ testsigning: systemEntrySchema, secureboot: systemEntrySchema, blocklist: systemEntrySchema }),
+  memoryIntegrity: z.object({ neededBy: z.array(expectedBySchema).max(20) }) // hvci: the anti-cheats documented to need Memory integrity on
 })
 export type AcTable = z.infer<typeof acTableSchema>
 
@@ -122,7 +123,7 @@ export function parseAcTable(raw: unknown, t: Translate): AcTable {
     }
   }
   // uxfix: begin (an expectedBy line must name a product of the table)
-  for (const e of Object.values(r.data.system).flatMap((x) => x.expectedBy)) {
+  for (const e of [...Object.values(r.data.system).flatMap((x) => x.expectedBy), ...r.data.memoryIntegrity.neededBy]) { // hvci: memoryIntegrity.neededBy
     if (!r.data.products.some((p) => p.id === e.product)) throw new Error(t('games.acTable.invalid', { problem: `system.expectedBy: unknown product "${e.product}"` }))
   }
   // uxfix: end

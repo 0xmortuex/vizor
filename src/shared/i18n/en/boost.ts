@@ -267,6 +267,17 @@ export const boost = {
   'setup.hvci.offRegistry': 'Memory integrity is not turned on in the registry. Windows Security\'s live state could not be read ({error}), so it may still be on through a policy.',
   'setup.hvci.unreadableBoth': 'Could not read memory integrity. Windows Security: {guard}. Registry: {registry}.',
   'setup.hvci.todo': 'This is a trade-off, not a free win. Memory integrity stops malicious and vulnerable drivers from attacking the core of Windows; turning it off makes your PC less protected. If you still want to try: Windows Security > Device security > Core isolation details > Memory integrity: Off, then restart. Leave it on if you are not sure.',
+  'setup.hvci.gameWithAc': '{game} ({anticheat})', // hvci
+  'setup.hvci.why.vanguard': 'Riot Vanguard can refuse to start the game with the error "VAN: RESTRICTION" when Memory integrity is off, and Riot asks players to turn it on.', // hvci
+  'setup.hvci.why.faceit': 'FACEIT Anti-Cheat can stop you with "Please enable Memory Integrity to continue", and it requires virtualization-based security (VBS) for more and more players.', // hvci
+  'setup.hvci.source': '{product}: {source} (reviewed {date}).', // hvci
+  'setup.hvci.keptOn': 'Memory integrity is on. Vizor does not suggest turning it off, because it is needed for {games}. {why}', // hvci
+  'setup.hvci.keptOnPending': 'Memory integrity is turned on in the settings and starts after the next restart. Vizor does not suggest turning it off, because it is needed for {games}. {why}', // hvci
+  'setup.hvci.keptOnRegistry': 'Memory integrity is turned on in the registry. Windows Security\'s live state could not be read ({error}). Vizor does not suggest turning it off, because it is needed for {games}. {why}', // hvci
+  'setup.hvci.neededOff': 'Memory integrity is off, but it needs to be on for {games}. {why}', // hvci
+  'setup.hvci.neededUnsure': 'Memory integrity is not turned on in the registry, and Windows Security\'s live state could not be read ({error}). It needs to be on for {games}. {why} Check it in Windows Security > Device security > Core isolation details > Memory integrity.', // hvci
+  'setup.hvci.neededUnreadable': 'Could not read memory integrity. Windows Security: {guard}. Registry: {registry}. It needs to be on for {games}. {why} Check it in Windows Security > Device security > Core isolation details > Memory integrity.', // hvci
+  'setup.hvci.turnOnTodo': 'Open Windows Security > Device security > Core isolation details and set Memory integrity to On, then restart the PC. If Windows will not turn it on, first switch on hardware virtualization (Intel VT-x / AMD SVM) in the BIOS/UEFI, or update or remove the incompatible driver Windows lists. Vizor only reads this setting and never changes it.', // hvci
   'setup.disk.title': 'Games on a hard disk',
   'setup.disk.titleFor': 'Drive of {game}',
   'setup.disk.noGames': 'No games added yet.',
