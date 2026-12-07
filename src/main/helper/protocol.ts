@@ -18,6 +18,7 @@ import { POWER_SETTINGS, powerSettingKeySchema } from '../../shared/boost2'
 import { usbInstanceIdSchema } from '../../shared/devwatch'
 // devwatch: end
 import type { DoState } from '../../shared/dlpause' // dlpause
+import { cpuWriteSchema } from '../../shared/corepark' // corepark
 
 /** Lines longer than this close the connection. */
 export const MAX_LINE_BYTES = 64 * 1024
@@ -64,6 +65,9 @@ export const helperCommandSchema = z.discriminatedUnion('type', [
   // dlpause: begin (ONE registry value: DOMaxBackgroundDownloadBandwidth under the Delivery Optimization policy key; value null = remove it, removeEmptyKey = remove the key when empty. The helper only runs buildDoSetScript)
   z.object({ type: z.literal('dlpause.doSet'), value: z.number().int().min(0).max(4294967295).nullable(), removeEmptyKey: z.boolean() }).strict(),
   // dlpause: end
+  // corepark: begin (the processor settings of one power plan: setting keys from a fixed table, never a GUID from the app; then the plan in use is re-applied)
+  z.object({ type: z.literal('corepark.set'), scheme: z.string().regex(GUID_RE), values: z.array(cpuWriteSchema).min(1).max(10) }).strict(),
+  // corepark: end
   // oldapp: begin (no fields: deletes ONLY the scheduled task named exactly "Game Control Center Helper", the pre-rename helper task)
   z.object({ type: z.literal('legacy.helperTask.delete') }).strict()
   // oldapp: end
@@ -120,6 +124,7 @@ export interface HelperResults {
   /** The value before and as read back after. */
   'dlpause.doSet': { before: DoState; after: DoState }
   // dlpause: end
+  'corepark.set': Record<string, never> // corepark
   // oldapp: begin
   'legacy.helperTask.delete': { removed: boolean }
   // oldapp: end

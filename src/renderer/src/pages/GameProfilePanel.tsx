@@ -34,6 +34,7 @@ import { GameVolumesRule, OutputField, VoiceField } from './GameProfileSound' //
 import { AsyncButton, Button, Field, Notice } from '../components/ui'
 import './game-profile.css'
 import { ObsGameFields } from './obs/ObsGameFields' // obs
+import { CpuDetails, CpuField } from './GameProfileCpu' // corepark
 
 const KEEP = ''
 
@@ -213,6 +214,7 @@ export function GameProfilePanel({ game, running }: { game: GameProfile; running
             <option value="on">{t('profiles.value.boostOn')}</option>
           </select>
         </Field>
+        <CpuField id={id('cpu')} profile={profile} disabled={!state} save={save} /> {/* corepark */}
         {/* profaudio: begin */}
         <OutputField id={id('output')} profile={profile} disabled={!state} save={save} />
         <VoiceField id={id('voice')} profile={profile} disabled={!state} save={save} />
@@ -232,6 +234,7 @@ export function GameProfilePanel({ game, running }: { game: GameProfile; running
           </Level>
         )}
       </div>
+      <Level min="advanced"><CpuDetails gameId={game.id} profile={profile} disabled={!state} save={save} /></Level> {/* corepark */}
       {/* volmerge: the mixer's rule for this game (Audio › App volumes), not a profile step */}
       <Level min="advanced">
         <GameVolumesRule gameId={game.id} gameName={game.name} onRule={setHasVolumeRule} />

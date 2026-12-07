@@ -987,6 +987,20 @@ export const DLPAUSE_INVOKE_CHANNELS = ['dlpause:get', 'dlpause:set', 'dlpause:o
 export type DlPauseChannel = (typeof DLPAUSE_INVOKE_CHANNELS)[number]
 // dlpause: end (types)
 
+// corepark: begin (types; merged into InvokeMap by this interface declaration)
+import type { CoreParkState } from './corepark'
+
+export interface InvokeMap {
+  /** The CPU step of game profiles: the active plan's processor values, whether there is a battery, a left-over record. Reads only. */
+  'corepark:get': { args: []; result: CoreParkState }
+  /** Put back CPU values a stopped run left on (only when no game profile lists them). */
+  'corepark:putBack': { args: []; result: CoreParkState }
+}
+
+export const COREPARK_INVOKE_CHANNELS = ['corepark:get', 'corepark:putBack'] as const satisfies readonly (keyof InvokeMap)[]
+export type CoreParkChannel = (typeof COREPARK_INVOKE_CHANNELS)[number]
+// corepark: end (types)
+
 export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, QpInvokeMap /* quickpanel */, QpPadInvokeMap /* pad */, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */, ObsInvokeMap /* obs */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'hotkeys:set': { args: [string, string | null]; result: HotkeyOverview } // hotkeyedit: new keys for one row (null = off), through the feature's own setter
@@ -1492,6 +1506,7 @@ export const INVOKE_CHANNELS = [
   ...STARTOPTS_INVOKE_CHANNELS, // startopts: registered here
   ...VEXLINK_INVOKE_CHANNELS, // bridge: registered here
   ...DLPAUSE_INVOKE_CHANNELS, // dlpause: registered here
+  ...COREPARK_INVOKE_CHANNELS, // corepark: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',

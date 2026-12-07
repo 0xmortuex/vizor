@@ -67,7 +67,7 @@ export const PROFILE_KIND_GATE: Partial<Record<ProfileStepKind, GateFeature>> = 
 
 // launch: begin
 /** Steps that change the game's own process: before a launch from Vizor they wait until the game runs. */
-export const PROCESS_BOUND_KINDS: readonly ProfileStepKind[] = ['boost']
+export const PROCESS_BOUND_KINDS: readonly ProfileStepKind[] = ['boost', 'cpu'] // corepark: cpu waits for the boost, which may switch the power plan
 // launch: end
 
 export interface GameRef {

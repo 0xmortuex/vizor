@@ -265,6 +265,12 @@ import { sessionHooksWithDlPause } from './dlpause/hooks'
 import { createDlPauseHandlers } from './dlpause/handlers'
 import { DLPAUSE_FILE, STEAM_DOWNLOADS_URL } from '../shared/dlpause'
 // dlpause: end (imports)
+// corepark: begin (imports)
+import { CoreParkService } from './corepark/service'
+import { MemoryCoreParkOps, realCoreParkOps } from './corepark/ops'
+import { createCoreParkHandlers } from './corepark/handlers'
+import { COREPARK_FILE } from '../shared/corepark'
+// corepark: end (imports)
 import { GuideService } from './guide/service' // guide: import
 import { HEARTBEAT_MS, SessionsService } from './sessions/service'
 import { readSessionContext } from './sessions/context' // regress
@@ -3046,6 +3052,21 @@ export async function startApp(): Promise<void> {
   // hotkeys: end
   // profiles: begin (game profiles: every step goes through the services above; safe mode uses their memory backends)
   const outputDevices = safeMode ? new MemoryOutputDeviceBackend() : new PowerShellOutputDeviceBackend() // profaudio: safe mode never touches the real default device
+  // corepark: begin (the CPU step: read with powercfg /qh, written through the admin helper; safe mode: a pretend laptop in memory)
+  const coreParkStepListed = (): boolean => profileEngine?.state().active?.steps.some((s) => s.kind === 'cpu') ?? false
+  const corePark = new CoreParkService({
+    filePath: path.join(dataDir, COREPARK_FILE),
+    ops: safeMode
+      ? new MemoryCoreParkOps(true)
+      : realCoreParkOps(async (scheme, values) => {
+          await helper.request({ type: 'corepark.set', scheme, values: [...values] }, 30_000)
+        }),
+    safeMode,
+    now: () => new Date(),
+    log: (line) => helperLog.info(line),
+    stepListed: coreParkStepListed
+  })
+  // corepark: end
   const profiles = new ProfileEngine({
     filePath: path.join(dataDir, PROFILES_FILE),
     backend: createProfileBackend({
@@ -3058,7 +3079,8 @@ export async function startApp(): Promise<void> {
       voice: voiceLikeOf(voiceFxService),
       mixer: mixerService as MixerService,
       // profaudio: end
-      obs: obsService // obs
+      obs: obsService, // obs
+      cpu: corePark // corepark
     }),
     recorder: journal,
     now: () => new Date(),
@@ -3196,6 +3218,7 @@ export async function startApp(): Promise<void> {
       await shell.openExternal(STEAM_DOWNLOADS_URL)
     }),
     // dlpause: end
+    ...createCoreParkHandlers(corePark, coreParkStepListed), // corepark: handlers
     ...createBackupHandlers(settingsBackup), // backup: handlers
     ...createAutoBackupHandlers(autoBackup), // autobackup: handlers
     ...createLaunchHandlers(launchService, pickLaunchExe), // launch: handlers
@@ -3712,6 +3735,14 @@ export async function startApp(): Promise<void> {
   }
   // dlpause: end
   await controller.init()
+  // corepark: begin (CPU values a crash left in the power plan while no profile step lists them: put back after the profiles did theirs)
+  try {
+    const note = await corePark.recoverLeftover()
+    if (note) helperLog.info(`corepark: ${note}`)
+  } catch (err) {
+    controller.reportError(t('corepark.recoverFailed', { error: (err as Error).message }))
+  }
+  // corepark: end
   // restore: begin (the owners can be asked now; entries whose outcome was never written are settled from their record)
   if (restoreFixture) {
     for (const o of fixtureOwners(journal)) restoreService.register(o)

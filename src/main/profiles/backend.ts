@@ -21,6 +21,8 @@ import type { ExactMode, ScreenState, Size } from '../../shared/screen'
 import { currentLook, filterModeSchema, filterParamsSchema, type FilterMode, type FilterParams, type LookKey, type ScreenColorState } from '../../shared/screen-color'
 import type { RestoreResult } from '../../shared/types'
 import { obsTokenSchema, type ObsToken, type ProfileObs } from '../../shared/obs' // obs
+import { cpuTokenSchema } from '../../shared/corepark' // corepark
+import type { CoreParkService } from '../corepark/service' // corepark
 import type { ProfileBackend, StepPlan } from './engine'
 import { t } from '../i18n'
 
@@ -109,6 +111,8 @@ export interface ObsLike {
   profileNow(token: ObsToken): string
 }
 // obs: end
+/** corepark: the CPU step (src/main/corepark/service.ts). */
+export type CpuLike = Pick<CoreParkService, 'plan' | 'apply' | 'undo' | 'current'> // corepark
 
 export interface ProfileBackendDeps {
   resolution: ResolutionLike
@@ -121,6 +125,7 @@ export interface ProfileBackendDeps {
   mixer: MixerLike
   // profaudio: end
   obs?: ObsLike // obs
+  cpu?: CpuLike // corepark
 }
 
 const sizeCode = (s: Size): string => `${s.width} x ${s.height}`
@@ -194,6 +199,7 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
       case 'voice':
         throw new Error(`${kind} is read with codeNowAsync`)
       case 'obs': // obs: read through the OBS service (plan/current), never here
+      case 'cpu': // corepark: read through the CPU service (plan/current), never here
         return ''
     }
   }
@@ -224,6 +230,12 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
     return d.obs
   }
   // obs: end
+  // corepark: begin
+  const needCpu = (): CpuLike => {
+    if (!d.cpu) throw new Error(t('corepark.err.notReady'))
+    return d.cpu
+  }
+  // corepark: end
 
   // ---- the value wanted, in words for the log ----------------------------------------------------------------
   const wordsFor = (kind: ProfileStepKind, p: ProfileSettings): string => {
@@ -250,6 +262,8 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
       // profaudio: end
       case 'obs': // obs
         return p.obs ? [p.obs.start === 'record' ? t('obs.profile.startRecord') : p.obs.start === 'replay' ? t('obs.profile.startReplay') : null, p.obs.scene !== null ? t('obs.profile.sceneValue', { scene: p.obs.scene }) : null].filter((x) => x !== null).join(', ') : ''
+      case 'cpu': // corepark
+        return p.cpu ? t(`corepark.preset.${p.cpu.preset}`) : ''
     }
   }
 
@@ -296,6 +310,13 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
         return { already: r.already, before: r.before, after, afterText }
       }
       // obs: end
+      // corepark: begin
+      if (kind === 'cpu') {
+        if (!p.cpu) throw new Error('no CPU choice')
+        const r = await needCpu().plan(p.cpu)
+        return { already: r.already, before: r.before, after: r.after, afterText }
+      }
+      // corepark: end
       const before = codeNow(kind, game.id)
       let already = before === after
       if (kind === 'filter' && p.filter?.kind === 'profile') {
@@ -395,6 +416,11 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
           if (!p.obs) throw new Error('no OBS choice')
           return { ...(await needObs().profileApply(p.obs)) }
         }
+        case 'cpu': {
+          // corepark
+          if (!p.cpu) throw new Error('no CPU choice')
+          return { ...(await needCpu().apply(p.cpu, game.name)) }
+        }
       }
     },
 
@@ -472,11 +498,14 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
         // profaudio: end
         case 'obs': // obs: after a restart too: OBS kept running, so what Vizor started is stopped now
           return needObs().profileUndo(obsTokenSchema.parse(token))
+        case 'cpu': // corepark: after a restart too: the values stay in the power plan until they are put back
+          return needCpu().undo(cpuTokenSchema.parse(token))
       }
     },
 
     async current(kind, token): Promise<string | null> {
       if (kind === 'obs') return needObs().profileNow(obsTokenSchema.parse(token)) // obs
+      if (kind === 'cpu') return needCpu().current(cpuTokenSchema.parse(token)) // corepark
       const gameId = kind === 'boost' ? boostTokenSchema.parse(token).gameId : null
       // profaudio: begin
       if (kind === 'output' || kind === 'voice' || kind === 'volumes') return codeNowAsync(kind, gameId, kind === 'volumes' ? volumesTokenSchema.parse(token).apps : [])

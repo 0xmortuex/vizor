@@ -35,6 +35,7 @@ import { SCENES_FILE, SCENES_FILE_VERSION, scenesFileSchema, MAX_SCENES } from '
 import { MAX_PROFILES, PROFILES_FILE, PROFILES_FILE_VERSION, profilesFileSchema } from '../../shared/profiles' // profiles
 import { OPTIMIZE_FILE, OPTIMIZE_FILE_VERSION, optimizeFileSchema } from '../../shared/optimize' // optimize
 import { DLPAUSE_FILE, DLPAUSE_FILE_VERSION, dlPauseFileSchema } from '../../shared/dlpause' // dlpause
+import { COREPARK_FILE, COREPARK_FILE_VERSION, coreParkFileSchema } from '../../shared/corepark' // corepark
 import { LAUNCH_FILE, LAUNCH_FILE_VERSION, launchFileSchema, MAX_LAUNCH_EXES } from '../../shared/launch' // launch
 // saferun: begin
 import { SAFERUN_FILE, SAFERUN_FILE_VERSION, saferunFileSchema } from '../../shared/saferun'
@@ -673,6 +674,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // dlpause: end
+  // corepark: begin
+  {
+    name: COREPARK_FILE,
+    get label(): string {
+      return t('corepark.files.label')
+    },
+    required: false,
+    currentVersion: COREPARK_FILE_VERSION,
+    describe(_v, raw) {
+      const d = coreParkFileSchema.parse(raw)
+      return [d.applied ? t('corepark.files.applied', { game: d.applied.gameName }) : t('corepark.files.none')]
+    }
+  },
+  // corepark: end
   // launch: begin
   {
     name: LAUNCH_FILE,

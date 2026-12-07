@@ -47,6 +47,7 @@ import { isUsbInstanceId } from '../shared/devwatch'
 import { buildUsbPowerSetScript, parseUsbPowerSetOutput } from '../main/devwatch/usb-power'
 // devwatch: end
 import { buildDoSetScript, doSetCommandSchema, parseDoSetOutput } from '../main/dlpause/policy' // dlpause
+import { buildCoreParkArgs } from '../main/corepark/powercfg' // corepark
 // oldapp: begin
 import { deleteOldHelperTask, type CommandRunner as OldTaskRunner } from '../main/oldapp/detect'
 // oldapp: end
@@ -152,6 +153,8 @@ export interface HandlerContext {
   /** Runs the dlpause.doSet script (tests replace it; the real one is runPowerShell). */
   doSetRun?: (script: string) => Promise<string>
   // dlpause: end
+  /** corepark: runs powercfg with one argument list (tests replace it; the real one is runFile). */
+  powercfgRun?: (args: readonly string[]) => Promise<void> // corepark
   // zapret: begin
   /** Registers/removes the logon task. Absent in tests that do not exercise it. */
   autostart?: Pick<BypassAutostart, 'enable' | 'disable'>
@@ -245,6 +248,11 @@ export class HelperHandlers {
       case 'dlpause.doSet':
         return this.doSet(cmd.value, cmd.removeEmptyKey)
       // dlpause: end
+      // corepark: begin (only the argument lists buildCoreParkArgs makes from the checked command)
+      case 'corepark.set':
+        for (const args of buildCoreParkArgs(cmd.scheme, cmd.values)) await (this.ctx.powercfgRun ?? (async (a) => void (await runFile('powercfg.exe', a))))(args)
+        return {}
+      // corepark: end
       // oldapp: begin (the task name is a constant; nothing from the app is part of the command)
       case 'legacy.helperTask.delete':
         return deleteOldHelperTask(this.ctx.oldTaskRun ?? ((file, args) => runFile(file, args)), (line) => this.ctx.log?.(line))

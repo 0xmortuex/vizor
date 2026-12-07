@@ -62,6 +62,7 @@ import { autoBackupIpcArgSchemas } from './settings-backup/auto-ipc' // autoback
 import { startOptsIpcArgSchemas } from './startopts/ipc-schemas' // startopts: import
 import { vexLinkIpcArgSchemas } from './vexbridge/ipc-schemas' // bridge: import
 import { dlPauseIpcArgSchemas } from './dlpause/ipc-schemas' // dlpause: import
+import { coreParkIpcArgSchemas } from './corepark/handlers' // corepark: import
 // netq: begin
 import { netqGameServerSchema, netqSettingsSchema, netqTargetInputSchema } from '../shared/netq'
 // netq: end
@@ -223,6 +224,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...startOptsIpcArgSchemas, // startopts: registered here
   ...vexLinkIpcArgSchemas, // bridge: registered here
   ...dlPauseIpcArgSchemas, // dlpause: registered here
+  ...coreParkIpcArgSchemas, // corepark: registered here
   // netq: begin
   'netq:get': none,
   'netq:subscribe': z.tuple([z.boolean()]),
