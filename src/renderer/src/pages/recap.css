@@ -128,3 +128,47 @@
   flex-direction: column;
   gap: 8px;
 }
+
+/* lagwhy: "What slowed you down" (components/RecapSlowdowns.tsx) */
+.recap-slow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+}
+
+.recap-slow-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.recap-slow-item::marker {
+  color: var(--text-muted);
+}
+
+.recap-slow-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.recap-slow-row .btn {
+  flex: none;
+}
+
+.recap-slow-hints {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.recap-slow-debug {
+  margin-top: 6px;
+  word-break: break-word;
+}

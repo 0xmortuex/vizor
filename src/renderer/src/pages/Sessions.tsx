@@ -1,7 +1,7 @@
 import { Level } from '../levels'
 import { sessionsOverview } from '../../../shared/sessions-overview'
 import { Tile, TileGrid } from '../components/ds'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react' // lagwhy: useEffect
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { appliedParts, appliedShort, durationText, filterSessions, gameTotals, longestSession, type SessionFilter } from '../../../shared/sessions-logic'
 import type { SessionRecord } from '../../../shared/sessions'
@@ -14,6 +14,7 @@ import { LagSettingsCard } from '../components/LagPanels' // lag
 // blackbox: begin
 import { BlackBoxTimeline } from '../components/BlackBoxTimeline'
 import { requestDoctorHistory } from '../restore-nav'
+import { takeSessionFocus } from '../session-nav' // lagwhy
 // blackbox: end
 import { ThrottleBody } from '../components/ThrottleCard' // throttle
 import { RunCardShare } from '../components/RunCardShare' // runcard
@@ -58,7 +59,7 @@ function monoPart(text: string, part: string): ReactNode {
   )
 }
 
-function Detail({ s, onShare }: { s: SessionRecord; onShare: (s: SessionRecord) => void }): ReactNode {
+function Detail({ s, onShare, openIncidentId = null }: { s: SessionRecord; onShare: (s: SessionRecord) => void; openIncidentId?: string | null }): ReactNode { // lagwhy: openIncidentId
   const { t, locale } = useI18n()
   const when = (iso: string): string => whenIn(locale, iso)
   const parts = appliedParts(t, s.applied)
@@ -85,9 +86,9 @@ function Detail({ s, onShare }: { s: SessionRecord; onShare: (s: SessionRecord) 
         <BottleneckBody session={s} />
       </section>
       {/* bottleneck: end */}
-      <LagIncidentList incidents={s.incidents} sessionId={s.id} /> {/* lag (flight: sessionId for export and the neighbourhood) */}
+      <LagIncidentList incidents={s.incidents} sessionId={s.id} openId={openIncidentId} /> {/* lagwhy: openId */} {/* lag (flight: sessionId for export and the neighbourhood) */}
       {/* throttle: begin */}
-      <section className="sessions-gap" aria-label={t('sessions.throttling')}>
+      <section className="sessions-gap" aria-label={t('sessions.throttling')} id={`sess-throttle-${s.id}`} /* lagwhy: id */>
         <h3 style={{ margin: '0 0 8px', fontSize: 15 }}>{t('sessions.throttling')}</h3>
         <ThrottleBody session={s} />
       </section>
@@ -152,6 +153,20 @@ export function SessionsPage(): ReactNode {
     window.setTimeout(() => document.getElementById(`sess-${id}`)?.scrollIntoView({ block: 'center' }), 50)
   }
   // blackbox: end
+  // lagwhy: begin (the game recap's Details link: open that session, and its incident or throttle section)
+  const [focusIncident, setFocusIncident] = useState<string | null>(null)
+  useEffect(() => {
+    if (!snapshot) return
+    const f = takeSessionFocus()
+    if (!f) return
+    showSession(f.sessionId)
+    setFocusIncident(f.incidentId)
+    const target = f.incidentId !== null ? `lag-inc-${f.incidentId}` : f.section === 'throttle' ? `sess-throttle-${f.sessionId}` : null
+    if (target !== null) window.setTimeout(() => document.getElementById(target)?.scrollIntoView({ block: 'center' }), 120)
+    // showSession is recreated each render; the request is one-shot, so only the snapshot matters here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshot])
+  // lagwhy: end
   const [sharingSession, setSharingSession] = useState<SessionRecord | null>(null) // runcard
 
   const sessions = snapshot?.sessions
@@ -420,7 +435,7 @@ export function SessionsPage(): ReactNode {
                       {s.incidents && s.incidents.length > 0 && <Badge tone="warn">{t('sessions.lagEvents', { count: s.incidents.length })}</Badge>} {/* lag */}
                       <RestoreBadge s={s} />
                     </button>
-                    {expanded && <Detail s={s} onShare={setSharingSession} />}
+                    {expanded && <Detail s={s} onShare={setSharingSession} openIncidentId={focusIncident} />} {/* lagwhy: openIncidentId */}
                   </li>
                 )
               })}

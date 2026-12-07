@@ -20,6 +20,7 @@ import {
   type RecapSnapshot
 } from '../../shared/recap'
 import type { NetqTargetData } from '../../shared/netq'
+import type { SlowdownInputs } from '../../shared/recap-slowdowns' // lagwhy
 import type { SessionRecord } from '../../shared/sessions'
 import { fmt, t } from '../i18n'
 import { VersionedStore, type VersionedFileSpec } from '../versioned-store'
@@ -45,6 +46,11 @@ export interface RecapDeps {
   emit: (snapshot: RecapSnapshot) => void
   /** Show the Windows notification (the caller decides what safe mode does). */
   notify: (title: string, body: string) => void
+  /**
+   * lagwhy: what was recording at the end of the game (lag detective, Black Box) and the Black Box tab
+   * reading, for "What slowed you down". Without it the recap has no such section.
+   */
+  slowdowns?: () => SlowdownInputs
 }
 
 export class RecapService {
@@ -85,7 +91,7 @@ export class RecapService {
    * Raises when recap.json cannot be written (the caller reports it).
    */
   sessionFinished(rec: SessionRecord, notify: boolean): Recap {
-    const recap = buildRecap(rec, this.d.history(), this.ping.take(rec.gameId))
+    const recap = buildRecap(rec, this.d.history(), this.ping.take(rec.gameId), this.d.slowdowns?.()) // lagwhy: slowdowns
     this.store.update((f) => addRecap(f, recap))
     this.changed()
     if (notify && this.store.get().settings.notify) {

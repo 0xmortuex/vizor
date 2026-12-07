@@ -444,6 +444,8 @@ export function mergeReadings(a: ThReading | null | undefined, b: ThReading | nu
 /** One recorded second (or merged seconds): `play` is true for steady-state play (not menus or loading). */
 export interface ThSecond {
   w: number
+  /** The PC clock (ms) at the start of this second, when it was recorded (lagwhy). */
+  at?: number
   play: boolean
   core: ThCore
   thr: ThReading | null
@@ -497,7 +499,9 @@ export const throttleSummarySchema = z
         durSec: z.number().int().min(1).max(1000000),
         kind: z.enum(THROTTLE_KINDS),
         scope: z.enum(['gpu', 'cpu']).nullable(),
-        text: z.string().max(300)
+        text: z.string().max(300),
+        /** When the stretch started (the PC clock), when the seconds carried it (lagwhy; optional). */
+        startedAt: z.iso.datetime().optional()
       })
       .strict()
       .nullable(),
@@ -545,7 +549,7 @@ export function summarizeThrottle(seconds: readonly ThSecond[], t: Translate): T
   const timelineKinds: (ThrottleKind | null)[] = []
 
   // The worst stretch: the longest run of consecutive limiting seconds.
-  interface Run { start: number; dur: number; top: ThrottleKind; scope: 'gpu' | 'cpu' | null; text: string; worstRatio: number }
+  interface Run { start: number; startAt: number | undefined; dur: number; top: ThrottleKind; scope: 'gpu' | 'cpu' | null; text: string; worstRatio: number } // lagwhy: startAt
   let run: Run | null = null
   let best: Run | null = null
   const closeRun = (): void => {
@@ -594,7 +598,7 @@ export function summarizeThrottle(seconds: readonly ThSecond[], t: Translate): T
       else if (v.kind === 'power-mode') bySec.powerMode += s.w
       else bySec.unknown += s.w
       const text = evidenceText(v, s.core, thr, t)
-      if (run === null) run = { start, dur: s.w, top: v.kind, scope: v.scope, text, worstRatio: ratio ?? 1 }
+      if (run === null) run = { start, startAt: s.at, dur: s.w, top: v.kind, scope: v.scope, text, worstRatio: ratio ?? 1 } // lagwhy: startAt
       else {
         run.dur += s.w
         const worse = RANK[v.kind] > RANK[run.top] || (v.kind === run.top && (ratio ?? 1) < run.worstRatio)
@@ -664,7 +668,16 @@ export function summarizeThrottle(seconds: readonly ThSecond[], t: Translate): T
     },
     unreadSec: Math.round(unread),
     dominant,
-    worst: worst ? { atSec: Math.round(worst.start), durSec: Math.max(1, Math.round(worst.dur)), kind: worst.top, scope: worst.scope, text: worst.text.slice(0, 300) } : null,
+    worst: worst
+      ? {
+          atSec: Math.round(worst.start),
+          durSec: Math.max(1, Math.round(worst.dur)),
+          kind: worst.top,
+          scope: worst.scope,
+          text: worst.text.slice(0, 300),
+          ...(worst.startAt !== undefined && Number.isFinite(worst.startAt) ? { startedAt: new Date(worst.startAt).toISOString() } : {}) // lagwhy
+        }
+      : null,
     timeline,
     gpuVendor: vendor,
     evidence: {
