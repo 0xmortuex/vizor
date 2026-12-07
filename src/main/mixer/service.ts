@@ -13,6 +13,9 @@
  *  - The system master volume, a device's default and the protected system sessions are never touched.
  *  - A volume the owner moved by hand stays where they left it when the game ends; "Restore my
  *    volumes" is the one button that undoes those too.
+ *  - profaudio: a game profile's app volumes use the same records under their own owner
+ *    ("profile:<gameId>"). The profile engine starts and ends them (and puts them back after a crash);
+ *    the mixer's own start-up repair leaves them to it.
  */
 import { describeEntries, groupSessions, isProtectedExe, MIXER_MAX_HELD, percentOf, mixerRuleSchema, type MixerHeld, type MixerRule, type MixerRuleEntry, type MixerSession, type MixerSnapshot } from '../../shared/mixer'
 import type { ChangeRecorder } from '../restore/types'
@@ -47,6 +50,7 @@ export interface MixerRestoreResult {
 }
 
 const GAME = 'game:'
+const PROFILE = 'profile:' // profaudio
 const MANUAL = 'manual'
 const clip = (s: string, n = 380): string => (s.length <= n ? s : `${s.slice(0, n - 1)}…`)
 const msg = (err: unknown): string => (err instanceof Error ? err.message : String(err))
@@ -71,6 +75,11 @@ export class MixerService {
   private poll: unknown = null
   private polling = false
   private lastPollProblem = ''
+  // profaudio: begin (the app volumes of the game profile that is on: game id -> its name and entries)
+  private readonly profiles = new Map<string, { name: string; entries: MixerRuleEntry[] }>()
+  /** Profiles put back by "Restore my volumes" while the game runs: not applied again until the profile ends. */
+  private readonly profileSuspended = new Set<string>()
+  // profaudio: end
 
   constructor(private readonly d: MixerServiceDeps) {}
 
@@ -196,7 +205,7 @@ export class MixerService {
       const game = this.active.find((g) => g.id === gameId) as ActiveGame
       this.active = this.active.filter((g) => g.id !== gameId)
       this.suspended.delete(gameId)
-      if (this.active.length === 0) this.stopPolling()
+      if (this.active.length === 0 && this.profiles.size === 0) this.stopPolling() // profaudio: a profile's volumes keep the polling
       const r = await this.releaseOwner(`${GAME}${gameId}`)
       this.settleGameJournal(game, r)
       this.forgetGameName(gameId)
@@ -248,6 +257,7 @@ export class MixerService {
       const held = [...this.d.store.get().held]
       const result: MixerRestoreResult = { restored: 0, gone: 0, problems: [] }
       for (const g of this.active) this.suspended.add(g.id)
+      for (const id of this.profiles.keys()) this.profileSuspended.add(id) // profaudio
       for (const h of held) await this.putBack(h, result)
       // The journal lines are settled whether or not each program was still there.
       for (const [exe] of [...this.manualJournal]) this.d.recorder?.reverted('mixer', `App volume: ${exe}`, result.problems.length === 0 ? { ok: true } : { ok: false, error: result.problems.join('; ') })
@@ -277,6 +287,71 @@ export class MixerService {
       this.manualJournal.delete(ref.exe)
     })
   }
+
+  // profaudio: begin ---- a game profile's app volumes ---------------------------------------------------------------
+
+  /**
+   * A game profile's app volumes: apply them to the programs making sound now and keep them for programs
+   * that appear later (like a game's rule). What each program had is written down first. Raises when
+   * nothing could be set (nothing is held then); some programs failing is reported and the rest stay.
+   */
+  profileStarted(gameId: string, gameName: string, entries: readonly MixerRuleEntry[]): Promise<{ changed: number; problems: string[] }> {
+    return this.enqueue(async () => {
+      if (this.d.store.loadError) throw new Error(t('audio.mixer.err.notChanged', { error: this.d.store.loadError }))
+      const rule = mixerRuleSchema.parse({ entries })
+      for (const e of rule.entries) {
+        const p = isProtectedExe(e.app, this.d.ownExe, t)
+        if (p.protected) throw new Error(t('audio.mixer.err.protectedEntry', { app: e.app, reason: p.reason ?? t('audio.mixer.err.neverChanged') }))
+      }
+      const sessions = await this.d.backend.list()
+      const r = await this.applyProfile(sessions, gameId, rule.entries)
+      if (r.changed === 0 && r.problems.length > 0) throw new Error(t('audio.mixer.err.ruleFailed', { problems: r.problems.join('; ') }))
+      this.profiles.set(gameId, { name: gameName, entries: rule.entries })
+      this.profileSuspended.delete(gameId)
+      this.startPolling()
+      if (r.problems.length > 0) this.d.reportError?.(t('audio.mixer.err.someFailed', { problems: r.problems.join('; ') }))
+      return r
+    })
+  }
+
+  /** The profile ended (the game closed, the app quits, or the start-up after a crash): put its programs back. */
+  profileEnded(gameId: string): Promise<MixerRestoreResult> {
+    return this.enqueue(async () => {
+      this.profiles.delete(gameId)
+      this.profileSuspended.delete(gameId)
+      if (this.active.length === 0 && this.profiles.size === 0) this.stopPolling()
+      return this.releaseOwner(`${PROFILE}${gameId}`)
+    })
+  }
+
+  /** Does the profile of this game still hold changed programs. */
+  profileHolds(gameId: string): boolean {
+    return this.d.store.get().held.some((h) => h.owners.includes(`${PROFILE}${gameId}`))
+  }
+
+  private async applyProfile(sessions: readonly MixerSession[], gameId: string, entries: readonly MixerRuleEntry[]): Promise<{ changed: number; problems: string[] }> {
+    const owner = `${PROFILE}${gameId}`
+    const problems: string[] = []
+    let changed = 0
+    for (const e of entries) {
+      for (const s of sessions) {
+        if (s.system || s.exe !== e.app) continue
+        if (isProtectedExe(s.exe, this.d.ownExe, t).protected) continue
+        if (this.d.store.get().held.find((h) => h.id === s.id)?.owners.includes(owner)) continue
+        this.hold(s, owner)
+        try {
+          const found = await this.d.backend.set(s.id, { ...(e.volume !== undefined ? { volume: e.volume / 100 } : {}), ...(e.mute !== undefined ? { muted: e.mute } : {}) })
+          if (found) changed++
+          else this.release(s.id, owner)
+        } catch (err) {
+          problems.push(`${nameOf(s)}: ${msg(err)}`)
+          this.release(s.id, owner)
+        }
+      }
+    }
+    return { changed, problems }
+  }
+  // profaudio: end
 
   /** Is anything still changed for this owner (what the history compares against). */
   isChanged(ref: { kind: 'game'; id: string } | { kind: 'manual'; exe: string }): boolean {
@@ -328,6 +403,14 @@ export class MixerService {
       applied += did
       this.finishGameJournal(game, did, problems, created)
     }
+    // profaudio: begin (a program that appeared after the game started gets the profile's volume too)
+    for (const [gameId, p] of this.profiles) {
+      if (this.profileSuspended.has(gameId)) continue
+      const r = await this.applyProfile(sessions, gameId, p.entries)
+      applied += r.changed
+      problems.push(...r.problems)
+    }
+    // profaudio: end
     if (problems.length > 0 && applied === 0) throw new Error(t('audio.mixer.err.ruleFailed', { problems: problems.join('; ') }))
     if (problems.length > 0) this.d.reportError?.(t('audio.mixer.err.someFailed', { problems: problems.join('; ') }))
   }
@@ -475,6 +558,13 @@ export class MixerService {
       const e = f.rules[g.id]?.entries.find((x) => x.app === exe)
       if (e) return e
     }
+    // profaudio: begin
+    for (const [id, p] of [...this.profiles].reverse()) {
+      if (!owners.includes(`${PROFILE}${id}`) || this.profileSuspended.has(id)) continue
+      const e = p.entries.find((x) => x.app === exe)
+      if (e) return e
+    }
+    // profaudio: end
     return null
   }
 
@@ -500,11 +590,11 @@ export class MixerService {
 
   /** An app that started after the game: it gets the game's rule too. Public so the tests can drive it without a timer. */
   async pollOnce(): Promise<void> {
-    if (this.polling || this.active.length === 0) return
+    if (this.polling || (this.active.length === 0 && this.profiles.size === 0)) return // profaudio: or a profile's volumes
     this.polling = true
     try {
       await this.enqueue(async () => {
-        if (this.active.length === 0) return
+        if (this.active.length === 0 && this.profiles.size === 0) return // profaudio
         await this.reconcile()
       })
       this.lastPollProblem = ''

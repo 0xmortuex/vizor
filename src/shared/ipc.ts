@@ -732,6 +732,7 @@ export type NetfixChannel = (typeof NETFIX_INVOKE_CHANNELS)[number]
 
 // profiles: begin (types; merged into InvokeMap by the declaration below)
 import type { ProfileSettings, ProfilesState } from './profiles'
+import type { OutputDevicesState } from './profiles' // profaudio
 
 export interface ProfilesInvokeMap {
   /** The game profiles, which one is on, and the log (reads only). */
@@ -743,9 +744,11 @@ export interface ProfilesInvokeMap {
   'profiles:clearLog': { args: []; result: ProfilesState }
   /** game-profiles.json could not be read: move it aside (never deleted) and start empty. */
   'profiles:resetBroken': { args: []; result: ProfilesState }
+  /** profaudio: the playback devices a profile can make the default, and the default now (reads only). */
+  'profiles:outputDevices': { args: []; result: OutputDevicesState }
 }
 
-export const PROFILES_INVOKE_CHANNELS = ['profiles:get', 'profiles:set', 'profiles:retry', 'profiles:clearLog', 'profiles:resetBroken'] as const satisfies readonly (keyof ProfilesInvokeMap)[]
+export const PROFILES_INVOKE_CHANNELS = ['profiles:get', 'profiles:set', 'profiles:retry', 'profiles:clearLog', 'profiles:resetBroken', 'profiles:outputDevices' /* profaudio */] as const satisfies readonly (keyof ProfilesInvokeMap)[]
 export type ProfilesChannel = (typeof PROFILES_INVOKE_CHANNELS)[number]
 
 // profiles: end (types)

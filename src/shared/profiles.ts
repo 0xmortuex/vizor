@@ -10,12 +10,19 @@
  * profiled game that starts is NOT applied; the page and a notification say so. When the first game
  * closes its profile is put back; the second game's profile is applied the next time it starts.
  *
+ * profaudio: three sound steps go with them: Windows' default output device, the voice changer (on/off
+ * and a preset) and app volumes ("Discord 60%"), each through the feature that owns it.
+ *
  * Pure module (schemas, wording, bounds): the main process and the renderer use the same code.
  */
 import { z } from 'zod'
 import { MIC_PRESET_NAMES } from './mic'
 import { resolutionSizeSchema } from './screen'
 import { profileNameSchema } from './screen-color'
+// profaudio: begin
+import { describeEntries, MIXER_MAX_ENTRIES_PER_RULE, mixerRuleEntrySchema } from './mixer'
+import { voiceFxPresetIdSchema } from './voicefx-effects'
+// profaudio: end
 
 export const PROFILES_FILE = 'game-profiles.json'
 export const PROFILES_FILE_VERSION = 1
@@ -25,7 +32,7 @@ export const MAX_PROFILES = 500
 export const MAX_PROFILE_LOG = 300
 
 /** The order steps are applied in. They are put back in the reverse order. */
-export const PROFILE_STEP_KINDS = ['resolution', 'filter', 'eye', 'mic', 'boost'] as const
+export const PROFILE_STEP_KINDS = ['resolution', 'filter', 'eye', 'mic', 'output', 'voice', 'volumes', 'boost'] as const // profaudio: output, voice, volumes
 export type ProfileStepKind = (typeof PROFILE_STEP_KINDS)[number]
 
 /** The looks a profile can pick ("Normal" is the filter off, which is its own choice). */
@@ -45,6 +52,48 @@ export const profileEyeSchema = z.union([
 ])
 export type ProfileEye = z.infer<typeof profileEyeSchema>
 
+// profaudio: begin
+/** One playback device as Windows lists it. `id` is the endpoint id (stable while the device exists). */
+export interface PlaybackDevice {
+  id: string
+  name: string
+}
+/** The roles of a default device. A profile switches console and multimedia, like "Set as default device". */
+export type OutputRole = 'console' | 'multimedia' | 'communications'
+export type ProfileOutputRole = 'console' | 'multimedia'
+export const PROFILE_OUTPUT_ROLES: readonly ProfileOutputRole[] = ['console', 'multimedia']
+export interface OutputDeviceList {
+  devices: PlaybackDevice[]
+  console: string | null
+  multimedia: string | null
+  communications: string | null
+}
+/** What the page reads for the output device choice. */
+export interface OutputDevicesState {
+  devices: PlaybackDevice[]
+  /** The default (console) device now, or null. */
+  defaultId: string | null
+  /** Why the list could not be read, or null. */
+  problem: string | null
+  safeMode: boolean
+}
+
+/** The device by its id; the name is kept so the page and the log can say which device is meant when it is unplugged. */
+export const profileOutputSchema = z.object({ id: z.string().min(1).max(300), name: z.string().min(1).max(120) }).strict()
+export type ProfileOutput = z.infer<typeof profileOutputSchema>
+
+/** The voice changer: off, or on with a preset (null = on with the voice as it is set now). */
+export const profileVoiceSchema = z.union([
+  z.object({ on: z.literal(false) }).strict(),
+  z.object({ on: z.literal(true), preset: voiceFxPresetIdSchema.nullable() }).strict()
+])
+export type ProfileVoice = z.infer<typeof profileVoiceSchema>
+
+/** App volumes: the mixer's rule entries ("discord.exe 60%", "spotify.exe muted"). */
+export const profileVolumesSchema = z.array(mixerRuleEntrySchema).min(1).max(MIXER_MAX_ENTRIES_PER_RULE)
+export type ProfileVolumes = z.infer<typeof profileVolumesSchema>
+// profaudio: end
+
 /**
  * One game's choices. null everywhere = "Don't change". The crosshair is not here: a game's crosshair
  * is the existing `GameProfile.crosshair` (shown by the controller when the game starts, hidden when
@@ -56,6 +105,11 @@ export const profileSettingsSchema = z
     filter: profileFilterSchema.nullable(),
     eye: profileEyeSchema.nullable(),
     mic: z.enum(MIC_PRESET_NAMES).nullable(),
+    // profaudio: begin (absent in files written before these steps existed: "Don't change")
+    output: profileOutputSchema.nullable().default(null),
+    voice: profileVoiceSchema.nullable().default(null),
+    volumes: profileVolumesSchema.nullable().default(null),
+    // profaudio: end
     /** 'on' = apply this game's boost (its preset, Safe when none is chosen). */
     boost: z.literal('on').nullable()
   })
@@ -63,7 +117,7 @@ export const profileSettingsSchema = z
 export type ProfileSettings = z.infer<typeof profileSettingsSchema>
 
 export function emptyProfile(): ProfileSettings {
-  return { resolution: null, filter: null, eye: null, mic: null, boost: null }
+  return { resolution: null, filter: null, eye: null, mic: null, output: null, voice: null, volumes: null, boost: null } // profaudio: output, voice, volumes
 }
 
 /** The kinds this profile changes, in apply order. */
@@ -182,8 +236,24 @@ export function wantedCode(kind: ProfileStepKind, p: ProfileSettings): string {
       return p.mic ? `preset ${p.mic}` : ''
     case 'boost':
       return p.boost ? 'boost on' : ''
+    // profaudio: begin
+    case 'output':
+      return p.output ? `output ${p.output.name}` : ''
+    case 'voice':
+      if (!p.voice) return ''
+      return p.voice.on ? (p.voice.preset ? `voice on ${p.voice.preset}` : 'voice on') : 'voice off'
+    case 'volumes':
+      return p.volumes ? volumesCode(p.volumes) : ''
+    // profaudio: end
   }
 }
+
+// profaudio: begin
+/** "discord.exe 60%; spotify.exe muted": the mixer's wording, by program file name. */
+export function volumesCode(entries: readonly { app: string; volume?: number | undefined; mute?: boolean | undefined }[]): string {
+  return describeEntries(entries.map((e) => ({ name: e.app, volume: e.volume, mute: e.mute }))).slice(0, 200)
+}
+// profaudio: end
 
 /** Drop the oldest lines so the log fits. */
 export function appendLog(log: readonly ProfileLogEntry[], add: readonly ProfileLogEntry[]): ProfileLogEntry[] {

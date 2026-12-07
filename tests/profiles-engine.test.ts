@@ -32,6 +32,11 @@ class FakePc {
     filter: 'filter off',
     eye: 'eye off',
     mic: 'preset Natural',
+    // profaudio: begin
+    output: 'output Speakers',
+    voice: 'voice off',
+    volumes: 'discord.exe 100%',
+    // profaudio: end
     boost: 'boost off'
   }
   failApply: ProfileStepKind | null = null
@@ -93,6 +98,11 @@ function full(): ProfileSettings {
     filter: { kind: 'look', look: 'vivid' },
     eye: { on: true, level: 40 },
     mic: 'Clear',
+    // profaudio: begin
+    output: { id: '{0.0.0.00000000}.{headset}', name: 'Headset' },
+    voice: { on: true, preset: 'robot' },
+    volumes: [{ app: 'discord.exe', volume: 60 }],
+    // profaudio: end
     boost: 'on'
   }
 }
@@ -151,14 +161,14 @@ describe('game profiles: the engine', () => {
     engine.set(ARC.id, full())
     const before = { ...pc.values }
     const r = await engine.gameStarted(ARC)
-    expect(r).toEqual({ applied: 5, failed: [], busyWith: null })
-    expect(pc.calls).toEqual(['apply resolution', 'apply filter', 'apply eye', 'apply mic', 'apply boost'])
-    expect(journal.entries.map((e) => [e.source, e.status])).toEqual(Array.from({ length: 5 }, () => ['profile', 'applied']))
-    expect(engine.state().active?.steps).toHaveLength(5)
+    expect(r).toEqual({ applied: 8, failed: [], busyWith: null }) // profaudio: 8 steps
+    expect(pc.calls).toEqual(['apply resolution', 'apply filter', 'apply eye', 'apply mic', 'apply output', 'apply voice', 'apply volumes', 'apply boost'])
+    expect(journal.entries.map((e) => [e.source, e.status])).toEqual(Array.from({ length: 8 }, () => ['profile', 'applied']))
+    expect(engine.state().active?.steps).toHaveLength(8)
 
     pc.calls = []
     expect(await engine.gameExited(ARC)).toEqual([])
-    expect(pc.calls).toEqual(['undo boost', 'undo mic', 'undo eye', 'undo filter', 'undo resolution'])
+    expect(pc.calls).toEqual(['undo boost', 'undo volumes', 'undo voice', 'undo output', 'undo mic', 'undo eye', 'undo filter', 'undo resolution'])
     expect(pc.values).toEqual(before)
     expect(engine.state().active).toBeNull()
     expect(journal.reverts.every((x) => x.ok)).toBe(true)
@@ -186,7 +196,7 @@ describe('game profiles: the engine', () => {
     engine.set(ARC.id, full())
     const r = await engine.gameStarted(ARC)
     expect(r?.failed.map((f) => f.kind)).toEqual(['eye', 'mic'])
-    expect(r?.applied).toBe(3)
+    expect(r?.applied).toBe(6) // profaudio: 3 + output, voice, volumes
     expect(journal.entries.find((e) => e.target === 'game profile eye')?.status).toBe('failed')
     const failedLines = engine.state().log.filter((e) => e.event === 'apply-failed')
     expect(failedLines.map((e) => e.kind).sort()).toEqual(['eye', 'mic'])
