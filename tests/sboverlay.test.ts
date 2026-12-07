@@ -260,6 +260,14 @@ describe('service', () => {
     expect(h.s.snapshot().hotkeyActive).toBe(true)
   })
 
+  it("corekeys: names the pads' number keys for the core hotkeys' check, only while it is on", () => {
+    const h = setup()
+    expect(h.s.digitKeysNamed()).toEqual([])
+    h.s.set({ enabled: true })
+    // Three sounds, so three pads: the hold key's modifiers with 1, 2 and 3.
+    expect(h.s.digitKeysNamed()).toEqual(['Ctrl+Shift+1', 'Ctrl+Shift+2', 'Ctrl+Shift+3'].map((accelerator) => ({ name: "the soundboard overlay's pad keys (while its hold key is held)", accelerator })))
+  })
+
   it('safe mode: the key is not registered and the reason is shown; the preview still works', () => {
     const h = setup({ safeMode: true, hotkeysOff: 'Hotkeys are off in safe mode.' }, { enabled: true })
     h.s.applyHotkey()

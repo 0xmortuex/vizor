@@ -5,6 +5,7 @@ import type { quickpanel as en } from '../en/quickpanel'
 export const quickpanel = {
   // main process
   hotkeyName: 'hızlı panel tuşu',
+  navName: 'hızlı panelin ok, Enter ve Esc tuşları (panel açıkken)', // corekeys
   'files.label': 'Hızlı panel ayarları',
   'files.on': 'Açık',
   'files.off': 'Kapalı',

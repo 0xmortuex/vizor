@@ -10,6 +10,7 @@
  * - a combination Windows or a common program already uses (KNOWN_COMBOS below).
  */
 import { normalizeAccelerator } from './sound-hotkeys'
+import { digitAccelerators } from './sboverlay' // corekeys
 
 export const HOTKEY_FEATURES = ['overlay', 'crosshair', 'gamma', 'screen', 'quick', 'quickpanel' /* quickpanel */, 'sounds', 'sboverlay', 'voicefx', 'voice', 'app', 'obs'] as const // obs
 export type HotkeyFeature = (typeof HOTKEY_FEATURES)[number]
@@ -203,6 +204,9 @@ export function buildOverview(reports: readonly HotkeyReport[], records: readonl
   return { rows, safeMode, conflictCount: rows.filter((r) => r.conflicts.length > 0).length, records: [...records] }
 }
 
+/** corekeys: the soundboard overlay's hold-key row (src/main/hotkey-registry.ts sboReports), whose number keys follow its modifiers. */
+export const SBO_HOLD_ID = 'sboverlay.hold'
+
 /** hotkeyedit: what saving `accelerator` on row `id` would run into, found by the same checks as the list. */
 export interface KeyPreview {
   /** Other Vizor actions on these keys (the row ids). */
@@ -214,11 +218,13 @@ export interface KeyPreview {
 /**
  * hotkeyedit: runs the list's own conflict detection (buildOverview) on the rows as they would be with the new
  * keys. The edited row counts as on, so a feature that is off is still warned before it is turned on.
+ * corekeys: the soundboard overlay's hold key takes its modifiers with the pads' number keys, so those are
+ * worked out again from the new keys (as many as it has now).
  */
 export function previewKey(rows: readonly HotkeyRow[], id: string, accelerator: string): KeyPreview {
   if (!rows.some((r) => r.id === id)) throw new Error(`No hotkey with the id ${id}`)
   // A row is a report with more fields; buildOverview sets those fields again.
-  const reports: HotkeyReport[] = rows.map((r) => (r.id === id ? { ...r, accelerator, enabled: true } : r))
+  const reports: HotkeyReport[] = rows.map((r) => (r.id === id ? { ...r, accelerator, enabled: true, ...(r.id === SBO_HOLD_ID ? { alsoUses: digitAccelerators(accelerator, r.alsoUses?.length ?? 0).map((d) => d.accelerator) } : {}) } : r))
   const row = buildOverview(reports, [], false).rows.find((r) => r.id === id)
   if (!row) throw new Error(`No hotkey with the id ${id}`)
   const clashes = row.conflicts.flatMap((c) => (c.kind === 'duplicate' ? c.with : []))

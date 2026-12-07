@@ -398,6 +398,14 @@ describe('service: hotkey and clashes', () => {
     expect(h.s.snapshot().hotkeyActive).toBe(true)
   })
 
+  it("corekeys: names the open panel's keys for the core hotkeys' check, only while it is on", () => {
+    const h = setup()
+    expect(h.s.navKeysNamed()).toEqual([])
+    h.s.set({ enabled: true })
+    expect(h.s.navKeysNamed().map((k) => k.accelerator)).toEqual(['Up', 'Down', 'Left', 'Right', 'Enter', 'Escape'])
+    expect(new Set(h.s.navKeysNamed().map((k) => k.name))).toEqual(new Set(["the quick panel's arrow, Enter and Esc keys (while it is open)"]))
+  })
+
   it('refuses a key another Vizor action uses, and a reserved one', () => {
     const h = setup()
     expect(() => h.s.setHotkey('Ctrl+Shift+O')).toThrow(/already used by the overlay hotkey/)

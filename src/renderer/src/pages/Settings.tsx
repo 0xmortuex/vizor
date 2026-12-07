@@ -4,7 +4,7 @@ import { FolderCog, History, KeyRound, Lock, Palette, Sparkles, Wrench } from 'l
 import { APP_NAME } from '../../../shared/app'
 import { LANGUAGE_NAMES, LANGUAGES } from '../../../shared/i18n'
 import { useI18n } from '../i18n'
-import { invoke } from '../api'
+import { errorMessage, invoke } from '../api'
 import { useGuide } from '../hooks' // guide: the help file (setup wizard)
 import { showWizard } from '../components/wizard-events'
 import { SettingRow } from '../components/ds'
@@ -40,11 +40,23 @@ export function SettingsPage(): ReactNode {
   const h = status.helper
   const dirProblem = zapretDirProblem(zapretDir, t)
   const dirChanged = normalizeZapretDir(zapretDir) !== s.zapretDir
-  /** Save a hotkey unless another app hotkey already uses it (said in words, nothing is saved). */
+  // corekeys: why the last key was refused, shown under its field until the next save
+  const [refused, setRefused] = useState<{ owner: HotkeyOwner; text: string } | null>(null)
+  /** Save a hotkey unless another Vizor key already uses it (said in words under the field, nothing is saved). */
   const saveHotkey = (owner: HotkeyOwner, hotkey: string): void => {
     const conflict = hotkeyConflict(s, owner, hotkey, t)
-    void run(t('settings.hotkeys.save'), () => (conflict ? Promise.reject(new Error(conflict)) : invoke('settings:update', { [owner]: { ...s[owner], hotkey } })))
+    setRefused(null) // corekeys
+    void run(t('settings.hotkeys.save'), async () => {
+      try {
+        if (conflict) throw new Error(conflict)
+        return await invoke('settings:update', { [owner]: { ...s[owner], hotkey } })
+      } catch (err) {
+        setRefused({ owner, text: errorMessage(err) }) // corekeys: the main process refuses a key another Vizor action uses
+        throw err
+      }
+    })
   }
+  const refusedNotice = (owner: HotkeyOwner): ReactNode => (refused?.owner === owner ? <Notice tone="danger">{refused.text}</Notice> : null) // corekeys
 
   return (
     <div className="page">
@@ -164,14 +176,17 @@ export function SettingsPage(): ReactNode {
             <Field searchId="p.settings.settings.settings.hotkeys.overlay" label={t('settings.hotkeys.overlay')}>
               <HotkeyInput label={t('settings.hotkeys.overlayInput')} value={s.overlay.hotkey} onChange={(hotkey) => saveHotkey('overlay', hotkey)} />
             </Field>
+            {refusedNotice('overlay')} {/* corekeys */}
             {status.hotkeys.overlay && <Notice tone="warn">{status.hotkeys.overlay}</Notice>}
             <Field searchId="p.settings.settings.settings.hotkeys.gamma" label={t('settings.hotkeys.gamma')}>
               <HotkeyInput label={t('settings.hotkeys.gammaInput')} value={s.gamma.hotkey} onChange={(hotkey) => saveHotkey('gamma', hotkey)} />
             </Field>
+            {refusedNotice('gamma')} {/* corekeys */}
             {status.hotkeys.gamma && <Notice tone="warn">{status.hotkeys.gamma}</Notice>}
             <Field searchId="p.settings.settings.settings.hotkeys.crosshair" label={t('settings.hotkeys.crosshair')}>
               <HotkeyInput label={t('settings.hotkeys.crosshairInput')} value={s.crosshair.hotkey} onChange={(hotkey) => saveHotkey('crosshair', hotkey)} />
             </Field>
+            {refusedNotice('crosshair')} {/* corekeys */}
             {status.hotkeys.crosshair && <Notice tone="warn">{status.hotkeys.crosshair}</Notice>}
             <QuickHotkeys /> {/* quick: the new quick-action hotkeys */}
           </div>

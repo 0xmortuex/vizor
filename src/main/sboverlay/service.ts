@@ -177,6 +177,13 @@ export class SbOverlayService {
     return f.enabled && f.hotkey !== null ? [{ name: t('sboverlay.hotkeyName'), accelerator: f.hotkey }] : []
   }
 
+  /** corekeys: the pads' number keys the hold key takes while it is held (as the hotkey list counts them). Only while it is on. */
+  digitKeysNamed(): AppHotkey[] {
+    const f = this.store.get()
+    if (!f.enabled || f.hotkey === null) return []
+    return digitAccelerators(f.hotkey, this.pads().length).map((d) => ({ name: t('sboverlay.digitName'), accelerator: d.accelerator }))
+  }
+
   // ---- settings ------------------------------------------------------------------------------------
 
   set(patch: SboPatch): SboSnapshot {

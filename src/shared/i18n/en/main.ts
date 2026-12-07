@@ -241,6 +241,7 @@ export const main = {
   'hotkeys.clash2': '{first} and {second} use the same hotkey; pick two different ones.',
   'hotkeys.clash3': '{first}, {second} and {third} use the same hotkey; pick two different ones.',
   'hotkeys.taken': '{keys} is already taken by another app; choose another in Settings.',
+  'hotkeys.usedBy': '{key} is already used by {name}.', // corekeys
 
   // windows.ts
   'windows.batteryBar': '{app} battery bar',
