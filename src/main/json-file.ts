@@ -46,11 +46,16 @@ export function parseWithSchema<S extends z.ZodType>(filePath: string, raw: unkn
  * its full length but filled with zero bytes (seen on a real sessions.json).
  */
 export function writeJsonFile(filePath: string, data: unknown): void {
+  writeTextFileAtomic(filePath, JSON.stringify(data, null, 2))
+}
+
+/** autobackup: the same atomic, flushed write for a text that is already serialised (a backup file). */
+export function writeTextFileAtomic(filePath: string, text: string): void {
   fs.mkdirSync(path.dirname(filePath), { recursive: true })
   const tmp = `${filePath}.${process.pid}.tmp`
   const fd = fs.openSync(tmp, 'w')
   try {
-    fs.writeFileSync(fd, JSON.stringify(data, null, 2), 'utf8')
+    fs.writeFileSync(fd, text, 'utf8')
     fs.fsyncSync(fd)
   } finally {
     fs.closeSync(fd)

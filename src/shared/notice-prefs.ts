@@ -39,7 +39,8 @@ export const NOTICE_PREFS: Readonly<Record<NoticeAbout, NoticePref>> = {
   gate: { group: 'anticheat', safety: true },
   'risky-skipped': { group: 'anticheat', safety: false },
   drivers: { group: 'anticheat', safety: false },
-  battery: { group: 'devices', safety: false }
+  battery: { group: 'devices', safety: false },
+  'auto-backup': { group: 'devices', safety: false } // autobackup
 }
 
 export const noticePrefsSchema = z

@@ -26,6 +26,7 @@ import {
   type BackupExportResult,
   type BackupFileInfo,
   type BackupInventory,
+  type BackupLeftOut,
   type BackupOptions,
   type BackupPreview
 } from '../../shared/settings-backup'
@@ -36,6 +37,7 @@ import { fmt, t } from '../i18n'
 import { areasOf, damagedReason, dataPartPreview, exportContents, isDataJsonPart, planSoundFiles, restoredFiles, type DataTexts, type SoundPlacement } from './core'
 import { parseBackup, serializeBackup, SettingsBackupError, sha256, type SettingsBackup } from './format'
 import { FILE_RULES, NEVER_INCLUDED } from './plan'
+import { writeTextFileAtomic } from '../json-file' // autobackup
 
 export const AUTO_BACKUP_DIR = 'backups'
 /** A backup file bigger than this is not opened (the sound files have their own, smaller limit). */
@@ -156,11 +158,10 @@ export class SettingsBackupService {
 
   // ---- back up -------------------------------------------------------------------------
 
-  /** Write one .vizorbackup file the person chooses. Null when the dialog is cancelled. */
-  async exportBackup(opts: BackupOptions): Promise<BackupExportResult | null> {
+  /** The backup file's text for the given areas (no dialog, nothing written). Damaged files are left out and listed. */
+  private buildExport(opts: BackupOptions): { text: string; backup: SettingsBackup; leftOut: BackupLeftOut[]; soundFiles: number } {
     if (opts.areas.length === 0) throw new SettingsBackupError(t('backup.err.noArea'))
     const texts = this.currentTexts()
-    // Built before the dialog, so a damaged file is reported at once and not after choosing a place.
     const contents = exportContents(texts, opts.areas)
     if (contents.files.length === 0) throw new SettingsBackupError(t('backup.err.nothingToBackUp'))
     const soundFiles: { soundId: string; ext: string; data: Buffer }[] = []
@@ -172,8 +173,15 @@ export class SettingsBackupService {
       }
       for (const s of found) soundFiles.push({ soundId: s.soundId, ext: s.ext, data: fs.readFileSync(s.file) })
     }
-    const now = this.deps.now()
-    const { text, backup } = serializeBackup({ appVersion: this.deps.appVersion, now, areas: [...opts.areas], dataParts: contents.dataParts, files: contents.files, soundFiles })
+    const { text, backup } = serializeBackup({ appVersion: this.deps.appVersion, now: this.deps.now(), areas: [...opts.areas], dataParts: contents.dataParts, files: contents.files, soundFiles })
+    return { text, backup, leftOut: contents.leftOut, soundFiles: soundFiles.length }
+  }
+
+  /** Write one .vizorbackup file the person chooses. Null when the dialog is cancelled. */
+  async exportBackup(opts: BackupOptions): Promise<BackupExportResult | null> {
+    // Built before the dialog, so a damaged file is reported at once and not after choosing a place.
+    const { text, backup, leftOut, soundFiles } = this.buildExport(opts)
+    const now = new Date(backup.createdAt)
     const target = await this.deps.pickSavePath({
       title: t('backup.dialog.saveTitle'),
       defaultName: `Vizor-${now.toISOString().slice(0, 10)}${BACKUP_FILE_SUFFIX}`,
@@ -181,17 +189,35 @@ export class SettingsBackupService {
       extensions: ['json']
     })
     if (target === null) return null
-    fs.writeFileSync(target, text, 'utf8')
-    this.deps.log(`backup: settings backup written (${backup.files.map((f) => f.name).join(', ')}; ${soundFiles.length} sound files)`)
+    writeTextFileAtomic(target, text) // autobackup: flushed and renamed into place, never a half-written file
+    this.deps.log(`backup: settings backup written (${backup.files.map((f) => f.name).join(', ')}; ${soundFiles} sound files)`)
     return {
       path: target,
       bytes: Buffer.byteLength(text, 'utf8'),
       areas: [...opts.areas],
       files: backup.files.map((f) => f.name),
-      soundFiles: soundFiles.length,
-      leftOut: contents.leftOut
+      soundFiles,
+      leftOut
     }
   }
+
+  // autobackup: begin
+  /**
+   * The automatic backup: the same export, written into `dir` as `name(n)` (the first name not taken),
+   * atomically (temp file, flush, rename), then read back. Raises in words when it cannot be made.
+   */
+  writeBackupInto(dir: string, opts: BackupOptions, name: (n: number) => string): BackupExportResult {
+    const { text, backup, leftOut, soundFiles } = this.buildExport(opts)
+    fs.mkdirSync(dir, { recursive: true })
+    let target = path.join(dir, name(1))
+    for (let n = 2; fs.existsSync(target); n++) target = path.join(dir, name(n))
+    writeTextFileAtomic(target, text)
+    // Read back: a copy that cannot be read is no copy.
+    parseBackup(fs.readFileSync(target, 'utf8'), this.deps.appVersion)
+    this.deps.log(`backup: automatic backup written to ${target} (${backup.files.map((f) => f.name).join(', ')}; ${soundFiles} sound files; left out: ${leftOut.map((l) => l.name).join(', ') || 'none'})`)
+    return { path: target, bytes: Buffer.byteLength(text, 'utf8'), areas: [...opts.areas], files: backup.files.map((f) => f.name), soundFiles, leftOut }
+  }
+  // autobackup: end
 
   // ---- restore -------------------------------------------------------------------------
 
@@ -217,6 +243,11 @@ export class SettingsBackupService {
     // .json covers both .vizor-backup.json and the older .gcc-backup.json.
     const source = await this.deps.pickOpenPath({ title: t('backup.dialog.openTitle'), filterName: t('backup.dialog.filter'), extensions: ['json'] })
     if (source === null) return null
+    return this.previewPath(source)
+  }
+
+  /** The same preview for a known file (an automatic backup chosen in the card). Changes nothing. */
+  previewPath(source: string): BackupPreview {
     const size = fs.statSync(source).size
     if (size > MAX_BACKUP_FILE_BYTES) throw new SettingsBackupError(t('backup.err.tooBig', { mb: fmt().number(Math.round(size / 1048576)) }))
     const backup = parseBackup(fs.readFileSync(source, 'utf8'), this.deps.appVersion)

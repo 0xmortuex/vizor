@@ -23,6 +23,7 @@ import './entries-launch' // launch: Play on the Games page
 import './entries-ovtheme' // ovtheme
 import './entries-notifprefs' // notifprefs: Settings > Notifications
 import './entries-h-cbfilter' // cbfilter: colour-vision presets on the Screen page
+import './entries-autobackup' // autobackup
 
 // ---- Settings page
 registerSearch([

@@ -48,6 +48,7 @@ import { backup } from './backup' // backup
 import { launch } from './launch' // launch
 import { datamove } from './datamove' // rename
 import { notifprefs } from './notifprefs' // notifprefs
+import { autobackup } from './autobackup' // autobackup
 
 export const en = {
   common,
@@ -98,5 +99,6 @@ export const en = {
   backup, // backup
   datamove, // rename
   launch, // launch
-  notifprefs // notifprefs
+  notifprefs, // notifprefs
+  autobackup // autobackup
 } as const

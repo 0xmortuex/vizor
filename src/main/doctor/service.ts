@@ -57,6 +57,7 @@ export interface DoctorReaders {
   // blackbox: end
   /** The data folder row (src/main/data-location.ts); absent when VIZOR_DATA_DIR names the folder. */
   dataFolder?(): DoctorCheck // rename
+  autoBackup?(): DoctorCheck // autobackup: the automatic backup row (optional so a test without it still builds)
 }
 
 export interface DoctorServiceDeps {
@@ -194,6 +195,13 @@ export class DoctorService {
       report.counts[d.status] += 1
     }
     // rename: end
+    // autobackup: begin (reads auto-backup.json and lists the backup folder)
+    if (r.autoBackup) {
+      const a = r.autoBackup()
+      report.checks.push(a)
+      report.counts[a.status] += 1
+    }
+    // autobackup: end
     return { ...report, restoreStaged: stagedRestoreExists(this.deps.dataDir) }
   }
 

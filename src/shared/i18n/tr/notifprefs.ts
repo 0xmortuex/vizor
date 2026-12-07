@@ -52,6 +52,8 @@ export const notifprefs = {
   'kind.drivers.desc': 'Bir oyunun çekirdek düzeyindeki hile önleyicisinin itiraz edebileceği sürücüler bulundu.',
   'kind.battery.title': 'Pil azaldı',
   'kind.battery.desc': 'Kablosuz bir cihazın pili azaldı (Pil sayfasında açtıysanız dolduğunda da).',
+  'kind.auto-backup.title': 'Otomatik yedekleme başarısız',
+  'kind.auto-backup.desc': 'Otomatik bir ayar yedeği alınamadı ya da hasarlı bir dosya yedeğe alınmadı.',
   'ex.boost-ready.title': 'Örnek oyun başladı: hızlandırma hazır',
   'ex.boost-ready.body': 'Bu bir örnektir. Oyunu hızlandırmak için Vizor\'u açıp Uygula\'ya basın.',
   'ex.profile.title': 'Örnek oyun: profil uygulandı',
@@ -78,6 +80,8 @@ export const notifprefs = {
   'ex.drivers.body': 'Bu bir örnektir. Oyunun hile önleyicisinin itiraz edebileceği bir sürücü bulundu.',
   'ex.battery.title': 'Örnek fare: pil azaldı',
   'ex.battery.body': 'Bu bir örnektir. %15 kaldı.',
+  'ex.auto-backup.title': 'Otomatik yedekleme başarısız',
+  'ex.auto-backup.body': 'Bu bir örnektir. Yedek klasörüne yazılamadı.',
   'search.title': 'Bildirimler',
   'search.kw': 'bildirimler, bildirim, uyarılar, açılır pencere, sessiz, bildirimleri kapat, zil'
 } satisfies AreaTranslation<typeof en>

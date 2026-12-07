@@ -54,6 +54,8 @@ export const notifprefs = {
   'kind.drivers.desc': "Drivers that a game's kernel anti-cheat may object to were found.",
   'kind.battery.title': 'Battery low',
   'kind.battery.desc': "A wireless device's battery is low (or full, if you turned that on in Battery).",
+  'kind.auto-backup.title': 'Automatic backup failed',
+  'kind.auto-backup.desc': 'An automatic settings backup could not be made, or a damaged file was left out of it.',
   // "Show an example" (a sample, not a real event)
   'ex.boost-ready.title': 'Example game started: boost ready',
   'ex.boost-ready.body': 'This is an example. Open Vizor and press Apply to boost the game.',
@@ -81,6 +83,8 @@ export const notifprefs = {
   'ex.drivers.body': "This is an example. A driver the game's anti-cheat may object to was found.",
   'ex.battery.title': 'Example mouse: battery low',
   'ex.battery.body': 'This is an example. 15% left.',
+  'ex.auto-backup.title': 'Automatic backup failed',
+  'ex.auto-backup.body': 'This is an example. The backup folder could not be written to.',
   // search
   'search.title': 'Notifications',
   'search.kw': 'notifications, toasts, windows notifications, alerts, popups, mute, quiet, turn off notifications, bell'
