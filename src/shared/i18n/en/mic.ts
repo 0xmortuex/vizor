@@ -71,9 +71,9 @@ export const mic = {
   'notice.engineBuildTitle': 'Different engine build',
   'notice.noInputTitle': 'The microphone was restarted',
   'notice.noInputRestarted':
-    'No sound came from {device} for {seconds} seconds while the microphone was running, so it was restarted once with a fresh device list. This happens when Windows reconnects the device (for example a wireless headset dongle). Press Stop to hide this note.',
+    'No sound came from {device} for {seconds} seconds while the microphone was running, so it was restarted with a fresh device list. While it stays silent, Vizor restarts it again after 30 seconds and then every minute. This happens when Windows reconnects the device (for example a wireless headset dongle). Press Stop to hide this note.',
   'notice.noInputStill':
-    'Still no sound from {device} after the restart. Check that it is switched on and not muted. The microphone is not restarted again until sound comes through; this note goes away then.',
+    'Still no sound from {device} after restarting it. Vizor keeps restarting it every minute until sound comes through; this note goes away then. Check that it is switched on and not muted.',
   'notice.cableTitle': 'VB-Audio Virtual Cable not found',
   'notice.cable':
     'No output called "CABLE Input" exists. Without it there is nothing to send your processed voice to. Install the VB-Audio Virtual Cable (it is a free driver; Windows asks for permission once), restart Windows if it asks, then press Refresh devices.',

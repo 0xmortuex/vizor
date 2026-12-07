@@ -95,7 +95,8 @@ async function waitForFrozen(meters: MicMeters[], n = 6): Promise<void> {
   await waitFor(() => meters.length >= n && new Set(meters.slice(-n).map((m) => m.mic_db)).size === 1, 5000, 'the input level to freeze')
 }
 
-const restarts = (logs: string[]) => logs.filter((l) => l.includes('Restarting the microphone stream once')).length
+const attempts = (logs: string[]): number => logs.filter((l) => l.startsWith('mic: still no sound from') && l.includes('; restart ')).length
+const restarts = (logs: string[]) => logs.filter((l) => l.includes('restarting the microphone stream with a fresh device list')).length
 
 describe('a microphone that stops delivering sound while running', () => {
   it('boot: started at app start, Windows re-creates the headset under it; restarted once, visibly, and live again', async () => {
@@ -109,7 +110,7 @@ describe('a microphone that stops delivering sound while running', () => {
 
     clock.now += 10_000 // the default window: ten seconds of an unchanged level
     await waitFor(() => logs.some((l) => l.includes('the microphone stream was restarted')), 5000, 'the restart')
-    const said = logs.find((l) => l.includes('Restarting the microphone stream once')) ?? ''
+    const said = logs.find((l) => l.includes('restarting the microphone stream with a fresh device list')) ?? ''
     expect(said).toContain('no sound from [Windows WASAPI] Mikrofon (SteelSeries Arctis Nova 5) for 10 s')
     expect(said).toMatch(/input level stuck at -?\d/)
     const notice = s.snapshot().status.notice ?? ''
@@ -143,22 +144,40 @@ describe('a microphone that stops delivering sound while running', () => {
     expect(new Set(meters.slice(before).map((m) => m.mic_db)).size).toBeGreaterThan(3) // live, not frozen
   })
 
-  it('a muted or switched-off headset (digital silence): one restart, then a note and no restart loop', async () => {
+  it('a dead input (digital silence): restarted after 10 s, again 30 s later, then every 60 s, with a note', async () => {
     const { s, logs, clock } = service(['--input-silent'])
     await s.start()
     await new Promise((r) => setTimeout(r, 150))
     clock.now += 10_000
-    await waitFor(() => logs.some((l) => l.includes('the microphone stream was restarted')), 5000, 'the one restart')
+    await waitFor(() => restarts(logs) === 1, 5000, 'the first restart')
+    await new Promise((r) => setTimeout(r, 150))
+    clock.now += 20_000 // 20 s after the restart: too early for the second
+    await new Promise((r) => setTimeout(r, 150))
+    expect(attempts(logs)).toBe(0)
+    clock.now += 10_000 // 30 s after the first restart
+    await waitFor(() => attempts(logs) === 1, 5000, 'the second restart')
+    expect(s.snapshot().status.notice ?? '').toContain('Still no sound from')
+    await new Promise((r) => setTimeout(r, 150))
+    clock.now += 30_000 // 30 s after the second: still too early
+    await new Promise((r) => setTimeout(r, 150))
+    expect(attempts(logs)).toBe(1)
+    clock.now += 30_000 // 60 s after the second
+    await waitFor(() => attempts(logs) === 2, 5000, 'the third restart')
+    expect(logs.some((l) => l.includes('restart 3, again in 60 s'))).toBe(true)
+    expect(s.snapshot().status.running).toBe(true)
+  })
+
+  it('Stop ends the restarts and starts the count again', async () => {
+    const { s, logs, clock } = service(['--input-silent'])
+    await s.start()
     await new Promise((r) => setTimeout(r, 150))
     clock.now += 10_000
-    await waitFor(() => (s.snapshot().status.notice ?? '').includes('Still no sound from'), 5000, 'the still-silent note')
-    expect(logs.some((l) => l.includes('still no sound from') && l.includes('not restarting again'))).toBe(true)
-    for (let i = 0; i < 3; i++) {
-      clock.now += 30_000
-      await new Promise((r) => setTimeout(r, 120))
-    }
-    expect(restarts(logs)).toBe(1)
-    expect(s.snapshot().status.running).toBe(true)
+    await waitFor(() => restarts(logs) === 1, 5000, 'the first restart')
+    await s.stop()
+    clock.now += 120_000
+    await new Promise((r) => setTimeout(r, 200))
+    expect(attempts(logs)).toBe(0)
+    expect(s.snapshot().status.notice).toBeNull()
   })
 
   it('the restart cannot find the device yet (still re-enumerating): the error is shown and it starts once the device is back', async () => {

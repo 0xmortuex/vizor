@@ -66,9 +66,9 @@ export const mic = {
   'notice.engineBuildTitle': 'Farklı motor derlemesi',
   'notice.noInputTitle': 'Mikrofon yeniden başlatıldı',
   'notice.noInputRestarted':
-    'Mikrofon çalışırken {seconds} saniye boyunca {device} cihazından ses gelmedi, bu yüzden cihaz listesi yenilenerek bir kez yeniden başlatıldı. Bu, Windows cihazı yeniden bağladığında olur (örneğin kablosuz bir kulaklık alıcısı). Bu notu gizlemek için Durdur\'a basın.',
+    'Mikrofon çalışırken {seconds} saniye boyunca {device} cihazından ses gelmedi, bu yüzden cihaz listesi yenilenerek yeniden başlatıldı. Ses gelmemeye devam ederse Vizor onu 30 saniye sonra ve ardından her dakika yeniden başlatır. Bu, Windows cihazı yeniden bağladığında olur (örneğin kablosuz bir kulaklık alıcısı). Bu notu gizlemek için Durdur\'a basın.',
   'notice.noInputStill':
-    'Yeniden başlatmadan sonra da {device} cihazından ses gelmiyor. Cihazın açık olduğunu ve sesinin kapalı olmadığını denetleyin. Ses gelene kadar mikrofon yeniden başlatılmaz; ses gelince bu not kaybolur.',
+    'Yeniden başlatmalardan sonra da {device} cihazından ses gelmiyor. Vizor, ses gelene kadar onu her dakika yeniden başlatır; ses gelince bu not kaybolur. Cihazın açık olduğunu ve sesinin kapalı olmadığını denetleyin.',
   'notice.cableTitle': 'VB-Audio Virtual Cable bulunamadı',
   'notice.cable':
     '"CABLE Input" adlı bir çıkış yok. Bu olmadan işlenmiş sesinizi gönderecek bir yer yoktur. VB-Audio Virtual Cable\'ı yükleyin (ücretsiz bir sürücüdür; Windows bir kez izin ister), Windows isterse yeniden başlatın, sonra Cihazları yenile\'ye basın.',

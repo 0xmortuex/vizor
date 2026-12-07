@@ -90,6 +90,9 @@ export class MicDeviceMissingError extends Error {
 /** PortAudio's "Illegal combination of I/O devices": a stale device list after Windows re-created a device (or two audio systems). */
 const PA_ILLEGAL_COMBINATION = /PaErrorCode -9993|Illegal combination of I\/O devices/i
 
+/** How long after a no-input restart the next one may come while the input stays dead: 30 s, then every 60 s. */
+export const NO_INPUT_RETRY_MS = [30_000, 60_000] as const
+
 export class MicService {
   readonly store: MicStore
   readonly manager: EngineManager
@@ -109,10 +112,13 @@ export class MicService {
   private autoStartWaiting = false
   private autoStartTimer: NodeJS.Timeout | null = null
   private autoStartWaitLogged = false
-  /** The no-input check (see InputWatch): one restart per stretch of silence, then only a note. */
+  /** The no-input check (see InputWatch): restarts while the input stays dead, spaced out (NO_INPUT_RETRY_MS). */
   private readonly inputWatch: InputWatch
   private watching = false
-  private noInputRestarted = false
+  /** The input has been dead since the last restart (or the start); cleared by real sound. */
+  private noInputSilent = false
+  private noInputAttempts = 0
+  private nextNoInputRestartAt = 0
   private noInputRestarting = false
   /** Something the app did by itself that the page should say (not an error). Cleared by Stop. */
   private notice: { kind: 'restarted' | 'stillSilent'; text: string } | null = null
@@ -383,6 +389,8 @@ export class MicService {
     this.deps.log(`mic: stopped (${this.recentLevels()})`)
     this.cancelAutoStartWait() // an explicit Stop also ends the wait for a device at app start
     this.notice = null // the user took over: what the app did by itself is no longer news
+    this.noInputSilent = false
+    this.noInputAttempts = 0
     this.startMissing = null
     await this.manager.stop()
     this.store.flush()
@@ -607,8 +615,11 @@ export class MicService {
 
   /**
    * The no-input check, fed with every meters update. A stream whose input has not changed for
-   * noInputMs is restarted once with a fresh device list; still silent after that, the page says so
-   * and nothing is restarted again until real sound has come through.
+   * noInputMs is restarted with a fresh device list. While it stays dead it is restarted again, 30 s
+   * after the first restart and then every 60 s, until real sound comes through: a headset that
+   * sends nothing right after a start often works when the stream is opened again later (the user's
+   * own Stop/Start fixed it where the single early restart did not). A restart only happens while no
+   * sound comes in, so it never cuts off speech.
    */
   private watchInput(m: MicMeters): void {
     const flatMs = this.deps.noInputMs ?? 10000
@@ -624,35 +635,44 @@ export class MicService {
     }
     const r = this.inputWatch.feed(m.mic_db, now)
     if (r.live) {
-      this.noInputRestarted = false // sound came through: a later silence may be restarted again
+      const wasDead = this.noInputAttempts > 0
+      this.noInputSilent = false
+      this.noInputAttempts = 0 // sound came through: a later silence starts the count again
+      if (wasDead) this.deps.log('mic: sound is coming from the microphone again')
       if (this.notice?.kind === 'stillSilent') {
         this.notice = null
-        this.deps.log('mic: sound is coming from the microphone again')
         this.push()
       }
     }
-    if (!r.flat) return
-    const input = this.store.get().settings.input_name
-    const device = input ?? '?'
-    const seconds = String(Math.round(flatMs / 1000))
-    const level = this.inputWatch.level
-    if (this.noInputRestarted) {
-      this.deps.log(`mic: still no sound from ${device} after the restart (input level stuck at ${String(level)} dB); not restarting again`)
-      this.notice = { kind: 'stillSilent', text: t('mic.notice.noInputStill', { device }) }
-      this.push()
-      return
-    }
-    this.noInputRestarted = true
-    void this.restartForNoInput(device, seconds, level)
+    if (r.flat) this.noInputSilent = true
+    if (!this.noInputSilent) return
+    if (this.noInputAttempts > 0 && now < this.nextNoInputRestartAt) return
+    if (this.inputWatch.stillFor(now) < flatMs) return // only after a full window without any change: never while sound comes in
+    const device = this.store.get().settings.input_name ?? '?'
+    void this.restartForNoInput(device, flatMs, this.inputWatch.level, now)
   }
 
   /** Stop, let the engine re-scan the devices (it cannot while a stream is open), start again. */
-  private async restartForNoInput(device: string, seconds: string, level: number | null): Promise<void> {
-    this.deps.log(
-      `mic: no sound from ${device} for ${seconds} s while running (input level stuck at ${String(level)} dB); ` +
-        'Windows may have reconnected the device under the open stream. Restarting the microphone stream once with a fresh device list'
-    )
-    this.notice = { kind: 'restarted', text: t('mic.notice.noInputRestarted', { device, seconds }) }
+  private async restartForNoInput(device: string, flatMs: number, level: number | null, now: number): Promise<void> {
+    this.noInputAttempts += 1
+    const attempt = this.noInputAttempts
+    const nextMs = NO_INPUT_RETRY_MS[Math.min(attempt - 1, NO_INPUT_RETRY_MS.length - 1)] ?? 60_000
+    this.nextNoInputRestartAt = now + nextMs
+    const seconds = String(Math.round(flatMs / 1000))
+    const next = String(Math.round(nextMs / 1000))
+    if (attempt === 1) {
+      this.deps.log(
+        `mic: no sound from ${device} for ${seconds} s while running (input level stuck at ${String(level)} dB); ` +
+          `restarting the microphone stream with a fresh device list (again in ${next} s while it stays silent)`
+      )
+      this.notice = { kind: 'restarted', text: t('mic.notice.noInputRestarted', { device, seconds }) }
+    } else {
+      // every attempt up to the 5th, then every 10th: a long silence must not push the rest out of the log
+      if (attempt <= 5 || attempt % 10 === 0) {
+        this.deps.log(`mic: still no sound from ${device} (input level stuck at ${String(level)} dB); restart ${String(attempt)}, again in ${next} s while it stays silent`)
+      }
+      this.notice = { kind: 'stillSilent', text: t('mic.notice.noInputStill', { device }) }
+    }
     this.noInputRestarting = true
     this.watching = false
     this.push()
@@ -662,7 +682,7 @@ export class MicService {
       await this.manager.devicesList(true)
       await this.manager.start()
       if (wasMonitoring) await this.manager.monitor(true)
-      this.deps.log('mic: the microphone stream was restarted')
+      if (attempt === 1) this.deps.log('mic: the microphone stream was restarted')
     } catch (e) {
       this.reportBackground('restart', e)
       // The device may still be on its way back: start once the engine lists it, as at app start.

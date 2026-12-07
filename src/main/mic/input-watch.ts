@@ -41,6 +41,11 @@ export class InputWatch {
     return this.last
   }
 
+  /** How long the input has not changed (0 before the first reading after a reset). */
+  stillFor(now: number): number {
+    return this.last === null ? 0 : now - this.flatSince
+  }
+
   feed(micDb: number, now: number): InputWatchResult {
     if (this.last === null) {
       this.last = micDb // the first reading after a reset: the window runs from the reset
