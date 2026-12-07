@@ -47,6 +47,10 @@ import { isUsbInstanceId } from '../shared/devwatch'
 import { buildUsbPowerSetScript, parseUsbPowerSetOutput } from '../main/devwatch/usb-power'
 // devwatch: end
 import { buildDoSetScript, doSetCommandSchema, parseDoSetOutput } from '../main/dlpause/policy' // dlpause
+// msimode: begin
+import { isPciInstanceId } from '../shared/msimode'
+import { buildRestorePointScript, buildSetScript as buildMsiSetScript, msiSetCommandSchema, parseRestorePointOutput, parseSetOutput as parseMsiSetOutput } from '../main/msimode/registry'
+// msimode: end
 // oldapp: begin
 import { deleteOldHelperTask, type CommandRunner as OldTaskRunner } from '../main/oldapp/detect'
 // oldapp: end
@@ -152,6 +156,10 @@ export interface HandlerContext {
   /** Runs the dlpause.doSet script (tests replace it; the real one is runPowerShell). */
   doSetRun?: (script: string) => Promise<string>
   // dlpause: end
+  // msimode: begin
+  /** Runs the msimode.set and msimode.restorePoint scripts (tests replace it; the real one is runPowerShell). */
+  msiRun?: (script: string, timeoutMs: number) => Promise<string>
+  // msimode: end
   // zapret: begin
   /** Registers/removes the logon task. Absent in tests that do not exercise it. */
   autostart?: Pick<BypassAutostart, 'enable' | 'disable'>
@@ -245,6 +253,12 @@ export class HelperHandlers {
       case 'dlpause.doSet':
         return this.doSet(cmd.value, cmd.removeEmptyKey)
       // dlpause: end
+      // msimode: begin (only a checked PCI id and a DWORD or null come from the app; the scripts are fixed)
+      case 'msimode.set':
+        return this.msiSet(cmd.instanceId, cmd.value)
+      case 'msimode.restorePoint':
+        return this.msiRestorePoint()
+      // msimode: end
       // oldapp: begin (the task name is a constant; nothing from the app is part of the command)
       case 'legacy.helperTask.delete':
         return deleteOldHelperTask(this.ctx.oldTaskRun ?? ((file, args) => runFile(file, args)), (line) => this.ctx.log?.(line))
@@ -342,6 +356,24 @@ export class HelperHandlers {
     return result
   }
   // dlpause: end
+
+  // msimode: begin
+  /** Writes (or deletes) MSISupported of ONE PCI device and reads it back. The id is checked again here. */
+  private async msiSet(instanceId: string, value: number | null): Promise<HelperResults['msimode.set']> {
+    if (!isPciInstanceId(instanceId)) throw new Error('msimode.set: not the instance id of a PCI device')
+    const c = msiSetCommandSchema.parse({ instanceId, value })
+    const result = parseMsiSetOutput(await (this.ctx.msiRun ?? runPowerShell)(buildMsiSetScript(c.instanceId, c.value), 60_000))
+    this.ctx.log?.(`msimode.set ${instanceId}: ${JSON.stringify(result.before)} -> ${JSON.stringify(result.after)}`)
+    return result
+  }
+
+  /** A Windows restore point with a fixed description. Making one can take a few minutes. */
+  private async msiRestorePoint(): Promise<HelperResults['msimode.restorePoint']> {
+    const result = parseRestorePointOutput(await (this.ctx.msiRun ?? runPowerShell)(buildRestorePointScript(), 300_000))
+    this.ctx.log?.(`msimode.restorePoint: created ${result.created}${result.newest ? `, newest ${result.newest.at}` : ''}${result.warning ? ` (${result.warning})` : ''}`)
+    return result
+  }
+  // msimode: end
 
   // zapret: begin
   private requireAutostart(): Pick<BypassAutostart, 'enable' | 'disable'> {

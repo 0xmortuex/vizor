@@ -19,6 +19,7 @@ import { takeDoctorTabRequest } from '../restore-nav' // restore
 import { DependencyCard } from '../components/DependencyCard' // deps
 import { DevWatchCard } from './DevWatch/DevWatchPanel' // devwatch
 import { DriverCard } from './driver/DriverCard' // driver
+import { MsiModeCard } from './msimode/MsiModeCard' // msimode
 import { BackupCard } from './backup/BackupCard' // backup
 import './doctor.css'
 
@@ -185,6 +186,8 @@ export function DoctorPage(): ReactNode {
         <DevWatchCard run={run} /> {/* devwatch: audio device disconnects and the USB power-saving fix */}
 
         <DriverCard /> {/* driver: graphics driver check */}
+
+        <Level min="advanced"><MsiModeCard /></Level> {/* msimode: MSI mode viewer and switcher */}
 
         <Level min="advanced"><HealthPanel /></Level> {/* health */}
 

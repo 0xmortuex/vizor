@@ -1,0 +1,68 @@
+/* msimode: the MSI mode card in Doctor. Theme variables only. */
+.msimode-scroll {
+  overflow-x: auto;
+}
+.msimode-table td {
+  vertical-align: top;
+}
+.msimode-table th,
+.msimode-table td {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.msimode-id {
+  word-break: break-all;
+  color: var(--text-muted);
+}
+.msimode-next {
+  margin-top: 4px;
+  color: var(--text);
+}
+.msimode-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.msimode-p {
+  margin: 4px 0;
+}
+.msimode-reg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.msimode-steps {
+  margin: 0;
+  padding-left: 20px;
+}
+.msimode-steps li {
+  margin: 3px 0;
+}
+.msimode-h3 {
+  margin: 8px 0 4px;
+  font-size: 0.95em;
+  color: var(--text);
+}
+.msimode-changes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.msimode-changes > li {
+  padding: 8px 10px;
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+}
+.msimode-change-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

@@ -265,6 +265,13 @@ import { sessionHooksWithDlPause } from './dlpause/hooks'
 import { createDlPauseHandlers } from './dlpause/handlers'
 import { DLPAUSE_FILE, STEAM_DOWNLOADS_URL } from '../shared/dlpause'
 // dlpause: end (imports)
+// msimode: begin (imports)
+import { MsiModeService } from './msimode/service'
+import { realMsiBackend } from './msimode/registry'
+import { fixtureMsiBackend } from './msimode/fixture'
+import { createMsiModeHandlers } from './msimode/handlers'
+import { MSIMODE_FILE, MSIMODE_REG_FILE } from '../shared/msimode'
+// msimode: end (imports)
 import { GuideService } from './guide/service' // guide: import
 import { HEARTBEAT_MS, SessionsService } from './sessions/service'
 import { readSessionContext } from './sessions/context' // regress
@@ -1344,6 +1351,26 @@ export async function startApp(): Promise<void> {
     changed: () => controller.notifyChanged()
   })
   // dlpause: end
+  // msimode: begin (the MSI mode card in Doctor: reads PCI devices; a switch only on a click, after a restore point, through the admin helper, journal first. Safe mode: made-up devices in memory)
+  let msimodeSeq = 0
+  const msiMode = new MsiModeService({
+    filePath: path.join(dataDir, MSIMODE_FILE),
+    regFilePath: path.join(dataDir, MSIMODE_REG_FILE),
+    safeMode,
+    backend: safeMode
+      ? fixtureMsiBackend()
+      : realMsiBackend({
+          set: (instanceId, value) => helper.request({ type: 'msimode.set', instanceId, value }, 90_000),
+          restorePoint: () => helper.request({ type: 'msimode.restorePoint' }, 330_000)
+        }),
+    recorder: journal,
+    now: () => new Date(),
+    bootAt: () => new Date(Date.now() - os.uptime() * 1000),
+    newId: () => `msi-${Date.now().toString(36)}-${(msimodeSeq++).toString(36)}`,
+    log: (line) => helperLog.info(line),
+    changed: () => controller.notifyChanged()
+  })
+  // msimode: end
   // recap: end
   // conductor: begin (what a person switched off or moved per game, and the last run)
   const conductorService = new ConductorService(path.join(dataDir, CONDUCTOR_FILE), () => new Set(store.get().games.map((g) => g.id)))
@@ -3196,6 +3223,14 @@ export async function startApp(): Promise<void> {
       await shell.openExternal(STEAM_DOWNLOADS_URL)
     }),
     // dlpause: end
+    // msimode: begin
+    ...createMsiModeHandlers(msiMode, async () => {
+      if (safeMode) throw new Error(t('msimode.err.safeModeShow'))
+      const file = path.join(dataDir, MSIMODE_REG_FILE)
+      if (!fs.existsSync(file)) throw new Error(t('msimode.err.noRegFile'))
+      shell.showItemInFolder(file)
+    }),
+    // msimode: end
     ...createBackupHandlers(settingsBackup), // backup: handlers
     ...createAutoBackupHandlers(autoBackup), // autobackup: handlers
     ...createLaunchHandlers(launchService, pickLaunchExe), // launch: handlers
@@ -3743,6 +3778,7 @@ export async function startApp(): Promise<void> {
     restoreService.register(profileOwner(profiles)) // profiles: History's Undo puts back one step
     restoreService.register(optimizeOwner(optimize)) // optimize: the game boost settings an Optimize run changed
     restoreService.register(dlPause.owner()) // dlpause: the Windows download limit
+    restoreService.register(msiMode.owner()) // msimode: the MSI mode of one device
   }
   // scenes: a scene left on by a crash is left now (its display and colour steps were already put back above)
   try {

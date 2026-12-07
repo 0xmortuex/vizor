@@ -18,6 +18,9 @@ import { POWER_SETTINGS, powerSettingKeySchema } from '../../shared/boost2'
 import { usbInstanceIdSchema } from '../../shared/devwatch'
 // devwatch: end
 import type { DoState } from '../../shared/dlpause' // dlpause
+// msimode: begin
+import { DWORD_MAX as MSI_DWORD_MAX, pciInstanceIdSchema, type MsiValue, type RestorePointResult } from '../../shared/msimode'
+// msimode: end
 
 /** Lines longer than this close the connection. */
 export const MAX_LINE_BYTES = 64 * 1024
@@ -64,6 +67,10 @@ export const helperCommandSchema = z.discriminatedUnion('type', [
   // dlpause: begin (ONE registry value: DOMaxBackgroundDownloadBandwidth under the Delivery Optimization policy key; value null = remove it, removeEmptyKey = remove the key when empty. The helper only runs buildDoSetScript)
   z.object({ type: z.literal('dlpause.doSet'), value: z.number().int().min(0).max(4294967295).nullable(), removeEmptyKey: z.boolean() }).strict(),
   // dlpause: end
+  // msimode: begin (ONE value, MSISupported, of ONE PCI device; null = delete it. The helper checks the id again and only runs buildSetScript, which never creates the key and refuses storage controllers. restorePoint: no fields, a fixed description)
+  z.object({ type: z.literal('msimode.set'), instanceId: pciInstanceIdSchema, value: z.number().int().min(0).max(MSI_DWORD_MAX).nullable() }).strict(),
+  z.object({ type: z.literal('msimode.restorePoint') }).strict(),
+  // msimode: end
   // oldapp: begin (no fields: deletes ONLY the scheduled task named exactly "Game Control Center Helper", the pre-rename helper task)
   z.object({ type: z.literal('legacy.helperTask.delete') }).strict()
   // oldapp: end
@@ -120,6 +127,11 @@ export interface HelperResults {
   /** The value before and as read back after. */
   'dlpause.doSet': { before: DoState; after: DoState }
   // dlpause: end
+  // msimode: begin
+  /** The value before and as read back after. */
+  'msimode.set': { before: MsiValue; after: MsiValue }
+  'msimode.restorePoint': RestorePointResult
+  // msimode: end
   // oldapp: begin
   'legacy.helperTask.delete': { removed: boolean }
   // oldapp: end

@@ -44,6 +44,7 @@ export const doctor = {
   'source.profile': 'Oyun profili', // profiles
   'source.optimize': 'Bilgisayarımı iyileştir', // optimize
   'source.dlpause': 'Arka plan indirmeleri', // dlpause
+  'source.msimode': 'Kesme modu (MSI)', // msimode
 
   'page.sub': 'Bu bilgisayarın ve uygulamanın her özelliğin beklediği gibi ayarlandığını denetler. Yalnızca okur: sizin yerinize hiçbir şey düzeltilmez ya da değiştirilmez.',
   'page.checkAgain': 'Yeniden denetle',
