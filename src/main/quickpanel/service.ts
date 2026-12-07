@@ -274,6 +274,16 @@ export class QuickPanelService {
     }
   }
 
+  // pad: begin (cheap reads for the controller's polling loop, pad-service.ts)
+  isEnabled(): boolean {
+    return this.store.loadError === null && this.store.get().enabled
+  }
+
+  isOpen(): boolean {
+    return this.shown !== null
+  }
+  // pad: end
+
   /** The page's "Show the panel" (no keys taken), or its "Close". */
   openFromPage(open: boolean): QpSnapshot {
     if (open && !this.shown) this.show('preview')

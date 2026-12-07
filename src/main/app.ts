@@ -229,10 +229,15 @@ import { isKeyDown } from './sboverlay/keystate'
 import { QP_FILE } from '../shared/quickpanel'
 import { QuickPanelService } from './quickpanel/service'
 import { QpWindow } from './quickpanel/window'
-import { createQpHandlers } from './quickpanel/handlers'
+import { createQpHandlers, createQpPadHandlers } from './quickpanel/handlers' // pad: createQpPadHandlers
 import { executeQpAction, readQpInput, type QpWireDeps } from './quickpanel/wire'
 import { quickPanelReports } from './quickpanel/hotkeys'
 // quickpanel: end
+// pad: begin
+import { QP_PAD_FILE } from '../shared/qp-pad'
+import { FakePadSource, idlePad, QpPadService } from './quickpanel/pad-service'
+import { XInputPadSource } from './quickpanel/pad-xinput'
+// pad: end
 // voicefx: begin
 import { VOICEFX_FILE } from '../shared/voicefx'
 import { VoiceFxService } from './voicefx/service'
@@ -2918,6 +2923,7 @@ export async function startApp(): Promise<void> {
     },
     onClose: () => quickPanelService.closeFromWindow()
   })
+  let quickPanelPad: QpPadService | null = null // pad: set below
   const quickPanelService: QuickPanelService = new QuickPanelService({
     filePath: path.join(dataDir, QP_FILE),
     safeMode,
@@ -2940,10 +2946,27 @@ export async function startApp(): Promise<void> {
     window: quickPanelWindow,
     displayArea: () => frontDisplayBounds(),
     foreground: () => frontProcessId(),
-    push: (s) => send(mainWindow, 'quickpanel:state', s),
+    push: (s) => {
+      send(mainWindow, 'quickpanel:state', s)
+      quickPanelPad?.sync() // pad: the controller is read only while the quick panel is on
+    },
     reportError: (message) => controller.reportError(message)
   })
   quickPanel = quickPanelService
+  // pad: begin (the quick panel with a game controller: XInput read in this process, never in the renderer)
+  const padFake = new FakePadSource()
+  if (process.env['VIZOR_PAD_FAKE'] === 'connected') padFake.slots[0] = idlePad()
+  const quickPanelPadService = new QpPadService({
+    filePath: path.join(dataDir, QP_PAD_FILE),
+    safeMode,
+    source: safeMode ? padFake : new XInputPadSource(),
+    panel: quickPanelService,
+    push: (s) => send(mainWindow, 'quickpanel:pad', s),
+    reportError: (message) => controller.reportError(message)
+  })
+  quickPanelPad = quickPanelPadService
+  app.once('will-quit', () => quickPanelPadService.shutdown())
+  // pad: end
   quickPanelService.applyHotkey()
   app.once('will-quit', () => {
     quickPanelService.shutdown()
@@ -3141,6 +3164,7 @@ export async function startApp(): Promise<void> {
     // obs: end
     ...createSboHandlers(sbOverlayService), // sboverlay: handlers
     ...createQpHandlers(quickPanelService), // quickpanel: handlers
+    ...createQpPadHandlers(quickPanelPadService), // pad
     'hotkeys:overview': () => hotkeyRegistry.overview(), // hotkeys
     'hotkeys:set': (id, accelerator) => hotkeyRegistry.set(id, accelerator), // hotkeyedit
     'i18n:get': () => mainLanguage(),
