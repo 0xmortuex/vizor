@@ -107,3 +107,40 @@
   margin: 0;
   padding-left: 18px;
 }
+
+/* hotkeyedit: the recorder and Clear in the Keys column, and the question under a row */
+.hk-edit {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 220px;
+}
+
+.hk-edit .input {
+  flex: none;
+  width: 210px;
+}
+
+.hk-row[data-editing='true'] td {
+  background: var(--accent-soft);
+}
+
+.hk-prompt-row td {
+  background: var(--accent-soft);
+  padding-top: 0;
+}
+
+.hk-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0 6px;
+}
+
+.hk-prompt .hk-conflict {
+  margin-top: 0;
+}
+
+.hk-prompt-actions {
+  gap: 8px;
+}

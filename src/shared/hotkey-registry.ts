@@ -36,7 +36,15 @@ export interface HotkeyReport {
   settingId: string | null
   /** More keys this action takes while it runs (the soundboard overlay's number keys while it is held). */
   alsoUses?: string[]
+  /**
+   * hotkeyedit: the key can be changed right in the list (through the feature's own setter, see
+   * src/main/hotkey-registry.ts); 'change-or-clear' can also be turned off. Absent: read-only (a fixed key).
+   */
+  edit?: HotkeyEdit
 }
+
+/** hotkeyedit: how a row can be edited in the list. */
+export type HotkeyEdit = 'change' | 'change-or-clear'
 
 /**
  * registered: Windows took it. failed: Windows refused it (another program holds it). blocked: the feature did
@@ -193,6 +201,29 @@ export function buildOverview(reports: readonly HotkeyReport[], records: readonl
     return { ...r, normalized, registration, conflicts }
   })
   return { rows, safeMode, conflictCount: rows.filter((r) => r.conflicts.length > 0).length, records: [...records] }
+}
+
+/** hotkeyedit: what saving `accelerator` on row `id` would run into, found by the same checks as the list. */
+export interface KeyPreview {
+  /** Other Vizor actions on these keys (the row ids). */
+  clashes: string[]
+  /** A combination Windows or a common program uses (global keys only). */
+  known: KnownComboId | null
+}
+
+/**
+ * hotkeyedit: runs the list's own conflict detection (buildOverview) on the rows as they would be with the new
+ * keys. The edited row counts as on, so a feature that is off is still warned before it is turned on.
+ */
+export function previewKey(rows: readonly HotkeyRow[], id: string, accelerator: string): KeyPreview {
+  if (!rows.some((r) => r.id === id)) throw new Error(`No hotkey with the id ${id}`)
+  // A row is a report with more fields; buildOverview sets those fields again.
+  const reports: HotkeyReport[] = rows.map((r) => (r.id === id ? { ...r, accelerator, enabled: true } : r))
+  const row = buildOverview(reports, [], false).rows.find((r) => r.id === id)
+  if (!row) throw new Error(`No hotkey with the id ${id}`)
+  const clashes = row.conflicts.flatMap((c) => (c.kind === 'duplicate' ? c.with : []))
+  const known = row.conflicts.find((c) => c.kind === 'known')
+  return { clashes, known: known?.kind === 'known' ? known.combo : null }
 }
 
 /** The rows grouped by feature, in HOTKEY_FEATURES order; features without a row are left out. */

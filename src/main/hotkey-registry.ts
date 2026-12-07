@@ -7,6 +7,9 @@
  *   settings and state. `overview()` asks them all and adds the registration answers and the conflicts
  *   (src/shared/hotkey-registry.ts).
  * - The `*Reports` functions below turn a feature's state into its report rows.
+ * - hotkeyedit: a row given its feature's own setter (`set`) can be changed or cleared right in the list;
+ *   `set(id, accelerator)` calls that setter (the feature's existing save path, with its own checks), so no
+ *   hotkey is stored twice.
  */
 import { globalShortcut } from 'electron'
 import {
@@ -16,11 +19,13 @@ import {
   type HotkeyReport,
   type RegistrationRecord
 } from '../shared/hotkey-registry'
-import { QUICK_OWN_IDS, type QuickState } from '../shared/quick-actions'
+import { mainLanguage, t } from './i18n' // hotkeyedit
+import { translate } from '../shared/i18n' // hotkeyedit
+import { QUICK_OWN_IDS, type QuickOwnId, type QuickState } from '../shared/quick-actions'
 import { digitAccelerators, type SboSnapshot } from '../shared/sboverlay'
 import type { ScreenColorState } from '../shared/screen-color'
-import { collectBindings, ownerKey } from '../shared/sound-hotkeys'
-import type { SoundsSnapshot } from '../shared/sounds'
+import { collectBindings, ownerKey, type HotkeyOwner } from '../shared/sound-hotkeys'
+import type { CategoryPatch, SoundPatch, SoundsSettingsPatch, SoundsSnapshot } from '../shared/sounds'
 import type { Settings } from '../shared/schemas'
 import type { HotkeyStatus } from '../shared/types'
 import type { VoiceState } from '../shared/voice'
@@ -66,6 +71,12 @@ export class RecordingShortcuts implements ShortcutBackend {
 /** The app's one recorder around Electron's globalShortcut (read lazily: tests never touch Electron). */
 export const shortcuts = new RecordingShortcuts(() => globalShortcut)
 
+/** hotkeyedit: the feature's own setter for one key; null turns the key off. */
+export type HotkeySetter = (accelerator: string | null) => unknown
+
+/** A report as a feature hands it in: with its setter when the key can be changed in the list. */
+export type HotkeyEntry = HotkeyReport & { set?: HotkeySetter }
+
 export interface HotkeyRegistryDeps {
   records: () => RegistrationRecord[]
   safeMode: boolean
@@ -78,7 +89,7 @@ export interface HotkeyRegistryDeps {
 }
 
 export class HotkeyRegistry {
-  private readonly sources = new Map<string, () => HotkeyReport[]>()
+  private readonly sources = new Map<string, () => HotkeyEntry[]>()
   private readonly startedAt: number
 
   constructor(private readonly d: HotkeyRegistryDeps) {
@@ -87,25 +98,46 @@ export class HotkeyRegistry {
   }
 
   /** A feature reports its hotkeys: `list` reads its own settings each time the list is asked for. */
-  report(source: string, list: () => HotkeyReport[]): void {
+  report(source: string, list: () => HotkeyEntry[]): void {
     if (this.sources.has(source)) throw new Error(`Hotkey source reported twice: ${source}`)
     this.sources.set(source, list)
   }
 
-  overview(): HotkeyOverview {
-    const reports: HotkeyReport[] = []
+  private entries(): HotkeyEntry[] {
+    const entries: HotkeyEntry[] = []
     for (const [source, list] of this.sources) {
-      let rows: HotkeyReport[]
+      let rows: HotkeyEntry[]
       try {
         rows = list()
       } catch (err) {
         throw new Error(`The hotkeys of "${source}" could not be read: ${(err as Error).message}`, { cause: err })
       }
+      for (const r of rows) if ((r.edit === undefined) !== (r.set === undefined)) throw new Error(`Hotkey ${r.id}: "edit" and "set" must come together.`)
       // An empty setting is "no key": nothing to list.
-      reports.push(...rows.filter((r) => r.accelerator.trim() !== ''))
+      entries.push(...rows.filter((r) => r.accelerator.trim() !== ''))
     }
+    return entries
+  }
+
+  overview(): HotkeyOverview {
+    // The setters stay in the main process; the list that goes to the window has none.
+    const reports: HotkeyReport[] = this.entries().map(({ set: _set, ...r }) => r)
     const simulated = (this.d.simulatedTaken ?? []).map((accelerator) => ({ accelerator, ok: false, at: this.startedAt }))
     return buildOverview(reports, [...this.d.records(), ...simulated], this.d.safeMode)
+  }
+
+  /**
+   * hotkeyedit: new keys for one row (null = off), saved by the feature's own setter with its own checks. The
+   * answer is the list read again, so a key Windows refused shows as taken at once.
+   */
+  async set(id: string, accelerator: string | null): Promise<HotkeyOverview> {
+    const entry = this.entries().find((e) => e.id === id)
+    if (!entry) throw new Error(t('hotkeys.err.unknown', { id }))
+    const action = translate(mainLanguage(), entry.label, entry.labelVars)
+    if (!entry.set || entry.edit === undefined) throw new Error(t('hotkeys.err.fixed', { action }))
+    if (accelerator === null && entry.edit !== 'change-or-clear') throw new Error(t('hotkeys.err.noClear', { action }))
+    await entry.set(accelerator)
+    return this.overview()
   }
 }
 
@@ -120,8 +152,19 @@ export function parseSimulatedTaken(value: string | undefined): string[] {
 // ---- what each feature reports --------------------------------------------------------------------
 
 /** Overlay, gamma and crosshair (Settings › Hotkeys; src/main/hotkeys.ts registers them, always on). */
-export function coreReports(s: Settings, problems: HotkeyStatus): HotkeyReport[] {
-  const row = (feature: 'overlay' | 'gamma' | 'crosshair', accelerator: string): HotkeyReport => ({
+export function coreReports(s: Settings, problems: HotkeyStatus, save?: (feature: 'overlay' | 'gamma' | 'crosshair', accelerator: string) => unknown): HotkeyEntry[] {
+  // hotkeyedit: these settings always hold a key (the schema has no "off"), so they can be changed but not cleared.
+  const editor = (feature: 'overlay' | 'gamma' | 'crosshair'): Pick<HotkeyEntry, 'edit' | 'set'> =>
+    save
+      ? {
+          edit: 'change',
+          set: (accelerator) => {
+            if (accelerator === null) throw new Error(t('hotkeys.err.noClear', { action: t(`hotkeys.action.${feature}`) }))
+            return save(feature, accelerator)
+          }
+        }
+      : {}
+  const row = (feature: 'overlay' | 'gamma' | 'crosshair', accelerator: string): HotkeyEntry => ({
     id: `${feature}.toggle`,
     feature,
     label: `hotkeys.action.${feature}`,
@@ -129,27 +172,52 @@ export function coreReports(s: Settings, problems: HotkeyStatus): HotkeyReport[]
     scope: 'global',
     enabled: true,
     problem: problems[feature],
-    settingId: `p.settings.settings.settings.hotkeys.${feature}`
+    settingId: `p.settings.settings.settings.hotkeys.${feature}`,
+    ...editor(feature)
   })
   return [row('overlay', s.overlay.hotkey), row('crosshair', s.crosshair.hotkey), row('gamma', s.gamma.hotkey)]
 }
 
 /** Quick actions: Start/stop Bypass, Restore boost, Microphone on/off (Settings › Hotkeys). */
-export function quickReports(q: QuickState): HotkeyReport[] {
+export function quickReports(q: QuickState, setHotkey?: (id: QuickOwnId, accelerator: string | null) => unknown): HotkeyEntry[] {
   return QUICK_OWN_IDS.flatMap((id) => {
     const accelerator = q.file.hotkeys[id]
     if (accelerator === null) return []
-    return [{ id: `quick.${id}`, feature: 'quick', label: `hotkeys.action.quick.${id}`, accelerator, scope: 'global', enabled: true, problem: q.problems[id], settingId: 'settings.hotkeys' } satisfies HotkeyReport]
+    const editor: Pick<HotkeyEntry, 'edit' | 'set'> = setHotkey ? { edit: 'change-or-clear', set: (a) => setHotkey(id, a) } : {}
+    return [{ id: `quick.${id}`, feature: 'quick', label: `hotkeys.action.quick.${id}`, accelerator, scope: 'global', enabled: true, problem: q.problems[id], settingId: 'settings.hotkeys', ...editor } satisfies HotkeyEntry]
   })
 }
 
+/** hotkeyedit: the sound service's own setters (sounds:update, sounds:categoryUpdate, sounds:settings). */
+export interface SoundsHotkeySetters {
+  updateSound(id: string, patch: SoundPatch): unknown
+  updateCategory(id: string, patch: CategoryPatch): unknown
+  updateSettings(patch: SoundsSettingsPatch): unknown
+}
+
+/** hotkeyedit: one sound hotkey through the setter its own editor uses. */
+export function setSoundHotkey(svc: SoundsHotkeySetters, owner: HotkeyOwner, accelerator: string | null): unknown {
+  switch (owner.kind) {
+    case 'stop-all':
+      return svc.updateSettings({ stopAllHotkey: accelerator })
+    case 'sound':
+      return svc.updateSound(owner.id, { hotkey: accelerator })
+    case 'category-next':
+      return svc.updateCategory(owner.id, { nextHotkey: accelerator })
+    case 'category-random':
+      return svc.updateCategory(owner.id, { randomHotkey: accelerator })
+  }
+}
+
 /** Sounds: Stop all, each sound, each category's next / random (Audio › Hotkeys). */
-export function soundsReports(snap: SoundsSnapshot): HotkeyReport[] {
+export function soundsReports(snap: SoundsSnapshot, svc?: SoundsHotkeySetters): HotkeyEntry[] {
   const file = snap.file
   const enabled = file.settings.hotkeysEnabled
-  return collectBindings(file).map((b): HotkeyReport => {
+  return collectBindings(file).map((b): HotkeyEntry => {
     const key = ownerKey(b.owner)
-    const base = { id: `sounds.${key}`, feature: 'sounds' as const, accelerator: b.accelerator, scope: 'global' as const, enabled, problem: snap.hotkeyProblems[key] ?? null }
+    const owner = b.owner
+    const editor: Pick<HotkeyEntry, 'edit' | 'set'> = svc ? { edit: 'change-or-clear', set: (a) => setSoundHotkey(svc, owner, a) } : {}
+    const base = { id: `sounds.${key}`, feature: 'sounds' as const, accelerator: b.accelerator, scope: 'global' as const, enabled, problem: snap.hotkeyProblems[key] ?? null, ...editor }
     switch (b.owner.kind) {
       case 'stop-all':
         return { ...base, label: 'hotkeys.action.stopAll', settingId: 'hotkeys.sounds.stopAll' }
@@ -168,33 +236,38 @@ export function soundsReports(snap: SoundsSnapshot): HotkeyReport[] {
   })
 }
 
+/** hotkeyedit: a key whose setting may be empty (null = off). */
+function clearable(set: HotkeySetter | undefined): Pick<HotkeyEntry, 'edit' | 'set'> {
+  return set ? { edit: 'change-or-clear', set } : {}
+}
+
 /** Voice commands: the push-to-listen key (Settings › Voice commands; Advanced). */
-export function voiceReports(v: VoiceState): HotkeyReport[] {
+export function voiceReports(v: VoiceState, setPushKey?: HotkeySetter): HotkeyEntry[] {
   const f = v.file
   if (f.pushKey === null) return []
-  return [{ id: 'voice.push', feature: 'voice', label: 'hotkeys.action.voicePush', accelerator: f.pushKey, scope: 'global', enabled: f.enabled && f.mode === 'push', problem: v.keyProblem, settingId: 'hotkeys.voice.key' }]
+  return [{ id: 'voice.push', feature: 'voice', label: 'hotkeys.action.voicePush', accelerator: f.pushKey, scope: 'global', enabled: f.enabled && f.mode === 'push', problem: v.keyProblem, settingId: 'hotkeys.voice.key', ...clearable(setPushKey) }]
 }
 
 /** Screen: the picture filter's on/off key. */
-export function screenReports(s: ScreenColorState): HotkeyReport[] {
+export function screenReports(s: ScreenColorState, setHotkey?: HotkeySetter): HotkeyEntry[] {
   const k = s.file.hotkey
   if (k === null) return []
-  return [{ id: 'screen.filter', feature: 'screen', label: 'hotkeys.action.screenFilter', accelerator: k, scope: 'global', enabled: true, problem: s.hotkeyProblem, settingId: 'p.display.screencolor.screen.filter.hotkey' }]
+  return [{ id: 'screen.filter', feature: 'screen', label: 'hotkeys.action.screenFilter', accelerator: k, scope: 'global', enabled: true, problem: s.hotkeyProblem, settingId: 'p.display.screencolor.screen.filter.hotkey', ...clearable(setHotkey) }]
 }
 
 /** Voice changer: start/stop (default Ctrl+Shift+F6). */
-export function voiceFxReports(s: VoiceFxSnapshot): HotkeyReport[] {
+export function voiceFxReports(s: VoiceFxSnapshot, setHotkey?: HotkeySetter): HotkeyEntry[] {
   const k = s.file.hotkey
   if (k === null) return []
-  return [{ id: 'voicefx.toggle', feature: 'voicefx', label: 'hotkeys.action.voicefx', accelerator: k, scope: 'global', enabled: true, problem: s.hotkeyProblem, settingId: 'p.sound.audio.voicefx.audio.vfx.key.field' }]
+  return [{ id: 'voicefx.toggle', feature: 'voicefx', label: 'hotkeys.action.voicefx', accelerator: k, scope: 'global', enabled: true, problem: s.hotkeyProblem, settingId: 'p.sound.audio.voicefx.audio.vfx.key.field', ...clearable(setHotkey) }]
 }
 
 /** Soundboard overlay: the hold key, and the pads' number keys it takes while it is held. */
-export function sboReports(s: SboSnapshot): HotkeyReport[] {
+export function sboReports(s: SboSnapshot, setHotkey?: HotkeySetter): HotkeyEntry[] {
   const k = s.file.hotkey
   if (k === null) return []
   const digits = digitAccelerators(k, s.pads.length).map((d) => d.accelerator)
-  return [{ id: 'sboverlay.hold', feature: 'sboverlay', label: 'hotkeys.action.sboHold', accelerator: k, scope: 'global', enabled: s.file.enabled, problem: s.hotkeyProblem, settingId: 'sboverlay.key', alsoUses: digits }]
+  return [{ id: 'sboverlay.hold', feature: 'sboverlay', label: 'hotkeys.action.sboHold', accelerator: k, scope: 'global', enabled: s.file.enabled, problem: s.hotkeyProblem, settingId: 'sboverlay.key', alsoUses: digits, ...clearable(setHotkey) }]
 }
 
 /** Keys inside Vizor's window (components/SearchBar.tsx: Ctrl+K focuses the search). */

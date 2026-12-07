@@ -1,17 +1,21 @@
 /**
  * hotkeys: Settings › All keyboard shortcuts. Every Vizor hotkey in one table, grouped by feature, with what is
  * wrong with a key in plain words (two actions on it, another program holds it, Windows or a common program
- * uses it). "Change" opens the feature's own setting through the search's reveal; there is no second editor.
+ * uses it). "Open its page" opens the feature's own setting through the search's reveal.
+ * hotkeyedit: a row whose feature hands in a setter can be changed right here (the HotkeyInput recorder) or
+ * cleared. Saving goes through `hotkeys:set`, which calls that feature's own setter: no second copy of a key.
+ * Before saving, the list's own conflict check runs on the new keys (previewKey): another Vizor action on them
+ * asks to clear that one first; a Windows or common-program combination warns and still allows.
  * The list and its checks: src/shared/hotkey-registry.ts and src/main/hotkey-registry.ts.
  */
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { CircleAlert, Keyboard, RefreshCw, TriangleAlert } from 'lucide-react'
-import { groupByFeature, keyCaps, type HotkeyConflict, type HotkeyOverview, type HotkeyRegistration, type HotkeyRow } from '../../../shared/hotkey-registry'
+import { groupByFeature, keyCaps, normalizeHotkey, previewKey, type HotkeyConflict, type HotkeyOverview, type HotkeyRegistration, type HotkeyRow, type KnownComboId } from '../../../shared/hotkey-registry'
 import { translate } from '../../../shared/i18n'
 import { levelAllows } from '../../../shared/levels'
 import { errorMessage, invoke, on } from '../api'
 import { StatusChip, type ChipTone } from '../components/ds'
-import { Button, Card, Notice } from '../components/ui'
+import { Button, Card, HotkeyInput, Notice } from '../components/ui'
 import { useI18n } from '../i18n'
 import { Level, useLevel } from '../levels'
 import { registeredSearch, revealAnchor, type SettingDef } from '../search'
@@ -33,6 +37,15 @@ function Caps({ accel }: { accel: string }): ReactNode {
 
 const plain = (accel: string): string => keyCaps(accel).join('+')
 
+/** hotkeyedit: new keys that need an answer before they are saved. */
+interface Pending {
+  id: string
+  accelerator: string
+  /** Other Vizor actions on the new keys. */
+  clashes: HotkeyRow[]
+  known: KnownComboId | null
+}
+
 function settingDef(id: string): SettingDef | null {
   const d = registeredSearch().find((x) => x.id === id)
   return d && d.kind === 'setting' ? d : null
@@ -44,6 +57,8 @@ export function HotkeysCard(): ReactNode {
   const lv = useLevel()
   const [overview, setOverview] = useState<HotkeyOverview | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [pending, setPending] = useState<Pending | null>(null) // hotkeyedit
+  const [cleared, setCleared] = useState<string | null>(null) // hotkeyedit
 
   const load = useCallback(
     () =>
@@ -116,6 +131,102 @@ export function HotkeysCard(): ReactNode {
     )
   }
 
+  // ---- hotkeyedit: editing in the list ------------------------------------------------------------
+
+  /** Clears the other actions on the keys (after the person said yes), then saves; the answer is the new list. */
+  const save = (r: HotkeyRow, accelerator: string, clear: readonly HotkeyRow[]): void => {
+    setPending(null)
+    setCleared(null)
+    void run(t('hotkeys.edit.saveRun'), async () => {
+      for (const o of clear) setOverview(await invoke('hotkeys:set', o.id, null))
+      try {
+        setOverview(await invoke('hotkeys:set', r.id, accelerator))
+      } catch (err) {
+        if (clear.length === 0) throw err
+        throw new Error(t('hotkeys.edit.partial', { others: clear.map(label).join(', '), keys: plain(accelerator), action: label(r), error: errorMessage(err) }), { cause: err })
+      }
+    })
+  }
+
+  const propose = (r: HotkeyRow, accelerator: string): void => {
+    if (!overview || normalizeHotkey(accelerator) === r.normalized) return
+    const p = previewKey(overview.rows, r.id, accelerator)
+    const clashes = p.clashes.map((id) => {
+      const o = byId.get(id)
+      if (!o) throw new Error(`hotkeys: the clashing row ${id} is not in the list`)
+      return o
+    })
+    if (clashes.length === 0 && p.known === null) save(r, accelerator, [])
+    else setPending({ id: r.id, accelerator, clashes, known: p.known })
+  }
+
+  const clear = (r: HotkeyRow): void => {
+    setPending(null)
+    setCleared(null)
+    void run(t('hotkeys.edit.clearRun'), async () => {
+      setOverview(await invoke('hotkeys:set', r.id, null))
+      setCleared(t('hotkeys.edit.cleared', { action: label(r) }))
+    })
+  }
+
+  const keysCell = (r: HotkeyRow): ReactNode => {
+    if (r.edit === undefined) return <Caps accel={r.accelerator} />
+    return (
+      <div className="hk-edit">
+        <HotkeyInput value={r.accelerator} label={t('hotkeys.edit.label', { action: label(r) })} onChange={(a) => propose(r, a)} />
+        {r.edit === 'change-or-clear' && (
+          <Button size="small" variant="ghost" aria-label={t('hotkeys.edit.clearLabel', { action: label(r) })} onClick={() => clear(r)}>
+            {t('hotkeys.edit.clear')}
+          </Button>
+        )}
+      </div>
+    )
+  }
+
+  const prompt = (r: HotkeyRow, p: Pending): ReactNode => {
+    const keys = plain(p.accelerator)
+    const blocker = p.clashes.find((o) => o.edit !== 'change-or-clear')
+    const others = p.clashes.map(label).join(', ')
+    const cancel = (): void => setPending(null)
+    return (
+      <tr className="hk-prompt-row">
+        <td colSpan={4}>
+          <div
+            className="hk-prompt"
+            role="group"
+            aria-label={t('hotkeys.edit.promptLabel', { keys, action: label(r) })}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') cancel()
+            }}
+          >
+            {p.clashes.length > 0 && (
+              <div className="hk-conflict" data-tone="danger">
+                <CircleAlert size={14} aria-hidden="true" />
+                <span>{blocker ? t('hotkeys.edit.clashFixed', { keys, other: label(blocker) }) : `${t('hotkeys.edit.clash', { keys, others })} ${t('hotkeys.edit.clashAsk', { others })}`}</span>
+              </div>
+            )}
+            {p.known && (
+              <div className="hk-conflict" data-tone="warn">
+                <TriangleAlert size={14} aria-hidden="true" />
+                <span>{t('hotkeys.conflict.known', { keys, what: translate(lang, `hotkeys.known.${p.known}`) })}</span>
+              </div>
+            )}
+            <div className="row hk-prompt-actions">
+              {!blocker && (
+                <Button size="small" variant={p.clashes.length > 0 ? 'danger' : 'primary'} autoFocus onClick={() => save(r, p.accelerator, p.clashes)}>
+                  {p.clashes.length > 0 ? t('hotkeys.edit.useAnyway') : t('hotkeys.edit.saveAnyway')}
+                </Button>
+              )}
+              <Button size="small" autoFocus={Boolean(blocker)} onClick={cancel}>
+                {t('hotkeys.edit.cancel')}
+              </Button>
+            </div>
+          </div>
+        </td>
+      </tr>
+    )
+  }
+
   const alsoHeld = (r: HotkeyRow): string | null => {
     const extra = r.alsoUses ?? []
     const first = extra[0]
@@ -141,6 +252,7 @@ export function HotkeysCard(): ReactNode {
       <div className="stack">
         <p className="muted small">{t('hotkeys.desc')}</p>
         {error && <Notice tone="danger">{t('hotkeys.loadFailed', { error })}</Notice>}
+        {cleared && <Notice tone="ok">{cleared}</Notice>}
         {overview && (
           <>
             {overview.safeMode && <Notice tone="info">{t('hotkeys.safeMode')}</Notice>}
@@ -171,27 +283,30 @@ export function HotkeysCard(): ReactNode {
                         const worst = r.conflicts.some((c) => c.kind !== 'known') ? 'danger' : r.conflicts.length > 0 ? 'warn' : undefined
                         const held = alsoHeld(r)
                         return (
-                          <tr key={r.id} className="hk-row" data-conflict={worst}>
-                            <td>
-                              <div className="hk-action">{label(r)}</div>
-                              <div className="small muted">{t(r.scope === 'app' ? 'hotkeys.scope.app' : 'hotkeys.scope.global')}</div>
-                              {r.conflicts.map((c, i) => (
-                                <div key={i} className="hk-conflict small" data-tone={c.kind === 'known' ? 'warn' : 'danger'}>
-                                  {c.kind === 'known' ? <TriangleAlert size={14} aria-hidden="true" /> : <CircleAlert size={14} aria-hidden="true" />}
-                                  <span>{conflictText(r, c)}</span>
-                                </div>
-                              ))}
-                              {r.registration === 'blocked' && r.problem && r.conflicts.length === 0 && <div className="small muted">{r.problem}</div>}
-                            </td>
-                            <td>
-                              <Caps accel={r.accelerator} />
-                              {held && <div className="small muted">{held}</div>}
-                            </td>
-                            <td>
-                              <StatusChip tone={TONE[r.registration]}>{t(`hotkeys.reg.${r.registration}`)}</StatusChip>
-                            </td>
-                            <td className="hk-change">{changeCell(r)}</td>
-                          </tr>
+                          <Fragment key={r.id}>
+                            <tr className="hk-row" data-conflict={worst} data-editing={pending?.id === r.id || undefined}>
+                              <td>
+                                <div className="hk-action">{label(r)}</div>
+                                <div className="small muted">{t(r.scope === 'app' ? 'hotkeys.scope.app' : 'hotkeys.scope.global')}</div>
+                                {r.conflicts.map((c, i) => (
+                                  <div key={i} className="hk-conflict small" data-tone={c.kind === 'known' ? 'warn' : 'danger'}>
+                                    {c.kind === 'known' ? <TriangleAlert size={14} aria-hidden="true" /> : <CircleAlert size={14} aria-hidden="true" />}
+                                    <span>{conflictText(r, c)}</span>
+                                  </div>
+                                ))}
+                                {r.registration === 'blocked' && r.problem && r.conflicts.length === 0 && <div className="small muted">{r.problem}</div>}
+                              </td>
+                              <td>
+                                {keysCell(r)}
+                                {held && <div className="small muted">{held}</div>}
+                              </td>
+                              <td>
+                                <StatusChip tone={TONE[r.registration]}>{t(`hotkeys.reg.${r.registration}`)}</StatusChip>
+                              </td>
+                              <td className="hk-change">{changeCell(r)}</td>
+                            </tr>
+                            {pending?.id === r.id && prompt(r, pending)}
+                          </Fragment>
                         )
                       })}
                     </tbody>
