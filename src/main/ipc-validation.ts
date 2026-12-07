@@ -68,6 +68,7 @@ import { pttIpcArgSchemas } from './ptt/ipc-schemas' // ptt: import
 import { schedabIpcArgSchemas } from './schedab/ipc-schemas' // schedab: import
 import { coreParkIpcArgSchemas } from './corepark/handlers' // corepark: import
 import { nvProfileIpcArgSchemas } from './nvprofile/ipc-schemas' // nvprofile: import
+import { cpuLimitIpcArgSchemas } from './cpulimit/ipc-schemas' // cpulimit: import
 // netq: begin
 import { netqGameServerSchema, netqSettingsSchema, netqTargetInputSchema } from '../shared/netq'
 // netq: end
@@ -234,7 +235,8 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...pttIpcArgSchemas, // ptt: registered here
   ...schedabIpcArgSchemas, // schedab: registered here
   ...coreParkIpcArgSchemas, // corepark: registered here
-  ...nvProfileIpcArgSchemas // nvprofile: registered here
+  ...nvProfileIpcArgSchemas, // nvprofile: registered here
+  ...cpuLimitIpcArgSchemas // cpulimit: registered here
   // netq: begin
   'netq:get': none,
   'netq:subscribe': z.tuple([z.boolean()]),

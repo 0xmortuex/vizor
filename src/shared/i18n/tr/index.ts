@@ -66,6 +66,7 @@ import { adshide } from './adshide' // adshide
 import { schedab } from './schedab' // schedab
 import { corepark } from './corepark' // corepark
 import { nvprofile } from './nvprofile' // nvprofile
+import { cpulimit } from './cpulimit' // cpulimit
 
 export const tr = {
   common,
@@ -132,5 +133,6 @@ export const tr = {
   adshide, // adshide
   schedab, // schedab
   corepark, // corepark
-  nvprofile // nvprofile
+  nvprofile, // nvprofile
+  cpulimit // cpulimit
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

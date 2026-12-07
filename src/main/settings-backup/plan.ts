@@ -62,6 +62,7 @@ import { CS2CLIPS_FILE } from '../../shared/cs2clips' // cs2clips
 import { MSIMODE_FILE } from '../../shared/msimode' // msimode
 import { PTT_FILE } from '../../shared/ptt' // ptt
 import { COREPARK_FILE } from '../../shared/corepark' // corepark
+import { CPULIMIT_FILE } from '../../shared/cpulimit' // cpulimit
 
 /** An i18n key under `backup.why.*`: the reason shown in the Debug list. */
 export type ExclusionReason = 'devices' | 'undo' | 'measured' | 'log' | 'journal' | 'zapret' | 'localModel' | 'display' | 'setup' | 'token' | 'cache' | 'self' | 'paths' | 'schedule' /* autobackup */ | 'live' /* bridge */
@@ -109,6 +110,7 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   [PROFILES_FILE]: area('games', [{ path: ['active'], empty: null, why: 'the game profile that is on now, with the undo record of what it changed on this PC' }]),
   [BOOST2_CONFIG_FILE]: area('games'),
   [CONDUCTOR_FILE]: area('games'),
+  [CPULIMIT_FILE]: area('games', [{ path: ['active'], empty: null, why: 'whether caps are on on this PC right now' }]), // cpulimit: the switch and the list of programs to keep light
 
   // audio
   [MIC_FILE]: area('audio', [

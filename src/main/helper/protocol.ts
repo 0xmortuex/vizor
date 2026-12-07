@@ -25,6 +25,9 @@ import { DWORD_MAX as MSI_DWORD_MAX, pciInstanceIdSchema, type MsiValue, type Re
 import type { SchedState } from '../../shared/schedab' // schedab
 import { cpuWriteSchema } from '../../shared/corepark' // corepark
 import { nvApplyCommandFields, opsProblem, type NvApplyResult } from '../../shared/nvprofile' // nvprofile
+import { capPercentSchema } from '../../shared/cpulimit' // cpulimit
+import { exeNameSchema } from '../../shared/schemas' // cpulimit
+import type { PoolAssign } from '../cpulimit/jobs' // cpulimit
 
 /** Lines longer than this close the connection. */
 export const MAX_LINE_BYTES = 64 * 1024
@@ -81,6 +84,10 @@ export const helperCommandSchema = z.discriminatedUnion('type', [
   // corepark: begin (the processor settings of one power plan: setting keys from a fixed table, never a GUID from the app; then the plan in use is re-applied)
   z.object({ type: z.literal('corepark.set'), scheme: z.string().regex(GUID_RE), values: z.array(cpuWriteSchema).min(1).max(10) }).strict(),
   // corepark: end
+  // cpulimit: begin (a CPU cap through a job object for ONE process of ONE named program, which the helper checks; release: the helper's own jobs, of one program or all)
+  z.object({ type: z.literal('cpulimit.assign'), exe: exeNameSchema, percent: capPercentSchema, pid: pidSchema }).strict(),
+  z.object({ type: z.literal('cpulimit.release'), exe: exeNameSchema.nullable() }).strict(),
+  // cpulimit: end
   // oldapp: begin (no fields: deletes ONLY the scheduled task named exactly "Game Control Center Helper", the pre-rename helper task)
   z.object({ type: z.literal('legacy.helperTask.delete') }).strict(),
   // oldapp: end
@@ -153,6 +160,10 @@ export interface HelperResults {
   'sched.set': { before: SchedState; after: SchedState }
   // schedab: end
   'corepark.set': Record<string, never> // corepark
+  // cpulimit: begin
+  'cpulimit.assign': PoolAssign
+  'cpulimit.release': { problems: string[] }
+  // cpulimit: end
   // oldapp: begin
   'legacy.helperTask.delete': { removed: boolean }
   // oldapp: end

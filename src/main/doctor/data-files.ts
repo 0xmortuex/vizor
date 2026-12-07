@@ -39,6 +39,7 @@ import { CS2CLIPS_FILE, CS2CLIPS_FILE_VERSION, cs2ClipsFileSchema } from '../../
 import { isInEffect as msiInEffect, MSIMODE_FILE, MSIMODE_FILE_VERSION, msiModeFileSchema } from '../../shared/msimode' // msimode
 import { PTT_FILE, PTT_FILE_VERSION, pttFileSchema } from '../../shared/ptt' // ptt
 import { COREPARK_FILE, COREPARK_FILE_VERSION, coreParkFileSchema } from '../../shared/corepark' // corepark
+import { CPULIMIT_FILE, CPULIMIT_FILE_VERSION, cpuLimitFileSchema } from '../../shared/cpulimit' // cpulimit
 import { LAUNCH_FILE, LAUNCH_FILE_VERSION, launchFileSchema, MAX_LAUNCH_EXES } from '../../shared/launch' // launch
 // saferun: begin
 import { SAFERUN_FILE, SAFERUN_FILE_VERSION, saferunFileSchema } from '../../shared/saferun'
@@ -735,6 +736,22 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // corepark: end
+  // cpulimit: begin
+  {
+    name: CPULIMIT_FILE,
+    get label(): string {
+      return t('cpulimit.files.label')
+    },
+    required: false,
+    currentVersion: CPULIMIT_FILE_VERSION,
+    describe(_v, raw) {
+      const d = cpuLimitFileSchema.parse(raw)
+      const lines = [t(d.settings.enabled ? 'cpulimit.files.on' : 'cpulimit.files.off', { count: d.settings.apps.length })]
+      if (d.active) lines.push(t('cpulimit.files.active', { game: d.active.gameName }))
+      return lines
+    }
+  },
+  // cpulimit: end
   // launch: begin
   {
     name: LAUNCH_FILE,

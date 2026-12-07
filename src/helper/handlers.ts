@@ -57,6 +57,8 @@ import { buildCoreParkArgs } from '../main/corepark/powercfg' // corepark
 import { applyDrs } from '../main/nvprofile/nvapi'
 import { opsProblem, type NvOp, type NvScope } from '../shared/nvprofile'
 // nvprofile: end
+import { HelperCpuCaps } from '../main/cpulimit/helper-side' // cpulimit
+import { nativeJobOps } from '../main/cpulimit/real' // cpulimit
 // oldapp: begin
 import { deleteOldHelperTask, type CommandRunner as OldTaskRunner } from '../main/oldapp/detect'
 // oldapp: end
@@ -204,6 +206,10 @@ export class HelperHandlers {
   /** Verifying and copying PresentMon is one job at a time: two starts must not fight over the same temporary file. */
   private prepareChain: Promise<unknown> = Promise.resolve()
 
+  // cpulimit: begin (caps of processes the app can not open; all turned off in stopAll)
+  readonly cpuCaps = new HelperCpuCaps(nativeJobOps, (pid) => snapshotProcesses().find((p) => p.pid === pid)?.name.toLowerCase() ?? null)
+  // cpulimit: end
+
   constructor(private readonly ctx: HandlerContext) {}
 
   async handle(cmd: HelperCommand): Promise<HelperResults[HelperCommand['type']]> {
@@ -284,6 +290,12 @@ export class HelperHandlers {
         for (const args of buildCoreParkArgs(cmd.scheme, cmd.values)) await (this.ctx.powercfgRun ?? (async (a) => void (await runFile('powercfg.exe', a))))(args)
         return {}
       // corepark: end
+      // cpulimit: begin (the helper checks the PID is that program and not a protected one)
+      case 'cpulimit.assign':
+        return this.cpuCaps.assign(cmd.exe, cmd.percent, cmd.pid)
+      case 'cpulimit.release':
+        return this.cpuCaps.release(cmd.exe)
+      // cpulimit: end
       // oldapp: begin (the task name is a constant; nothing from the app is part of the command)
       case 'legacy.helperTask.delete':
         return deleteOldHelperTask(this.ctx.oldTaskRun ?? ((file, args) => runFile(file, args)), (line) => this.ctx.log?.(line))

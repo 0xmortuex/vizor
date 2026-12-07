@@ -64,6 +64,7 @@ import { adshide } from './adshide' // adshide
 import { schedab } from './schedab' // schedab
 import { corepark } from './corepark' // corepark
 import { nvprofile } from './nvprofile' // nvprofile
+import { cpulimit } from './cpulimit' // cpulimit
 
 export const en = {
   common,
@@ -130,5 +131,6 @@ export const en = {
   adshide, // adshide
   schedab, // schedab
   corepark, // corepark
-  nvprofile // nvprofile
+  nvprofile, // nvprofile
+  cpulimit // cpulimit
 } as const

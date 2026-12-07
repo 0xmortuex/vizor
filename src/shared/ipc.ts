@@ -1112,6 +1112,22 @@ export const NVPROFILE_INVOKE_CHANNELS = ['nvprofile:get', 'nvprofile:set', 'nvp
 export type NvProfileChannel = (typeof NVPROFILE_INVOKE_CHANNELS)[number]
 // nvprofile: end (types)
 
+// cpulimit: begin (types; merged into InvokeMap by this interface declaration)
+import type { CpuLimitSettingsPatch, CpuLimitSnapshot } from './cpulimit'
+
+export interface InvokeMap {
+  /** "Keep background apps light while playing": the switch, the list and, while a game runs, what is capped. */
+  'cpulimit:get': { args: []; result: CpuLimitSnapshot }
+  /** Save the switch and the list; off (or a program removed) while a game runs turns those caps off now. */
+  'cpulimit:set': { args: [CpuLimitSettingsPatch]; result: CpuLimitSnapshot }
+  /** cpulimit.json could not be read: move it aside (never deleted) and start fresh. */
+  'cpulimit:resetBroken': { args: []; result: CpuLimitSnapshot }
+}
+
+export const CPULIMIT_INVOKE_CHANNELS = ['cpulimit:get', 'cpulimit:set', 'cpulimit:resetBroken'] as const satisfies readonly (keyof InvokeMap)[]
+export type CpuLimitChannel = (typeof CPULIMIT_INVOKE_CHANNELS)[number]
+// cpulimit: end (types)
+
 export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, QpInvokeMap /* quickpanel */, QpPadInvokeMap /* pad */, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */, ObsInvokeMap /* obs */, Cs2ClipsInvokeMap /* cs2clips */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'hotkeys:set': { args: [string, string | null]; result: HotkeyOverview } // hotkeyedit: new keys for one row (null = off), through the feature's own setter
@@ -1623,6 +1639,7 @@ export const INVOKE_CHANNELS = [
   ...SCHEDAB_INVOKE_CHANNELS, // schedab: registered here
   ...COREPARK_INVOKE_CHANNELS, // corepark: registered here
   ...NVPROFILE_INVOKE_CHANNELS, // nvprofile: registered here
+  ...CPULIMIT_INVOKE_CHANNELS, // cpulimit: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',

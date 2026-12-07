@@ -124,8 +124,11 @@ function realActions(ctx: HandlerContext): HelperActions {
       await handlers.sweepSessions()
     },
     stopAll: async () => {
+      // cpulimit: the app is gone or quitting, so no cap of the helper stays on (first: nothing else may hold it up)
+      const { problems } = await handlers.cpuCaps.release(null)
       await handlers.stopAllFps()
       await handlers.stopWinws()
+      if (problems.length > 0) throw new Error(`turning CPU caps off failed: ${problems.join('; ')}`) // cpulimit
     }
   }
 }
