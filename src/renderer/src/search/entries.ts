@@ -30,6 +30,7 @@ import './entries-dnd' // dnd: Quiet while I play
 import './entries-quickpanel' // quickpanel
 import './entries-profaudio' // profaudio: sound choices of a game profile
 import './entries-obs' // obs: Settings › OBS Studio
+import './entries-dlpause' // dlpause: Pause downloads while I play
 
 // ---- Settings page
 registerSearch([

@@ -54,6 +54,7 @@ import { nevertouch } from './nevertouch' // nevertouch
 import { startopts } from './startopts' // startopts
 import { dnd } from './dnd' // dnd
 import { obs } from './obs' // obs
+import { dlpause } from './dlpause' // dlpause
 
 export const en = {
   common,
@@ -110,5 +111,6 @@ export const en = {
   nevertouch, // nevertouch
   startopts, // startopts
   dnd, // dnd
-  obs // obs
+  obs, // obs
+  dlpause // dlpause
 } as const

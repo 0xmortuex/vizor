@@ -17,6 +17,8 @@ import { Level, useLevel } from '../levels'
 import { useApp } from '../state'
 import { SettingRow, StatusChip, Tile, TileGrid } from '../components/ds'
 import { RecapSlowdowns } from '../components/RecapSlowdowns' // lagwhy
+import { DlPauseSuggestion } from './dlpause/DlPauseSuggestion' // dlpause
+import './dlpause/dlpause.css' // dlpause
 import { AsyncButton, Button, Card, Notice, Switch } from '../components/ui'
 import './recap.css'
 import { ObsRecapLines } from './obs/ObsRecapLines' // obs
@@ -182,6 +184,7 @@ function RecapBody({ recap, sessions }: { recap: Recap; sessions: readonly Sessi
         <Tile label={t('recap.tile.ping')} value={p && p.avgMs !== null ? t('recap.ping.value', { ms: whole(fmt, p.avgMs) }) : t('recap.ping.none')} hint={pingHint} />
       </TileGrid>
       <RecapSlowdowns recap={recap} /> {/* lagwhy */}
+      <DlPauseSuggestion recap={recap} /> {/* dlpause */}
       <ObsRecapLines obs={recap.obs} gameId={recap.gameId} sessionId={recap.sessionId} /> {/* obs */}
       {recap.boostCheck && <BoostSection check={recap.boostCheck} />}
       <Level min="advanced">

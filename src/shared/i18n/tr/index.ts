@@ -56,6 +56,7 @@ import { nevertouch } from './nevertouch' // nevertouch
 import { startopts } from './startopts' // startopts
 import { dnd } from './dnd' // dnd
 import { obs } from './obs' // obs
+import { dlpause } from './dlpause' // dlpause
 
 export const tr = {
   common,
@@ -112,5 +113,6 @@ export const tr = {
   nevertouch, // nevertouch
   startopts, // startopts
   dnd, // dnd
-  obs // obs
+  obs, // obs
+  dlpause // dlpause
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

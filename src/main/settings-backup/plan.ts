@@ -55,6 +55,7 @@ import { OPTIMIZE_FILE } from '../../shared/optimize'
 import type { BackupArea } from '../../shared/settings-backup'
 import { AUTO_BACKUP_FILE } from '../../shared/auto-backup' // autobackup
 import { OBS_FILE, OBS_SECRET_FILE } from '../../shared/obs' // obs
+import { DLPAUSE_FILE } from '../../shared/dlpause' // dlpause
 
 /** An i18n key under `backup.why.*`: the reason shown in the Debug list. */
 export type ExclusionReason = 'devices' | 'undo' | 'measured' | 'log' | 'journal' | 'zapret' | 'localModel' | 'display' | 'setup' | 'token' | 'cache' | 'self' | 'paths' | 'schedule' /* autobackup */
@@ -149,6 +150,7 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   [DRIVER_FILE]: excluded('measured'), // this PC's graphics driver and the last lookup
   [OPTIMIZE_FILE]: excluded('undo'), // the last Optimize run on this PC, kept to undo it
   [LAUNCH_FILE]: excluded('paths'), // program paths picked on this PC for starting games
+  [DLPAUSE_FILE]: excluded('undo'), // dlpause: holds the Windows download limit to put back on this PC (a copy on another PC would put back the wrong value)
   [AUTO_BACKUP_FILE]: excluded('schedule'), // autobackup: this PC's automatic backup folder and what its runs did
   [GUIDE_FILE]: excluded('setup') // the setup wizard and tour progress of this PC
 }
