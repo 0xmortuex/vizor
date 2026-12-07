@@ -278,12 +278,9 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
         if (!entries) throw new Error('no app volumes choice')
         const snap = await d.mixer.snapshot()
         const before = volumesNow(snap, entries.map((e) => e.app))
-        // Already only when every program runs and has what the rule says (one that is not running is set when it appears).
-        const already = entries.every((e) => {
-          const a = snap.apps.find((x) => x.exe === e.app)
-          return a !== undefined && (e.volume === undefined || a.volume === e.volume) && (e.mute === undefined || a.muted === e.mute)
-        })
-        return { already, before, after, afterText }
+        // Never "already": the rules must stay held for the whole game, so a program that is restarted
+        // or opened later during the game is set too. The mixer changes only what differs.
+        return { already: false, before, after, afterText }
       }
     }
   }

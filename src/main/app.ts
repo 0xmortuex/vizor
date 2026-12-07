@@ -2929,7 +2929,7 @@ export async function startApp(): Promise<void> {
   hotkeyRegistry.report('sboverlay', () => sboReports(sbOverlayService.snapshot(), (a) => sbOverlayService.setHotkey(a)))
   hotkeyRegistry.report('quickpanel', () => quickPanelReports(quickPanelService.snapshot(), (a) => quickPanelService.setHotkey(a))) // quickpanel
   hotkeyRegistry.report('app', () => appReports())
-  hotkeyRegistry.report('obs', () => obsReports(obsService.state())) // obs
+  hotkeyRegistry.report('obs', () => obsReports(obsService.state(), (a) => obsService.setHotkey(a))) // obs
   obsService.start() // obs: registers the clip key and connects when "connect" was on
   // hotkeys: end
   // profiles: begin (game profiles: every step goes through the services above; safe mode uses their memory backends)

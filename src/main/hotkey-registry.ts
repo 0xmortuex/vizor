@@ -273,10 +273,10 @@ export function sboReports(s: SboSnapshot, setHotkey?: HotkeySetter): HotkeyEntr
 
 // obs: begin
 /** OBS: "Save the last N seconds" (Settings › OBS; the replay buffer must run in OBS). */
-export function obsReports(s: ObsState): HotkeyReport[] {
+export function obsReports(s: ObsState, setHotkey?: HotkeySetter): HotkeyEntry[] {
   const k = s.file.clipHotkey
   if (k === null) return []
-  return [{ id: 'obs.clip', feature: 'obs', label: 'hotkeys.action.obsClip', accelerator: k, scope: 'global', enabled: true, problem: s.hotkeyProblem, settingId: 'obs.clip' }]
+  return [{ id: 'obs.clip', feature: 'obs', label: 'hotkeys.action.obsClip', accelerator: k, scope: 'global', enabled: true, problem: s.hotkeyProblem, settingId: 'obs.clip', ...clearable(setHotkey) }]
 }
 // obs: end
 

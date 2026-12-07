@@ -296,6 +296,23 @@ describe('game profiles: app volumes', () => {
     expect((await mixer.snapshot()).changedCount).toBe(0)
   })
 
+  it('keeps the rule for the whole game when the app already had that volume at the start (a restarted app is set again)', async () => {
+    const pc = pcWith()
+    pc.sessions.add('discord.exe', 0.6)
+    const { engine, mixer } = boot(pc)
+    engine.set(ARC.id, with_({ volumes: [{ app: 'discord.exe', volume: 60 }] }))
+    await engine.gameStarted(ARC)
+    expect(engine.state().log.some((l) => l.event === 'already' && l.kind === 'volumes')).toBe(false)
+    // Discord is closed and opened again during the game: it comes back at 100%.
+    pc.sessions.sessions = []
+    await mixer.pollOnce()
+    pc.sessions.add('discord.exe', 1)
+    pc.sessions.get('discord.exe').id = '{x}|discord.exe|restarted' // a new process is a new Windows audio session
+    await mixer.pollOnce()
+    expect(pc.sessions.get('discord.exe').volume).toBe(0.6)
+    expect(await engine.gameExited(ARC)).toEqual([])
+  })
+
   it('after a crash the next start puts the volumes back (the mixer\'s own repair leaves them to the profile)', async () => {
     const pc = pcWith()
     pc.sessions.add('discord.exe', 0.7)
