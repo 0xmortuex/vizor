@@ -63,6 +63,7 @@ import { MSIMODE_FILE } from '../../shared/msimode' // msimode
 import { PTT_FILE } from '../../shared/ptt' // ptt
 import { COREPARK_FILE } from '../../shared/corepark' // corepark
 import { CPULIMIT_FILE } from '../../shared/cpulimit' // cpulimit
+import { LIMITER_FILE } from '../../shared/limiter' // limiter
 
 /** An i18n key under `backup.why.*`: the reason shown in the Debug list. */
 export type ExclusionReason = 'devices' | 'undo' | 'measured' | 'log' | 'journal' | 'zapret' | 'localModel' | 'display' | 'setup' | 'token' | 'cache' | 'self' | 'paths' | 'schedule' /* autobackup */ | 'live' /* bridge */
@@ -170,6 +171,7 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   [CS2CLIPS_FILE]: excluded('token'), // cs2clips: the GSI token, the cfg file written on this PC and this PC's clip paths
   [MSIMODE_FILE]: excluded('undo'), // msimode: the original MSI values of this PC's devices, for Undo (a copy on another PC would undo the wrong devices)
   [COREPARK_FILE]: excluded('undo'), // corepark: the CPU values to put back on this PC's power plan (a copy on another PC would write the wrong values)
+  [LIMITER_FILE]: area('audio', [{ path: ['held'], empty: [], why: 'app volumes the limiter turned down on this PC and must put back (undo record)' }, { path: ['capHeld'], empty: null, why: 'the master volume the cap lowered on this PC (undo record)' }]), // limiter
   [AUTO_BACKUP_FILE]: excluded('schedule'), // autobackup: this PC's automatic backup folder and what its runs did
   [GUIDE_FILE]: excluded('setup') // the setup wizard and tour progress of this PC
 }

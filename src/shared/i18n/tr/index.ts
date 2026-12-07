@@ -67,6 +67,7 @@ import { schedab } from './schedab' // schedab
 import { corepark } from './corepark' // corepark
 import { nvprofile } from './nvprofile' // nvprofile
 import { cpulimit } from './cpulimit' // cpulimit
+import { limiter } from './limiter' // limiter
 
 export const tr = {
   common,
@@ -134,5 +135,6 @@ export const tr = {
   schedab, // schedab
   corepark, // corepark
   nvprofile, // nvprofile
-  cpulimit // cpulimit
+  cpulimit, // cpulimit
+  limiter // limiter
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

@@ -65,6 +65,7 @@ import { schedab } from './schedab' // schedab
 import { corepark } from './corepark' // corepark
 import { nvprofile } from './nvprofile' // nvprofile
 import { cpulimit } from './cpulimit' // cpulimit
+import { limiter } from './limiter' // limiter
 
 export const en = {
   common,
@@ -132,5 +133,6 @@ export const en = {
   schedab, // schedab
   corepark, // corepark
   nvprofile, // nvprofile
-  cpulimit // cpulimit
+  cpulimit, // cpulimit
+  limiter // limiter
 } as const

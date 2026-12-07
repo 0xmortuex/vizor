@@ -40,6 +40,7 @@ import { isInEffect as msiInEffect, MSIMODE_FILE, MSIMODE_FILE_VERSION, msiModeF
 import { PTT_FILE, PTT_FILE_VERSION, pttFileSchema } from '../../shared/ptt' // ptt
 import { COREPARK_FILE, COREPARK_FILE_VERSION, coreParkFileSchema } from '../../shared/corepark' // corepark
 import { CPULIMIT_FILE, CPULIMIT_FILE_VERSION, cpuLimitFileSchema } from '../../shared/cpulimit' // cpulimit
+import { LIMITER_FILE, LIMITER_FILE_VERSION, limiterFileSchema } from '../../shared/limiter' // limiter
 import { LAUNCH_FILE, LAUNCH_FILE_VERSION, launchFileSchema, MAX_LAUNCH_EXES } from '../../shared/launch' // launch
 // saferun: begin
 import { SAFERUN_FILE, SAFERUN_FILE_VERSION, saferunFileSchema } from '../../shared/saferun'
@@ -752,6 +753,23 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // cpulimit: end
+  // limiter: begin
+  {
+    name: LIMITER_FILE,
+    get label(): string {
+      return t('limiter.files.label')
+    },
+    required: false,
+    currentVersion: LIMITER_FILE_VERSION,
+    describe(_v, raw) {
+      const d = limiterFileSchema.parse(raw)
+      const lines = [t(d.settings.enabled ? 'limiter.files.on' : 'limiter.files.off')]
+      if (d.settings.capEnabled) lines.push(t('limiter.files.cap', { percent: d.settings.capPercent }))
+      if (d.held.length > 0) lines.push(t('limiter.files.held', { count: d.held.length }))
+      return lines
+    }
+  },
+  // limiter: end
   // launch: begin
   {
     name: LAUNCH_FILE,

@@ -44,6 +44,7 @@ import './entries-schedab' // schedab: Foreground scheduling
 import './entries-corepark' // corepark: CPU choice of a game profile
 import './entries-nvprofile' // nvprofile: NVIDIA driver settings on the Games page
 import './entries-cpulimit' // cpulimit: Keep background apps light while playing
+import './entries-limiter' // limiter: the loudness limiter and the max volume cap
 
 // ---- Settings page
 registerSearch([
