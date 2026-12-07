@@ -257,7 +257,7 @@ export const audio = {
   'mixer.putBackProblems': '{text}. Could not put back: {problems}',
   'mixer.ruleTitle': 'A rule per game',
   'mixer.ruleIntro':
-    'Choose what happens to other apps while a game runs, for example Discord at 60% and the browser muted. It is applied when Vizor sees the game start, apps that open later get it too, and every volume goes back exactly as it was when the game exits. Every change is also listed in History.',
+    'Choose what happens to other apps while a game runs, for example Discord at 60% and the browser muted. It is applied when Vizor sees the game start, apps that open later get it too, and every volume goes back exactly as it was when the game exits. Every change is also listed in History. The same rule is shown under "When I play this game" for each game on the Games page.', // volmerge: last sentence
   'mixer.noGames': 'You have no games yet. Add a game on the Games page, then make its rule here.',
   'mixer.saveRuleRun': 'Save the volume rule',
 

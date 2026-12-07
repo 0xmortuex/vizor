@@ -2954,7 +2954,12 @@ export async function startApp(): Promise<void> {
     now: () => new Date(),
     safeMode,
     log: (line) => helperLog.info(line),
-    gateSkipped: (gameId) => acgate.skipped(gameId)
+    gateSkipped: (gameId) => acgate.skipped(gameId),
+    // volmerge: begin (v2.4.38 profiles' app volumes move into the mixer rule of their game at start-up)
+    mixerRules: mixerService as MixerService,
+    gameName: (gameId) => store.get().games.find((g) => g.id === gameId)?.name ?? null,
+    notice: (title, body) => recordNotice('info', title, body)
+    // volmerge: end
   })
   profileEngine = profiles
   // profiles: end

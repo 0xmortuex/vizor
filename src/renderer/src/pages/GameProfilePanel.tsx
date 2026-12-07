@@ -3,7 +3,8 @@
  * everyday choices, Advanced adds eye protection strength, the microphone preset, saved picture
  * profiles and what is on right now, Debug adds the log of what was applied and put back.
  * Every choice starts as "Don't change". What failed to apply or to be put back is shown here.
- * profaudio: Basic also has the output device and the voice changer; Advanced adds app volumes (GameProfileSound.tsx).
+ * profaudio: Basic also has the output device and the voice changer (GameProfileSound.tsx). volmerge: Advanced shows
+ * the game's app volume rule, the same one as on Audio › App volumes.
  * The crosshair choice is the game's existing `crosshair` field (the controller shows it while the
  * game runs and hides it when it exits); it is saved with games:save like the rest of the row.
  */
@@ -18,7 +19,7 @@ import {
   type ProfileLogEntry,
   type ProfileSettings,
   type ProfilesState,
-  type ProfileStepKind
+  type ProfileRecordKind
 } from '../../../shared/profiles'
 import type { ScreenState } from '../../../shared/screen'
 import type { ScreenColorState } from '../../../shared/screen-color'
@@ -29,7 +30,7 @@ import { Level, useLevel } from '../levels'
 import { useApp } from '../state'
 import { useSnapshot } from './Boost2'
 import { SectionHeader, StatusChip } from '../components/ds'
-import { OutputField, VoiceField, VolumesEditor } from './GameProfileSound' // profaudio
+import { GameVolumesRule, OutputField, VoiceField } from './GameProfileSound' // profaudio; volmerge: GameVolumesRule
 import { AsyncButton, Button, Field, Notice } from '../components/ui'
 import './game-profile.css'
 import { ObsGameFields } from './obs/ObsGameFields' // obs
@@ -219,9 +220,9 @@ export function GameProfilePanel({ game, running }: { game: GameProfile; running
           </Level>
         )}
       </div>
-      {/* profaudio */}
+      {/* volmerge: the mixer's rule for this game (Audio › App volumes), not a profile step */}
       <Level min="advanced">
-        <VolumesEditor gameId={game.id} profile={profile} disabled={!state} save={save} />
+        <GameVolumesRule gameId={game.id} gameName={game.name} />
       </Level>
       <p className="small muted gp-note">{t('profiles.ui.rule')}</p>
 
@@ -273,7 +274,7 @@ function EyeLevel({ id, level, onCommit }: { id: string; level: number; onCommit
 function ProfileLog({ log, fmtTime, onClear }: { log: ProfileLogEntry[]; fmtTime: (at: string) => string; onClear: () => Promise<void> }): ReactNode {
   const t = useT()
   const tone = (e: ProfileLogEntry['event']): string => (e === 'apply-failed' || e === 'restore-failed' ? 'danger' : e === 'busy' || e === 'blocked' ? 'warn' : '')
-  const step = (k: ProfileStepKind | null): string => (k ? t(`profiles.kind.${k}`) : '')
+  const step = (k: ProfileRecordKind | null): string => (k ? t(`profiles.kind.${k}`) : '')
   return (
     <div className="gp-log" data-search-id="games.profile.log">
       <div className="row between">

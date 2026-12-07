@@ -14,6 +14,9 @@
  *    game's profile is not applied. That is logged and the caller shows a notification.
  *  - Every call runs through one queue, so a game that closes while its start is still running
  *    waits for the start to finish.
+ *  - volmerge: app volumes per game are the mixer's rule, not a profile step. At start-up the app volumes a
+ *    v2.4.38 profile kept are moved into that game's mixer rule (or, when the game already has one, the
+ *    profile's copy is dropped and the owner is told which); a v2.4.38 `volumes` step that was on is put back.
  */
 import {
   activeProfileStepSchema,
@@ -32,8 +35,15 @@ import {
   type ProfileSettings,
   type ProfilesFile,
   type ProfilesState,
-  type ProfileStepKind
+  type ProfileStepKind,
+  // volmerge: begin
+  volumesCode,
+  withoutLegacy,
+  type ProfileRecordKind,
+  type StoredProfileSettings
+  // volmerge: end
 } from '../../shared/profiles'
+import type { MixerRuleEntry } from '../../shared/mixer' // volmerge
 import type { GateFeature } from '../../shared/acgate'
 import type { JournalEntry } from '../../shared/restore'
 import type { ChangeRecorder } from '../restore/types'
@@ -88,10 +98,22 @@ export interface ProfileBackend {
    * that only live while the app runs are already gone. Returns a note for the log, or null.
    * Raises when it cannot.
    */
-  undo(kind: ProfileStepKind, token: Record<string, unknown>, afterRestart: boolean): Promise<string | null>
+  undo(kind: ProfileRecordKind, token: Record<string, unknown>, afterRestart: boolean): Promise<string | null> // volmerge: a v2.4.38 `volumes` step too
   /** The value now as a fixed code, for the change journal's History tab. */
-  current(kind: ProfileStepKind, token: Record<string, unknown>): Promise<string | null>
+  current(kind: ProfileRecordKind, token: Record<string, unknown>): Promise<string | null>
 }
+
+// volmerge: begin
+/** The mixer's per-game rules (MixerService), where a v2.4.38 profile's app volumes are moved to. */
+export interface MixerRulesLike {
+  /** The game's rule entries, or null when it has none. */
+  ruleOf(gameId: string): readonly MixerRuleEntry[] | null
+  /** Raises when the rule cannot be saved. */
+  saveRule(gameId: string, entries: readonly MixerRuleEntry[]): void
+  /** Why mixer.json cannot be changed now (it could not be read), or null. */
+  storeProblem(): string | null
+}
+// volmerge: end
 
 export interface ProfileEngineDeps {
   filePath: string
@@ -104,6 +126,14 @@ export interface ProfileEngineDeps {
   gateSkipped: (gameId: string) => ReadonlySet<GateFeature>
   /** The state changed (the page reads it again). */
   changed?: () => void
+  // volmerge: begin
+  /** Where a v2.4.38 profile's app volumes go. Without it they stay in the file and the start says so. */
+  mixerRules?: MixerRulesLike
+  /** A game's name for the log and the notice (the id when it is not known). */
+  gameName?: (gameId: string) => string | null
+  /** A notice for the owner (the notification centre). */
+  notice?: (title: string, body: string) => void
+  // volmerge: end
 }
 
 /** The result of a game start, for the notification. */
@@ -115,7 +145,7 @@ export interface ProfileStartResult {
 }
 
 const msg = (err: unknown): string => (err instanceof Error ? err.message : String(err))
-export const profileTarget = (kind: ProfileStepKind): string => `game profile ${kind}`
+export const profileTarget = (kind: ProfileRecordKind): string => `game profile ${kind}` // volmerge: record kinds
 
 export class ProfileEngine {
   private readonly store: VersionedStore<ProfilesFile>
@@ -129,7 +159,8 @@ export class ProfileEngine {
 
   state(): ProfilesState {
     const f = this.store.get()
-    return { profiles: f.profiles, active: f.active, log: [...f.log].reverse(), loadError: this.store.loadError, safeMode: this.d.safeMode }
+    const profiles = Object.fromEntries(Object.entries(f.profiles).map(([id, p]) => [id, withoutLegacy(p)])) // volmerge
+    return { profiles, active: f.active, log: [...f.log].reverse(), loadError: this.store.loadError, safeMode: this.d.safeMode }
   }
 
   get loadError(): string | null {
@@ -137,7 +168,8 @@ export class ProfileEngine {
   }
 
   profileOf(gameId: string): ProfileSettings | null {
-    return this.store.get().profiles[gameId] ?? null
+    const p = this.store.get().profiles[gameId] // volmerge
+    return p ? withoutLegacy(p) : null
   }
 
   // ---- editing ------------------------------------------------------------------------------------------
@@ -152,6 +184,9 @@ export class ProfileEngine {
     }
     this.store.update((file) => {
       const rest = Object.fromEntries(Object.entries(file.profiles).filter(([g]) => g !== gameId))
+      // volmerge: app volumes not moved into the mixer rule yet stay until the next start can move them
+      const pending = file.profiles[gameId]?.volumes ?? null
+      if (pending !== null) return { ...file, profiles: { ...rest, [gameId]: { ...parsed, volumes: pending } } }
       return { ...file, profiles: isEmptyProfile(parsed) ? rest : { ...rest, [gameId]: parsed } }
     })
     this.d.changed?.()
@@ -181,7 +216,7 @@ export class ProfileEngine {
     return run
   }
 
-  private addLog(game: GameRef, event: ProfileLogEvent, kind: ProfileStepKind | null, detail: string | null): void {
+  private addLog(game: GameRef, event: ProfileLogEvent, kind: ProfileRecordKind | null, detail: string | null): void {
     const entry: ProfileLogEntry = { at: this.d.now().toISOString(), gameId: game.id, gameName: game.name.slice(0, 80), event, kind, detail: detail === null ? null : detail.slice(0, 600) }
     this.store.update((f) => ({ ...f, log: appendLog(f.log, [entry]) }))
   }
@@ -308,13 +343,85 @@ export class ProfileEngine {
    */
   recoverOnStartup(): Promise<{ notes: string[]; problems: string[] }> {
     return this.queue(async () => {
+      if (this.store.loadError) return { notes: [], problems: [] }
+      const moved = this.moveLegacyVolumes() // volmerge
       const a = this.store.get().active
-      if (!a || this.store.loadError) return { notes: [], problems: [] }
+      if (!a) return moved
       const problems = await this.leaveOnce(true)
       const notes = problems.length === 0 ? [t('profiles.recover.done', { game: a.gameName })] : []
-      return { notes, problems }
+      return { notes: [...moved.notes, ...notes], problems: [...moved.problems, ...problems] }
     })
   }
+
+  // volmerge: begin
+  /**
+   * The app volumes a v2.4.38 profile kept become the game's mixer rule. A game that already has a mixer
+   * rule keeps it, and the profile's copy is dropped with a notice that says what it was. Nothing is
+   * dropped without a line in the log. When mixer.json cannot be changed now, the entries stay in the
+   * file and the next start tries again.
+   */
+  private moveLegacyVolumes(): { notes: string[]; problems: string[] } {
+    const notes: string[] = []
+    const problems: string[] = []
+    const found = Object.entries(this.store.get().profiles).filter(([, p]) => p.volumes !== undefined)
+    if (found.length === 0) return { notes, problems }
+    const settled = new Set<string>()
+    const say = (game: GameRef, line: string, notice: boolean): void => {
+      this.addLog(game, 'note', 'volumes', line)
+      this.d.log(`game profiles: ${line}`)
+      if (notice) this.d.notice?.(t('profiles.legacyVol.droppedTitle', { game: game.name }), line)
+    }
+    for (const [gameId, p] of found) {
+      const entries = p.volumes ?? null
+      if (entries === null) {
+        settled.add(gameId) // "Don't change", as every v2.4.38 profile wrote it: nothing to move
+        continue
+      }
+      const game: GameRef = { id: gameId, name: (this.d.gameName?.(gameId) ?? gameId).slice(0, 80) }
+      const what = volumesCode(entries)
+      const target = this.d.mixerRules
+      const broken = target ? target.storeProblem() : t('profiles.legacyVol.noMixer')
+      if (!target || broken !== null) {
+        const line = t('profiles.legacyVol.notYet', { game: game.name, what, error: broken ?? '' })
+        problems.push(line)
+        this.d.log(`game profiles: ${line}`)
+        continue
+      }
+      const existing = target.ruleOf(gameId)
+      if (existing !== null && existing.length > 0) {
+        const line = t('profiles.legacyVol.dropped', { game: game.name, what, kept: volumesCode(existing) })
+        say(game, line, true)
+        notes.push(line)
+        settled.add(gameId)
+        continue
+      }
+      try {
+        target.saveRule(gameId, entries)
+        const line = t('profiles.legacyVol.moved', { game: game.name, what })
+        say(game, line, false)
+        notes.push(line)
+      } catch (err) {
+        // mixer.json is fine (checked above): these entries cannot be a rule. Said, logged and dropped.
+        const line = t('profiles.legacyVol.refused', { game: game.name, what, error: msg(err) })
+        say(game, line, true)
+        problems.push(line)
+      }
+      settled.add(gameId)
+    }
+    if (settled.size > 0) {
+      this.store.update((f) => {
+        const profiles: Record<string, StoredProfileSettings> = {}
+        for (const [id, p] of Object.entries(f.profiles)) {
+          if (!settled.has(id)) profiles[id] = p
+          else if (!isEmptyProfile(withoutLegacy(p))) profiles[id] = withoutLegacy(p)
+        }
+        return { ...f, profiles }
+      })
+      this.d.changed?.()
+    }
+    return { notes, problems }
+  }
+  // volmerge: end
 
   private async leaveOnce(afterRestart: boolean): Promise<string[]> {
     const active = this.store.get().active
