@@ -1906,7 +1906,6 @@ export const EVENT_CHANNELS = [
   'vexlink:state', // bridge: event
   'cs2clips:state', // cs2clips: event
   'ptt:state', // ptt: event
-  'vexlink:state' // bridge: event
 ] as const satisfies readonly EventChannel[]
 
 /** What the preload puts on window.vizor. */
