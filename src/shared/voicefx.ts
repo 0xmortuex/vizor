@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { acceleratorSchema } from './schemas'
 import { isCableLabel, isSecondCableLabel } from './sound-devices' // mate: isSecondCableLabel
 import { VOICEFX_EXTRA_OFF, voiceFxEffectSchemas, type VoiceFxPresetId } from './voicefx-effects' // vfxpresets
+import { isOwnCableLoop } from './micdoc' // micdoc
 
 export const VOICEFX_FILE = 'voicefx.json'
 /** 2: the preset effects (pitch, robot, robotFreq, radio, echo, echoDelay); 3: noise suppression (noise); 4: the suppressor (dfn); see VOICEFX_MIGRATIONS. */
@@ -203,11 +204,14 @@ export interface VoiceFxLevel {
   level: number
 }
 
-/** The output to use: the saved one, else the first cable on the list ("CABLE Input"), else none. */
-export function resolveVoiceFxOutput(saved: string | null, outputs: readonly string[] | null): string | null {
+/**
+ * The output to use: the saved one, else the first cable on the list ("CABLE Input"), else none.
+ * micdoc: the automatic choice never is the cable whose recording end is the chosen microphone (`input`).
+ */
+export function resolveVoiceFxOutput(saved: string | null, outputs: readonly string[] | null, input: string | null = null): string | null {
   if (saved !== null) return saved
   if (outputs === null) return null
-  const usable = outputs.filter((o) => !isSecondCableLabel(o)) // mate: never Clean up teammates' cable
+  const usable = outputs.filter((o) => !isSecondCableLabel(o) && (input === null || !isOwnCableLoop(input, o))) // mate: never Clean up teammates' cable; micdoc: nor a loop
   return usable.find((o) => o.toLowerCase().includes('cable input')) ?? usable.find((o) => isCableLabel(o)) ?? null
 }
 

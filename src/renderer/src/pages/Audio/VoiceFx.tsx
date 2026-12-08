@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Keyboard, MessageSquareText, Mic, Power, RefreshCw, SlidersHorizontal, Square, Volume2, X } from 'lucide-react'
-import { VOICEFX_MAX_PHRASE_CHARS, VOICEFX_MAX_TEXT_CHARS, voiceFxHasCable, voicesForLanguage, type VoiceFxLanguage, type VoiceFxPatch, type VoiceFxSnapshot } from '../../../../shared/voicefx'
+import { resolveVoiceFxOutput /* micdoc */, VOICEFX_MAX_PHRASE_CHARS, VOICEFX_MAX_TEXT_CHARS, voiceFxHasCable, voicesForLanguage, type VoiceFxLanguage, type VoiceFxPatch, type VoiceFxSnapshot } from '../../../../shared/voicefx'
 import { errorMessage, invoke, on } from '../../api'
 import { DependencyCard } from '../../components/DependencyCard' // deps: VB-Cable setup lives there, not here
 import { AsyncButton, Badge, Button, Card, Field, HotkeyInput, Notice, Spinner, SwitchRow } from '../../components/ui'
@@ -11,6 +11,7 @@ import { MoreEffectSliders, VoiceFxDebugCard, VoicePresets } from './VoiceFxPres
 import { NoiseSuppression } from './VoiceFxNoise' // noise
 import type { DetailLevel } from '../../../../shared/levels' // noise
 import { TeammatesCard } from './TeammatesCard' // mate
+import { loopInputs } from '../../../../shared/micdoc' // micdoc
 
 type Run = <T>(label: string, action: () => Promise<T>, okText?: string) => Promise<T | undefined>
 
@@ -128,6 +129,7 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
   const noEngine = snap.engine.path === null && !snap.safeMode
   const devices = snap.devices
   const cableMissing = devices !== null && !voiceFxHasCable(devices.outputs)
+  const loopMics = loopInputs(devices?.inputs ?? [], resolveVoiceFxOutput(f.outputName, devices?.outputs ?? null)) // micdoc: mics that record the cable it plays into
   const blockedByMic = micRunning && !snap.running
   const voices = snap.voices
   const savedLanguage = voices?.find((voice) => voice.name === f.ttsVoice)?.language?.split('-')[0]?.toLowerCase()
@@ -258,7 +260,8 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
               {t('audio.vfx.dev.desc')}
             </p>
             {devices === null && <p className="muted small">{t('audio.vfx.dev.waiting')}</p>}
-            <DevicePicker label={t('audio.vfx.dev.mic')} value={f.inputName} options={devices?.inputs ?? []} onChange={(v) => void save({ inputName: v })} />
+            {/* micdoc: the recording end of the cable it plays into is listed, but cannot be picked (a loop) */}
+            <DevicePicker label={t('audio.vfx.dev.mic')} value={f.inputName} options={(devices?.inputs ?? []).filter((i) => !loopMics.includes(i))} unusable={loopMics} unusableLabel={t('micdoc.loopGroup')} hint={f.inputName !== null && loopMics.includes(f.inputName) ? t('micdoc.loopHint') : undefined} onChange={(v) => void save({ inputName: v })} />
             <DevicePicker
               label={t('audio.vfx.dev.output')}
               value={f.outputName}

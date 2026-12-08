@@ -43,6 +43,10 @@ export interface FakeVoiceFxOptions {
   // dfn: end
   /** mate: the second cable Windows lists (Clean up teammates): VB-Audio Hi-Fi Cable, the A+B pack, or none (default). */
   teammateCable?: 'hifi' | 'ab' | 'none'
+  /** micdoc: every start fails with this text (like the real engine when Windows will not open the microphone). */
+  startError?: string
+  /** micdoc: extra recording devices listed (e.g. the cable's "CABLE Output"). */
+  extraInputs?: string[]
 }
 
 /** vfxpresets: the features the fake engine reports by default (engine 1.4.0; vfxlat: "latency"; noise: "noise"; dfn: "deepfilter"). */
@@ -116,7 +120,7 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
   }
 
   private inputs(): string[] {
-    return [...FAKE_INPUTS, ...this.secondCables().map((c) => c.recording)]
+    return [...FAKE_INPUTS, ...this.secondCables().map((c) => c.recording), ...(this.opts.extraInputs ?? [])] // micdoc: extraInputs
   }
 
   /** Engine 1.5.0's "incoming" event: the delay is the suppressor's, the stream 21.3 ms. */
@@ -184,6 +188,7 @@ export class FakeVoiceFxChild extends EventEmitter implements EngineChild {
         return
       case 'start': {
         if (this.speaking) return fail('text-to-speech is playing; stop it first')
+        if (this.opts.startError !== undefined) return fail(this.opts.startError) // micdoc
         if (!this.inputs().includes(String(m['input']))) return fail(`the input device "${String(m['input'])}" was not found`)
         if (!this.outputs().includes(String(m['output']))) return fail(`the output device "${String(m['output'])}" was not found`)
         this.running = true

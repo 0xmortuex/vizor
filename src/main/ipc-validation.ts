@@ -48,6 +48,7 @@ import { batteryIpcArgSchemas } from './battery/ipc-schemas' // battery: import
 import { screenIpcArgSchemas } from './screen/ipc-schemas' // screen: import
 import { voiceFxIpcArgSchemas } from './voicefx/ipc-schemas' // voicefx: import
 import { teammatesIpcArgSchemas } from './teammates/handlers' // mate: import
+import { micdocIpcArgSchemas } from './micdoc/handlers' // micdoc: import
 import { sboIpcArgSchemas } from './sboverlay/ipc-schemas' // sboverlay: import
 import { qpIpcArgSchemas, qpPadIpcArgSchemas } from './quickpanel/ipc-schemas' // quickpanel, pad
 import { depsIpcArgSchemas } from './deps/ipc-schemas' // deps: import
@@ -217,6 +218,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...screenIpcArgSchemas, // screen: registered here
   ...voiceFxIpcArgSchemas, // voicefx: registered here
   ...teammatesIpcArgSchemas, // mate: registered here
+  ...micdocIpcArgSchemas, // micdoc: registered here
   ...sboIpcArgSchemas, // sboverlay: registered here
   ...qpIpcArgSchemas, // quickpanel
   ...qpPadIpcArgSchemas, // pad

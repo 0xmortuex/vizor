@@ -25,6 +25,7 @@ import { RoutingTab } from './Routing'
 import { VoiceFxTab } from './VoiceFx' // voicefx
 import { DevWatchNotice } from '../DevWatch/DevWatchPanel' // devwatch
 import { PttCard } from '../ptt/PttCard' // ptt
+import { MicDocNotice } from '../micdoc/MicDocPanel' // micdoc
 
 /**
  * Audio: your microphone and your soundboard in one place. The microphone engine (micboost) and the
@@ -95,6 +96,7 @@ export function AudioPage(): ReactNode {
       <MicSystemNotice snap={snap} run={run} />
       <MicMissingDeviceNotice snap={snap} run={run} /> {/* micstart: a chosen device missing at Start */}
       <DevWatchNotice run={run} /> {/* devwatch: a USB audio device that keeps disconnecting */}
+      <MicDocNotice run={run} /> {/* micdoc: Windows will not open the mic for apps (or it stays silent) */}
 
       {!hideGuide && (
         <div style={{ marginBottom: 16 }}>

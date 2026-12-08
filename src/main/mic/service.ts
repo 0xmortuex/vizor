@@ -34,6 +34,7 @@ import type { EngineClamp } from './protocol'
 import { MicStore, readMicboostSettings, writeEngineSettingsFile, type ParsedImport } from './mic-store'
 import { buildMicTrayItems, type MicTrayActions } from './tray-items'
 import { InputWatch } from './input-watch'
+import { parsePaOpenFailure, plainOpenError, type MicDocProblemKind } from '../../shared/micdoc' // micdoc
 import type { MenuItemConstructorOptions } from 'electron'
 import { t } from '../i18n'
 
@@ -70,6 +71,8 @@ export interface MicServiceDeps {
   now?: () => number
   /** voicefx: another feature of this app sending to the cable right now, as a sentence; null when none. */
   cableBusy?: () => string | null
+  /** micdoc: Windows would not open the microphone, or it stays silent after the no-input restarts (null: it works again). */
+  inputTrouble?: (p: { kind: MicDocProblemKind; device: string; detail: string } | null) => void
 }
 
 const SCRIPT_ENGINE = /\.(mjs|cjs|js)$/i
@@ -175,7 +178,7 @@ export class MicService {
       phase: m.phase,
       running: m.running,
       monitoring: m.monitoring,
-      error: m.error ?? this.serviceError ?? (engine.path === null ? engineNotFoundMessage(engine) : settingNote),
+      error: this.plainEngineError(m.error) ?? this.serviceError ?? (engine.path === null ? engineNotFoundMessage(engine) : settingNote), // micdoc: plain words for a PortAudio failure
       engineVersion: m.version,
       restarts: m.restarts,
       devices: m.devices,
@@ -326,7 +329,7 @@ export class MicService {
       await this.manager.start()
     } catch (err) {
       const message = (err as Error).message
-      if (!PA_ILLEGAL_COMBINATION.test(message)) throw err
+      if (!PA_ILLEGAL_COMBINATION.test(message)) throw this.openError(err) // micdoc: plain words, and the endpoint check
       // One retry by design: a device may have been re-created between the re-scan and the start.
       this.deps.log(`mic: start failed with PaErrorCode -9993 (${message}); refreshing the device list and trying once more`)
       await this.refreshAndResolve()
@@ -339,11 +342,33 @@ export class MicService {
       this.deps.log('mic: started on the second try, after a device refresh')
     }
     this.deps.log(`mic: started (input ${String(this.store.get().settings.input_name)}, output ${String(this.store.get().settings.output_name)})`)
+    this.deps.inputTrouble?.(null) // micdoc: the mic opened
     if (this.startMissing !== null) {
       this.startMissing = null
       this.push()
     }
   }
+
+  // micdoc: begin
+  /** A PortAudio open failure (other than -9993) in plain words; the raw text is logged and handed to the endpoint check. Any other error comes back as it is. */
+  private openError(err: unknown): unknown {
+    const raw = (err as Error).message
+    const failure = parsePaOpenFailure(raw)
+    const { input_name, output_name } = this.store.get().settings
+    const plain = failure === null ? null : plainOpenError(raw, { input: input_name, output: output_name }, t)
+    if (failure === null || plain === null) return err
+    this.deps.log(`mic: start failed: ${raw}`)
+    if (failure.side !== 'output' && input_name !== null) this.deps.inputTrouble?.({ kind: 'openFailed', device: input_name, detail: raw })
+    return new Error(plain, { cause: err })
+  }
+
+  /** The engine's own error text with a PortAudio open failure said plainly (null stays null). */
+  private plainEngineError(raw: string | null): string | null {
+    if (raw === null) return null
+    const { input_name, output_name } = this.store.get().settings
+    return plainOpenError(raw, { input: input_name, output: output_name }, t) ?? raw
+  }
+  // micdoc: end
 
   private noteLevels(m: MicMeters): void {
     const second = Math.floor((this.deps.now ?? Date.now)() / 1000)
@@ -638,7 +663,10 @@ export class MicService {
       const wasDead = this.noInputAttempts > 0
       this.noInputSilent = false
       this.noInputAttempts = 0 // sound came through: a later silence starts the count again
-      if (wasDead) this.deps.log('mic: sound is coming from the microphone again')
+      if (wasDead) {
+        this.deps.log('mic: sound is coming from the microphone again')
+        this.deps.inputTrouble?.(null) // micdoc
+      }
       if (this.notice?.kind === 'stillSilent') {
         this.notice = null
         this.push()
@@ -672,6 +700,8 @@ export class MicService {
         this.deps.log(`mic: still no sound from ${device} (input level stuck at ${String(level)} dB); restart ${String(attempt)}, again in ${next} s while it stays silent`)
       }
       this.notice = { kind: 'stillSilent', text: t('mic.notice.noInputStill', { device }) }
+      // micdoc: the first restart did not bring sound back: look at the mic's Windows endpoint (once per silent stretch)
+      if (attempt === 2 && device !== '?') this.deps.inputTrouble?.({ kind: 'silent', device, detail: `input level stuck at ${String(level)} dB after ${String(attempt - 1)} restart(s) of the stream` })
     }
     this.noInputRestarting = true
     this.watching = false

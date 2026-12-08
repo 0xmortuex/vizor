@@ -69,6 +69,7 @@ import { cpulimit } from './cpulimit' // cpulimit
 import { limiter } from './limiter' // limiter
 import { footeq } from './footeq' // footeq
 import { drift } from './drift' // drift
+import { micdoc } from './micdoc' // micdoc
 
 export const en = {
   common,
@@ -139,6 +140,7 @@ export const en = {
   cpulimit, // cpulimit
   limiter, // limiter
   bound, // bound
+  micdoc, // micdoc
   footeq, // footeq
   drift // drift
 } as const

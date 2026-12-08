@@ -333,6 +333,11 @@ import { TeammatesService } from './teammates/service'
 import { createTeammatesHandlers } from './teammates/handlers'
 import { TEAMMATES_FILE, VB_AUDIO_CABLES_URL } from '../shared/teammates'
 // mate: end (imports)
+// micdoc: begin (imports)
+import { MicDocService, FIXTURE_REPORT, fakeRestartServices } from './micdoc/service'
+import { createMicDocHandlers } from './micdoc/handlers'
+import { ENDPOINT_SCAN_SCRIPT, fixtureScan, parseEndpointScan } from './micdoc/endpoint'
+// micdoc: end (imports)
 import { GuideService } from './guide/service' // guide: import
 import { HEARTBEAT_MS, SessionsService } from './sessions/service'
 import { readSessionContext } from './sessions/context' // regress
@@ -1727,6 +1732,7 @@ export async function startApp(): Promise<void> {
   let quick: QuickService | null = null // set below, like `sounds`
   let voice: VoiceService | null = null // voice: set below; its push key must not clash with a sound or quick key
   let voiceFx: VoiceFxService | null = null // voicefx: set below; its start/stop key is checked like the others
+  let micDoc: MicDocService | null = null // micdoc: set below; the mic engine and the voice changer report a mic Windows will not open
   let sbOverlay: SbOverlayService | null = null // sboverlay: set below; its hold key is checked like the others
   let quickPanel: QuickPanelService | null = null // quickpanel: set below; its key is checked like the others
   /** The strip also shows Sounds and Microphone state, which change on their own. */
@@ -1924,6 +1930,7 @@ export async function startApp(): Promise<void> {
       },
       pushMeters: (m) => send(mainWindow, 'mic:meters', m),
       cableBusy: () => (voiceFx?.isRunning() ? t('audio.vfx.error.changerUsesCable') : null), // voicefx: one writer on the cable
+      inputTrouble: (p) => (p === null ? micDoc?.resolved('mic') : micDoc?.report({ source: 'mic', ...p })), // micdoc
       trayChanged: () => {
         if (tray) updateTray(tray, controller.getStatus(), store.get(), trayActions, mic.trayItems())
       },
@@ -2432,6 +2439,10 @@ export async function startApp(): Promise<void> {
       // acgate: end
       blackbox: () => blackbox.facts(), // blackbox
       devwatch: () => devWatch.doctorCheck(), // devwatch
+      micdoc: () => {
+        if (micDoc === null) throw new Error('micdoc: not started yet')
+        return micDoc.doctorCheck()
+      }, // micdoc
       ...(dataMove ? { dataFolder: () => dataDirCheck(dataMove) } : {}), // rename
       autoBackup: () => autoBackup.doctorCheck(), // autobackup
       freeSpace: () => {
@@ -2995,6 +3006,7 @@ export async function startApp(): Promise<void> {
       ...(obs?.ownHotkeysNamed() ?? []) // obs
     ],
     micRunning: () => mic.status().running,
+    inputTrouble: (p) => (p === null ? micDoc?.resolved('voicefx') : micDoc?.report({ source: 'voicefx', ...p })), // micdoc
     push: (s) => send(mainWindow, 'voicefx:state', s),
     pushLevel: (level) => send(mainWindow, 'voicefx:level', { level })
   })
@@ -3012,6 +3024,22 @@ export async function startApp(): Promise<void> {
   })
   void teammates.init() // shows and logs its own failure
   // mate: end
+  // micdoc: begin ("Windows audio is broken for this mic": read-only endpoint check; the restart goes through the admin helper. Safe mode: fixture and fake)
+  const micDocService = new MicDocService({
+    safeMode,
+    scan: safeMode ? () => Promise.resolve(fixtureScan()) : async () => parseEndpointScan(await runPowerShell(ENDPOINT_SCAN_SCRIPT, 30_000)),
+    restartServices: safeMode
+      ? () => fakeRestartServices((line) => helperLog.info(line), (ms) => new Promise((resolve) => setTimeout(resolve, ms)))
+      : () => helper.request({ type: 'audio.restartServices' }, 90_000),
+    mic: { running: () => mic.status().running, stop: () => mic.stop(), start: () => mic.start() },
+    voiceFx: { running: () => voiceFxService.isRunning(), stop: () => voiceFxService.stop(), start: () => voiceFxService.start() },
+    chosenInputs: () => [mic.store.get().settings.input_name, voiceFxService.snapshot().file.inputName].filter((n): n is string => n !== null && n !== ''),
+    push: (s) => send(mainWindow, 'micdoc:state', s),
+    log: (line) => helperLog.info(line)
+  })
+  micDoc = micDocService
+  if (safeMode && process.env['VIZOR_MICDOC_FIXTURE'] === '1') micDocService.report(FIXTURE_REPORT)
+  // micdoc: end
   // nlcontrol: begin (plain sentences -> a plan to confirm; every step is an action the app already has)
   const nlFake = safeMode && process.env['VIZOR_NLCONTROL_FAKE'] === '1'
   const nlGate = (gameId: string, features: readonly GateFeature[]): { decision: GateDecision; name: string | null } => {
@@ -3576,6 +3604,12 @@ export async function startApp(): Promise<void> {
       await shell.openExternal(VB_AUDIO_CABLES_URL)
     }),
     // mate: end
+    // micdoc: begin
+    ...createMicDocHandlers(micDocService, async () => {
+      if (safeMode) throw new Error(t('micdoc.error.safeModeLink'))
+      await shell.openExternal('ms-settings:sound')
+    }),
+    // micdoc: end
     ...createBackupHandlers(settingsBackup), // backup: handlers
     ...createAutoBackupHandlers(autoBackup), // autobackup: handlers
     ...createLaunchHandlers(launchService, pickLaunchExe), // launch: handlers

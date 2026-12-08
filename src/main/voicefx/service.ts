@@ -36,6 +36,7 @@ import { FakeVoiceFxChild } from './fake'
 // vfxpresets: begin
 import { effectsOf, needsEffectsEngine, VOICEFX_EXTRA_OFF, VOICEFX_EFFECT_KEYS, VOICEFX_PRESETS, type VoiceFxDebug, type VoiceFxEffects, type VoiceFxPresetId } from '../../shared/voicefx-effects'
 // vfxpresets: end
+import { bareDeviceName, isOwnCableLoop, parsePaOpenFailure, plainOpenError, type MicDocProblemKind } from '../../shared/micdoc' // micdoc
 
 export const VOICEFX_MIGRATIONS: Record<number, (raw: unknown) => unknown> = {
   // vfxpresets: 1 -> 2 adds the preset effects, all off: the voice sounds as before (crackle and bass kept).
@@ -84,6 +85,8 @@ export interface VoiceFxDeps {
   others: () => AppHotkey[]
   /** True while the microphone engine (micboost) sends to the cable. */
   micRunning: () => boolean
+  /** micdoc: Windows would not open the chosen microphone (or null: it opened). Checked and shown by the micdoc service. */
+  inputTrouble?: (p: { kind: MicDocProblemKind; device: string; detail: string } | null) => void
   push: (snapshot: VoiceFxSnapshot) => void
   pushLevel: (level: number) => void
   exists?: (p: string) => boolean
@@ -166,10 +169,10 @@ export class VoiceFxService {
       running: e.running,
       monitoring: e.monitoring,
       speaking: e.speaking,
-      output: resolveVoiceFxOutput(file.outputName, e.devices?.outputs ?? null),
+      output: resolveVoiceFxOutput(file.outputName, e.devices?.outputs ?? null, file.inputName), // micdoc: never a loop
       devices: e.devices,
       voices: e.voices,
-      error: this.serviceError ?? e.error ?? missing,
+      error: this.serviceError ?? this.plainEngineError(e.error, file.inputName, file.outputName) ?? missing, // micdoc: plain words for a PortAudio failure
       engine,
       engineVersion: e.version,
       hotkeyProblem: this.hotkeyProblem,
@@ -222,24 +225,58 @@ export class VoiceFxService {
 
   async start(): Promise<VoiceFxSnapshot> {
     this.serviceError = null
+    let input: string | null = null // micdoc
+    let output: string | null = null // micdoc
     try {
       if (this.d.micRunning()) throw new Error(t('audio.vfx.error.micRunning'))
       await this.engine.ensure()
       const st = this.engine.status()
       if (st.speaking) throw new Error(t('audio.vfx.error.ttsPlaying'))
       const f = this.store.get()
-      const output = resolveVoiceFxOutput(f.outputName, st.devices?.outputs ?? null)
+      input = f.inputName // micdoc
+      // micdoc: begin (the loop guard: the mic must not be the recording end of the cable the voice changer plays into)
+      const plain = resolveVoiceFxOutput(f.outputName, st.devices?.outputs ?? null)
+      if (f.inputName !== null && plain !== null && isOwnCableLoop(f.inputName, plain)) {
+        this.d.log(`voicefx: not started: the microphone "${f.inputName}" records the cable "${plain}" the voice changer plays into (a loop)`)
+        throw new Error(t('micdoc.loop', { input: bareDeviceName(f.inputName), output: bareDeviceName(plain) }))
+      }
+      output = resolveVoiceFxOutput(f.outputName, st.devices?.outputs ?? null, f.inputName)
+      // micdoc: end
       if (f.inputName === null || output === null) throw new Error(t('audio.vfx.error.pickDevices'))
       this.requireEffects(f) // vfxpresets
       this.requireNoise(f.noiseSuppression, f.noiseSuppressor) // noise; dfn: the suppressor
       await this.engine.start(f.inputName, output, { ...effectsOf(f), monitorVolume: f.monitorVolume, noise: f.noiseSuppression, noiseStrength: f.noiseStrength, suppressor: f.noiseSuppressor, attenLimit: f.noiseAttenLimit }) // dfn: suppressor, attenLimit
     } catch (err) {
-      this.serviceError = (err as Error).message
+      // micdoc: begin (a PortAudio open failure in plain words; the raw text goes to the log and the micdoc Debug view)
+      const raw = (err as Error).message
+      const failure = parsePaOpenFailure(raw)
+      const plain = failure === null ? null : plainOpenError(raw, { input, output }, t)
+      if (failure !== null && plain !== null) {
+        this.d.log(`voicefx: start failed: ${raw}`)
+        if (failure.side !== 'output' && input !== null) this.d.inputTrouble?.({ kind: 'openFailed', device: input, detail: raw })
+        this.serviceError = plain
+        this.push()
+        throw new Error(plain, { cause: err })
+      }
+      // micdoc: end
+      this.serviceError = raw
       this.push()
       throw err
     }
+    if (input !== null) this.d.inputTrouble?.(null) // micdoc: the mic opened
     this.push()
     return this.snapshot()
+  }
+
+  /** micdoc: the engine's own error, with a PortAudio open failure said in plain words (the raw text is logged where it arises). */
+  private plainEngineError(raw: string | null, input: string | null, output: string | null): string | null {
+    if (raw === null) return null
+    return plainOpenError(raw, { input, output: output ?? this.snapshotOutput() }, t) ?? raw
+  }
+
+  private snapshotOutput(): string | null {
+    const f = this.store.get()
+    return resolveVoiceFxOutput(f.outputName, this.engine.status().devices?.outputs ?? null, f.inputName)
   }
 
   async stop(): Promise<VoiceFxSnapshot> {

@@ -71,6 +71,7 @@ import { cpulimit } from './cpulimit' // cpulimit
 import { limiter } from './limiter' // limiter
 import { footeq } from './footeq' // footeq
 import { drift } from './drift' // drift
+import { micdoc } from './micdoc' // micdoc
 
 export const tr = {
   common,
@@ -141,6 +142,7 @@ export const tr = {
   cpulimit, // cpulimit
   limiter, // limiter
   bound, // bound
+  micdoc, // micdoc
   footeq, // footeq
   drift // drift
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

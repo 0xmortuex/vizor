@@ -28,6 +28,7 @@ import './entries-autobackup' // autobackup
 import './entries-startopts' // startopts: Settings › Startup
 import './entries-bridge' // bridge: Settings › Vex link
 import './entries-dnd' // dnd: Quiet while I play
+import './entries-micdoc' // micdoc: a mic Windows will not open, and "Restart Windows audio"
 import './entries-quickpanel' // quickpanel
 import './entries-light' // light
 import './entries-pad' // pad

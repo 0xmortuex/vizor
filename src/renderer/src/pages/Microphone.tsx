@@ -70,7 +70,7 @@ function MicSlider({ k, label, hint, value, onChange, disabled }: { k: MicNumeri
  * `unusable`: devices that exist but cannot start together with the chosen microphone (another Windows
  * audio system). They are listed apart and cannot be picked, so the broken pair cannot be chosen by hand.
  */
-export function DevicePicker({ label, hint, value, options, unusable = [], onChange, missingHint = true }: { label: string; hint?: string; value: string | null; options: string[]; unusable?: string[]; onChange: (v: string) => void; missingHint?: boolean }): ReactNode {
+export function DevicePicker({ label, hint, value, options, unusable = [], unusableLabel, onChange, missingHint = true }: { label: string; hint?: string; value: string | null; options: string[]; unusable?: string[]; /** micdoc */ unusableLabel?: string; onChange: (v: string) => void; missingHint?: boolean }): ReactNode {
   const id = useId()
   const t = useT()
   const known = options.length + unusable.length
@@ -91,7 +91,7 @@ export function DevicePicker({ label, hint, value, options, unusable = [], onCha
         ) : (
           <>
             <optgroup label={t('mic.picker.works')}>{usableOptions}</optgroup>
-            <optgroup label={t('mic.picker.cannot')}>
+            <optgroup label={unusableLabel ?? t('mic.picker.cannot')}>
               {unusable.map((o) => (
                 <option key={o} value={o} disabled>
                   {o}
