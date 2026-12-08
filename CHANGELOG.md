@@ -5,6 +5,26 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
+## 2.4.42 - 2026-12-08
+
+Find what makes your game stutter, see what limits your FPS, and route each app's sound where you want it.
+
+### Faster
+- Find what causes stutter (Doctor page): records 30 or 60 seconds while you play and names the driver that blocks your processor, for example your Wi-Fi or graphics driver, with a fix for that kind of driver. Needs the admin helper.
+- What limits your FPS (Overlay page): a new overlay row shows CPU-limited, GPU-limited, Balanced or FPS cap while you play.
+- After a game, the recap shows what limited your FPS over the match and a stutter score compared with your last 10 sessions of that game.
+- Tweaks Windows undid (Doctor page): Vizor notices when Windows Update or another app changes back one of Vizor's tweaks and offers to re-apply it, or re-applies it by itself if you choose.
+
+### Sound
+- Each app's device (Audio › App volumes): send each app to its own output, for example Discord to your headset and the game to your speakers, without VB-Cable. A game's rule can switch devices while it runs; everything goes back when it closes.
+- Headphone EQ by model (Audio › App volumes): search your headphone model and Vizor applies a correction EQ from the AutoEq project so it sounds neutral. It works together with Game EQ. Needs the free Equalizer APO.
+- Find the cause of audio crackle (Audio › App volumes): the same test as the stutter finder, explained for crackles and pops.
+- When Windows can't open your microphone for apps, Vizor now says so on the Audio page, names the audio effect plugins on it (such as Voice Clarity or Sonar), and offers to open its sound settings or restart Windows audio.
+- The voice changer no longer starts with the virtual cable's own recording end as its microphone (that made a loop and an error). Microphone errors are now in plain words instead of error codes.
+
+### Install or upgrade
+If you have 2.4.37 or newer, Vizor offers this update by itself: click Restart to install. Otherwise download **Vizor-Setup-2.4.42.exe** below (64-bit Windows 11). Not code-signed yet, so SmartScreen may warn: More info › Run anyway.
+
 ## 2.4.41 - 2026-12-07
 
 Cleaner voices on both ends of a call, push to talk, and more control over how your PC runs games.

@@ -4,6 +4,26 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
+## 2.4.42 - 2026-12-08
+
+Oyununuzu neyin takılttığını bulun, FPS'inizi neyin sınırladığını görün ve her uygulamanın sesini istediğiniz yere gönderin.
+
+### Daha hızlı
+- Takılmaya neyin yol açtığını bul (Doktor sayfası): siz oynarken 30 veya 60 saniye kayıt alır ve işlemcinizi bekleten sürücüyü, örneğin Wi-Fi veya ekran kartı sürücünüzü, o tür sürücüye uygun bir çözümle birlikte adıyla gösterir. Yönetici yardımcısı gerekir.
+- FPS'inizi ne sınırlıyor (Oyun içi gösterge sayfası): göstergedeki yeni satır oynarken İşlemci sınırlı, Ekran kartı sınırlı, Dengeli veya FPS sınırı gösterir.
+- Oyundan sonra özet, maç boyunca FPS'inizi neyin sınırladığını ve o oyundaki son 10 oturumunuzla karşılaştırılan bir takılma puanını gösterir.
+- Windows'un geri aldığı ayarlar (Doktor sayfası): Windows Update veya başka bir uygulama Vizor'un bir ayarını geri aldığında Vizor bunu fark eder ve yeniden uygulamayı önerir; isterseniz kendisi yeniden uygular.
+
+### Ses
+- Her uygulamanın cihazı (Ses › Uygulama ses düzeyleri): her uygulamayı kendi çıkışına gönderin, örneğin Discord'u kulaklığınıza, oyunu hoparlörlerinize; VB-Cable gerekmez. Bir oyunun kuralı, oyun çalışırken cihazları değiştirebilir; oyun kapanınca her şey eski haline döner.
+- Modele göre kulaklık EQ'su (Ses › Uygulama ses düzeyleri): kulaklık modelinizi arayın, Vizor AutoEq projesinden bir düzeltme EQ'su uygulayarak sesi dengeler. Oyun EQ'su ile birlikte çalışır. Ücretsiz Equalizer APO gerekir.
+- Ses cızırtısının nedenini bul (Ses › Uygulama ses düzeyleri): takılma bulucuyla aynı test, cızırtı ve patlamalar için açıklanır.
+- Windows mikrofonunuzu uygulamalar için açamadığında Vizor artık bunu Ses sayfasında söyler, üzerindeki ses efekti eklentilerini (Voice Clarity veya Sonar gibi) adıyla gösterir ve ses ayarlarını açmayı ya da Windows sesini yeniden başlatmayı önerir.
+- Ses değiştirici artık sanal kablonun kendi kayıt ucunu mikrofon olarak kullanarak başlamaz (bu bir döngü ve hata oluşturuyordu). Mikrofon hataları artık hata kodları yerine açık bir dille yazılır.
+
+### Kurulum veya yükseltme
+2.4.37 veya daha yenisine sahipseniz Vizor bu güncellemeyi kendisi önerir: kurmak için Yeniden başlat'a tıklayın. Aksi halde aşağıdan **Vizor-Setup-2.4.42.exe** dosyasını indirin (64 bit Windows 11). Henüz kod imzalı değildir, bu yüzden SmartScreen uyarabilir: Ek bilgi › Yine de çalıştır.
+
 ## 2.4.41 - 2026-12-07
 
 Görüşmenin iki ucunda da daha temiz sesler, bas-konuş ve bilgisayarınızın oyunları nasıl çalıştırdığı üzerinde daha fazla denetim.
