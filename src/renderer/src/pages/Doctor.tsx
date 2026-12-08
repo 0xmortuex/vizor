@@ -21,6 +21,7 @@ import { DevWatchCard } from './DevWatch/DevWatchPanel' // devwatch
 import { DriverCard } from './driver/DriverCard' // driver
 import { MsiModeCard } from './msimode/MsiModeCard' // msimode
 import { BackupCard } from './backup/BackupCard' // backup
+import { DpcDocCard } from './dpcdoc/DpcDocCard' // dpcdoc
 import './doctor.css'
 
 const STATUS_TONE: Record<CheckStatus, 'ok' | 'warn' | 'danger'> = { pass: 'ok', warn: 'warn', fail: 'danger' }
@@ -184,6 +185,8 @@ export function DoctorPage(): ReactNode {
         ))}
 
         <DevWatchCard run={run} /> {/* devwatch: audio device disconnects and the USB power-saving fix */}
+
+        <div data-search-id="dpcdoc.stutter"><DpcDocCard focus="stutter" /></div> {/* dpcdoc: stutter driver finder */}
 
         <DriverCard /> {/* driver: graphics driver check */}
 

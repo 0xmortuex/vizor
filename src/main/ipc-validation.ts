@@ -67,6 +67,7 @@ import { dlPauseIpcArgSchemas } from './dlpause/ipc-schemas' // dlpause: import
 import { msiModeIpcArgSchemas } from './msimode/ipc-schemas' // msimode: import
 import { pttIpcArgSchemas } from './ptt/ipc-schemas' // ptt: import
 import { schedabIpcArgSchemas } from './schedab/ipc-schemas' // schedab: import
+import { dpcDocIpcArgSchemas } from './dpcdoc/handlers' // dpcdoc: import
 import { coreParkIpcArgSchemas } from './corepark/handlers' // corepark: import
 import { nvProfileIpcArgSchemas } from './nvprofile/ipc-schemas' // nvprofile: import
 import { cpuLimitIpcArgSchemas } from './cpulimit/ipc-schemas' // cpulimit: import
@@ -238,6 +239,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...msiModeIpcArgSchemas, // msimode: registered here
   ...pttIpcArgSchemas, // ptt: registered here
   ...schedabIpcArgSchemas, // schedab: registered here
+  ...dpcDocIpcArgSchemas, // dpcdoc: registered here
   ...coreParkIpcArgSchemas, // corepark: registered here
   ...nvProfileIpcArgSchemas, // nvprofile: registered here
   ...cpuLimitIpcArgSchemas, // cpulimit: registered here

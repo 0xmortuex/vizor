@@ -1,0 +1,83 @@
+/* dpcdoc: the stutter driver finder / crackle doctor card. Theme variables only. */
+.dpcdoc-controls {
+  align-items: center;
+}
+.dpcdoc-rec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+.dpcdoc-left {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  font-weight: 600;
+}
+.dpcdoc-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-card);
+  border: 1px solid var(--edge-control);
+  overflow: hidden;
+}
+.dpcdoc-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.9s linear;
+}
+.dpcdoc-tip {
+  margin: 0;
+  color: var(--text);
+}
+.dpcdoc-culprit {
+  padding: 10px 12px;
+  border: 1px solid var(--edge-card);
+  border-left: 3px solid var(--warn);
+  border-radius: var(--radius);
+}
+.dpcdoc-sentence {
+  margin: 0 0 4px;
+  font-weight: 600;
+  color: var(--text);
+}
+.dpcdoc-fixes-title {
+  margin: 8px 0 2px;
+  font-weight: 600;
+  color: var(--text);
+}
+.dpcdoc-fixes {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text);
+}
+.dpcdoc-fixes li + li {
+  margin-top: 2px;
+}
+.dpcdoc-scroll {
+  overflow-x: auto;
+}
+.dpcdoc-table th,
+.dpcdoc-table td {
+  padding-left: 8px;
+  padding-right: 8px;
+  white-space: nowrap;
+}
+.dpcdoc-pre {
+  margin: 0;
+  max-height: 260px;
+  overflow: auto;
+  white-space: pre;
+  color: var(--text-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dpcdoc-bar-fill {
+    transition: none;
+  }
+}
+.dpcdoc > p,
+.dpcdoc-result > p {
+  margin: 0;
+}

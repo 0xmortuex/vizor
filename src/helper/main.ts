@@ -121,14 +121,29 @@ function realActions(ctx: HandlerContext): HelperActions {
   return {
     handle: (cmd) => handlers.handle(cmd),
     sweep: async () => {
-      await handlers.sweepSessions()
+      // dpcdoc: begin (a stutter-test trace left by an earlier run is cancelled and its files deleted, even when the session sweep fails)
+      try {
+        await handlers.sweepSessions()
+      } finally {
+        await handlers.dpcDoc.sweep()
+      }
+      // dpcdoc: end
     },
     stopAll: async () => {
       // cpulimit: the app is gone or quitting, so no cap of the helper stays on (first: nothing else may hold it up)
       const { problems } = await handlers.cpuCaps.release(null)
+      // dpcdoc: begin (a stutter test still recording is cancelled; a failure is raised after the rest has stopped)
+      let dpcProblem: string | null = null
+      try {
+        await handlers.dpcDoc.cancel()
+      } catch (err) {
+        dpcProblem = `cancelling the stutter test trace failed: ${(err as Error).message}`
+      }
+      // dpcdoc: end
       await handlers.stopAllFps()
       await handlers.stopWinws()
-      if (problems.length > 0) throw new Error(`turning CPU caps off failed: ${problems.join('; ')}`) // cpulimit
+      if (problems.length > 0) throw new Error(`turning CPU caps off failed: ${problems.join('; ')}${dpcProblem === null ? '' : `; ${dpcProblem}`}`) // cpulimit
+      if (dpcProblem !== null) throw new Error(dpcProblem) // dpcdoc
     }
   }
 }

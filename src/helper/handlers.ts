@@ -62,6 +62,11 @@ import { nativeJobOps } from '../main/cpulimit/real' // cpulimit
 // oldapp: begin
 import { deleteOldHelperTask, type CommandRunner as OldTaskRunner } from '../main/oldapp/detect'
 // oldapp: end
+// dpcdoc: begin
+import { HelperDpcDoc, realDpcDocDeps, type DpcDocDeps } from './dpcdoc'
+import { readDpcTrace } from './etl-read'
+import { lockDownDirectory } from './presentmon-deps'
+// dpcdoc: end
 
 /** A live capture that is still silent after this long gets the trace-session check. */
 const NO_OUTPUT_CHECK_MS = 8000
@@ -186,6 +191,10 @@ export interface HandlerContext {
   /** Runs schtasks for legacy.helperTask.delete (tests replace it; the real one is runFile). */
   oldTaskRun?: OldTaskRunner
   // oldapp: end
+  // dpcdoc: begin
+  /** wpr.exe, the work folder and the trace reader of the stutter test (tests replace them). */
+  dpcDoc?: DpcDocDeps
+  // dpcdoc: end
 }
 
 export class HelperHandlers {
@@ -211,6 +220,23 @@ export class HelperHandlers {
   // cpulimit: end
 
   constructor(private readonly ctx: HandlerContext) {}
+
+  // dpcdoc: begin (made on first use, so helpers that never run the stutter test never touch its folder)
+  private dpcDocInstance: HelperDpcDoc | null = null
+  get dpcDoc(): HelperDpcDoc {
+    this.dpcDocInstance ??= new HelperDpcDoc(
+      this.ctx.dpcDoc ??
+        realDpcDocDeps((line) => this.ctx.log?.(line), {
+          prepareDir: async (dir) => {
+            fs.mkdirSync(dir, { recursive: true })
+            await lockDownDirectory(dir)
+          },
+          read: readDpcTrace
+        })
+    )
+    return this.dpcDocInstance
+  }
+  // dpcdoc: end
 
   async handle(cmd: HelperCommand): Promise<HelperResults[HelperCommand['type']]> {
     switch (cmd.type) {
@@ -304,6 +330,14 @@ export class HelperHandlers {
       case 'nvprofile.apply':
         return this.nvApply(cmd.exe, cmd.scope, cmd.ops)
       // nvprofile: end
+      // dpcdoc: begin (fixed wpr commands and profile; only the checked length comes from the app)
+      case 'dpcdoc.start':
+        return this.dpcDoc.start(cmd.seconds)
+      case 'dpcdoc.stop':
+        return this.dpcDoc.stop()
+      case 'dpcdoc.cancel':
+        return this.dpcDoc.cancel()
+      // dpcdoc: end
     }
   }
 
