@@ -1105,6 +1105,23 @@ export const DRIFT_INVOKE_CHANNELS = ['drift:get', 'drift:check', 'drift:reapply
 export type DriftChannel = (typeof DRIFT_INVOKE_CHANNELS)[number]
 // drift: end (types)
 
+// dpcdoc: begin (types; merged into InvokeMap by this interface declaration)
+import type { DpcDocSnapshot, DpcFocus, DpcSeconds } from './dpcdoc'
+
+export interface InvokeMap {
+  /** The stutter driver finder / crackle doctor: the test running now or the last report. */
+  'dpcdoc:get': { args: []; result: DpcDocSnapshot }
+  /** Record a kernel trace for 30 or 60 seconds through the admin helper (safe mode: sample data), then analyze it. */
+  'dpcdoc:start': { args: [focus: DpcFocus, seconds: DpcSeconds]; result: DpcDocSnapshot }
+  'dpcdoc:cancel': { args: []; result: DpcDocSnapshot }
+  /** Forget the last report. */
+  'dpcdoc:clear': { args: []; result: DpcDocSnapshot }
+}
+
+export const DPCDOC_INVOKE_CHANNELS = ['dpcdoc:get', 'dpcdoc:start', 'dpcdoc:cancel', 'dpcdoc:clear'] as const satisfies readonly (keyof InvokeMap)[]
+export type DpcDocChannel = (typeof DPCDOC_INVOKE_CHANNELS)[number]
+// dpcdoc: end (types)
+
 // corepark: begin (types; merged into InvokeMap by this interface declaration)
 import type { CoreParkState } from './corepark'
 
@@ -1758,6 +1775,7 @@ export const INVOKE_CHANNELS = [
   ...MSIMODE_INVOKE_CHANNELS, // msimode: registered here
   ...PTT_INVOKE_CHANNELS, // ptt: registered here
   ...SCHEDAB_INVOKE_CHANNELS, // schedab: registered here
+  ...DPCDOC_INVOKE_CHANNELS, // dpcdoc: registered here
   ...COREPARK_INVOKE_CHANNELS, // corepark: registered here
   ...NVPROFILE_INVOKE_CHANNELS, // nvprofile: registered here
   ...CPULIMIT_INVOKE_CHANNELS, // cpulimit: registered here

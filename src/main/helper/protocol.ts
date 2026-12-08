@@ -28,6 +28,7 @@ import { nvApplyCommandFields, opsProblem, type NvApplyResult } from '../../shar
 import { capPercentSchema } from '../../shared/cpulimit' // cpulimit
 import { exeNameSchema } from '../../shared/schemas' // cpulimit
 import type { PoolAssign } from '../cpulimit/jobs' // cpulimit
+import { dpcSecondsSchema, type DpcRaw } from '../../shared/dpcdoc' // dpcdoc
 
 /** Lines longer than this close the connection. */
 export const MAX_LINE_BYTES = 64 * 1024
@@ -98,8 +99,13 @@ export const helperCommandSchema = z.discriminatedUnion('type', [
   z
     .object({ type: z.literal('nvprofile.apply'), ...nvApplyCommandFields })
     .strict()
-    .refine((c) => opsProblem(c.scope, c.ops) === null, { message: 'a setting Vizor may not change, or one listed twice' })
+    .refine((c) => opsProblem(c.scope, c.ops) === null, { message: 'a setting Vizor may not change, or one listed twice' }),
   // nvprofile: end
+  // dpcdoc: begin (Vizor's own WPR instance with a fixed profile: only the length comes from the app, 30 or 60 seconds; stop reads and deletes the trace)
+  z.object({ type: z.literal('dpcdoc.start'), seconds: dpcSecondsSchema }).strict(),
+  z.object({ type: z.literal('dpcdoc.stop') }).strict(),
+  z.object({ type: z.literal('dpcdoc.cancel') }).strict(),
+  // dpcdoc: end
 ])
 export type HelperCommand = z.infer<typeof helperCommandSchema>
 export type HelperCommandType = HelperCommand['type']
@@ -177,6 +183,12 @@ export interface HelperResults {
   /** The settings as read back in a new session after saving, and whether a "Vizor - <exe>" profile was created. */
   'nvprofile.apply': NvApplyResult
   // nvprofile: end
+  // dpcdoc: begin
+  'dpcdoc.start': { startedAt: number }
+  /** The per-driver DPC/ISR summary of the trace (the trace file itself is already deleted). */
+  'dpcdoc.stop': DpcRaw
+  'dpcdoc.cancel': { cancelled: boolean }
+  // dpcdoc: end
 }
 
 /** Frames of one swap chain of one process, newest last. */

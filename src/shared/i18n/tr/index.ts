@@ -65,6 +65,7 @@ import { msimode } from './msimode' // msimode
 import { ptt } from './ptt' // ptt
 import { adshide } from './adshide' // adshide
 import { schedab } from './schedab' // schedab
+import { dpcdoc } from './dpcdoc' // dpcdoc
 import { corepark } from './corepark' // corepark
 import { nvprofile } from './nvprofile' // nvprofile
 import { cpulimit } from './cpulimit' // cpulimit
@@ -137,6 +138,7 @@ export const tr = {
   ptt, // ptt
   adshide, // adshide
   schedab, // schedab
+  dpcdoc, // dpcdoc
   corepark, // corepark
   nvprofile, // nvprofile
   cpulimit, // cpulimit

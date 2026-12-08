@@ -23,6 +23,7 @@ import { DriverCard } from './driver/DriverCard' // driver
 import { MsiModeCard } from './msimode/MsiModeCard' // msimode
 import { BackupCard } from './backup/BackupCard' // backup
 import { DriftCard } from './drift/DriftCard' // drift
+import { DpcDocCard } from './dpcdoc/DpcDocCard' // dpcdoc
 import './doctor.css'
 
 const STATUS_TONE: Record<CheckStatus, 'ok' | 'warn' | 'danger'> = { pass: 'ok', warn: 'warn', fail: 'danger' }
@@ -189,6 +190,8 @@ export function DoctorPage(): ReactNode {
 
         <DevWatchCard run={run} /> {/* devwatch: audio device disconnects and the USB power-saving fix */}
         <MicDocCard run={run} /> {/* micdoc: a mic Windows will not open for apps, and "Restart Windows audio" */}
+
+        <div data-search-id="dpcdoc.stutter"><DpcDocCard focus="stutter" /></div> {/* dpcdoc: stutter driver finder */}
 
         <DriverCard /> {/* driver: graphics driver check */}
 

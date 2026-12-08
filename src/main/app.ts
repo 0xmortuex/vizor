@@ -300,6 +300,10 @@ import { SchedAbService } from './schedab/ab-service'
 import { MemorySchedBackend, realSchedBackend } from './schedab/registry'
 import { createSchedabHandlers } from './schedab/handlers'
 // schedab: end (imports)
+// dpcdoc: begin (imports)
+import { DpcDocService, FakeDpcRecorder, helperRecorder } from './dpcdoc/service'
+import { createDpcDocHandlers } from './dpcdoc/handlers'
+// dpcdoc: end (imports)
 // corepark: begin (imports)
 import { CoreParkService } from './corepark/service'
 import { MemoryCoreParkOps, realCoreParkOps } from './corepark/ops'
@@ -1319,6 +1323,25 @@ export async function startApp(): Promise<void> {
   })
   sched.setGuard(() => schedAb.guardReason())
   // schedab: end
+  // dpcdoc: begin (stutter driver finder / crackle doctor: a short kernel trace through the admin helper; safe mode: sample data, nothing recorded)
+  const dpcDoc = new DpcDocService({
+    recorder: safeMode
+      ? new FakeDpcRecorder()
+      : helperRecorder({
+          start: (seconds) => helper.request({ type: 'dpcdoc.start', seconds }, 120_000),
+          stop: () => helper.request({ type: 'dpcdoc.stop' }, 360_000),
+          cancel: () => helper.request({ type: 'dpcdoc.cancel' }, 90_000)
+        }),
+    safeMode,
+    log: (line) => helperLog.info(line),
+    changed: () => controller.notifyChanged(),
+    words: {
+      busy: t('dpcdoc.err.busy'),
+      startFailed: (error) => t('dpcdoc.err.start', { error }),
+      readFailed: (error) => t('dpcdoc.err.read', { error })
+    }
+  })
+  // dpcdoc: end
 
   // diary: begin (Play Diary: own file diary.json; one cheap read per session start; nothing leaves this PC)
   const diaryRedactor = createRedactor({ userName: os.userInfo().username, homeDir: os.homedir(), computerName: os.hostname() })
@@ -3589,6 +3612,7 @@ export async function startApp(): Promise<void> {
     }),
     // msimode: end
     ...createSchedabHandlers(sched, schedAb), // schedab: handlers
+    ...createDpcDocHandlers(dpcDoc), // dpcdoc: handlers
     ...createCoreParkHandlers(corePark, coreParkStepListed), // corepark: handlers
     ...createNvProfileHandlers(nvProfile), // nvprofile: handlers
     ...createCpuLimitHandlers(cpuLimit), // cpulimit: handlers
@@ -4133,6 +4157,13 @@ export async function startApp(): Promise<void> {
         problems.push(t('dlpause.err.restore', { error: (err as Error).message }))
       }
       // dlpause: end
+      // dpcdoc: begin (a stutter test still recording is cancelled; the helper also cancels it when the app goes away)
+      try {
+        problems.push(...(await dpcDoc.shutdown()))
+      } catch (err) {
+        problems.push(t('dpcdoc.err.quit', { error: (err as Error).message }))
+      }
+      // dpcdoc: end
       // schedab: begin (a running scheduling A/B test ends; the value goes back to what it was before it)
       try {
         problems.push(...(await schedAb.shutdown()))
