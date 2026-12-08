@@ -18,6 +18,7 @@ import { HealthPanel } from '../components/HealthPanel' // health
 import { takeDoctorTabRequest } from '../restore-nav' // restore
 import { DependencyCard } from '../components/DependencyCard' // deps
 import { DevWatchCard } from './DevWatch/DevWatchPanel' // devwatch
+import { MicDocCard } from './micdoc/MicDocPanel' // micdoc
 import { DriverCard } from './driver/DriverCard' // driver
 import { MsiModeCard } from './msimode/MsiModeCard' // msimode
 import { BackupCard } from './backup/BackupCard' // backup
@@ -184,6 +185,7 @@ export function DoctorPage(): ReactNode {
         ))}
 
         <DevWatchCard run={run} /> {/* devwatch: audio device disconnects and the USB power-saving fix */}
+        <MicDocCard run={run} /> {/* micdoc: a mic Windows will not open for apps, and "Restart Windows audio" */}
 
         <DriverCard /> {/* driver: graphics driver check */}
 

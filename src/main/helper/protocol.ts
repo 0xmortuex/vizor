@@ -91,6 +91,9 @@ export const helperCommandSchema = z.discriminatedUnion('type', [
   // oldapp: begin (no fields: deletes ONLY the scheduled task named exactly "Game Control Center Helper", the pre-rename helper task)
   z.object({ type: z.literal('legacy.helperTask.delete') }).strict(),
   // oldapp: end
+  // micdoc: begin (no fields: restarts ONLY the Windows audio services AudioEndpointBuilder and Audiosrv, with a fixed script)
+  z.object({ type: z.literal('audio.restartServices') }).strict(),
+  // micdoc: end
   // nvprofile: begin (NVIDIA driver profile settings of one game, or the Base Profile: only the ids listed in src/shared/nvprofile.ts, each once; checked here and again by the helper)
   z
     .object({ type: z.literal('nvprofile.apply'), ...nvApplyCommandFields })
@@ -167,6 +170,9 @@ export interface HelperResults {
   // oldapp: begin
   'legacy.helperTask.delete': { removed: boolean }
   // oldapp: end
+  // micdoc: begin
+  'audio.restartServices': import('../micdoc/audio-services').AudioRestartResult
+  // micdoc: end
   // nvprofile: begin
   /** The settings as read back in a new session after saving, and whether a "Vizor - <exe>" profile was created. */
   'nvprofile.apply': NvApplyResult

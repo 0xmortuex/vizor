@@ -47,6 +47,7 @@ export function doctorFix(check: Pick<DoctorCheck, 'id' | 'group' | 'status'>): 
     case 'hotkeys':
       return { kind: 'open', page: 'settings', anchor: 'settings.hotkeys', label: 'openHotkeys' }
     case 'mic-engine':
+    case 'micdoc': // micdoc: the Audio page shows the notice with its two actions
       return { kind: 'open', page: 'audio', label: 'openAudio' }
     case 'power-plan':
     case 'game-mode':

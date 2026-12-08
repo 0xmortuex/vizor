@@ -52,6 +52,7 @@ export interface DoctorReaders {
   // devwatch: begin (audio device disconnects; optional so a test without it still builds)
   devwatch?(): DoctorCheck
   // devwatch: end
+  micdoc?(): Promise<DoctorCheck> // micdoc: "Windows audio is broken for this mic" (optional so a test without it still builds)
   // blackbox: begin (the PC Black Box row; optional so a test without it still builds)
   blackbox?(): BlackBoxFacts
   // blackbox: end
@@ -181,6 +182,17 @@ export class DoctorService {
       report.counts[d.status] += 1
     }
     // devwatch: end
+    // micdoc: begin (reads the mic's Windows endpoint only after a mic failed)
+    if (r.micdoc) {
+      const read = r.micdoc.bind(r)
+      const probed = await probe(() => read())
+      const row: DoctorCheck = probed.ok
+        ? probed.value
+        : { id: 'micdoc', group: 'audio', title: t('micdoc.doctor.title'), status: 'warn', detail: t('doctor.checks.unreadable', { error: probed.error }), todo: t('micdoc.doctor.unreadableTodo') }
+      report.checks.push(row)
+      report.counts[row.status] += 1
+    }
+    // micdoc: end
     // blackbox: begin (read-only)
     if (r.blackbox) {
       const b = blackBoxCheck(r.blackbox())

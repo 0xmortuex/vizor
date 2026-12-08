@@ -67,6 +67,7 @@ import { nvprofile } from './nvprofile' // nvprofile
 import { cpulimit } from './cpulimit' // cpulimit
 import { limiter } from './limiter' // limiter
 import { footeq } from './footeq' // footeq
+import { micdoc } from './micdoc' // micdoc
 
 export const en = {
   common,
@@ -136,5 +137,6 @@ export const en = {
   nvprofile, // nvprofile
   cpulimit, // cpulimit
   limiter, // limiter
+  micdoc, // micdoc
   footeq // footeq
 } as const

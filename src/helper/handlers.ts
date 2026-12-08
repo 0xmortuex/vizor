@@ -62,6 +62,7 @@ import { nativeJobOps } from '../main/cpulimit/real' // cpulimit
 // oldapp: begin
 import { deleteOldHelperTask, type CommandRunner as OldTaskRunner } from '../main/oldapp/detect'
 // oldapp: end
+import { restartAudioServices } from '../main/micdoc/audio-services' // micdoc
 
 /** A live capture that is still silent after this long gets the trace-session check. */
 const NO_OUTPUT_CHECK_MS = 8000
@@ -186,6 +187,8 @@ export interface HandlerContext {
   /** Runs schtasks for legacy.helperTask.delete (tests replace it; the real one is runFile). */
   oldTaskRun?: OldTaskRunner
   // oldapp: end
+  /** micdoc: runs the audio.restartServices script (tests replace it; the real one is runPowerShell). */
+  audioRestartRun?: (script: string) => Promise<string> // micdoc
 }
 
 export class HelperHandlers {
@@ -300,6 +303,10 @@ export class HelperHandlers {
       case 'legacy.helperTask.delete':
         return deleteOldHelperTask(this.ctx.oldTaskRun ?? ((file, args) => runFile(file, args)), (line) => this.ctx.log?.(line))
       // oldapp: end
+      // micdoc: begin (the script is a constant; nothing from the app is part of the command)
+      case 'audio.restartServices':
+        return restartAudioServices(this.ctx.audioRestartRun ?? ((script) => runPowerShell(script, 60_000)), (line) => this.ctx.log?.(line))
+      // micdoc: end
       // nvprofile: begin (only the setting ids allowed for that profile, each once; checked again here)
       case 'nvprofile.apply':
         return this.nvApply(cmd.exe, cmd.scope, cmd.ops)

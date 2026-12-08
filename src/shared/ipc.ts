@@ -1201,6 +1201,30 @@ export interface EventMap {
   'teammates:state': TeammatesSnapshot
 }
 // mate: end (types)
+// micdoc: begin (types; "Windows audio is broken for this mic", merged into InvokeMap and EventMap by these interface declarations)
+import type { MicDocState } from './micdoc'
+
+export interface InvokeMap {
+  /** The microphone problem seen last (voice changer could not open it, or the mic engine stays silent) and the endpoint check. */
+  'micdoc:get': { args: []; result: MicDocState }
+  /** Check the mic's Windows endpoint again (read-only): the problem's mic, else the one the engines use. */
+  'micdoc:recheck': { args: []; result: MicDocState }
+  /** Hide the notice until the next failure. */
+  'micdoc:dismiss': { args: []; result: MicDocState }
+  /** Open Windows' sound settings (where "Audio enhancements" is turned off). Nothing is changed by Vizor. */
+  'micdoc:openSettings': { args: []; result: void }
+  /** Restart the Windows audio services through the admin helper (the page asks first); Vizor's engines are started again. */
+  'micdoc:restartAudio': { args: []; result: MicDocState }
+}
+
+export const MICDOC_INVOKE_CHANNELS = ['micdoc:get', 'micdoc:recheck', 'micdoc:dismiss', 'micdoc:openSettings', 'micdoc:restartAudio'] as const satisfies readonly (keyof InvokeMap)[]
+export type MicDocChannel = (typeof MICDOC_INVOKE_CHANNELS)[number]
+
+export interface EventMap {
+  /** The microphone problem, its check or a restart of Windows audio changed. */
+  'micdoc:state': MicDocState
+}
+// micdoc: end (types)
 
 export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, QpInvokeMap /* quickpanel */, QpPadInvokeMap /* pad */, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */, ObsInvokeMap /* obs */, Cs2ClipsInvokeMap /* cs2clips */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
@@ -1717,6 +1741,7 @@ export const INVOKE_CHANNELS = [
   ...LIMITER_INVOKE_CHANNELS, // limiter: registered here
   ...FOOTEQ_INVOKE_CHANNELS, // footeq: registered here
   ...TEAMMATES_INVOKE_CHANNELS, // mate: registered here
+  ...MICDOC_INVOKE_CHANNELS, // micdoc: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',
@@ -1968,6 +1993,7 @@ export const EVENT_CHANNELS = [
   'ptt:state', // ptt: event
   'footeq:state', // footeq: event
   'teammates:state', // mate: event
+  'micdoc:state', // micdoc: event
 ] as const satisfies readonly EventChannel[]
 
 /** What the preload puts on window.vizor. */

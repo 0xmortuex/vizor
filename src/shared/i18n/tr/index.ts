@@ -69,6 +69,7 @@ import { nvprofile } from './nvprofile' // nvprofile
 import { cpulimit } from './cpulimit' // cpulimit
 import { limiter } from './limiter' // limiter
 import { footeq } from './footeq' // footeq
+import { micdoc } from './micdoc' // micdoc
 
 export const tr = {
   common,
@@ -138,5 +139,6 @@ export const tr = {
   nvprofile, // nvprofile
   cpulimit, // cpulimit
   limiter, // limiter
+  micdoc, // micdoc
   footeq // footeq
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

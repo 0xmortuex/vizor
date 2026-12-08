@@ -27,6 +27,7 @@
 //                          stale: a start without a "devices" refresh in between fails as the real one did on
 //                          2026-11-28 ("Illegal combination of I/O devices"); after a refresh the input is live.
 //   --input-silent         the microphone sends digital silence (-120 dB): switched off or muted in hardware
+//   --open-fails           micdoc: Windows refuses to open the microphone (PaErrorCode -9996, the shared-mode failure)
 //   --recreated-on-start N the first N "start" commands find the headset re-created again between the re-scan and
 //                          the start (the dongle still settling): each fails with PaErrorCode -9993 and leaves the
 //                          list stale until the next refresh.
@@ -233,6 +234,11 @@ function handle(msg) {
         process.exit(2)
       }
       if (running) return err('already running', id)
+      if (flag('open-fails')) {
+        const which = "could not start audio: Error opening InputStream: Invalid device [PaErrorCode -9996]: 'Windows WDM-KS error' [Windows WDM-KS error 0]"
+        emit({ event: 'state', running: false, error: which, preset: s.preset, monitor: false }, id)
+        return err(which, id)
+      }
       if (recreatedStarts > 0 && inputState === 'live') {
         recreatedStarts -= 1
         inputState = 'stale' // re-created after the re-scan: this start, and any start until the next refresh, fails
