@@ -41,6 +41,8 @@ import type { FpsCaptureStats, FpsDiagnosis, FpsDiagState, FpsTestResult } from 
 import type { WeakReason } from '../shared/weak-names'
 import { PresentModeTracker } from './overlay/present-mode-tracker' // latbadge
 import type { PresentModeView } from '../shared/present-mode' // latbadge
+import { BoundTracker } from './overlay/bound-tracker' // bound
+import type { BoundLive } from '../shared/bound' // bound
 // sessions: begin
 import { emptyApplied, type Applied, type SessionSummary } from '../shared/sessions'
 // sessions: end
@@ -329,6 +331,7 @@ export class AppController {
   private weakSeen = new Map<string, 'inside' | 'outside'>()
   private readonly fpsTracker = new FpsTracker()
   private readonly presentModes = new PresentModeTracker() // latbadge
+  private readonly bound = new BoundTracker() // bound
   /** Why there are no FPS numbers while no capture is running. */
   private fpsReason: FpsReason = FPS_REASONS.hidden
   /** The program (lower-case exe name) the capture was asked for; null = no capture running or starting. */
@@ -411,6 +414,8 @@ export class AppController {
         if (this.fpsExe !== null) {
           this.fpsTracker.add(e.streams, this.nowMs())
           this.presentModes.add(e.streams, this.nowMs()) // latbadge
+          this.bound.add(e.streams, this.nowMs()) // bound
+          if (this.bound.takeUnsupportedNotice()) this.fpsLog.add(this.nowMs(), 'app: PresentMon reports no GPU busy time (GPUBusy column); the CPU/GPU-limited badge and recap stay empty for this capture') // bound
           this.d.frames?.onFrames(this.fpsExe, e.streams) // extras
         }
       } else if (e.type === 'fps.stats') {
@@ -1586,6 +1591,7 @@ export class AppController {
     this.fpsStats = null
     this.fpsTracker.reset()
     this.presentModes.reset() // latbadge
+    this.bound.reset() // bound
     this.fpsReason = this.d.helper.isConnected() ? FPS_REASONS.startingCapture : FPS_REASONS.waitingHelper
     this.fpsLog.add(this.nowMs(), `app: capture requested for ${key} (PID ${pid}); helper ${this.d.helper.status.state}${this.d.helper.status.elevated === false ? ', NOT elevated' : ''}`)
     this.d.ui.statusChanged()
@@ -1618,6 +1624,7 @@ export class AppController {
     this.fpsFailedExe = null
     this.fpsTracker.reset()
     this.presentModes.reset() // latbadge
+    this.bound.reset() // bound
     this.fpsReason = reason
     this.fpsLog.add(this.nowMs(), `app: capture ended: ${reason.long}`)
     this.d.ui.statusChanged()
@@ -1632,6 +1639,7 @@ export class AppController {
     this.fpsExe = null
     this.fpsTracker.reset()
     this.presentModes.reset() // latbadge
+    this.bound.reset() // bound
     const client = this.d.helper.connectedClient()
     if (client) void client.request({ type: 'fps.stop' }).catch((e: unknown) => this.reportError(t('main.ctrl.stopFps', { error: msg(e) })))
   }
@@ -1662,6 +1670,17 @@ export class AppController {
     return snap.fps.value === null ? null : this.presentModes.view(snap.pid, now)
   }
   // latbadge: end
+
+  // bound: begin
+  /** The CPU-/GPU-limited badge, null while no capture shows FPS. Call once per overlay tick (the smoothing counts by the clock). */
+  currentBound(): BoundLive | null {
+    if (this.fpsExe === null) return null
+    const now = this.nowMs()
+    const snap = this.fpsTracker.snapshot(now, this.noFramesNow().reason)
+    if (snap.fps.value === null) return null
+    return this.bound.live(snap.pid, now)
+  }
+  // bound: end
 
   /** The specific state of the FPS capture, with the facts behind it. */
   fpsDiagnosis(): FpsDiagnosis {

@@ -18,6 +18,7 @@ import { ThrottleLive } from '../components/ThrottleCard' // throttle
 import '../overlay.css'
 import { QuickPanelCard } from './QuickPanelCard' // quickpanel
 import { LatencyBadgeCard, LatencyBadgeSwitch } from '../components/LatencyBadgeCard' // latbadge
+import { BoundBadgeCard, BoundBadgeSwitch } from '../components/BoundBadgeCard' // bound
 
 /** The corner buttons; each has a name `overlay.corner.<id>`. */
 const CORNERS: readonly OverlayPosition[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
@@ -125,6 +126,7 @@ export function OverlayPage(): ReactNode {
             />
             <SwitchRow searchId="p.display.overlay.overlay.page.clock" title={t('overlay.page.clock')} checked={o.showClock} onChange={(v) => save({ showClock: v })} />
             <LatencyBadgeSwitch searchId="latbadge.switch" choice={o.showLatencyBadges} onChange={(v) => save({ showLatencyBadges: v })} /> {/* latbadge */}
+            <BoundBadgeSwitch searchId="bound.switch" choice={o.showBoundBadge} onChange={(v) => save({ showBoundBadge: v })} /> {/* bound */}
           </div>
           <div className="divider" />
           <Notice tone="info" title={t('overlay.page.aboutFpsTitle')}>
@@ -151,6 +153,7 @@ export function OverlayPage(): ReactNode {
       </div>
       <QuickPanelCard /> {/* quickpanel */}
       <LatencyBadgeCard searchId="latbadge.card" choice={o.showLatencyBadges} metrics={metrics} /> {/* latbadge */}
+      <BoundBadgeCard searchId="bound.card" choice={o.showBoundBadge} metrics={metrics} /> {/* bound */}
       {/* extras: begin */}
       <Level min="advanced"><FrametimeCard metrics={metrics} /></Level>
       {/* extras: end */}

@@ -56,6 +56,14 @@ const MAX_PREAMBLE_LINES = 6
 const MAX_STREAMS_PER_BATCH = 16
 const MAX_FRAMES_PER_STREAM = 4000
 
+/** bound: frames in one fps.frames message at most (about 25 bytes each with the busy times). */
+const MAX_FRAMES_PER_MESSAGE = 1500
+
+/** bound: a busy time to the microsecond, null stays null. */
+function roundMs(v: number | null): number | null {
+  return v === null ? null : Math.round(v * 1000) / 1000
+}
+
 export class PresentMonCapture {
   private readonly parser = new PresentMonParser()
   private readonly acc = new StatsAccumulator()
@@ -71,6 +79,7 @@ export class PresentMonCapture {
   private ended = false
   private frameMsSum = 0
   private frameCount = 0
+  private batchFrames = 0 // bound
   private readonly createdAt: number
   /** Child programs whose frames were counted as the game's, by PID. */
   private readonly followed = new Map<number, FpsFollowed>()
@@ -228,7 +237,13 @@ export class PresentMonCapture {
           pushModeRun(stream.modes, (row.presentMode ?? '').slice(0, PRESENT_MODE_MAX_LENGTH))
         }
         // latbadge: end
+        // bound: begin (each frame's GPU and CPU busy time, only when the CSV has the column, so every frame has a value or null)
+        if (this.parser.hasGpuBusy()) (stream.gpuBusyMs ??= []).push(roundMs(row.gpuBusyMs ?? null))
+        if (this.parser.hasCpuBusy()) (stream.cpuBusyMs ??= []).push(roundMs(row.cpuBusyMs ?? null))
+        // bound: end
       }
+      // bound: three numbers per frame now; send early so one message stays well under the pipe's 64 KiB line limit
+      if (++this.batchFrames >= MAX_FRAMES_PER_MESSAGE) this.flush()
     } catch (err) {
       this.failure = (err as Error).message
       this.opts.sink.log(`stopping: ${this.failure}`)
@@ -241,6 +256,7 @@ export class PresentMonCapture {
     if (this.batch.size === 0) return
     this.opts.sink.frames([...this.batch.values()])
     this.batch.clear()
+    this.batchFrames = 0 // bound
   }
 
   private end(code: number | null, error: string | null): void {

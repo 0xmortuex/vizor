@@ -180,6 +180,12 @@ export interface FpsFrameStream {
   frametimesMs: number[]
   /** latbadge: each frame's PresentMode as runs, covering exactly the frames above. Absent when the CSV has no PresentMode column. */
   modes?: ModeRun[]
+  // bound: begin (one value per frame above, null for NA; absent when the CSV has no such column)
+  /** How long the GPU was busy with each frame, ms (PresentMon's GPUBusy). */
+  gpuBusyMs?: Array<number | null>
+  /** How long the game's CPU work for each frame took, ms (PresentMon's CPUBusy). */
+  cpuBusyMs?: Array<number | null>
+  // bound: end
 }
 
 export type HelperEvent =
@@ -237,11 +243,14 @@ const helperEventSchema = z.discriminatedUnion('type', [
               modes: z
                 .array(z.object({ mode: z.string().max(PRESENT_MODE_MAX_LENGTH), n: z.number().int().positive() }).strict())
                 .max(4000)
-                .optional()
+                .optional(),
               // latbadge: end
+              gpuBusyMs: z.array(z.number().min(0).max(10000).nullable()).max(4000).optional(), // bound
+              cpuBusyMs: z.array(z.number().min(0).max(10000).nullable()).max(4000).optional(), // bound
             })
             .strict()
             .refine((s) => s.modes === undefined || s.modes.reduce((a, r) => a + r.n, 0) === s.frametimesMs.length, { message: 'the present modes must cover exactly the frames' }) // latbadge
+            .refine((s) => (s.gpuBusyMs === undefined || s.gpuBusyMs.length === s.frametimesMs.length) && (s.cpuBusyMs === undefined || s.cpuBusyMs.length === s.frametimesMs.length), { message: 'the busy times must cover exactly the frames' }) // bound
         )
         .max(16)
     })

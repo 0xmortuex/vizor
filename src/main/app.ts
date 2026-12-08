@@ -22,6 +22,11 @@ import type { EventChannel, EventMap } from '../shared/ipc'
 import { APP_DATA_VERSION, type AppData } from '../shared/schemas'
 import { dominantPresentMode, latencyBadgesOn } from '../shared/present-mode' // latbadge
 import { effectiveLevel, levelAllows } from '../shared/levels' // latbadge
+// bound: begin
+import { boundBadgeOn, syntheticBoundFrames } from '../shared/bound'
+import { BoundTracker } from './overlay/bound-tracker'
+import { BoundCollector, framesWithBound } from './recap/bound-collector'
+// bound: end
 import { themeWindowBackground } from '../shared/themes'
 import { overlayLookOf } from '../shared/overlay-look' // ovtheme
 import { identityRamp } from '../shared/gamma-curve'
@@ -895,6 +900,7 @@ export async function startApp(): Promise<void> {
         ping: first ? { label: first.label, ms: first.stats.last } : null,
         sensors: sensorsNow,
         ...(recentFrames.length > 0 ? { frametimesMs: recentFrames } : {}), // extras
+        ...(boundBadgeOn(store.get().settings.overlay.showBoundBadge, levelAllows(effectiveLevel(store.get().settings), 'advanced')) ? { bound: boundFixture !== null ? boundFixtureLive() : controller.currentBound() } : {}), // bound
         ...(latencyBadgesOn(store.get().settings.overlay.showLatencyBadges, levelAllows(effectiveLevel(store.get().settings), 'advanced')) ? { presentMode: latbadgeFixture !== null ? dominantPresentMode([{ ms: 16, mode: latbadgeFixture }]) : controller.currentPresentMode() } : {}) // latbadge
       }
       send(overlayWindow, 'overlay:metrics', metrics)
@@ -1155,6 +1161,18 @@ export async function startApp(): Promise<void> {
   const framesFixture = safeMode && process.env['VIZOR_FRAMES_FIXTURE'] === '1'
   // latbadge: VIZOR_LATBADGE_FIXTURE=<PresentMode value> (safe mode only): a fixed present mode so the badge can be shown without a game.
   const latbadgeFixture = safeMode ? (process.env['VIZOR_LATBADGE_FIXTURE'] ?? null) : null
+  // bound: begin (VIZOR_BOUND_FIXTURE=1, safe mode only: made-up frames with GPU/CPU busy times for the CPU-/GPU-limited badge)
+  const boundFixture = safeMode && process.env['VIZOR_BOUND_FIXTURE'] === '1' ? new BoundTracker() : null
+  let boundTick = 0
+  const boundFixtureLive = (): ReturnType<BoundTracker['live']> => {
+    if (boundFixture === null) throw new Error('bound: the fixture is off')
+    const fake = syntheticBoundFrames(boundTick++)
+    const now = Date.now()
+    boundFixture.add([{ pid: 1, swapChain: 'fixture', frametimesMs: fake.map((f) => f.ms), gpuBusyMs: fake.map((f) => f.gpuBusyMs), cpuBusyMs: fake.map((f) => f.cpuBusyMs ?? null) }], now)
+    return boundFixture.live(1, now)
+  }
+  const boundRuns = new BoundCollector() // the recap's CPU/GPU states and stutter counts per game run
+  // bound: end
   let fixtureTick = 0
   // throttle: begin (VIZOR_THROTTLE_FIXTURE=1, safe mode only: made-up throttle readings for screenshots)
   const throttleFixture = safeMode && process.env['VIZOR_THROTTLE_FIXTURE'] === '1'
@@ -1454,6 +1472,7 @@ export async function startApp(): Promise<void> {
   // recap: begin (game recap after each game: own file recap.json; reads the session history and the ping monitor, measures nothing itself)
   const recapService = new RecapService({
     obs: obsService, // obs: clips and skipped frames per session
+    bound: boundRuns, // bound: what limited the FPS, stutter score
     filePath: path.join(dataDir, RECAP_FILE),
     now: () => Date.now(),
     history: () => sessionsService.snapshot().sessions,
@@ -1591,7 +1610,7 @@ export async function startApp(): Promise<void> {
     crosshair: crosshairService,
     sessions: sessionHooksWithCpuLimit(sessionHooksWithDlPause(recapSessionHooks, dlPause, (m) => controller.reportError(m)), cpuLimit, (m) => controller.reportError(m)), // cpulimit: background caps // sessions: history (blackbox: listening; diary: start facts; recap: the recap after each game; dlpause: the download limit)
     advanced: quickTest.wrapHooks(tune.wrapHooks(advanced, () => store.get().games)), // boost2: advanced boost (tune: Auto-tune decides the start of the games it tunes; quick: a game exit ends a Quick test first)
-    frames, // extras: frame summary
+    frames: framesWithBound(frames, boundRuns), // extras: frame summary; bound: the recap's CPU/GPU states listen too
     display, // extras: display refresh rate
     restore: { recorder: journal, gameStarted: (g) => restoreService.gameStarted(g), gameExited: (g) => restoreService.gameExited(g) }, // restore: restore points
     notices: recordNotice, // extras: notification centre

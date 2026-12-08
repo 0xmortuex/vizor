@@ -162,6 +162,8 @@ export const settingsSchema = z.object({
     colors: z.enum(OVERLAY_COLOR_MODES).optional(),
     /** latbadge: the latency badges (present mode). Absent: on in Advanced and Debug, off in Basic (src/shared/present-mode.ts). */
     showLatencyBadges: z.boolean().optional(), // latbadge
+    /** bound: the CPU-/GPU-limited badge. Absent: on in Advanced and Debug, off in Basic (src/shared/bound.ts). */
+    showBoundBadge: z.boolean().optional(), // bound
   }),
   gamma: z.object({
     hotkey: acceleratorSchema,

@@ -12,6 +12,16 @@ import { parseCsvLine } from '../processes/list'
 
 /** Columns of the CSV that matter. FrameTime is PresentMon 2.x, MsBetweenPresents the 1.x name (1.x spells it msBetweenPresents). */
 const FRAME_TIME_COLUMNS = ['frametime', 'msbetweenpresents'] as const
+/** bound: GPU busy time per frame. GPUBusy is PresentMon 2.x (--v2_metrics); msGPUActive is the 1.x name. */
+const GPU_BUSY_COLUMNS = ['gpubusy', 'msgpubusy', 'msgpuactive'] as const // bound
+/** bound: the game's CPU work per frame (PresentMon 2.x only). */
+const CPU_BUSY_COLUMNS = ['cpubusy', 'mscpubusy'] as const // bound
+
+/** bound: a busy time in ms, null for NA, negative or absurd values. */
+function busyMs(raw: string | undefined): number | null {
+  const v = Number(raw)
+  return raw !== undefined && raw.trim() !== '' && Number.isFinite(v) && v >= 0 && v < 10000 ? v : null
+}
 
 /** One presented frame. */
 export interface PresentedFrame {
@@ -34,10 +44,14 @@ export interface PresentMonRow {
   ms: number | null
   /** latbadge: the PresentMode column ("Hardware: Independent Flip", ...), null when the CSV has no such column or the cell is empty. */
   presentMode?: string | null
+  // bound: begin (absent when the CSV has no such column; null when the cell is NA)
+  gpuBusyMs?: number | null
+  cpuBusyMs?: number | null
+  // bound: end
 }
 
 export class PresentMonParser {
-  private cols: { frameTime: number; pid: number; swapChain: number; app: number; frameTimeName: string; count: number; presentMode: number } | null = null // latbadge: presentMode
+  private cols: { frameTime: number; pid: number; swapChain: number; app: number; frameTimeName: string; count: number; presentMode: number; gpuBusy: number; cpuBusy: number } | null = null // latbadge: presentMode; bound: gpuBusy, cpuBusy
 
   /**
    * Feed one CSV line. Returns the row for a data line, null for the header, for blank lines and
@@ -61,19 +75,22 @@ export class PresentMonParser {
         const missing = [frameTime < 0 ? 'FrameTime' : '', pid < 0 ? 'ProcessID' : '', swapChain < 0 ? 'SwapChainAddress' : ''].filter((s) => s !== '')
         throw new Error(`PresentMon's CSV header lacks the column(s) ${missing.join(', ')} (header: ${text.slice(0, 200)})`)
       }
-      this.cols = { frameTime, pid, swapChain, app, frameTimeName: fields[frameTime] ?? 'FrameTime', count: fields.length, presentMode: lower.indexOf('presentmode') } // latbadge: presentMode
+      this.cols = { frameTime, pid, swapChain, app, frameTimeName: fields[frameTime] ?? 'FrameTime', count: fields.length, presentMode: lower.indexOf('presentmode'), gpuBusy: firstIndex(lower, GPU_BUSY_COLUMNS), cpuBusy: firstIndex(lower, CPU_BUSY_COLUMNS) } // latbadge: presentMode; bound
       return null
     }
     const msRaw = Number(fields[this.cols.frameTime])
     const pidRaw = Number(fields[this.cols.pid])
     const presentMode = this.cols.presentMode < 0 ? null : (fields[this.cols.presentMode] ?? '').trim() || null // latbadge
-    return {
+    const row: PresentMonRow = {
       app: (fields[this.cols.app] ?? '').trim(),
       pid: Number.isInteger(pidRaw) && pidRaw > 0 ? pidRaw : null,
       swapChain: fields[this.cols.swapChain] ?? '',
       ms: Number.isFinite(msRaw) && msRaw > 0 && msRaw < 10000 ? msRaw : null,
       presentMode // latbadge
     }
+    if (this.cols.gpuBusy >= 0) row.gpuBusyMs = busyMs(fields[this.cols.gpuBusy]) // bound
+    if (this.cols.cpuBusy >= 0) row.cpuBusyMs = busyMs(fields[this.cols.cpuBusy]) // bound
+    return row
   }
 
   /** The row as a presented frame, null for a line without a usable frame time, PID or swap chain. */
@@ -97,10 +114,27 @@ export class PresentMonParser {
     return (this.cols?.presentMode ?? -1) >= 0
   }
 
+  // bound: begin
+  /** Whether the header has a GPU busy column (GPUBusy / msGPUActive). */
+  hasGpuBusy(): boolean {
+    return (this.cols?.gpuBusy ?? -1) >= 0
+  }
+
+  /** Whether the header has a CPU busy column (CPUBusy). */
+  hasCpuBusy(): boolean {
+    return (this.cols?.cpuBusy ?? -1) >= 0
+  }
+  // bound: end
+
   /** How many columns the header has, 0 before the header. */
   columnCount(): number {
     return this.cols?.count ?? 0
   }
+}
+
+/** bound: the index of the first of `names` in the header, -1 when none is there. */
+function firstIndex(lower: readonly string[], names: readonly string[]): number {
+  return names.map((n) => lower.indexOf(n)).find((i) => i >= 0) ?? -1
 }
 
 /** "Game.exe", " game " and "GAME.EXE" are the same program. */

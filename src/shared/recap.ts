@@ -15,6 +15,7 @@ import { END_REASONS, type SessionRecord } from './sessions'
 import { durationText } from './sessions-logic'
 import { buildSlowdowns, recapSlowdownsSchema, slowdownsFailureSchema, type SlowdownInputs } from './recap-slowdowns' // lagwhy; recapsafe: slowdownsFailureSchema
 import { recapObsSchema, type RecapObs } from './obs' // obs
+import { recapBoundSchema } from './bound-recap' // bound
 
 export const RECAP_FILE = 'recap.json'
 export const RECAP_FILE_VERSION = 1
@@ -131,7 +132,9 @@ export const recapSchema = z
     /** Hidden from the Dashboard (still listed per game). */
     dismissed: z.boolean(),
     /** obs: clips saved and OBS's skipped frames during the session; absent when OBS was not connected. */
-    obs: recapObsSchema.optional()
+    obs: recapObsSchema.optional(),
+    /** bound: what limited the FPS (CPU, GPU, cap) and the stutter score; absent on older recaps and when nothing recorded it. */
+    bound: recapBoundSchema.optional(), // bound
   })
   .strict()
 export type Recap = z.infer<typeof recapSchema>

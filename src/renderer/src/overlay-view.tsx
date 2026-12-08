@@ -7,6 +7,7 @@ import type { OverlayCardLook } from '../../shared/overlay-look' // ovtheme
 import type { ObsOverlay } from '../../shared/obs' // obs
 import { ObsOverlayRows } from './overlay-obs' // obs
 import { presentModeRow } from './overlay-latbadge' // latbadge
+import { boundRow } from './overlay-bound' // bound
 
 type OverlaySettings = AppData['settings']['overlay']
 
@@ -63,6 +64,8 @@ export function overlayRows(settings: OverlaySettings, metrics: OverlayMetrics |
     }
   }
   if (metrics?.presentMode !== undefined) rows.push(presentModeRow(metrics.presentMode, t)) // latbadge
+  const limit = boundRow(metrics?.bound, t) // bound
+  if (limit !== null) rows.push(limit) // bound
   if (settings.showPing) {
     const ping = metrics?.ping
     rows.push(
