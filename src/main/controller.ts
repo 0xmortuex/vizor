@@ -21,6 +21,7 @@ import type { GammaController } from './gamma/controller'
 import type { HelperConnection } from './helper/connection'
 import { readJsonFile, removeFile, writeJsonFile } from './json-file'
 import { dnsSnapshotSchema, presetAction, restoreActions, type DnsAction } from './network/dns'
+import { ipv4Schema } from '../shared/schemas' // drift
 import type { ChangeRecorder } from './restore/types' // restore
 import type { PingMonitor } from './network/monitor'
 import { ProcessWatcher, type Scheduler, type WatchEvent } from './processes/watcher'
@@ -1808,6 +1809,25 @@ export class AppController {
     return this.boostSession?.gameId ?? readJsonFile(this.path(BOOST_SESSION_FILE), boostSessionSchema)?.gameId ?? null
   }
   // restore: end
+
+  // drift: begin
+  /**
+   * drift: set one adapter's DNS again to what a journal line says Vizor set ("1.1.1.1, 1.0.0.1" or automatic),
+   * through the same admin helper request as setDns. The snapshot of the first state is kept as it is.
+   */
+  async reapplyDns(interfaceIndex: number, after: string): Promise<void> {
+    const adapters = await this.d.readDns()
+    if (!adapters.some((a) => a.interfaceIndex === interfaceIndex)) throw new Error(t('main.ctrl.dns.noAdapter', { index: interfaceIndex }))
+    if (after === DNS_AUTOMATIC) {
+      await this.runDnsAction({ kind: 'reset', interfaceIndex })
+    } else {
+      const servers = after.split(',').map((x) => x.trim())
+      if (servers.length === 0 || servers.length > 4 || servers.some((x) => !ipv4Schema.safeParse(x).success)) throw new Error(t('drift.err.dnsWords', { after }))
+      await this.runDnsAction({ kind: 'set', interfaceIndex, servers })
+    }
+    this.d.ui.statusChanged()
+  }
+  // drift: end
 
   async restoreDns(): Promise<void> {
     const file = this.path(DNS_SNAPSHOT_FILE)

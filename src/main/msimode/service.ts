@@ -344,6 +344,22 @@ export class MsiModeService {
     return this.store.get().changes.find((c) => c.id === id) ?? null
   }
 
+  // drift: begin
+  /** drift: write the MSI value of a change still in effect again (Windows or a driver update put it back), then read it back. */
+  reapplyFor(e: JournalEntry): Promise<void> {
+    return this.queue(async () => {
+      if (this.store.loadError) throw new Error(t('msimode.err.broken', { error: this.store.loadError }))
+      const c = this.changeOf(e)
+      if (!c || !isInEffect(c)) throw new Error(t('msimode.err.changeGone'))
+      const r = await this.d.backend.set(c.instanceId, writeFor(c.after))
+      if (!sameValue(r.after, c.after)) throw new Error(t('msimode.err.verify', { now: msiValueText(r.after) }))
+      this.writeRegFile()
+      this.d.log(`msimode: ${c.instanceId}: ${MSI_VALUE_NAME} ${JSON.stringify(r.before)} -> ${JSON.stringify(r.after)} again (drift)`)
+      this.d.changed?.()
+    })
+  }
+  // drift: end
+
   owner(): RestoreOwner {
     return {
       source: 'msimode',

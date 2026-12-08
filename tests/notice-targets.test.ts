@@ -25,6 +25,7 @@ describe('notification click targets', () => {
     expect(noticeTarget('battery')).toEqual({ page: 'battery' })
     expect(noticeTarget('auto-backup')).toEqual({ page: 'settings', anchor: 'settings.autobackup' }) // autobackup
     expect(noticeTarget('kill-clip')).toEqual({ page: 'settings', anchor: 'cs2clips.card' }) // cs2clips
+    expect(noticeTarget('drift')).toEqual({ page: 'doctor', anchor: 'drift.card' }) // drift
   })
 
   it('every target is a real page and every anchor is set on a page', () => {

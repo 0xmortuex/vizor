@@ -357,6 +357,25 @@ export class AdvancedBoostService {
     return journalCurrent(spec, this.d.ops)
   }
 
+  // drift: begin
+  /**
+   * drift: write a persistent registry step again (Windows removed it), the same write the step made the first
+   * time. Only a step still on the restore record, and only a registry step (the others belong to a process).
+   */
+  async reapplyItem(seq: number, spec: StepSpec): Promise<void> {
+    if (this.busy) throw new Error(t('tune.svc.busy'))
+    if (spec.kind !== 'registry') throw new Error(t('drift.err.notRegistry'))
+    if (!this.findItem(seq, spec)) throw new Error(t('tune.svc.stepGone'))
+    this.busy = true
+    try {
+      await this.d.ops.writeRegistry(spec.target, spec.valueName, spec.data)
+      this.d.changed()
+    } finally {
+      this.busy = false
+    }
+  }
+  // drift: end
+
   /** Put ONE recorded step back and take it off the record. Raises with the reason when it cannot. */
   async undoItem(seq: number, spec: StepSpec): Promise<void> {
     if (this.busy) throw new Error(t('tune.svc.busy'))

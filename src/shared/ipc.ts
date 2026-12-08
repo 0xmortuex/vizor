@@ -1082,6 +1082,29 @@ export const SCHEDAB_INVOKE_CHANNELS = ['schedab:get', 'schedab:ab', 'schedab:ap
 export type SchedabChannel = (typeof SCHEDAB_INVOKE_CHANNELS)[number]
 // schedab: end (types)
 
+// drift: begin (types; merged into InvokeMap by this interface declaration)
+import type { DriftMode, DriftSnapshot } from './drift'
+
+export interface InvokeMap {
+  /** The tweaks Windows undid, the ones still fine and the ones that cannot be checked (from the last check; reads nothing). */
+  'drift:get': { args: []; result: DriftSnapshot }
+  /** Read every tracked tweak now (read-only). */
+  'drift:check': { args: []; result: DriftSnapshot }
+  /** Re-apply these journal lines through their features (each on its own; the snapshot holds the outcomes). */
+  'drift:reapply': { args: [entryIds: string[]]; result: DriftSnapshot }
+  /** "Stop tracking this one" / "Track again". */
+  'drift:ignore': { args: [entryId: string]; result: DriftSnapshot }
+  'drift:unignore': { args: [entryId: string]; result: DriftSnapshot }
+  /** "When Windows undoes a tweak": ask me / re-apply automatically. */
+  'drift:setMode': { args: [mode: DriftMode]; result: DriftSnapshot }
+  /** drift.json could not be read: move it aside (never deleted) and start with the defaults. */
+  'drift:resetBroken': { args: []; result: DriftSnapshot }
+}
+
+export const DRIFT_INVOKE_CHANNELS = ['drift:get', 'drift:check', 'drift:reapply', 'drift:ignore', 'drift:unignore', 'drift:setMode', 'drift:resetBroken'] as const satisfies readonly (keyof InvokeMap)[]
+export type DriftChannel = (typeof DRIFT_INVOKE_CHANNELS)[number]
+// drift: end (types)
+
 // corepark: begin (types; merged into InvokeMap by this interface declaration)
 import type { CoreParkState } from './corepark'
 
@@ -1717,6 +1740,7 @@ export const INVOKE_CHANNELS = [
   ...LIMITER_INVOKE_CHANNELS, // limiter: registered here
   ...FOOTEQ_INVOKE_CHANNELS, // footeq: registered here
   ...TEAMMATES_INVOKE_CHANNELS, // mate: registered here
+  ...DRIFT_INVOKE_CHANNELS, // drift: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',

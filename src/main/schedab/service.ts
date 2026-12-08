@@ -9,6 +9,7 @@
  * never changed. Every call runs through one queue.
  */
 import {
+  SCHED_PRESET_IDS, // drift
   SCHED_TARGET,
   hex,
   presetById,
@@ -217,6 +218,29 @@ export class SchedService {
     this.d.log(`schedab: put back ${schedStateText(original)}`)
     this.d.changed?.()
   }
+
+  // drift: begin
+  /** drift: the reason a check or a re-apply must wait (the A/B test switches the value), or null. */
+  busyReason(): string | null {
+    return this.guard()
+  }
+
+  /**
+   * drift: write the value a journal line says Vizor set again (Windows put another one in), through the
+   * helper, and read it back. The value is found among the presets of the line's original, never guessed.
+   */
+  reapplyFor(e: JournalEntry): Promise<void> {
+    return this.queue(async () => {
+      this.checkGuard()
+      const original = this.beforeOf(e)
+      const target = SCHED_PRESET_IDS.map((id) => presetState(id, original)).find((s) => schedStateText(s) === e.after)
+      if (!target || target.kind === 'other') throw new Error(t('drift.err.schedValue', { after: e.after }))
+      await this.write(target)
+      this.d.log(`schedab: ${schedStateText(target)} written again (drift)`)
+      this.d.changed?.()
+    })
+  }
+  // drift: end
 
   // ---- restore points (Doctor > History) --------------------------------------------------------------
 

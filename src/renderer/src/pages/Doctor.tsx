@@ -21,6 +21,7 @@ import { DevWatchCard } from './DevWatch/DevWatchPanel' // devwatch
 import { DriverCard } from './driver/DriverCard' // driver
 import { MsiModeCard } from './msimode/MsiModeCard' // msimode
 import { BackupCard } from './backup/BackupCard' // backup
+import { DriftCard } from './drift/DriftCard' // drift
 import './doctor.css'
 
 const STATUS_TONE: Record<CheckStatus, 'ok' | 'warn' | 'danger'> = { pass: 'ok', warn: 'warn', fail: 'danger' }
@@ -173,6 +174,8 @@ export function DoctorPage(): ReactNode {
             )}
           </Card>
         )}
+        <DriftCard /> {/* drift: tweaks Windows undid, with Re-apply */}
+
         {groups.map(({ group, checks }) => (
           <Card key={group} title={t(`doctor.group.${group}`)}>
             <ul className="doctor-list" aria-label={t(`doctor.group.${group}`)}>

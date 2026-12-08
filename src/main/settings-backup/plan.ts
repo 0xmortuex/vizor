@@ -66,6 +66,7 @@ import { CPULIMIT_FILE } from '../../shared/cpulimit' // cpulimit
 import { LIMITER_FILE } from '../../shared/limiter' // limiter
 import { FOOTEQ_FILE } from '../../shared/footeq' // footeq
 import { TEAMMATES_FILE } from '../../shared/teammates' // mate
+import { DRIFT_FILE } from '../../shared/drift' // drift
 
 /** An i18n key under `backup.why.*`: the reason shown in the Debug list. */
 export type ExclusionReason = 'devices' | 'undo' | 'measured' | 'log' | 'journal' | 'zapret' | 'localModel' | 'display' | 'setup' | 'token' | 'cache' | 'self' | 'paths' | 'schedule' /* autobackup */ | 'live' /* bridge */
@@ -184,6 +185,7 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
     { path: ['outputName'], empty: null, why: 'a playback device of this PC' },
   ]),
   [AUTO_BACKUP_FILE]: excluded('schedule'), // autobackup: this PC's automatic backup folder and what its runs did
+  [DRIFT_FILE]: excluded('journal'), // drift: names lines of this PC's change journal (not tracked, last seen) and this PC's Windows build
   [GUIDE_FILE]: excluded('setup') // the setup wizard and tour progress of this PC
 }
 
