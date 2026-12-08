@@ -53,6 +53,7 @@ import './entries-footeq' // footeq: Game EQ through Equalizer APO
 import './entries-hpeq' // hpeq: Headphone EQ by model (AutoEq)
 import './entries-mate' // mate: Clean up teammates (noise suppression on what you hear)
 import './entries-drift' // drift: tweaks Windows undid (Doctor)
+import './entries-appout' // appout: each app's own output and input device
 
 // ---- Settings page
 registerSearch([

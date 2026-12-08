@@ -224,7 +224,7 @@ export const audio = {
   'mixer.muteIt': 'Sesini kapat',
   'mixer.unmute': 'Sesinin kapalı olmadığından emin ol',
   'mixer.removeFromRule': '{app} uygulamasını kuraldan kaldır',
-  'mixer.chooseOne': 'Bir ses düzeyi ya da sessize alma seçin veya bu satırı kaldırın.',
+  'mixer.chooseOne': 'Bir ses düzeyi, sessize alma ya da çıkış aygıtı seçin veya bu satırı kaldırın.', // appout: or an output device
   'mixer.programPlaceholder': 'Program adı, örneğin discord.exe',
   'mixer.addTo': '{game} kuralına bir program ekle',
   'mixer.addProgram': 'Program ekle',

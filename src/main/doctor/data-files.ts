@@ -37,6 +37,7 @@ import { OPTIMIZE_FILE, OPTIMIZE_FILE_VERSION, optimizeFileSchema } from '../../
 import { DLPAUSE_FILE, DLPAUSE_FILE_VERSION, dlPauseFileSchema } from '../../shared/dlpause' // dlpause
 import { CS2CLIPS_FILE, CS2CLIPS_FILE_VERSION, cs2ClipsFileSchema } from '../../shared/cs2clips' // cs2clips
 import { isInEffect as msiInEffect, MSIMODE_FILE, MSIMODE_FILE_VERSION, msiModeFileSchema } from '../../shared/msimode' // msimode
+import { APPOUT_FILE, APPOUT_FILE_VERSION, appOutFileSchema } from '../../shared/appout' // appout
 import { PTT_FILE, PTT_FILE_VERSION, pttFileSchema } from '../../shared/ptt' // ptt
 import { COREPARK_FILE, COREPARK_FILE_VERSION, coreParkFileSchema } from '../../shared/corepark' // corepark
 import { CPULIMIT_FILE, CPULIMIT_FILE_VERSION, cpuLimitFileSchema } from '../../shared/cpulimit' // cpulimit
@@ -711,6 +712,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // msimode: end
+  // appout: begin
+  {
+    name: APPOUT_FILE,
+    get label(): string {
+      return t('appout.files.label')
+    },
+    required: false,
+    currentVersion: APPOUT_FILE_VERSION,
+    describe(_v, raw) {
+      const d = appOutFileSchema.parse(raw)
+      return [t('appout.files.changed', { count: d.held.filter((h) => h.owners.length > 0).length }), t('appout.files.waiting', { count: d.held.filter((h) => h.pending).length })]
+    }
+  },
+  // appout: end
   // ptt: begin
   {
     name: PTT_FILE,

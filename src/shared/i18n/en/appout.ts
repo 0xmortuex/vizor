@@ -1,0 +1,83 @@
+/** English texts of the "appout" area: each app's own output and input device (src/main/appout/, Audio › App volumes). */
+import type { AreaCatalog } from '../types'
+
+export const appout = {
+  // the card
+  title: "Each app's device",
+  intro:
+    'Send each app to its own device: Discord to your headset, the game and Spotify to your speakers. Windows does this itself (the same setting as Settings › Sound › Volume mixer), so no virtual cable is needed. Vizor changes an app only when you pick a device here.',
+  loading: 'Reading the apps and devices…',
+  loadError: "The apps' devices could not be read",
+  refreshError: 'The list could not be read again',
+  output: 'Output',
+  input: 'Input',
+  outputOf: 'Output device of {app}',
+  inputOf: 'Input device of {app}',
+  default: 'Default',
+  notConnectedOption: 'A device that is not connected',
+  playing: 'Playing',
+  quiet: 'Quiet',
+  changed: 'Changed by Vizor',
+  noApps: 'No app is using sound right now. Start the app (and let it play something), then it shows up here.',
+  resetAll: 'Reset all to default',
+  resetRun: "Setting every app's device back to Default",
+  resetDone: { zero: 'No app had its own device.', one: '{count} app is back on Default.', other: '{count} apps are back on Default.' },
+  resetProblems: { zero: 'No app could be set back: {problems}', one: '{count} app is back on Default. Not done: {problems}', other: '{count} apps are back on Default. Not done: {problems}' },
+  setRun: "Changing the app's device",
+  restartHint: 'If {app} keeps playing on the old device, close it and open it again. Many apps only switch when they start.',
+  restartNote: 'Many apps (games, Discord, browsers) pick up a new device only after a restart. Windows keeps the choice for the app, also after it closes.',
+  safeMode: 'Safe mode',
+  safeModeBody: "These are sample apps and devices. Nothing on this PC is read or changed.",
+  unsupported: 'Not supported on this Windows version',
+  fileProblem: "Vizor's record of app devices could not be read",
+  resetBroken: 'Keep a copy and start fresh',
+  resetBrokenRun: "Starting the app device record fresh",
+  gameActive: 'A game is sending apps to other devices',
+  gameActiveBody: 'While {games} runs, its rule (below, under each game) chooses the device. Everything is put back when the game closes.',
+  pending: 'Waiting for apps to open',
+  pendingBody: 'These apps were closed when their device had to be put back: {apps}. Vizor puts it back the next time they open (they may need one more restart then).',
+  debugLine: 'Windows build {build}, interface {variant}. Outputs: {outputs}, inputs: {inputs}, records held: {changed}.',
+  // a game's rule line (Audio › App volumes and the game profile panel)
+  'rule.output': 'Output device',
+  'rule.outputFor': 'Output device of {app} while this game runs',
+  'rule.missing': '{name} (not connected)',
+  'rule.problem': 'The output devices could not be read: {problem}',
+  // what the main process says
+  recovered: { zero: 'Nothing had to be put back.', one: 'Vizor put back the device of {count} app that a game had changed when Vizor last stopped.', other: 'Vizor put back the devices of {count} apps that a game had changed when Vizor last stopped.' },
+  recoveredWaiting: {
+    zero: 'Some apps were closed; their device is put back when they open: {apps}.',
+    one: 'Vizor put back the device of {count} app. These were closed and are put back when they open: {apps}.',
+    other: 'Vizor put back the devices of {count} apps. These were closed and are put back when they open: {apps}.'
+  },
+  'err.windowsOnly': 'Each app’s device can only be chosen on Windows.',
+  'err.tooOld': 'Not supported on this Windows version (build {build}). Windows 10 version 1803 (build 17134) or later is needed.',
+  'err.unsupportedBuild': 'Not supported on this Windows version (build {build}): Windows did not offer the per-app device setting ({detail}).',
+  'err.run': 'PowerShell could not read or change the app devices: {error}',
+  'err.badAnswer': 'PowerShell gave an answer Vizor could not read ({error}).',
+  'err.noAnswer': 'Windows gave no reason.',
+  'err.notConnected': 'That device is not connected.',
+  'err.notKept': 'Windows did not keep the change.',
+  'err.notRunning': 'The app is not running.',
+  'err.notRunningNamed': '{app} is not running. Open it (and let it play something) first.',
+  'err.notConnectedNamed': 'The device chosen for {app} is not connected.',
+  'err.protected': 'This app is never changed.',
+  'err.read': 'Its device could not be read: {error}',
+  'err.store': 'Nothing is changed until this is sorted out: {error}',
+  'err.couldNotSet': '{app}: {error}',
+  'err.couldNotPutBack': '{app} could not be put back: {error}',
+  'err.deviceMissing': '{app} was not sent to {device}: that device is not connected.',
+  'err.gameFailed': "No app of the game's rule could be sent to its device: {problems}",
+  'err.gameSome': "Some apps of the game's rule could not be sent to their device: {problems}",
+  'err.recover': 'Some app devices could not be put back: {problems}',
+  'err.recoverShort': 'App devices a game had changed could not all be put back: {problems}',
+  'err.noRef': 'This line does not say which app it changed.',
+  // Doctor's data files
+  'files.label': 'App devices (what each app had before Vizor changed it)',
+  'files.changed': { zero: 'no app changed', one: '{count} app changed', other: '{count} apps changed' },
+  'files.waiting': { zero: 'none waiting', one: '{count} waiting to be put back', other: '{count} waiting to be put back' },
+  // search
+  'search.card': "Each app's device (output per app)",
+  'search.reset': 'Reset all app devices to default',
+  'search.kw':
+    'output device, input device, per app, app device, audio device, headset, speakers, headphones, discord, spotify, game, route, routing, audio router, eartrumpet, volume mixer, app volume and device preferences, default device, microphone per app, sound output'
+} as const satisfies AreaCatalog

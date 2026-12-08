@@ -5,9 +5,10 @@
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
-import type { MixerApp, MixerRuleEntry } from '../../../../shared/mixer'
+import { setsVolume, type MixerApp, type MixerRuleEntry } from '../../../../shared/mixer' // appout: setsVolume
 import { Badge, Button } from '../../components/ui'
 import { useI18n } from '../../i18n'
+import { useAppOutOutputs } from './appout-devices' // appout
 import './mixer-rule.css'
 
 /** The rule of one game: "when it runs: this app at this volume, that app muted". Saved with the button. */
@@ -27,6 +28,7 @@ export function RuleEditor({
   const { t, fmt } = useI18n()
   const [rows, setRows] = useState<MixerRuleEntry[]>(saved)
   const [adding, setAdding] = useState('')
+  const outputs = useAppOutOutputs() // appout
   const savedKey = JSON.stringify(saved)
   // The rule can be changed from the other page (or by a migration): show what is saved when it changes.
   useEffect(() => setRows(JSON.parse(savedKey) as MixerRuleEntry[]), [savedKey])
@@ -84,10 +86,36 @@ export function RuleEditor({
               <option value="unmute">{t('audio.mixer.unmute')}</option>
             </select>
           </label>
+          {/* appout: begin (the app's own output device while the game runs) */}
+          <label className="small">
+            {t('appout.rule.output')}{' '}
+            <select
+              className="input mixer-rule-output"
+              aria-label={t('appout.rule.outputFor', { app: r.app })}
+              value={r.output?.id ?? ''}
+              disabled={outputs.devices.length === 0 && r.output === undefined}
+              onChange={(e) => {
+                const { output: _o, ...rest } = r
+                void _o
+                const d = outputs.devices.find((x) => x.id === e.target.value)
+                setRows(rows.map((x, j) => (j === i ? (d ? { ...rest, output: { id: d.id, name: d.name.slice(0, 120) } } : rest) : x)))
+              }}
+            >
+              <option value="">{t('audio.mixer.leave')}</option>
+              {outputs.devices.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+              {r.output && !outputs.devices.some((d) => d.id === r.output?.id) && <option value={r.output.id}>{t('appout.rule.missing', { name: r.output.name })}</option>}
+            </select>
+          </label>
+          {/* appout: end */}
           <Button size="small" variant="ghost" icon={Trash2} iconOnly aria-label={t('audio.mixer.removeFromRule', { app: r.app })} onClick={() => setRows(rows.filter((_, j) => j !== i))} />
-          {r.volume === undefined && r.mute === undefined && <span className="small muted">{t('audio.mixer.chooseOne')}</span>}
+          {!setsVolume(r) && r.output === undefined && <span className="small muted">{t('audio.mixer.chooseOne')}</span>} {/* appout: or an output device */}
         </div>
       ))}
+      {rows.some((r) => r.output !== undefined) && outputs.problem !== null && <p className="small muted" style={{ margin: '4px 0 0' }}>{t('appout.rule.problem', { problem: outputs.problem })}</p>} {/* appout */}
       <div className="mixer-rule-add">
         <input
           className="input"
@@ -112,7 +140,7 @@ export function RuleEditor({
         <Button size="small" icon={Plus} onClick={add} disabled={adding.trim() === ''}>
           {t('audio.mixer.addProgram')}
         </Button>
-        <Button size="small" variant="primary" disabled={!dirty || rows.some((r) => r.volume === undefined && r.mute === undefined)} onClick={() => onSave(gameId, rows.length === 0 ? null : rows)}>
+        <Button size="small" variant="primary" disabled={!dirty || rows.some((r) => !setsVolume(r) && r.output === undefined)} /* appout: or an output device */ onClick={() => onSave(gameId, rows.length === 0 ? null : rows)}>
           {t('audio.mixer.saveRule')}
         </Button>
       </div>

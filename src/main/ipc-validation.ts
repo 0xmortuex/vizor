@@ -66,6 +66,7 @@ import { startOptsIpcArgSchemas } from './startopts/ipc-schemas' // startopts: i
 import { vexLinkIpcArgSchemas } from './vexbridge/ipc-schemas' // bridge: import
 import { dlPauseIpcArgSchemas } from './dlpause/ipc-schemas' // dlpause: import
 import { msiModeIpcArgSchemas } from './msimode/ipc-schemas' // msimode: import
+import { appOutIpcArgSchemas } from './appout/ipc-schemas' // appout: import
 import { pttIpcArgSchemas } from './ptt/ipc-schemas' // ptt: import
 import { schedabIpcArgSchemas } from './schedab/ipc-schemas' // schedab: import
 import { driftIpcArgSchemas } from './drift/ipc' // drift: import
@@ -241,6 +242,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...vexLinkIpcArgSchemas, // bridge: registered here
   ...dlPauseIpcArgSchemas, // dlpause: registered here
   ...msiModeIpcArgSchemas, // msimode: registered here
+  ...appOutIpcArgSchemas, // appout: registered here
   ...pttIpcArgSchemas, // ptt: registered here
   ...schedabIpcArgSchemas, // schedab: registered here
   ...dpcDocIpcArgSchemas, // dpcdoc: registered here

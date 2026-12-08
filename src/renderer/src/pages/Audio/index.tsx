@@ -19,6 +19,7 @@ import { AudioStrip } from './AudioStrip'
 import { HotkeysTab } from './Hotkeys'
 import { GamePresetsCard, TestMicCard } from './MicTools'
 import { MixerTab } from './MixerTab' // mixer
+import { AppOutCard } from './AppOutCard' // appout
 import { LimiterCard } from './LimiterCard' // limiter
 import { FootEqCard } from '../footeq/FootEqCard' // footeq
 import { DpcDocCard } from '../dpcdoc/DpcDocCard' // dpcdoc
@@ -171,6 +172,7 @@ export function AudioPage(): ReactNode {
         </div>
       )}
       {audioTab === 'mixer' && <div data-search-id="audio.mixer"><MixerTab run={run} /></div>}
+      {audioTab === 'mixer' && <div style={{ marginTop: 16 }}><AppOutCard run={run} /></div>} {/* appout: each app's own device */}
       {audioTab === 'mixer' && <div className="limiter-after-mixer"><LimiterCard run={run} /></div>} {/* limiter */}
       {audioTab === 'mixer' && <div style={{ marginTop: 16 }}><FootEqCard /></div>} {/* footeq: Game EQ through Equalizer APO */}
       {audioTab === 'mixer' && <div style={{ marginTop: 16 }}><HpEqCard /></div>} {/* hpeq: Headphone EQ by model (AutoEq) */}

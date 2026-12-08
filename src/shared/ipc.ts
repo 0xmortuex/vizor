@@ -1036,6 +1036,24 @@ export const MSIMODE_INVOKE_CHANNELS = ['msimode:get', 'msimode:plan', 'msimode:
 export type MsiModeChannel = (typeof MSIMODE_INVOKE_CHANNELS)[number]
 // msimode: end (types)
 
+// appout: begin (types; merged into InvokeMap by this interface declaration)
+import type { AppOutFlow, AppOutResetResult, AppOutState } from './appout'
+
+export interface InvokeMap {
+  /** The running apps with sound, the devices and each app's own device (also puts back a closed app that was waiting). */
+  'appout:state': { args: []; result: AppOutState }
+  /** Send one app to a device (null = Default). Records what it had first; raises with that app's problem. */
+  'appout:set': { args: [{ exe: string; flow: AppOutFlow; id: string | null }]; result: AppOutState }
+  /** Every listed app with its own device goes back to Default. */
+  'appout:resetAll': { args: []; result: AppOutResetResult }
+  /** appout.json could not be read: move it aside (never deleted) and start fresh. */
+  'appout:resetBroken': { args: []; result: AppOutState }
+}
+
+export const APPOUT_INVOKE_CHANNELS = ['appout:state', 'appout:set', 'appout:resetAll', 'appout:resetBroken'] as const satisfies readonly (keyof InvokeMap)[]
+export type AppOutChannel = (typeof APPOUT_INVOKE_CHANNELS)[number]
+// appout: end (types)
+
 // ptt: begin (types; merged into InvokeMap and EventMap by these interface declarations)
 import type { CaptureList, PttPatch, PttSnapshot } from './ptt'
 
@@ -1809,6 +1827,7 @@ export const INVOKE_CHANNELS = [
   ...VEXLINK_INVOKE_CHANNELS, // bridge: registered here
   ...DLPAUSE_INVOKE_CHANNELS, // dlpause: registered here
   ...MSIMODE_INVOKE_CHANNELS, // msimode: registered here
+  ...APPOUT_INVOKE_CHANNELS, // appout: registered here
   ...PTT_INVOKE_CHANNELS, // ptt: registered here
   ...SCHEDAB_INVOKE_CHANNELS, // schedab: registered here
   ...DPCDOC_INVOKE_CHANNELS, // dpcdoc: registered here
