@@ -65,6 +65,7 @@ import { COREPARK_FILE } from '../../shared/corepark' // corepark
 import { CPULIMIT_FILE } from '../../shared/cpulimit' // cpulimit
 import { LIMITER_FILE } from '../../shared/limiter' // limiter
 import { FOOTEQ_FILE } from '../../shared/footeq' // footeq
+import { HPEQ_FILE } from '../../shared/hpeq' // hpeq
 import { TEAMMATES_FILE } from '../../shared/teammates' // mate
 import { DRIFT_FILE } from '../../shared/drift' // drift
 
@@ -179,6 +180,10 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
     { path: ['connected'], empty: false, why: 'whether Equalizer APO on this PC has the Include line of Vizor (another PC connects itself)' },
     { path: ['device'], empty: null, why: 'a playback device of this PC' }
   ]), // footeq: the Game EQ preset and custom bands
+  [HPEQ_FILE]: area('audio', [
+    { path: ['enabled'], empty: false, why: 'whether Equalizer APO on this PC has the Include line of the headphone EQ (another PC turns it on itself)' },
+    { path: ['device'], empty: null, why: 'a playback device of this PC' }
+  ]), // hpeq: the chosen headphone model and its checked correction
   // mate: on/off and the suppressor travel; the cable and the output are devices of this PC
   [TEAMMATES_FILE]: area('audio', [
     { path: ['inputName'], empty: null, why: 'a virtual cable of this PC' },

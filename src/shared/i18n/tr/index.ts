@@ -70,6 +70,7 @@ import { nvprofile } from './nvprofile' // nvprofile
 import { cpulimit } from './cpulimit' // cpulimit
 import { limiter } from './limiter' // limiter
 import { footeq } from './footeq' // footeq
+import { hpeq } from './hpeq' // hpeq
 import { drift } from './drift' // drift
 
 export const tr = {
@@ -142,5 +143,6 @@ export const tr = {
   limiter, // limiter
   bound, // bound
   footeq, // footeq
+  hpeq, // hpeq
   drift // drift
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

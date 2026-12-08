@@ -68,6 +68,7 @@ import { nvprofile } from './nvprofile' // nvprofile
 import { cpulimit } from './cpulimit' // cpulimit
 import { limiter } from './limiter' // limiter
 import { footeq } from './footeq' // footeq
+import { hpeq } from './hpeq' // hpeq
 import { drift } from './drift' // drift
 
 export const en = {
@@ -140,5 +141,6 @@ export const en = {
   limiter, // limiter
   bound, // bound
   footeq, // footeq
+  hpeq, // hpeq
   drift // drift
 } as const
