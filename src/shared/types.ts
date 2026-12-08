@@ -7,6 +7,7 @@ import type { GameChildView } from './game-tree'
 import type { CrosshairStatus, GammaPresetId } from './schemas'
 import type { ThrottleSensor } from './throttle' // throttle
 import type { PresentModeView } from './present-mode' // latbadge
+import type { BoundLive } from './bound' // bound
 
 export interface ProcessInfo {
   pid: number
@@ -232,6 +233,8 @@ export interface OverlayMetrics {
   frametimesMs?: number[]
   /** latbadge: the present-mode badge. Absent while the badges are off; null while no mode is known (no FPS yet). */
   presentMode?: PresentModeView | null
+  /** bound: the CPU-/GPU-limited badge. Absent while the badge is off; null while no capture shows FPS. */
+  bound?: BoundLive | null
 }
 
 /** Editing commands the renderer may ask the main process to run on the focused field. */

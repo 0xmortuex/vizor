@@ -27,6 +27,7 @@ import type { RecapObs } from '../../shared/obs' // obs
 import { fmt, t } from '../i18n'
 import { VersionedStore, type VersionedFileSpec } from '../versioned-store'
 import { RecapPingTracker } from './ping-tracker'
+import { buildBoundRecap, type BoundRunData, type RecapBound } from '../../shared/bound-recap' // bound
 
 /** Upgrade steps from older recap.json versions (none yet). */
 export const RECAP_MIGRATIONS: Record<number, (raw: unknown) => unknown> = {}
@@ -56,7 +57,9 @@ export interface RecapDeps {
   /** recapsafe: write a line to the app log (used when what was recorded could not be read). */
   log: (line: string) => void,
   /** obs: what OBS did during a session (clips, skipped frames); collected by the OBS service. */
-  obs?: { gameStarted(gameId: string): void; take(gameId: string): RecapObs | null }
+  obs?: { gameStarted(gameId: string): void; take(gameId: string): RecapObs | null },
+  /** bound: the finished run's CPU/GPU states and stutter counts (recap/bound-collector.ts), by the game's exe. */
+  bound?: { take(exe: string): BoundRunData | null },
 }
 
 export class RecapService {
@@ -100,7 +103,7 @@ export class RecapService {
    */
   sessionFinished(rec: SessionRecord, notify: boolean): Recap {
     const ping = this.ping.take(rec.gameId) // recapsafe
-    const recap: Recap = { ...buildRecap(rec, this.d.history(), ping, undefined, this.d.obs?.take(rec.gameId) ?? null), ...this.slowdownsOf(rec, ping) } // lagwhy: slowdowns; obs; recapsafe
+    const recap: Recap = { ...buildRecap(rec, this.d.history(), ping, undefined, this.d.obs?.take(rec.gameId) ?? null), ...this.slowdownsOf(rec, ping), ...this.boundOf(rec) } // lagwhy: slowdowns; obs; recapsafe; bound
     this.store.update((f) => addRecap(f, recap))
     this.changed()
     if (notify && this.store.get().settings.notify) {
@@ -127,6 +130,15 @@ export class RecapService {
     }
   }
   // recapsafe: end
+
+  // bound: begin
+  /** What limited the FPS and the stutter score, compared with this game's earlier recaps. Absent without the collector. */
+  private boundOf(rec: SessionRecord): { bound?: RecapBound } {
+    if (!this.d.bound) return {}
+    const previous = (this.store.get().games[rec.gameId] ?? []).filter((r) => r.sessionId !== rec.id).map((r) => r.bound)
+    return { bound: buildBoundRecap(this.d.bound.take(rec.exe), rec.summary, previous) }
+  }
+  // bound: end
 
   dismiss(gameId: string, sessionId: string): RecapSnapshot {
     const next = dismissRecap(this.store.get(), gameId, sessionId)

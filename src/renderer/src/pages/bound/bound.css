@@ -1,0 +1,144 @@
+/* bound: "What limited your FPS" and the stutter score in the game recap card (RecapBound.tsx). Theme variables only. */
+.bound-recap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+}
+
+.bound-strip-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bound-strip {
+  display: block;
+  width: 100%;
+  height: 18px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+/* A thin gap in the surface colour between stretches, so neighbouring states stay apart. */
+.bound-seg {
+  stroke: var(--surface-card);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.bound-seg[data-state='gpu'],
+.bound-swatch[data-state='gpu'] {
+  fill: var(--accent);
+  background: var(--accent);
+}
+
+.bound-seg[data-state='cpu'],
+.bound-swatch[data-state='cpu'] {
+  fill: var(--warn);
+  background: var(--warn);
+}
+
+.bound-seg[data-state='balanced'],
+.bound-swatch[data-state='balanced'] {
+  fill: var(--ok);
+  background: var(--ok);
+}
+
+.bound-seg[data-state='cap'],
+.bound-swatch[data-state='cap'] {
+  fill: var(--text-muted);
+  background: var(--text-muted);
+}
+
+.bound-seg[data-state='none'] {
+  fill: var(--edge-card);
+}
+
+.bound-swatch[data-state='none'] {
+  background: var(--edge-card);
+}
+
+.bound-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text);
+}
+
+.bound-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bound-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid var(--edge-control);
+}
+
+.bound-stutter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--edge-card);
+}
+
+.bound-stutter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.bound-stutter-row > .stack {
+  flex: 1 1 220px;
+}
+
+.bound-score {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.bound-spark {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bound-spark-base {
+  stroke: var(--edge-card);
+  stroke-width: 1px;
+  stroke-dasharray: 3 3;
+}
+
+.bound-spark-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.bound-spark-dot {
+  fill: var(--accent);
+}
+
+.bound-spark-this {
+  fill: var(--accent);
+  stroke: var(--surface-card);
+  stroke-width: 2px;
+}

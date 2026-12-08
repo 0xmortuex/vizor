@@ -57,6 +57,7 @@ import { dnd } from './dnd' // dnd
 import { obs } from './obs' // obs
 import { dlpause } from './dlpause' // dlpause
 import { latbadge } from './latbadge' // latbadge
+import { bound } from './bound' // bound
 import { cs2clips } from './cs2clips' // cs2clips
 import { msimode } from './msimode' // msimode
 import { ptt } from './ptt' // ptt
@@ -136,5 +137,6 @@ export const en = {
   nvprofile, // nvprofile
   cpulimit, // cpulimit
   limiter, // limiter
+  bound, // bound
   footeq // footeq
 } as const
