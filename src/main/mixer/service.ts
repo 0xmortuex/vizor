@@ -17,7 +17,7 @@
  *    profile step held programs under "profile:<gameId>"; such a record left by a crash is put back only
  *    (by the profile engine at start-up, History's Undo, or "Restore my volumes"), never applied again.
  */
-import { describeEntries, groupSessions, isProtectedExe, MIXER_MAX_HELD, percentOf, mixerRuleSchema, type MixerHeld, type MixerRule, type MixerRuleEntry, type MixerSession, type MixerSnapshot } from '../../shared/mixer'
+import { describeEntries, groupSessions, isProtectedExe, MIXER_MAX_HELD, percentOf, mixerRuleSchema, setsVolume, type MixerHeld, type MixerRule, type MixerRuleEntry, type MixerSession, type MixerSnapshot } from '../../shared/mixer'
 import type { ChangeRecorder } from '../restore/types'
 import type { MixerBackend } from './backend'
 import type { MixerStore } from './store'
@@ -28,8 +28,19 @@ export interface MixerTimers {
   clearInterval(handle: unknown): void
 }
 
+// appout: begin
+/** Where a rule line's output device goes: the per-app device service (appout/service.ts). */
+export interface MixerRoutes {
+  gameStarted(gameId: string, gameName: string, entries: { app: string; output: { id: string; name: string } }[]): Promise<void>
+  poll(): Promise<void>
+  gameExited(gameId: string): Promise<string[]>
+}
+// appout: end
+
 export interface MixerServiceDeps {
   backend: MixerBackend
+  /** appout: applies and puts back the output devices of a game's rule. */
+  routes?: MixerRoutes
   store: MixerStore
   recorder?: ChangeRecorder
   /** The program file name of this app itself (its own sounds are never changed here). */
@@ -201,7 +212,23 @@ export class MixerService {
       // Polling starts first: a program that is not running yet is picked up when it appears.
       this.startPolling()
       // When nothing could be applied this raises; what was applied is put back by the exit path.
-      await this.reconcile()
+      // appout: begin (the volumes and the output devices each run even when the other raises; both errors are said)
+      const errors: string[] = []
+      try {
+        await this.reconcile()
+      } catch (err) {
+        errors.push(msg(err))
+      }
+      const outputs = rule.entries.flatMap((e) => (e.output ? [{ app: e.app, output: e.output }] : []))
+      if (this.d.routes && outputs.length > 0) {
+        try {
+          await this.d.routes.gameStarted(gameId, gameName, outputs)
+        } catch (err) {
+          errors.push(msg(err))
+        }
+      }
+      if (errors.length > 0) throw new Error(errors.join(' '))
+      // appout: end
     })
   }
 
@@ -216,6 +243,15 @@ export class MixerService {
       const r = await this.releaseOwner(`${GAME}${gameId}`)
       this.settleGameJournal(game, r)
       this.forgetGameName(gameId)
+      // appout: begin
+      if (this.d.routes) {
+        try {
+          r.problems.push(...(await this.d.routes.gameExited(gameId)))
+        } catch (err) {
+          r.problems.push(msg(err))
+        }
+      }
+      // appout: end
       return r.problems
     })
   }
@@ -328,6 +364,7 @@ export class MixerService {
       const owner = `${GAME}${game.id}`
       const items: { s: MixerSession; e: MixerRuleEntry }[] = []
       for (const e of rule.entries) {
+        if (!setsVolume(e)) continue // appout: a line with only an output device is the routes' job
         for (const s of sessions) {
           if (s.system || s.exe !== e.app) continue
           if (isProtectedExe(s.exe, this.d.ownExe, t).protected) continue
@@ -501,7 +538,7 @@ export class MixerService {
     const f = this.d.store.get()
     for (const g of [...this.active].reverse()) {
       if (!owners.includes(`${GAME}${g.id}`)) continue
-      const e = f.rules[g.id]?.entries.find((x) => x.app === exe)
+      const e = f.rules[g.id]?.entries.find((x) => x.app === exe && setsVolume(x)) // appout: setsVolume
       if (e) return e
     }
     return null
@@ -536,6 +573,7 @@ export class MixerService {
         if (this.active.length === 0) return
         await this.reconcile()
       })
+      await this.d.routes?.poll() // appout: an app opened after the game gets its device too
       this.lastPollProblem = ''
     } catch (err) {
       const m = msg(err)

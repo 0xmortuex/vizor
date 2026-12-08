@@ -44,16 +44,29 @@ export const mixerExeSchema = z
   .transform((s) => s.trim().toLowerCase())
   .refine((s) => s.length > 0, 'a program file name')
 
+// appout: begin
+/** The output device a game's rule sends an app to (Windows' per-app device). The name is kept for when the device is unplugged. */
+export const mixerRuleOutputSchema = z.object({ id: z.string().min(1).max(300), name: z.string().min(1).max(120) }).strict()
+export type MixerRuleOutput = z.infer<typeof mixerRuleOutputSchema>
+// appout: end
+
 export const mixerRuleEntrySchema = z
   .object({
     app: mixerExeSchema,
     /** 0 to 100, or absent to leave the volume alone. */
     volume: z.number().int().min(0).max(100).optional(),
     /** true = mute, false = make sure it is not muted, absent = leave the mute alone. */
-    mute: z.boolean().optional()
+    mute: z.boolean().optional(),
+    /** appout: send the app to this output device while the game runs; absent = leave it alone. */
+    output: mixerRuleOutputSchema.optional()
   })
   .strict()
-  .refine((e) => e.volume !== undefined || e.mute !== undefined, 'a rule line must set a volume, a mute, or both')
+  .refine((e) => e.volume !== undefined || e.mute !== undefined || e.output !== undefined, 'a rule line must set a volume, a mute or an output device') // appout: or an output device
+
+/** appout: does this rule line change the volume or the mute (a line can set only an output device). */
+export function setsVolume(e: { volume?: number | undefined; mute?: boolean | undefined }): boolean {
+  return e.volume !== undefined || e.mute !== undefined
+}
 
 export const mixerRuleSchema = z
   .object({ entries: z.array(mixerRuleEntrySchema).max(MIXER_MAX_ENTRIES_PER_RULE) })

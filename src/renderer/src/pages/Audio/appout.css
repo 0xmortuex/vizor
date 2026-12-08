@@ -1,0 +1,20 @@
+/* appout: each app's own output (and input) device, on Audio › App volumes */
+.appout-list { display: flex; flex-direction: column; }
+.appout-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr);
+  gap: 6px 16px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--edge-card);
+}
+.appout-row:last-child { border-bottom: 0; }
+.appout-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.appout-badges { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.appout-picks { display: flex; flex-wrap: wrap; gap: 8px 14px; min-width: 0; }
+.appout-pick { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 220px; }
+.appout-pick > span { flex: 0 0 auto; color: var(--text-muted); }
+.appout-pick select { flex: 1 1 auto; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.appout-error { grid-column: 1 / -1; margin: 0; color: var(--danger); }
+.appout-note { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 760px) { .appout-row { grid-template-columns: 1fr; } }

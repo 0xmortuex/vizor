@@ -62,6 +62,7 @@ import { latbadge } from './latbadge' // latbadge
 import { bound } from './bound' // bound
 import { cs2clips } from './cs2clips' // cs2clips
 import { msimode } from './msimode' // msimode
+import { appout } from './appout' // appout
 import { ptt } from './ptt' // ptt
 import { adshide } from './adshide' // adshide
 import { schedab } from './schedab' // schedab
@@ -132,6 +133,7 @@ export const tr = {
   latbadge, // latbadge
   cs2clips, // cs2clips
   msimode, // msimode
+  appout, // appout
   ptt, // ptt
   adshide, // adshide
   schedab, // schedab

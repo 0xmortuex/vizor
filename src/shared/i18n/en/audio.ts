@@ -226,7 +226,7 @@ export const audio = {
   'mixer.muteIt': 'Mute it',
   'mixer.unmute': 'Make sure it is not muted',
   'mixer.removeFromRule': 'Remove {app} from the rule',
-  'mixer.chooseOne': 'Choose a volume or a mute, or remove this line.',
+  'mixer.chooseOne': 'Choose a volume, a mute or an output device, or remove this line.', // appout: or an output device
   'mixer.programPlaceholder': 'Program name, such as discord.exe',
   'mixer.addTo': 'Add a program to the rule for {game}',
   'mixer.addProgram': 'Add program',

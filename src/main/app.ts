@@ -120,6 +120,14 @@ import { MixerService } from './mixer/service'
 import { MixerStore } from './mixer/store'
 import { MIXER_FILE } from '../shared/mixer'
 // mixer: end
+// appout: begin (imports)
+import { FileAppOutBackend, MemoryAppOutBackend, PowerShellAppOutBackend } from './appout/backend'
+import { APPOUT_SPEC, AppOutService } from './appout/service'
+import { createAppOutHandlers } from './appout/handlers'
+import { appOutOwner } from './appout/owner'
+import { APPOUT_FILE } from '../shared/appout'
+import { VersionedStore } from './versioned-store'
+// appout: end (imports)
 // doctor: begin (imports)
 import { REQUIRED_BUNDLE_FILES } from '../shared/zapret'
 import { winwsBinDir } from './bypass/winws-args'
@@ -2123,7 +2131,20 @@ export async function startApp(): Promise<void> {
     reportError: (message) => controller.reportError(message)
   })
   // limiter: end
+  // appout: begin (each app's own output/input device, Windows' per-app choice; a game's rule line can set one. Safe mode: sample apps in memory, or VIZOR_APPOUT_FAKE=<json file>)
+  const appOutFake = safeMode ? (process.env['VIZOR_APPOUT_FAKE'] ?? null) : null
+  const appOutService = new AppOutService({
+    backend: appOutFake ? new FileAppOutBackend(appOutFake) : safeMode ? new MemoryAppOutBackend() : new PowerShellAppOutBackend(),
+    store: VersionedStore.open(path.join(dataDir, APPOUT_FILE), APPOUT_SPEC),
+    recorder: journal,
+    ownExe: path.basename(process.execPath).toLowerCase(),
+    safeMode,
+    log: (line) => helperLog.info(line),
+    reportError: (message) => controller.reportError(message)
+  })
+  // appout: end
   mixerService = new MixerService({
+    routes: appOutService, // appout: a rule line's output device
     backend: limiter.wrapMixer(mixerBackend), // limiter: reads and sets the person's own level
     store: MixerStore.open(path.join(dataDir, MIXER_FILE)),
     recorder: journal, // restore
@@ -3511,6 +3532,7 @@ export async function startApp(): Promise<void> {
       shell.showItemInFolder(file)
     }),
     // msimode: end
+    ...createAppOutHandlers(appOutService), // appout: handlers
     ...createSchedabHandlers(sched, schedAb), // schedab: handlers
     ...createCoreParkHandlers(corePark, coreParkStepListed), // corepark: handlers
     ...createNvProfileHandlers(nvProfile), // nvprofile: handlers
@@ -4111,6 +4133,14 @@ export async function startApp(): Promise<void> {
   }
   limiter.start()
   // limiter: end
+  // appout: begin (app devices a game's rule still had changed when Vizor ended are put back)
+  try {
+    const note = await appOutService.recoverOnStartup()
+    if (note) helperLog.info(`appout: ${note}`)
+  } catch (err) {
+    controller.reportError(t('appout.err.recoverShort', { problems: (err as Error).message }))
+  }
+  // appout: end
   await controller.init()
   // corepark: begin (CPU values a crash left in the power plan while no profile step lists them: put back after the profiles did theirs)
   try {
@@ -4147,6 +4177,7 @@ export async function startApp(): Promise<void> {
     })
     restoreService.register(micOwner({ restorePoint: () => (audioHub as AudioHub).microphoneRestorePoint(), undoGamePreset: () => (audioHub as AudioHub).undoGamePreset() }))
     restoreService.register(mixerOwner(mixerService as MixerService)) // mixer
+    restoreService.register(appOutOwner(appOutService)) // appout
     restoreService.register(devWatch.owner()) // devwatch
     restoreService.register(profileOwner(profiles)) // profiles: History's Undo puts back one step
     restoreService.register(optimizeOwner(optimize)) // optimize: the game boost settings an Optimize run changed
