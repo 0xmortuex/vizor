@@ -42,6 +42,7 @@ import { COREPARK_FILE, COREPARK_FILE_VERSION, coreParkFileSchema } from '../../
 import { CPULIMIT_FILE, CPULIMIT_FILE_VERSION, cpuLimitFileSchema } from '../../shared/cpulimit' // cpulimit
 import { LIMITER_FILE, LIMITER_FILE_VERSION, limiterFileSchema } from '../../shared/limiter' // limiter
 import { FOOTEQ_FILE, FOOTEQ_FILE_VERSION, footEqFileSchema } from '../../shared/footeq' // footeq
+import { HPEQ_FILE, HPEQ_FILE_VERSION, hpEqFileSchema } from '../../shared/hpeq' // hpeq
 import { TEAMMATES_FILE, TEAMMATES_FILE_VERSION, teammatesFileSchema } from '../../shared/teammates' // mate
 import { LAUNCH_FILE, LAUNCH_FILE_VERSION, launchFileSchema, MAX_LAUNCH_EXES } from '../../shared/launch' // launch
 // saferun: begin
@@ -787,6 +788,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // footeq: end
+  // hpeq: begin
+  {
+    name: HPEQ_FILE,
+    get label(): string {
+      return t('hpeq.files.label')
+    },
+    required: false,
+    currentVersion: HPEQ_FILE_VERSION,
+    describe(_v, raw) {
+      const d = hpEqFileSchema.parse(raw)
+      return [d.model ? t('hpeq.files.model', { name: d.model.name, source: d.model.source }) : t('hpeq.files.noModel'), t(d.enabled ? 'hpeq.files.on' : 'hpeq.files.off')]
+    }
+  },
+  // hpeq: end
   // mate: begin
   {
     name: TEAMMATES_FILE,

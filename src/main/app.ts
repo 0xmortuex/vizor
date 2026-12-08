@@ -332,6 +332,12 @@ import { fakeEapoFinder, realEapoFinder } from './footeq/eapo'
 import { createFootEqHandlers } from './footeq/handlers'
 import { EAPO_DOWNLOAD_URL, FOOTEQ_FILE } from '../shared/footeq'
 // footeq: end (imports)
+// hpeq: begin (imports)
+import { HpEqService } from './hpeq/service'
+import { fakeAutoEqSource, realAutoEqSource } from './hpeq/source'
+import { createHpEqHandlers } from './hpeq/handlers'
+import { AUTOEQ_CACHE_DIR, AUTOEQ_REPO_URL, HPEQ_FILE } from '../shared/hpeq'
+// hpeq: end (imports)
 // mate: begin (imports)
 import { TeammatesService } from './teammates/service'
 import { createTeammatesHandlers } from './teammates/handlers'
@@ -3449,6 +3455,33 @@ export async function startApp(): Promise<void> {
     }
   })
   // footeq: end
+  // hpeq: begin (Headphone EQ: AutoEq corrections downloaded on demand into the data folder, played through EAPO like the Game EQ. Safe mode: a fake AutoEq and the same pretend EAPO folder)
+  const hpEq = new HpEqService({
+    filePath: path.join(dataDir, HPEQ_FILE),
+    cacheDir: path.join(dataDir, AUTOEQ_CACHE_DIR),
+    finder: safeMode
+      ? fakeEapoFinder(process.env['VIZOR_EAPO_FAKE'] === 'missing' ? null : path.join(dataDir, 'eapo-fake', 'config'), () => ['{sample-speakers}', '{sample-headset}'])
+      : realEapoFinder(),
+    source: safeMode ? fakeAutoEqSource(process.env['VIZOR_AUTOEQ_FAKE'] === 'offline' ? 'offline' : 'ok') : realAutoEqSource((url, init) => net.fetch(url, { credentials: 'omit', cache: 'no-store', signal: init.signal })),
+    safeMode,
+    now: () => new Date(),
+    log: (line) => helperLog.info(line),
+    changed: () => {
+      hpEq.state().then(
+        (s) => send(mainWindow, 'hpeq:state', s),
+        (err: unknown) => helperLog.error(`hpeq: state not sent: ${(err as Error).message}`)
+      )
+    }
+  })
+  hpEq.start().catch((err: unknown) => helperLog.error(`hpeq: start check failed: ${(err as Error).message}`))
+  app.once('will-quit', () => {
+    try {
+      hpEq.endCompareSync()
+    } catch (err) {
+      helperLog.error(`hpeq: compare not ended at quit: ${(err as Error).message}`)
+    }
+  })
+  // hpeq: end
   const profiles = new ProfileEngine({
     filePath: path.join(dataDir, PROFILES_FILE),
     backend: createProfileBackend({
@@ -3622,6 +3655,12 @@ export async function startApp(): Promise<void> {
       await shell.openExternal(EAPO_DOWNLOAD_URL)
     }),
     // footeq: end
+    // hpeq: begin
+    ...createHpEqHandlers(hpEq, async () => {
+      if (safeMode) throw new Error(t('footeq.err.safeMode'))
+      await shell.openExternal(AUTOEQ_REPO_URL)
+    }),
+    // hpeq: end
     // mate: begin
     ...createTeammatesHandlers(teammates, async () => {
       if (safeMode) throw new Error(t('audio.mate.error.safeModeLink'))

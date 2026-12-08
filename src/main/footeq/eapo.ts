@@ -123,9 +123,9 @@ export function readConfig(dir: string): string {
   }
 }
 
-/** Replace vizor.txt with `text`. */
-export function writeVizorFile(dir: string, text: string): void {
-  const file = path.join(dir, EAPO_VIZOR_FILE)
+/** Replace vizor.txt (hpeq: or another file of Vizor's, `name`) with `text`. */
+export function writeVizorFile(dir: string, text: string, name: string = EAPO_VIZOR_FILE): void {
+  const file = path.join(dir, name)
   try {
     writeTextFileAtomic(file, text)
   } catch (err) {
@@ -133,8 +133,8 @@ export function writeVizorFile(dir: string, text: string): void {
   }
 }
 
-export function readVizorFile(dir: string): string | null {
-  const file = path.join(dir, EAPO_VIZOR_FILE)
+export function readVizorFile(dir: string, name: string = EAPO_VIZOR_FILE): string | null {
+  const file = path.join(dir, name)
   try {
     return fs.readFileSync(file, 'utf8')
   } catch (err) {
@@ -143,12 +143,12 @@ export function readVizorFile(dir: string): string | null {
   }
 }
 
-/** Add the Include line (a copy of config.txt is kept first). Returns false when it was already there. */
-export function addIncludeLine(dir: string): boolean {
+/** Add the Include line (a copy of config.txt is kept first). Returns false when it was already there. hpeq: `name`/`backupName` for its own file. */
+export function addIncludeLine(dir: string, name: string = EAPO_VIZOR_FILE, backupName: string = EAPO_BACKUP_FILE): boolean {
   const before = readConfig(dir)
-  const next = addInclude(before)
+  const next = addInclude(before, name)
   if (!next.changed) return false
-  const backup = path.join(dir, EAPO_BACKUP_FILE)
+  const backup = path.join(dir, backupName)
   try {
     writeTextFileAtomic(backup, before)
   } catch (err) {
@@ -164,8 +164,8 @@ export function addIncludeLine(dir: string): boolean {
 }
 
 /** Remove exactly the Include line. Returns false when it was not there. */
-export function removeIncludeLine(dir: string): boolean {
-  const next = removeInclude(readConfig(dir))
+export function removeIncludeLine(dir: string, name: string = EAPO_VIZOR_FILE): boolean {
+  const next = removeInclude(readConfig(dir), name)
   if (!next.changed) return false
   const file = path.join(dir, EAPO_CONFIG_FILE)
   try {

@@ -1215,6 +1215,42 @@ export interface EventMap {
 }
 // footeq: end (types)
 
+// hpeq: begin (types; merged into InvokeMap and EventMap by these interface declarations)
+import type { EqDevice } from './footeq'
+import type { HpEqState, HpModel, HpSearchResult } from './hpeq'
+
+export interface InvokeMap {
+  /** Headphone EQ (AutoEq through Equalizer APO): the model, its correction, EAPO, the line in config.txt. */
+  'hpeq:get': { args: []; result: HpEqState }
+  /** Look for Equalizer APO again. */
+  'hpeq:refresh': { args: []; result: HpEqState }
+  /** Search the AutoEq model list (downloaded first when there is no copy yet). */
+  'hpeq:search': { args: [string]; result: HpSearchResult }
+  /** Download the AutoEq model list again. */
+  'hpeq:refreshIndex': { args: []; result: HpEqState }
+  /** Download and check a listed model's correction, then use it. */
+  'hpeq:choose': { args: [HpModel]; result: HpEqState }
+  /** On: write vizor-headphone.txt and add its Include line. Off: remove the line and empty the file. */
+  'hpeq:setEnabled': { args: [boolean]; result: HpEqState }
+  /** Compare: true bypasses the correction for now, false puts it back. */
+  'hpeq:compare': { args: [boolean]; result: HpEqState }
+  /** Only on one playback device, or null for every device. */
+  'hpeq:setDevice': { args: [EqDevice | null]; result: HpEqState }
+  /** Open AutoEq's page on GitHub. */
+  'hpeq:openSource': { args: []; result: void }
+  /** hpeq.json could not be read: move it aside (never deleted) and start fresh. */
+  'hpeq:resetBroken': { args: []; result: HpEqState }
+}
+
+export const HPEQ_INVOKE_CHANNELS = ['hpeq:get', 'hpeq:refresh', 'hpeq:search', 'hpeq:refreshIndex', 'hpeq:choose', 'hpeq:setEnabled', 'hpeq:compare', 'hpeq:setDevice', 'hpeq:openSource', 'hpeq:resetBroken'] as const satisfies readonly (keyof InvokeMap)[]
+export type HpEqChannel = (typeof HPEQ_INVOKE_CHANNELS)[number]
+
+export interface EventMap {
+  /** The Headphone EQ changed. */
+  'hpeq:state': HpEqState
+}
+// hpeq: end (types)
+
 // mate: begin (types; Clean up teammates, merged into InvokeMap and EventMap by these interface declarations)
 import type { TeammatesPatch, TeammatesSnapshot } from './teammates'
 
@@ -1781,6 +1817,7 @@ export const INVOKE_CHANNELS = [
   ...CPULIMIT_INVOKE_CHANNELS, // cpulimit: registered here
   ...LIMITER_INVOKE_CHANNELS, // limiter: registered here
   ...FOOTEQ_INVOKE_CHANNELS, // footeq: registered here
+  ...HPEQ_INVOKE_CHANNELS, // hpeq: registered here
   ...TEAMMATES_INVOKE_CHANNELS, // mate: registered here
   ...DRIFT_INVOKE_CHANNELS, // drift: registered here
   ...MICDOC_INVOKE_CHANNELS, // micdoc: registered here
@@ -2034,6 +2071,7 @@ export const EVENT_CHANNELS = [
   'cs2clips:state', // cs2clips: event
   'ptt:state', // ptt: event
   'footeq:state', // footeq: event
+  'hpeq:state', // hpeq: event
   'teammates:state', // mate: event
   'micdoc:state', // micdoc: event
 ] as const satisfies readonly EventChannel[]

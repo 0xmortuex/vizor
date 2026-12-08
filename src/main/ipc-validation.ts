@@ -75,6 +75,7 @@ import { nvProfileIpcArgSchemas } from './nvprofile/ipc-schemas' // nvprofile: i
 import { cpuLimitIpcArgSchemas } from './cpulimit/ipc-schemas' // cpulimit: import
 import { limiterIpcArgSchemas } from './limiter/ipc-schemas' // limiter: import
 import { footEqIpcArgSchemas } from './footeq/ipc-schemas' // footeq: import
+import { hpEqIpcArgSchemas } from './hpeq/ipc-schemas' // hpeq: import
 // netq: begin
 import { netqGameServerSchema, netqSettingsSchema, netqTargetInputSchema } from '../shared/netq'
 // netq: end
@@ -248,6 +249,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...cpuLimitIpcArgSchemas, // cpulimit: registered here
   ...limiterIpcArgSchemas, // limiter: registered here
   ...footEqIpcArgSchemas, // footeq: registered here
+  ...hpEqIpcArgSchemas, // hpeq: registered here
   ...driftIpcArgSchemas, // drift: registered here
   // netq: begin
   'netq:get': none,

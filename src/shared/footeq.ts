@@ -241,23 +241,28 @@ export function eapoText(id: EqPresetId, custom: readonly EqBand[], device: EqDe
 
 // ---- the Include line in config.txt -------------------------------------------------------------------
 
-const isOurLine = (line: string): boolean => /^\s*include\s*:\s*vizor\.txt\s*$/i.test(line)
+// hpeq: the helpers take the included file's name (the headphone EQ has its own file); vizor.txt stays the default.
+const includeOf = (file: string) => {
+  const want = file.toLowerCase()
+  return (line: string): boolean => /^\s*include\s*:\s*(.*?)\s*$/i.exec(line)?.[1]?.toLowerCase() === want
+}
 
-export function hasInclude(config: string): boolean {
-  return config.split(/\r?\n/).some(isOurLine)
+export function hasInclude(config: string, file: string = EAPO_VIZOR_FILE): boolean {
+  return config.split(/\r?\n/).some(includeOf(file))
 }
 
 /** config.txt with Vizor's line added at the end. Unchanged when it is already there. The file's line endings are kept. */
-export function addInclude(config: string): { text: string; changed: boolean } {
-  if (hasInclude(config)) return { text: config, changed: false }
+export function addInclude(config: string, file: string = EAPO_VIZOR_FILE): { text: string; changed: boolean } {
+  if (hasInclude(config, file)) return { text: config, changed: false }
   const eol = config.includes('\r\n') || !config.includes('\n') ? '\r\n' : '\n'
   const body = config.length === 0 || config.endsWith('\n') ? config : `${config}${eol}`
-  return { text: `${body}${EAPO_INCLUDE_LINE}${eol}`, changed: true }
+  return { text: `${body}${file === EAPO_VIZOR_FILE ? EAPO_INCLUDE_LINE : `Include: ${file}`}${eol}`, changed: true }
 }
 
 /** config.txt without Vizor's line (every copy of exactly that line). Nothing else changes. */
-export function removeInclude(config: string): { text: string; changed: boolean } {
-  if (!hasInclude(config)) return { text: config, changed: false }
+export function removeInclude(config: string, file: string = EAPO_VIZOR_FILE): { text: string; changed: boolean } {
+  if (!hasInclude(config, file)) return { text: config, changed: false }
+  const isOurLine = includeOf(file)
   const parts = config.split(/(\r?\n)/)
   const out: string[] = []
   for (let i = 0; i < parts.length; i += 2) {
