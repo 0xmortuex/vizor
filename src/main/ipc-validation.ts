@@ -67,6 +67,7 @@ import { dlPauseIpcArgSchemas } from './dlpause/ipc-schemas' // dlpause: import
 import { msiModeIpcArgSchemas } from './msimode/ipc-schemas' // msimode: import
 import { pttIpcArgSchemas } from './ptt/ipc-schemas' // ptt: import
 import { schedabIpcArgSchemas } from './schedab/ipc-schemas' // schedab: import
+import { driftIpcArgSchemas } from './drift/ipc' // drift: import
 import { coreParkIpcArgSchemas } from './corepark/handlers' // corepark: import
 import { nvProfileIpcArgSchemas } from './nvprofile/ipc-schemas' // nvprofile: import
 import { cpuLimitIpcArgSchemas } from './cpulimit/ipc-schemas' // cpulimit: import
@@ -243,6 +244,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...cpuLimitIpcArgSchemas, // cpulimit: registered here
   ...limiterIpcArgSchemas, // limiter: registered here
   ...footEqIpcArgSchemas, // footeq: registered here
+  ...driftIpcArgSchemas, // drift: registered here
   // netq: begin
   'netq:get': none,
   'netq:subscribe': z.tuple([z.boolean()]),

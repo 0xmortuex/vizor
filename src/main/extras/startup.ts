@@ -264,6 +264,19 @@ export class StartupService {
   }
   // restore: end
 
+  // drift: begin
+  /** drift: write the bytes of a recorded change again (Windows or the program itself turned it back). Raises when it cannot. */
+  async reapplyChange(changeId: string): Promise<void> {
+    const change = this.store.get().changes.find((c) => c.id === changeId)
+    if (!change) throw new Error(t('assist.startup.changeGone'))
+    if (change.undone) throw new Error(t('assist.startup.alreadyUndone'))
+    const area = AREA_OF[change.source]
+    if (area === undefined) throw new Error(hklmReason())
+    await this.d.registry.writeApproved(area, change.name, fromHex(change.nextHex))
+    this.d.log(`startup: wrote the change to "${change.name}" again (it had been turned back)`)
+  }
+  // drift: end
+
   /** Put the bytes back that were there before a change. A value that did not exist is put back as "enabled". */
   async undo(changeId: string): Promise<StartupList> {
     const change = this.store.get().changes.find((c) => c.id === changeId)

@@ -7,6 +7,8 @@
  * check's detection). No data file of its own: the change journal holds what each change replaced.
  */
 import {
+  FRL_MAX, // drift
+  NV_DEFAULT, // drift
   journalTarget,
   NV_GROUP_DEFS,
   NV_GROUPS,
@@ -190,6 +192,30 @@ export class NvProfileService {
     if (outcome.result !== 'restored' && outcome.result !== 'already-back') throw new Error(outcome.reason ?? t('nvprofile.err.undoFailed'))
     return this.snapshot(gameId)
   }
+
+  // drift: begin
+  /**
+   * drift: write the settings a journal line says Vizor set again (a driver update reset the profile), through
+   * the admin helper, and check the read-back. The choice is found among the group's choices whose result from
+   * the line's "before" is worded exactly like the line's "after"; nothing is guessed.
+   */
+  reapplyFor(e: JournalEntry): Promise<void> {
+    return this.queue(async () => {
+      await this.requireNvidia()
+      const r = nvJournalRefSchema.safeParse(e.ref)
+      if (!r.success) throw new Error(t('nvprofile.err.badRef'))
+      const ref = r.data
+      const def = NV_GROUP_DEFS[ref.group]
+      const values = [NV_DEFAULT, ...(def.choices ?? Array.from({ length: FRL_MAX + 1 }, (_, i) => String(i)))]
+      const ops = values.map((v) => opsForChoice(ref.group, v)).find((o) => statesText(expectedAfter(ref.before, o)) === e.after)
+      if (!ops) throw new Error(t('drift.err.nvValue', { after: e.after }))
+      const result = await this.d.backend.apply(ref.exe, ref.scope, ops)
+      const wrong = opsMismatch(result.states, ops)
+      if (wrong !== null) throw new Error(t('nvprofile.err.readBack', { detail: wrong }))
+      this.d.log(`nvprofile: ${e.target} written again (drift): ${statesText(result.states)}`)
+    })
+  }
+  // drift: end
 
   /** How the restore layer reads and undoes this feature's entries. */
   owner(): RestoreOwner {

@@ -304,6 +304,18 @@ export class DevWatchService {
     return fix && target ? { fix, target } : null
   }
 
+  // drift: begin
+  /** drift: switch the power saving of one node off again (Windows turned it back on), then read it back. */
+  async reapplyFor(e: JournalEntry): Promise<void> {
+    const found = this.targetOf(e)
+    if (!found || !isTargetInEffect(found.target)) throw new Error(t('devwatch.err.fixGone'))
+    await this.d.power.set(found.target.instanceId, false)
+    const after = await this.d.power.read(found.target.instanceId)
+    if (after !== false) throw new Error(t('devwatch.err.verifyFailed', { now: after === null ? t('devwatch.err.noSetting') : t('devwatch.journal.allowed') }))
+    this.d.log(`devwatch: power saving off again for ${found.target.instanceId}`)
+  }
+  // drift: end
+
   /** How Doctor > History reads and undoes one of these changes: through this service. */
   owner(): RestoreOwner {
     return {

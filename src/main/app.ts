@@ -399,6 +399,14 @@ import { NlControlService } from './nlcontrol/service'
 import type { GateDecision, GateFeature } from '../shared/acgate'
 // nlcontrol: end
 import { createRestoreHandlers } from './restore/handlers'
+// drift: begin (imports)
+import { DriftService } from './drift/service'
+import { driftAppliers } from './drift/appliers'
+import { FAKE_BUILD, FakeDriftPc, seedDriftFixture } from './drift/fake'
+import { readOsInfo } from './drift/os-info'
+import { createDriftHandlers } from './drift/ipc'
+import { DRIFT_FILE } from '../shared/drift'
+// drift: end (imports)
 import { fixtureJournalFile, fixtureOwners } from './restore/fixture'
 import { boost2Owner, boostOwner, displayOwner, dnsOwner, gammaOwner, micOwner, mixerOwner, startupOwner } from './restore/owners'
 import { RestoreService } from './restore/service'
@@ -2281,6 +2289,46 @@ export async function startApp(): Promise<void> {
   })
   restoreService.register(nvProfile.owner())
   // nvprofile: end
+  // drift: begin (tweaks Windows undid: read through the restore owners, re-applied through each feature; safe mode: a made-up PC in memory)
+  const driftFake = safeMode ? new FakeDriftPc() : null
+  if (driftFake && restoreFixture && process.env['VIZOR_DRIFT_FIXTURE'] === '1') writeJsonFile(path.join(dataDir, DRIFT_FILE), seedDriftFixture(driftFake, journal))
+  const driftService = new DriftService({
+    dataDir,
+    journal,
+    read: driftFake
+      ? (e) => driftFake.read(e)
+      : async (e) => {
+          const w = await restoreService.inspect(e.id)
+          return { now: w.now, problem: w.readProblem ?? null }
+        },
+    appliers: driftFake
+      ? driftFake.appliers()
+      : driftAppliers({
+          startup,
+          dns: controller,
+          usbpower: devWatch,
+          msimode: msiMode,
+          schedab: sched,
+          nvprofile: nvProfile,
+          boost2: advanced
+        }),
+    osInfo: driftFake ? async () => ({ build: FAKE_BUILD, bootAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString() }) : readOsInfo,
+    now: () => new Date(),
+    lang: () => mainLanguage(),
+    safeMode,
+    dayText: (iso) => fmt().date(new Date(iso), { day: 'numeric', month: 'short' }),
+    notify: (title, body) => {
+      recordNotice('problem', title, body)
+      if (safeMode) {
+        // Safe mode shows nothing outside the app window.
+        console.log(`[safe mode] notification: ${title} - ${body}`)
+        return
+      }
+      toasts.show('drift', title, body, () => openNotice('drift')) // notifprefs: kind
+    },
+    log: (line) => helperLog.info(line)
+  })
+  // drift: end
   // doctor: begin
   // Read-only checks, backup/restore of the app's own data files and a masked diagnostics report.
   // VIZOR_DOCTOR_DIR (safe mode only) replaces the file dialogs: reports and backups are written to / read from that folder.
@@ -3483,6 +3531,7 @@ export async function startApp(): Promise<void> {
     ...createDoctorHandlers(doctor, health), // doctor: handlers
     ...createSetupHandlers(setupChecks), // setup: handlers
     ...createRestoreHandlers(restoreService, journal, doctor), // restore: handlers
+    ...createDriftHandlers(driftService), // drift: handlers
     ...createNlHandlers(nlControl), // nlcontrol: handlers
     ...createBlackboxHandlers(blackbox), // blackbox: handlers
     ...createDevwatchHandlers(devWatch), // devwatch: handlers
@@ -4167,6 +4216,9 @@ export async function startApp(): Promise<void> {
     helperLog.error(`restore: could not settle the changes left unconfirmed by the last run: ${(err as Error).message}`)
   }
   // restore: end
+  // drift: the first check runs shortly after this (the owners are registered and the pending lines settled), then every few hours
+  if (!process.env['VIZOR_DRIFT_NO_AUTO']) driftService.start()
+  app.once('will-quit', () => driftService.stop())
   if (tray) updateTray(tray, controller.getStatus(), store.get(), trayActions, mic.trayItems()) // mic: arg
   // audio: the earlier microphone settings of a game preset are put back inside controller.init() (before the watcher starts)
   mic.autoStart() // mic: start microphone processing at startup when the option is on

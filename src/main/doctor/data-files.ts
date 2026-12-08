@@ -79,6 +79,7 @@ import { DEVWATCH_FILE, DEVWATCH_FILE_VERSION, devWatchFileSchema, isFixInEffect
 import { OLDAPP_FILE, OLDAPP_FILE_VERSION, oldAppFileSchema } from '../../shared/oldapp' // oldapp
 import { DRIVER_FILE, DRIVER_FILE_VERSION, driverFileSchema } from '../../shared/driver' // driver
 import { AUTO_BACKUP_FILE, AUTO_BACKUP_FILE_VERSION, autoBackupFileSchema } from '../../shared/auto-backup' // autobackup
+import { DRIFT_FILE, DRIFT_FILE_VERSION, driftFileSchema } from '../../shared/drift' // drift
 import { STARTOPTS_FILE, STARTOPTS_FILE_VERSION, startOptsFileSchema } from '../../shared/startopts' // startopts
 import { OBS_FILE, OBS_FILE_VERSION, obsFileSchema } from '../../shared/obs' // obs
 import { BRIDGE_FILE, BRIDGE_VERSION, bridgeFileSchema, VEXLINK_FILE, VEXLINK_FILE_VERSION, vexLinkFileSchema } from '../../shared/vexlink' // bridge
@@ -828,6 +829,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // autobackup: end
+  // drift: begin
+  {
+    name: DRIFT_FILE,
+    get label(): string {
+      return t('drift.files.label')
+    },
+    required: false,
+    currentVersion: DRIFT_FILE_VERSION,
+    describe(_v, raw) {
+      const d = driftFileSchema.parse(raw)
+      return [t('drift.files.mode', { mode: t(`drift.mode.${d.mode}`) }), t('drift.files.ignored', { count: d.ignored.length })]
+    }
+  },
+  // drift: end
   // restore: begin
   {
     name: JOURNAL_FILE,

@@ -1,0 +1,67 @@
+/* drift: the "Windows undid N Vizor tweaks" card in Doctor. Theme variables only. */
+.drift-undone {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.drift-list,
+.drift-outcomes,
+.drift-plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.drift-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.drift-list .drift-row {
+  padding: 10px 12px;
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+}
+
+.drift-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 260px;
+  overflow-wrap: anywhere;
+}
+
+.drift-error {
+  color: var(--text-muted);
+}
+
+.drift-foot {
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.drift-more summary {
+  cursor: pointer;
+  color: var(--text);
+}
+
+.drift-more .drift-plain {
+  margin-top: 8px;
+}
+
+.drift-debug {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
