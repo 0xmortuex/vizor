@@ -1,0 +1,93 @@
+// planc: screenshots for option C (docs/vizor-plan-c.md), step by step. Step 0: the new Slider and Segmented
+// on the pages with sliders, in Warm Stone and a light theme, English and Turkish, and the small window.
+//  - Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1 and a throwaway data folder
+//    (scripts/demo-data.json). Nothing on this PC is changed.
+//  - Closes the app it started, by its PID.
+// Run: node scripts/planc-screenshots.mjs [--out <dir>]   (default out/planc-screenshots)
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { _electron as electron } from 'playwright-core'
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
+const i = process.argv.indexOf('--out')
+const outDir = i >= 0 ? process.argv[i + 1] : path.join(root, 'out', 'planc-screenshots')
+fs.mkdirSync(outDir, { recursive: true })
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-planc-'))
+const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'demo-data.json'), 'utf8'))
+fs.writeFileSync(path.join(dataDir, 'data.json'), JSON.stringify(demo, null, 2))
+
+const env = { ...process.env, VIZOR_SAFE_MODE: '1', VIZOR_DATA_DIR: dataDir }
+delete env.ELECTRON_RENDERER_URL
+const app = await electron.launch({ executablePath: path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe'), args: [root], env, cwd: root })
+const pid = app.process().pid
+console.log('started app, PID', pid)
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const isAlive = (p) => {
+  try {
+    process.kill(p, 0)
+    return true
+  } catch {
+    return false
+  }
+}
+
+try {
+  const win = await app.firstWindow()
+  await win.setViewportSize({ width: 1440, height: 900 })
+  await win.waitForSelector('.nav-item', { timeout: 20000 })
+  await sleep(3000)
+  const set = async (patch) => {
+    await win.evaluate((p) => globalThis.vizor.invoke('settings:update', p), patch)
+    await sleep(900)
+  }
+  const open = async (page) => {
+    await win.locator(`.nav-item[data-nav="${page === 'dashboard' ? 'games' : 'dashboard'}"]`).first().click()
+    await sleep(600)
+    await win.locator(`.nav-item[data-nav="${page}"]`).first().click()
+    await sleep(1800)
+  }
+  const shot = async (name, w = 1440, hgt = 900) => {
+    await win.setViewportSize({ width: w, height: hgt })
+    await sleep(700)
+    await win.screenshot({ path: path.join(outDir, `step0-${name}.png`) })
+    console.log('saved', name)
+  }
+  // the first slider on the page in view, so the shot shows it
+  const toSlider = async () => {
+    await win.evaluate(() => globalThis.document.querySelector('input.slider')?.scrollIntoView({ block: 'center' }))
+    await sleep(500)
+  }
+  const sliders = async () => win.evaluate(() => globalThis.document.querySelectorAll('input.slider').length)
+
+  await set({ uiLevel: 'advanced', uiDebug: false, navLayout: 'grouped', language: 'en', theme: 'warm-stone' })
+  for (const page of ['overlay', 'gamma', 'crosshair']) {
+    await open(page)
+    console.log(page, 'sliders:', await sliders())
+    await toSlider()
+    await shot(`${page}-en-warmstone`)
+  }
+  await set({ theme: 'light-blue' })
+  await open('overlay')
+  await toSlider()
+  await shot('overlay-en-lightblue')
+  await set({ theme: 'warm-stone', language: 'tr' })
+  await open('gamma')
+  await toSlider()
+  await shot('gamma-tr-warmstone')
+  await open('settings')
+  await shot('settings-tr-warmstone-segmented')
+  await open('crosshair')
+  await toSlider()
+  await shot('crosshair-tr-small', 980, 640)
+  await set({ language: 'en' })
+} finally {
+  await app.close().catch((e) => console.error('close failed:', e.message))
+  await sleep(1500)
+  if (pid !== undefined && isAlive(pid)) {
+    console.log('app still running, stopping PID', pid)
+    process.kill(pid)
+  }
+  fs.rmSync(dataDir, { recursive: true, force: true })
+}

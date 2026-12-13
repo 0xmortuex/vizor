@@ -4,6 +4,7 @@ import type { SoundpadCommand, SoundpadState } from '../../../../shared/soundpad
 import { errorMessage, invoke } from '../../api'
 import { useI18n } from '../../i18n'
 import { AsyncButton, Badge, Button, Card, CheckRow, Notice, Spinner } from '../../components/ui'
+import { Slider } from '../../components/controls'
 
 type Run = <T>(label: string, action: () => Promise<T>, okText?: string) => Promise<T | undefined>
 
@@ -143,9 +144,8 @@ export function SoundpadPanel({ run }: { run: Run }): ReactNode {
             <div className="grid cols-2" style={{ marginTop: 12 }}>
               <div className="field">
                 <label htmlFor="sp-vol">{t('sounds.sp.volume', { value: volume === null ? '?' : fmt.percent(volume) })}</label>
-                <input
+                <Slider
                   id="sp-vol"
-                  type="range"
                   min={0}
                   max={100}
                   step={1}

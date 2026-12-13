@@ -7,6 +7,7 @@ import { useI18n } from '../i18n'
 import { useApp } from '../state'
 import { AsyncButton, Card, curvePath, Field, HotkeyInput, Notice, Segmented } from '../components/ui'
 import { CardGrid, HelpLine, More, Page, PageHeader, PageHero, Rows, Section, SettingRow } from '../components/ds' // phealth
+import { Slider } from '../components/controls'
 
 /** The curve as Windows will receive it: clamped to the safe band around the diagonal. */
 function safeCurve(s: GammaSettings): (x: number) => number {
@@ -86,13 +87,13 @@ export function GammaPage(): ReactNode {
               <CurveGraph s={custom} size={180} label={t('gamma.customPreview')} />
               <div className="stack" style={{ flex: 1, minWidth: 180 }}>
                 <Field label={t('gamma.gammaValue', { value: fmt.number(custom.gamma, TWO_DECIMALS) })} htmlFor="g-gamma" hint={t('gamma.gammaHint')}>
-                  <input id="g-gamma" type="range" min={0.5} max={2.5} step={0.05} value={custom.gamma} onChange={(e) => setCustom({ ...custom, gamma: Number(e.target.value) })} />
+                  <Slider id="g-gamma" min={0.5} max={2.5} step={0.05} value={custom.gamma} onChange={(e) => setCustom({ ...custom, gamma: Number(e.target.value) })} />
                 </Field>
                 <Field label={t('gamma.brightnessValue', { value: fmt.number(custom.brightness, { ...TWO_DECIMALS, signDisplay: 'always' }) })} htmlFor="g-bright">
-                  <input id="g-bright" type="range" min={-0.3} max={0.3} step={0.01} value={custom.brightness} onChange={(e) => setCustom({ ...custom, brightness: Number(e.target.value) })} />
+                  <Slider id="g-bright" min={-0.3} max={0.3} step={0.01} value={custom.brightness} onChange={(e) => setCustom({ ...custom, brightness: Number(e.target.value) })} />
                 </Field>
                 <Field label={t('gamma.contrastValue', { value: fmt.number(custom.contrast, TWO_DECIMALS) })} htmlFor="g-contrast">
-                  <input id="g-contrast" type="range" min={0.5} max={1.5} step={0.01} value={custom.contrast} onChange={(e) => setCustom({ ...custom, contrast: Number(e.target.value) })} />
+                  <Slider id="g-contrast" min={0.5} max={1.5} step={0.01} value={custom.contrast} onChange={(e) => setCustom({ ...custom, contrast: Number(e.target.value) })} />
                 </Field>
                 <div className="btn-row">
                   <AsyncButton variant="primary" disabled={!dirty} onRun={() => run(t('gamma.saveCurve'), () => invoke('gamma:saveCustom', custom), t('gamma.curveSaved'))}>

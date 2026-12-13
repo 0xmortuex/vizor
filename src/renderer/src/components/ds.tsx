@@ -5,17 +5,19 @@
  *  - takes `searchId`: the `data-search-id` a search result scrolls to (register it in src/renderer/src/search/);
  *  - uses only the theme variables, so it works with every theme, contrast mode, style and size.
  */
-import { useId, useState, type ReactNode } from 'react'
+import { useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, type LucideIcon } from 'lucide-react'
 import type { DetailLevel } from '../../../shared/levels'
+import type { TintGroup } from '../../../shared/themes'
 import { useT } from '../i18n'
 import { useLevel } from '../levels'
 import { Switch } from './ui'
-import { HelpLine, More } from './layout' // layout
+import { FoldContext, HelpLine, More } from './layout' // layout
 import './ds.css'
 
 // layout: the page layout system lives in layout.tsx; one import surface for pages
-export { CardGrid, HelpLine, More, Page, PageHeader, PageHero, Rows, Section, SubNavViews, type HeroTone, type SubView } from './layout'
+export { CardGrid, Fold, HelpLine, More, Page, PageHeader, PageHero, Rows, Section, SubNavViews, type Crumb, type HeroTone, type SubView } from './layout'
+export { Slider } from './controls'
 
 interface Marked {
   /** The detail level needed to show it. Absent: Basic (always shown). */
@@ -178,6 +180,8 @@ export function BigToggleCard({
  * "More" disclosure), or pass an existing long text as `help`: its first sentence stays, the rest folds.
  * `extra` (a warning, a refused key) goes under the row, full width. Mark Advanced or Debug ones with `min`;
  * give `searchId` and register it to make it searchable.
+ * `icon`: a tinted badge on the left, in the page's group colour (or `tint`). `tone`: the row is in a warning
+ * or danger state; inside a Fold that opens the fold. A row inside a Fold counts towards its "(n)".
  */
 export function SettingRow({
   title,
@@ -186,12 +190,25 @@ export function SettingRow({
   more,
   extra,
   children,
+  icon: Icon,
+  tint,
+  tone,
   min,
   searchId
-}: Marked & { title: string; desc?: ReactNode; help?: string; more?: ReactNode; extra?: ReactNode; children: ReactNode }): ReactNode {
-  if (!useShown(min)) return null
+}: Marked & { title: string; desc?: ReactNode; help?: string; more?: ReactNode; extra?: ReactNode; children: ReactNode; icon?: LucideIcon; tint?: TintGroup; tone?: 'warn' | 'danger' }): ReactNode {
+  const shown = useShown(min)
+  const register = useContext(FoldContext)
+  const self = useRef({}).current
+  const foldTone = tone ?? null
+  useLayoutEffect(() => (shown && register ? register(self, foldTone) : undefined), [shown, register, self, foldTone])
+  if (!shown) return null
   return (
-    <div className="ds-setting-row switch-row" data-search-id={searchId}>
+    <div className="ds-setting-row switch-row" data-search-id={searchId} data-icon={Icon ? 'true' : undefined} data-tone={tone}>
+      {Icon && (
+        <span className="lyt-row-icon" data-tint={tint} aria-hidden="true">
+          <Icon size={18} />
+        </span>
+      )}
       <div className="text">
         <span>{title}</span>
         {desc && <span className="desc">{desc}</span>}

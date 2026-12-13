@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './styles.css'
 import { AppProvider, useApp } from './state'
 import { ShellFrame } from './components/Shell'
+import { groupOf } from '../../shared/nav' // option C: the page's group colours its row icons
 import { WizardBanner, WizardProvider } from './components/Wizard' // the setup wizard (it replaced the tour)
 import './search' // the search registry with every page's entries
 import { Spinner, Toasts } from './components/ui'
@@ -83,7 +84,7 @@ function App(): ReactNode {
   return (
     <WizardProvider>
       <ShellFrame>
-        <main className="content" id="main" tabIndex={-1} key={page}>
+        <main className="content" id="main" tabIndex={-1} key={page} data-tint={groupOf(page)?.id ?? 'settings'}>
           <WizardBanner />
           <Page />
         </main>

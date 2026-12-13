@@ -25,6 +25,7 @@ import { Rows, SettingRow, StatusChip } from '../../components/ds' // psound: Ro
 import { Level } from '../../levels'
 import { useI18n } from '../../i18n'
 import './limiter.css'
+import { Slider } from '../../components/controls'
 
 type Run = <T>(label: string, action: () => Promise<T>, okText?: string) => Promise<T | undefined>
 
@@ -46,9 +47,8 @@ function CommitSlider({ label, value, min, max, step = 1, valueText, onCommit, s
         <span>{label}</span>
         <span className="limiter-slider-value mono">{valueText(v)}</span>
       </label>
-      <input
+      <Slider
         id={id}
-        type="range"
         min={min}
         max={max}
         step={step}
