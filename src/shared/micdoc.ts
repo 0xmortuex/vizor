@@ -176,7 +176,7 @@ export interface MicDocState {
   safeMode: boolean
 }
 
-export type MicDocVerdictKind = 'effects' | 'disabled' | 'notFound' | 'noEffects' | 'unreadable'
+export type MicDocVerdictKind = 'silent' | 'effects' | 'disabled' | 'notFound' | 'noEffects' | 'unreadable'
 
 export interface MicDocVerdict {
   kind: MicDocVerdictKind
@@ -235,6 +235,10 @@ export function micDocVerdict(problem: MicDocProblem | null, check: MicDocCheck 
       text: t('micdoc.verdict.disabled', { device, state: t(`micdoc.state.${check.endpoint.state}`) }),
       todo: t('micdoc.verdict.todoDisabled')
     }
+  }
+  // Opened fine but nothing but silence: most often a wireless headset that is off or asleep (it stays listed in Windows).
+  if (problem.kind === 'silent') {
+    return { kind: 'silent', device, found: [], title: t('micdoc.verdict.silentTitle', { device }), text: t('micdoc.verdict.silent'), todo: t('micdoc.verdict.todoSilent') }
   }
   const found = foundEffects(check)
   if (found.length > 0) {

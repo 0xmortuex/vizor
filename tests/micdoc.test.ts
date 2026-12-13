@@ -172,7 +172,11 @@ describe('the endpoint check', () => {
     expect(disabled?.kind).toBe('disabled')
     expect(disabled?.text).toContain('turned off')
     const bare: EndpointScan = { ...scan, components: [], endpoints: scan.endpoints.map((e) => ({ ...e, fx: [] })) }
-    expect(micDocVerdict({ ...problem, device: ARCTIS }, checkFromScan(ARCTIS, bare, 'now'), t)?.kind).toBe('noEffects')
+    expect(micDocVerdict({ ...problem, kind: 'openFailed', device: ARCTIS }, checkFromScan(ARCTIS, bare, 'now'), t)?.kind).toBe('noEffects')
+    // silence from a working endpoint (e.g. a headset that is switched off) is not blamed on effect plugins
+    const silent = micDocVerdict({ ...problem, device: ARCTIS }, checkFromScan(ARCTIS, scan, 'now'), t)
+    expect(silent?.kind).toBe('silent')
+    expect(silent?.todo).toContain('Turn the headset on')
     const unreadable = micDocVerdict(problem, { device: problem.device, endpoint: null, installed: [], error: 'Access is denied', at: 'now' }, t)
     expect(unreadable?.kind).toBe('unreadable')
     expect(unreadable?.text).toContain('Access is denied')
