@@ -8,8 +8,8 @@ import type { OverlayMetrics } from '../../../shared/types'
 import { latencyBadgesOn, type PresentModeTone } from '../../../shared/present-mode'
 import { useI18n } from '../i18n'
 import { Level, useLevel } from '../levels'
-import { Card, Notice, SwitchRow } from './ui'
-import { StatusChip, type ChipTone } from './ds'
+import { Card, Notice, Switch } from './ui'
+import { SettingRow, StatusChip, type ChipTone } from './ds'
 import { nodeMark, withNodes } from '../overlay-view'
 
 const CHIP: Record<PresentModeTone, ChipTone> = { good: 'ok', warn: 'warn', neutral: 'info' }
@@ -23,7 +23,12 @@ export function useLatencyBadgesOn(choice: boolean | undefined): boolean {
 export function LatencyBadgeSwitch({ choice, onChange, searchId }: { choice: boolean | undefined; onChange: (v: boolean) => void; searchId: string }): ReactNode {
   const { t } = useI18n()
   const on = useLatencyBadgesOn(choice)
-  return <SwitchRow searchId={searchId} title={t('latbadge.page.switch')} desc={t('latbadge.page.switchDesc')} checked={on} onChange={onChange} />
+  // pdisplay: a setting row with the first sentence shown and the rest behind "More"
+  return (
+    <SettingRow searchId={searchId} title={t('latbadge.page.switch')} help={t('latbadge.page.switchDesc')}>
+      <Switch checked={on} onChange={onChange} label={t('latbadge.page.switch')} />
+    </SettingRow>
+  )
 }
 
 export function LatencyBadgeCard({ choice, metrics, searchId }: { choice: boolean | undefined; metrics: OverlayMetrics | null; searchId: string }): ReactNode {

@@ -8,8 +8,8 @@ import { ADS_BUTTONS, ADS_DELAY_LIMITS, ADS_MODES, DEFAULT_ADS_HIDE, type AdsHid
 import { invoke } from '../../api'
 import { useI18n } from '../../i18n'
 import { useApp } from '../../state'
-import { Card, Field, Segmented, SwitchRow } from '../../components/ui'
-import { StatusChip } from '../../components/ds'
+import { Card, Segmented, Switch } from '../../components/ui'
+import { Rows, SettingRow, StatusChip } from '../../components/ds'
 
 export function AdsHideCard(): ReactNode {
   const { t } = useI18n()
@@ -33,33 +33,32 @@ export function AdsHideCard(): ReactNode {
   )
   return (
     <Card title={t('adshide.card.title')} icon={Crosshair} className="span-all" searchId="adshide.card" actions={chip}>
-      <div className="stack">
-        <SwitchRow title={t('adshide.card.enable')} desc={t('adshide.card.enableDesc')} checked={a.enabled} onChange={(enabled) => save({ enabled })} searchId="adshide.enable" />
-        <div className="grid cols-2">
-          <Field label={t('adshide.card.button')} htmlFor="ads-button" hint={t('adshide.card.buttonHint')}>
-            <select id="ads-button" className="input" value={a.button} disabled={!a.enabled} onChange={(e) => save({ button: e.target.value as AdsHideSettings['button'] })}>
-              {ADS_BUTTONS.map((b) => (
-                <option key={b} value={b}>
-                  {t(`adshide.button.${b}`)}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label={t('adshide.card.delay')} htmlFor="ads-delay" hint={t('adshide.card.delayHint')} min="advanced" searchId="adshide.delay">
-            <input id="ads-delay" className="input" type="number" min={ADS_DELAY_LIMITS.min} max={ADS_DELAY_LIMITS.max} step={10} value={a.delayMs} disabled={!a.enabled} onChange={(e) => delay(e.target.value)} />
-          </Field>
-        </div>
-        <Field label={t('adshide.card.mode')} hint={a.mode === 'hold' ? t('adshide.card.modeHold') : t('adshide.card.modeToggle')} min="advanced" searchId="adshide.mode">
-          <div>
-            <Segmented
-              label={t('adshide.card.modeLabel')}
-              value={a.mode}
-              options={ADS_MODES.map((m) => ({ value: m, label: t(`adshide.mode.${m}`) }))}
-              onChange={(mode) => save({ mode })}
-            />
-          </div>
-        </Field>
-      </div>
+      {/* pdisplay: setting rows with every control in the right-hand column */}
+      <Rows>
+        <SettingRow title={t('adshide.card.enable')} help={t('adshide.card.enableDesc')} searchId="adshide.enable">
+          <Switch checked={a.enabled} label={t('adshide.card.enable')} onChange={(enabled) => save({ enabled })} />
+        </SettingRow>
+        <SettingRow title={t('adshide.card.button')} desc={t('adshide.card.buttonHint')}>
+          <select id="ads-button" className="input" aria-label={t('adshide.card.button')} value={a.button} disabled={!a.enabled} onChange={(e) => save({ button: e.target.value as AdsHideSettings['button'] })}>
+            {ADS_BUTTONS.map((b) => (
+              <option key={b} value={b}>
+                {t(`adshide.button.${b}`)}
+              </option>
+            ))}
+          </select>
+        </SettingRow>
+        <SettingRow title={t('adshide.card.delay')} help={t('adshide.card.delayHint')} min="advanced" searchId="adshide.delay">
+          <input id="ads-delay" className="input" type="number" aria-label={t('adshide.card.delay')} min={ADS_DELAY_LIMITS.min} max={ADS_DELAY_LIMITS.max} step={10} value={a.delayMs} disabled={!a.enabled} onChange={(e) => delay(e.target.value)} />
+        </SettingRow>
+        <SettingRow title={t('adshide.card.mode')} help={a.mode === 'hold' ? t('adshide.card.modeHold') : t('adshide.card.modeToggle')} min="advanced" searchId="adshide.mode">
+          <Segmented
+            label={t('adshide.card.modeLabel')}
+            value={a.mode}
+            options={ADS_MODES.map((m) => ({ value: m, label: t(`adshide.mode.${m}`) }))}
+            onChange={(mode) => save({ mode })}
+          />
+        </SettingRow>
+      </Rows>
     </Card>
   )
 }

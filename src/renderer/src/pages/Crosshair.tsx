@@ -1,6 +1,6 @@
 import { Level, useLevel } from '../levels'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Eye, EyeOff, Gamepad2, Info, TriangleAlert } from 'lucide-react'
+import { Crosshair as CrosshairIcon, Eye, EyeOff, Gamepad2, Info, TriangleAlert } from 'lucide-react'
 import { crosshairName, DEFAULT_CROSSHAIR_SPEC, findCrosshair } from '../../../shared/crosshair-presets'
 import { crosshairRulesNote, exclusiveFullscreenNote } from '../../../shared/crosshair-native'
 import type { CrosshairSpec } from '../../../shared/schemas'
@@ -8,7 +8,9 @@ import { invoke } from '../api'
 import { useT } from '../i18n'
 import { useApp } from '../state'
 import { slug } from '../format'
-import { AsyncButton, Badge, Button, Card, Notice, PageHead } from '../components/ui'
+import { AsyncButton, Button, Card, Notice } from '../components/ui'
+import { More, Page, PageHeader, PageHero, Section } from '../components/ds' // pdisplay
+import './pdisplay.css' // pdisplay
 import { CrosshairGameChoice } from '../components/CrosshairGame'
 import { Designer } from './crosshair/Designer'
 import { PresetLibrary } from './crosshair/PresetLibrary'
@@ -78,54 +80,56 @@ export function CrosshairPage(): ReactNode {
       ? t(`crosshair.showingGame.${how}`, { ...shown, game: xh.gameName })
       : t(`crosshair.showing.${how}`, shown)
 
+  // pdisplay: the page layout (docs/DESIGN.md "Page layout"): a hero with the state and Show/Hide (the
+  // fullscreen and rules notes folded into it), then Design, Library, Games (Advanced) and Options.
   return (
-    <div className="page">
-      <PageHead
-        title={t('crosshair.title')}
-        sub={t('crosshair.sub')}
+    <Page className="pd-page">
+      <PageHeader title={t('crosshair.title')} description={t('crosshair.lyt.sub')} />
+
+      <PageHero
+        label={t('crosshair.lyt.heroAria')}
+        searchId="p.display.crosshair.crosshair.stateTitle"
+        tone={xh.error ? 'danger' : xh.visible ? 'ok' : 'accent'}
+        icon={CrosshairIcon}
+        eyebrow={t('crosshair.lyt.eyebrow')}
+        title={xh.visible ? t('crosshair.lyt.shown') : t('crosshair.lyt.hidden')}
         actions={
           <AsyncButton variant={xh.visible && xh.source !== 'preview' ? 'default' : 'primary'} icon={xh.visible ? EyeOff : Eye} onRun={() => run(t('crosshair.title'), () => invoke(xh.visible ? 'crosshair:hide' : 'crosshair:toggle'))}>
             {xh.visible ? t('crosshair.hide') : t('crosshair.showDefault')}
           </AsyncButton>
         }
-      />
-
-      <div className="grid cols-2">
-        <Card searchId="p.display.crosshair.crosshair.stateTitle" title={t('crosshair.stateTitle')} icon={Info} className="span-all">
-          <div className="stack">
-            <div className="row">
-              <Badge tone={xh.visible ? 'ok' : 'default'} live={xh.visible}>
-                {xh.visible ? t('crosshair.badge.showing') : t('crosshair.badge.hidden')}
-              </Badge>
-              <span role="status">{showText}</span>
-            </div>
-            {xh.error && (
-              <Notice tone="danger" title={t('crosshair.problemTitle')}>
-                {xh.error}
-              </Notice>
-            )}
-            {loadedNote && (
-              <div className="notice ok" role="status">
-                <Info size={18} aria-hidden="true" />
-                <div className="notice-body">
-                  {loadedNote}
-                  <div className="row" style={{ marginTop: 6 }}>
-                    <Button size="small" variant="ghost" onClick={() => setLoadedNote(null)}>
-                      {t('common.dismiss')}
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            )}
-            <Notice tone="warn" title={t('crosshair.fullscreenTitle')}>
-              {exclusiveFullscreenNote(t)}
-            </Notice>
-            <p className="small muted" style={{ margin: 0 }}>
+      >
+        <p role="status">{xh.visible ? showText : t('crosshair.lyt.hiddenLine')}</p>
+        <More label={t('crosshair.fullscreenTitle')}>
+          <div className="stack tight">
+            <span>{exclusiveFullscreenNote(t)}</span>
+            <span>
               <TriangleAlert size={14} aria-hidden="true" style={{ verticalAlign: '-2px' }} /> {crosshairRulesNote(t)}
-            </p>
+            </span>
           </div>
-        </Card>
+        </More>
+      </PageHero>
 
+      {xh.error && (
+        <Notice tone="danger" title={t('crosshair.problemTitle')}>
+          {xh.error}
+        </Notice>
+      )}
+      {loadedNote && (
+        <div className="notice ok" role="status">
+          <Info size={18} aria-hidden="true" />
+          <div className="notice-body">
+            {loadedNote}
+            <div className="row" style={{ marginTop: 6 }}>
+              <Button size="small" variant="ghost" onClick={() => setLoadedNote(null)}>
+                {t('common.dismiss')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <Section title={t('crosshair.lyt.sec.design')} sub={t('crosshair.lyt.sec.designSub')}>
         {/* xhairbasic: begin. Basic makes its own from a few choices; Advanced has the full designer instead */}
         {!allows('advanced') && (
           <BasicMaker
@@ -152,6 +156,9 @@ export function CrosshairPage(): ReactNode {
           onHide={() => void run(t('crosshair.hide'), () => invoke('crosshair:hide'))}
         /></Level>
 
+      </Section>
+
+      <Section title={t('crosshair.lyt.sec.library')} sub={t('crosshair.lyt.sec.librarySub')}>
         <PresetLibrary
           current={{ name: state.name, spec: state.spec }}
           newId={newId}
@@ -172,7 +179,9 @@ export function CrosshairPage(): ReactNode {
             await run(t('crosshair.showAction'), () => invoke('crosshair:preview', spec))
           }}
         />
+      </Section>
 
+      <Section min="advanced" title={t('crosshair.lyt.sec.games')} sub={t('crosshair.lyt.sec.gamesSub')}>
         <Level min="advanced"><NativeHelpers
           spec={state.spec}
           onImported={(name, spec) => {
@@ -210,11 +219,13 @@ export function CrosshairPage(): ReactNode {
             </div>
           )}
         </Card>
+      </Section>
 
+      <Section title={t('crosshair.lyt.sec.options')} sub={t('crosshair.lyt.sec.optionsSub')}>
         <AdsHideCard /> {/* adshide */}
         <Level min="advanced"><CrosshairSettings /></Level>
-      </div>
-    </div>
+      </Section>
+    </Page>
   )
 }
 

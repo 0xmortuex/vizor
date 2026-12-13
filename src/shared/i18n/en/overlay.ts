@@ -324,5 +324,22 @@ export const overlay = {
   'counter.gpuUnresolved': 'the GPU counter could not be resolved for this Windows language: {message}',
   'counter.coreUnresolved': 'the per-core CPU counter could not be resolved for this Windows language: {message}',
   'counter.diskUnresolved': 'the disk counter could not be resolved for this Windows language: {message}',
-  'counter.freqUnresolved': 'CPU frequency counter(s) could not be resolved for this Windows language ({list})'
+  'counter.freqUnresolved': 'CPU frequency counter(s) could not be resolved for this Windows language ({list})',
+  // pdisplay: begin (page layout texts)
+  'lyt.sub': 'A click-through window over your game. Nothing is injected.',
+  'lyt.heroAria': 'Overlay state',
+  'lyt.eyebrow': 'In-game overlay',
+  'lyt.shown': 'Overlay is on screen',
+  'lyt.hidden': 'Overlay is hidden',
+  'lyt.heroKey': 'Show or hide it with {key}, also in a game.',
+  'lyt.sec.setup': 'Your overlay',
+  'lyt.sec.setupSub': 'What it shows, where it sits and how it looks.',
+  'lyt.fpsDesc': 'Average FPS plus the 1% and 0.1% lows.',
+  'lyt.sec.quick': 'Quick panel',
+  'lyt.sec.quickSub': 'A panel of quick switches you open inside a game.',
+  'lyt.sec.live': 'Live readings',
+  'lyt.sec.liveSub': 'Latency, CPU/GPU limit, frame times and throttling.',
+  'lyt.sec.debug': 'Diagnostics',
+  'lyt.sec.debugSub': 'FPS capture details for troubleshooting.',
+  // pdisplay: end
 } as const satisfies AreaCatalog

@@ -324,5 +324,22 @@ export const overlay = {
   'counter.gpuUnresolved': 'GPU sayacı bu Windows dili için çözümlenemedi: {message}',
   'counter.coreUnresolved': 'çekirdek başına CPU sayacı bu Windows dili için çözümlenemedi: {message}',
   'counter.diskUnresolved': 'disk sayacı bu Windows dili için çözümlenemedi: {message}',
-  'counter.freqUnresolved': 'CPU frekans sayaçları bu Windows dili için çözümlenemedi ({list})'
+  'counter.freqUnresolved': 'CPU frekans sayaçları bu Windows dili için çözümlenemedi ({list})',
+  // pdisplay: begin (page layout texts)
+  'lyt.sub': 'Oyunun üzerinde tıklamaları geçiren bir pencere. Hiçbir şey enjekte edilmez.',
+  'lyt.heroAria': 'Gösterge durumu',
+  'lyt.eyebrow': 'Oyun içi gösterge',
+  'lyt.shown': 'Gösterge ekranda',
+  'lyt.hidden': 'Gösterge gizli',
+  'lyt.heroKey': '{key} ile oyunda da gösterin veya gizleyin.',
+  'lyt.sec.setup': 'Göstergeniz',
+  'lyt.sec.setupSub': 'Neleri gösterdiği, nerede durduğu ve nasıl göründüğü.',
+  'lyt.fpsDesc': 'Ortalama FPS ile %1 ve %0,1 en düşükler.',
+  'lyt.sec.quick': 'Hızlı panel',
+  'lyt.sec.quickSub': 'Oyunun içinde açtığınız hızlı anahtarlar paneli.',
+  'lyt.sec.live': 'Canlı değerler',
+  'lyt.sec.liveSub': 'Gecikme, CPU/GPU sınırı, kare süreleri ve kısıtlama.',
+  'lyt.sec.debug': 'Tanılama',
+  'lyt.sec.debugSub': 'Sorun giderme için FPS ölçümü ayrıntıları.',
+  // pdisplay: end
 } satisfies AreaTranslation<typeof en>
