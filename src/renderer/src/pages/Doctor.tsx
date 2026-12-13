@@ -1,15 +1,15 @@
 import { Level, useLevel } from '../levels'
 import { doctorFix, doctorVerdict } from '../../../shared/doctor-fixes'
-import { requestSearchTab, useSearchTab } from '../search/tabs'
+import { requestSearchTab } from '../search/tabs'
 import { revealAnchor } from '../search/highlight'
-import { SectionHeader, StatusChip } from '../components/ds'
+import { Page, PageHeader, PageHero, SubNavViews, type HeroTone, type SubView } from '../components/ds' // phealth
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { RefreshCw, ScrollText, Stethoscope } from 'lucide-react'
+import { Activity, Archive, Cpu, Headphones, History, RefreshCw, ScrollText, ShieldAlert, ShieldCheck, Stethoscope, TriangleAlert } from 'lucide-react' // phealth: group icons
 import { type CheckGroup, type CheckStatus, type DiagnosticsResult, type DoctorCheck, type DoctorReport } from '../../../shared/doctor'
 import { errorMessage, invoke } from '../api'
 import { useApp } from '../state'
 import { useI18n, useT } from '../i18n'
-import { AsyncButton, Badge, Button, Card, Notice, PageHead, Segmented, Spinner } from '../components/ui'
+import { AsyncButton, Badge, Button, Card, Notice } from '../components/ui'
 import { FpsDiagPanel } from '../components/FpsDiagPanel'
 import { CoachExplain } from '../components/CoachExplain' // coach
 import { doctorFindingSubject } from '../../../shared/coach-subjects' // coach
@@ -104,8 +104,7 @@ export function DoctorPage(): ReactNode {
   const [diag, setDiag] = useState<DiagnosticsResult | null>(null)
   const busy = useRef(false)
   // restore: the History tab (restore points); Settings can ask for it
-  const [initialView] = useState<'checks' | 'history'>(() => takeDoctorTabRequest() ?? 'checks')
-  const [view, setView] = useSearchTab<'checks' | 'history'>('doctor', ['checks', 'history'], initialView)
+  const [initialView] = useState<'checks' | 'history'>(() => takeDoctorTabRequest() ?? 'checks') // phealth: the sub-navigation keeps the group
   // restore: end
 
   const check = useCallback(async () => {
@@ -128,107 +127,145 @@ export function DoctorPage(): ReactNode {
   const { allows } = useLevel()
   const groups = GROUP_ORDER.map((g) => ({ group: g, checks: report?.checks.filter((c) => c.group === g && (allows('advanced') || c.status !== 'pass')) ?? [] })).filter((g) => g.checks.length > 0)
 
-  return (
-    <div className="page">
-      <PageHead
-        title={t('shell.nav.doctor')}
-        sub={t('doctor.page.sub')}
-        actions={
-          <AsyncButton icon={RefreshCw} onRun={check}>
-            {t('doctor.page.checkAgain')}
-          </AsyncButton>
-        }
-      />
-      <Segmented<'checks' | 'history'>
-        label={t('doctor.page.view')}
-        value={view}
-        onChange={setView}
-        options={[
-          { value: 'checks', label: t('doctor.page.checks') },
-          { value: 'history', label: t('doctor.page.history') }
-        ]}
-      />
-      {view === 'history' && <RestoreHistory />}
-      <div className="stack" hidden={view !== 'checks'}>
-        {error && (
-          <Notice tone="danger" title={t('doctor.page.couldNotRun')}>
-            {error}
-          </Notice>
-        )}
-        {!report && !error && <Spinner label={t('doctor.page.running')} />}
-        {report && (
-          <Card searchId="p.devices.doctor.doctor.page.result" title={t('doctor.page.result')} icon={Stethoscope}>
-            <SectionHeader title={t(`doctor.verdict.${doctorVerdict(report.counts)}`)} actions={<StatusChip tone={report.counts.fail ? 'danger' : report.counts.warn ? 'warn' : 'ok'}>{t('doctor.page.result')}</StatusChip>} />
-            <div className="row doctor-summary">
-              <Badge tone="ok">{t('doctor.page.passed', { count: report.counts.pass })}</Badge>
-              <Badge tone="warn">{t('doctor.page.toLook', { count: report.counts.warn })}</Badge>
-              <Badge tone="danger">{t('doctor.page.failed', { count: report.counts.fail })}</Badge>
-              <span className="small muted">{t('doctor.page.checkedAt', { time: fmt.time(new Date(report.at), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) })}</span>
+  // phealth: begin (hero = the overall result; the many cards in groups behind a sub-navigation)
+  const tone: HeroTone = error ? 'danger' : !report ? 'accent' : report.counts.fail ? 'danger' : report.counts.warn ? 'warn' : 'ok'
+  const heroIcon = tone === 'ok' ? ShieldCheck : tone === 'accent' ? Stethoscope : tone === 'warn' ? TriangleAlert : ShieldAlert
+  const views: SubView[] = [
+    {
+      id: 'checks',
+      label: t('phealth.doc.view.checks'),
+      sub: t('phealth.doc.view.checksSub'),
+      icon: Stethoscope,
+      content: (
+        <div className="lyt-stack">
+          <DriftCard /> {/* drift: tweaks Windows undid, with Re-apply */}
+          {groups.map(({ group, checks }) => (
+            <Card key={group} title={t(`doctor.group.${group}`)}>
+              <ul className="doctor-list" aria-label={t(`doctor.group.${group}`)}>
+                {checks.map((c) => (
+                  <CheckRow key={c.id} check={c} onRecheck={check} />
+                ))}
+              </ul>
+            </Card>
+          ))}
+          {report && groups.length === 0 && (
+            <Card>
+              <p className="muted" style={{ margin: 0 }}>
+                {t('phealth.doc.allGood')}
+              </p>
+            </Card>
+          )}
+        </div>
+      )
+    },
+    {
+      id: 'audio',
+      label: t('phealth.doc.view.audio'),
+      sub: t('phealth.doc.view.audioSub'),
+      icon: Headphones,
+      content: (
+        <div className="lyt-stack">
+          <DevWatchCard run={run} /> {/* devwatch: audio device disconnects and the USB power-saving fix */}
+          <MicDocCard run={run} /> {/* micdoc: a mic Windows will not open for apps, and "Restart Windows audio" */}
+        </div>
+      )
+    },
+    {
+      id: 'stutter',
+      label: t('phealth.doc.view.stutter'),
+      sub: t('phealth.doc.view.stutterSub'),
+      icon: Activity,
+      content: (
+        <div className="lyt-stack">
+          <div data-search-id="dpcdoc.stutter"><DpcDocCard focus="stutter" /></div> {/* dpcdoc: stutter driver finder */}
+          <DriverCard /> {/* driver: graphics driver check */}
+          <Level min="advanced"><MsiModeCard /></Level> {/* msimode: MSI mode viewer and switcher */}
+        </div>
+      )
+    },
+    {
+      id: 'pc',
+      label: t('phealth.doc.view.pc'),
+      sub: t('phealth.doc.view.pcSub'),
+      icon: Cpu,
+      content: (
+        <div className="lyt-stack">
+          <HardwareCard /> {/* pivottools: This PC, and which features work on it */}
+          <Level min="advanced"><HealthPanel /></Level> {/* health */}
+          <Level min="debug"><FpsDiagPanel /></Level>
+          <Card min="debug" title={t('doctor.diag.title')} icon={ScrollText} searchId="doctor.diag">
+            <p className="small muted">{t('doctor.diag.intro')}</p>
+            <div className="btn-row">
+              <AsyncButton
+                icon={ScrollText}
+                onRun={async () => {
+                  const r = await run(t('doctor.diag.run'), () => invoke('doctor:diagnostics'))
+                  if (r) setDiag(r)
+                }}
+              >
+                {t('doctor.diag.save')}
+              </AsyncButton>
             </div>
-            {report.restoreStaged && (
-              <Notice tone="warn" title={t('doctor.page.stagedTitle')}>
-                <div className="row">
-                  <span>{t('doctor.page.stagedText')}</span>
-                  <Button size="small" onClick={() => void run(t('doctor.page.cancelRestoreRun'), () => invoke('doctor:backupCancel').then(check), t('doctor.page.restoreCancelled'))}>
-                    {t('doctor.page.cancelIt')}
-                  </Button>
-                </div>
+            {diag && (
+              <Notice tone="ok" title={t('doctor.diag.saved')}>
+                {diag.masked.length > 0
+                  ? t('doctor.diag.savedMasked', { path: diag.path, lines: fmt.number(diag.lines), masked: diag.masked.join(', ') })
+                  : t('doctor.diag.savedClean', { path: diag.path, lines: fmt.number(diag.lines) })}
               </Notice>
             )}
           </Card>
-        )}
-        <DriftCard /> {/* drift: tweaks Windows undid, with Re-apply */}
+        </div>
+      )
+    },
+    {
+      id: 'backup',
+      label: t('phealth.doc.view.backup'),
+      sub: t('phealth.doc.view.backupSub'),
+      icon: Archive,
+      content: <BackupCard where="doctor" onRestored={() => void check()} /> // backup: the one backup, shared with Settings
+    },
+    { id: 'history', label: t('phealth.doc.view.history'), sub: t('phealth.doc.view.historySub'), icon: History, content: <RestoreHistory /> } // restore
+  ]
 
-        {groups.map(({ group, checks }) => (
-          <Card key={group} title={t(`doctor.group.${group}`)}>
-            <ul className="doctor-list" aria-label={t(`doctor.group.${group}`)}>
-              {checks.map((c) => (
-                <CheckRow key={c.id} check={c} onRecheck={check} />
-              ))}
-            </ul>
-          </Card>
-        ))}
-
-        <DevWatchCard run={run} /> {/* devwatch: audio device disconnects and the USB power-saving fix */}
-        <MicDocCard run={run} /> {/* micdoc: a mic Windows will not open for apps, and "Restart Windows audio" */}
-
-        <div data-search-id="dpcdoc.stutter"><DpcDocCard focus="stutter" /></div> {/* dpcdoc: stutter driver finder */}
-
-        <DriverCard /> {/* driver: graphics driver check */}
-        <HardwareCard /> {/* pivottools: This PC, and which features work on it */}
-
-        <Level min="advanced"><MsiModeCard /></Level> {/* msimode: MSI mode viewer and switcher */}
-
-        <Level min="advanced"><HealthPanel /></Level> {/* health */}
-
-        <Level min="debug"><FpsDiagPanel /></Level>
-
-        <BackupCard where="doctor" onRestored={() => void check()} /> {/* backup: the one backup, shared with Settings */}
-
-        <Card min="debug" title={t('doctor.diag.title')} icon={ScrollText} searchId="doctor.diag">
-          <p className="small muted">{t('doctor.diag.intro')}</p>
-          <div className="btn-row">
-            <AsyncButton
-              icon={ScrollText}
-              onRun={async () => {
-                const r = await run(t('doctor.diag.run'), () => invoke('doctor:diagnostics'))
-                if (r) setDiag(r)
-              }}
-            >
-              {t('doctor.diag.save')}
-            </AsyncButton>
+  return (
+    <Page>
+      <PageHeader title={t('shell.nav.doctor')} description={t('phealth.doc.sub')} />
+      <PageHero
+        label={t('phealth.doc.heroLabel')}
+        tone={tone}
+        icon={heroIcon}
+        eyebrow={t('phealth.doc.eyebrow')}
+        searchId="p.devices.doctor.doctor.page.result"
+        title={error ? t('doctor.page.couldNotRun') : report ? t(`doctor.verdict.${doctorVerdict(report.counts)}`) : t('doctor.page.running')}
+        actions={
+          <AsyncButton icon={RefreshCw} variant="primary" onRun={check}>
+            {t('doctor.page.checkAgain')}
+          </AsyncButton>
+        }
+      >
+        {error && <p className="doctor-hero-line">{error}</p>}
+        {report && (
+          <div className="row doctor-summary">
+            <Badge tone="ok">{t('doctor.page.passed', { count: report.counts.pass })}</Badge>
+            <Badge tone="warn">{t('doctor.page.toLook', { count: report.counts.warn })}</Badge>
+            <Badge tone="danger">{t('doctor.page.failed', { count: report.counts.fail })}</Badge>
+            <span className="small muted">{t('doctor.page.checkedAt', { time: fmt.time(new Date(report.at), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) })}</span>
           </div>
-          {diag && (
-            <Notice tone="ok" title={t('doctor.diag.saved')}>
-              {diag.masked.length > 0
-                ? t('doctor.diag.savedMasked', { path: diag.path, lines: fmt.number(diag.lines), masked: diag.masked.join(', ') })
-                : t('doctor.diag.savedClean', { path: diag.path, lines: fmt.number(diag.lines) })}
-            </Notice>
-          )}
-        </Card>
-        {info.safeMode && <p className="small muted">{t('doctor.page.safeMode')}</p>}
-      </div>
-
-    </div>
+        )}
+        {info.safeMode && <p className="small muted doctor-hero-line">{t('doctor.page.safeMode')}</p>}
+      </PageHero>
+      {report?.restoreStaged && (
+        <Notice tone="warn" title={t('doctor.page.stagedTitle')}>
+          <div className="row">
+            <span>{t('doctor.page.stagedText')}</span>
+            <Button size="small" onClick={() => void run(t('doctor.page.cancelRestoreRun'), () => invoke('doctor:backupCancel').then(check), t('doctor.page.restoreCancelled'))}>
+              {t('doctor.page.cancelIt')}
+            </Button>
+          </div>
+        </Notice>
+      )}
+      <SubNavViews page="doctor" label={t('phealth.doc.nav')} views={views} initial={initialView} />
+    </Page>
   )
+  // phealth: end
 }

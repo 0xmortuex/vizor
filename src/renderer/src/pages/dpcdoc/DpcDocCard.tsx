@@ -20,7 +20,7 @@ import {
 import { culpritSentence, durationText, fixTexts, moduleName, riskText } from './dpcdoc-text'
 import { errorMessage, invoke } from '../../api'
 import { AsyncButton, Button, Card, Notice, Segmented, Spinner } from '../../components/ui'
-import { SectionHeader, StatusChip } from '../../components/ds'
+import { HelpLine, SectionHeader, StatusChip } from '../../components/ds' // phealth: HelpLine
 import { Level, useLevel } from '../../levels'
 import { useI18n } from '../../i18n'
 import { useApp } from '../../state'
@@ -213,7 +213,7 @@ export function DpcDocCard({ focus }: { focus: DpcFocus }): ReactNode {
   return (
     <Card title={t(`dpcdoc.card.${focus}.title`)} icon={focus === 'audio' ? AudioWaveform : Activity}>
       <div className="stack dpcdoc">
-        <p className="small muted">{t(`dpcdoc.card.${focus}.intro`)}</p>
+        <div className="small muted"><HelpLine text={t(`dpcdoc.card.${focus}.intro`)} /></div> {/* phealth: text diet */}
         {snap?.safeMode && <p className="small muted">{t('dpcdoc.card.safe')}</p>}
         {error && <Notice tone="danger">{error}</Notice>}
         {!snap && !error && <Spinner />}

@@ -81,6 +81,7 @@ import { pivottools } from './pivottools' // pivottools
 import { dashwarn } from './dashwarn' // dashwarn
 import { layout } from './layout' // layout
 import { psound } from './psound' // psound
+import { phealth } from './phealth' // phealth
 
 export const tr = {
   common,
@@ -163,4 +164,5 @@ export const tr = {
   dashwarn, // dashwarn
   layout, // layout
   psound, // psound
+  phealth, // phealth
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

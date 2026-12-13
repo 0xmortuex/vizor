@@ -1,12 +1,13 @@
 import { Level } from '../levels'
 // battery: the wireless headset's and mouse's battery level, an estimate of how long it lasts, and its history
 import { useId, useMemo, useState, type ReactNode } from 'react'
-import { BatteryMedium, BellRing, Headphones, Mouse, RefreshCw, Zap } from 'lucide-react'
+import { BatteryCharging, BatteryLow, BatteryMedium, Headphones, Mouse, RefreshCw, Zap } from 'lucide-react' // phealth: hero icons
 import { agoText, CRITICAL_PERCENT, estimateText, linkText, LOW_THRESHOLDS, stateText, type BatteryDeviceView, type BatterySample, type BatterySettingsPatch, type BatterySnapshot } from '../../../shared/battery'
 import type { I18n } from '../../../shared/i18n'
 import { invoke } from '../api'
 import { useI18n } from '../i18n'
-import { AsyncButton, Badge, Card, EmptyState, Notice, PageHead, Segmented, Spinner, SwitchRow } from '../components/ui'
+import { AsyncButton, Badge, Card, Notice, Segmented, Spinner, Switch } from '../components/ui'
+import { CardGrid, HelpLine, Page, PageHeader, PageHero, Rows, Section, SettingRow, type HeroTone } from '../components/ds' // phealth
 import { useBattery } from '../hooks'
 import { useApp, useNow } from '../state'
 import './battery.css'
@@ -167,7 +168,8 @@ function DeviceCard({ d, range, now }: { d: BatteryDeviceView; range: Range; now
 }
 
 export function BatteryPage(): ReactNode {
-  const { t, fmt } = useI18n()
+  const i18n = useI18n() // phealth: the hero shows the time left
+  const { t, fmt } = i18n
   const { run } = useApp()
   const { snapshot, error, setSnapshot } = useBattery()
   const [range, setRange] = useState<Range>('24h')
@@ -175,20 +177,20 @@ export function BatteryPage(): ReactNode {
 
   if (error) {
     return (
-      <div className="page">
-        <PageHead title={t('battery.title')} />
+      <Page>
+        <PageHeader title={t('battery.title')} />
         <Notice tone="danger" title={t('battery.loadFailed')}>
           {error}
         </Notice>
-      </div>
+      </Page>
     )
   }
   if (!snapshot) {
     return (
-      <div className="page">
-        <PageHead title={t('battery.title')} />
+      <Page>
+        <PageHeader title={t('battery.title')} />
         <Spinner label={t('battery.loading')} />
-      </div>
+      </Page>
     )
   }
 
@@ -199,85 +201,116 @@ export function BatteryPage(): ReactNode {
   const s = snapshot.settings
   const asking = s.enabled && snapshot.mode !== 'safe-mode'
 
-  return (
-    <div className="page">
-      <PageHead
-        title={t('battery.title')}
-        sub={t('battery.sub')}
-        actions={
-          <>
-            <Segmented
-              label={t('battery.historyRange')}
-              value={range}
-              onChange={setRange}
-              options={[
-                { value: '24h', label: t('battery.range.24h') },
-                { value: '7d', label: t('battery.range.7d') }
-              ]}
-            />
-            <AsyncButton icon={RefreshCw} disabled={!asking} onRun={() => run(t('battery.checkRun'), () => invoke('battery:refresh')).then(apply)}>
-              {t('battery.checkNow')}
-            </AsyncButton>
-          </>
-        }
-      />
-      <div className="stack">
-        {snapshot.mode === 'safe-mode' && <Notice title={t('battery.safeTitle')}>{t('battery.safeBody')}</Notice>}
-        {snapshot.mode === 'fixture' && <Notice title={t('battery.fixtureTitle')}>{t('battery.fixtureBody')}</Notice>}
-        {snapshot.loadError && (
-          <Notice tone="warn" title={t('battery.historyErrorTitle')}>
-            <p>{t('battery.historyErrorBody', { error: snapshot.loadError })}</p>
-            <AsyncButton size="small" onRun={() => run(t('battery.resetRun'), () => invoke('battery:resetBroken')).then(apply)}>
-              {t('battery.resetButton')}
-            </AsyncButton>
-          </Notice>
-        )}
-        {snapshot.problems.map((p) => (
-          <Notice key={p} tone="warn">
-            {p}
-          </Notice>
-        ))}
-        {!s.enabled && <Notice title={t('battery.offTitle')}>{t('battery.offBody')}</Notice>}
+  // phealth: begin (hero = the emptiest device that is on; devices and notices in sections)
+  const onNow = snapshot.devices.filter((d) => d.state === 'on' && d.percent !== null)
+  const lowest = onNow.reduce<BatteryDeviceView | null>((a, d) => (a === null || (d.percent ?? 0) < (a.percent ?? 0) ? d : a), null)
+  const heroTone: HeroTone = lowest === null ? 'accent' : lowest.low ? 'danger' : lowest.charging ? 'ok' : 'accent'
+  const heroTitle =
+    lowest !== null
+      ? t('battery.tray.line', { device: lowest.name, percent: fmt.percent(lowest.percent ?? 0) })
+      : snapshot.devices.length > 0
+        ? t('phealth.bat.allOff')
+        : asking && snapshot.checkedAt === null
+          ? t('battery.looking')
+          : t('battery.noneAnswered')
+  const modeLine = snapshot.mode === 'safe-mode' ? `${t('battery.safeTitle')}. ${t('battery.safeBody')}` : snapshot.mode === 'fixture' ? `${t('battery.fixtureTitle')}: ${t('battery.fixtureBody')}` : null
 
-        {snapshot.devices.length === 0 ? (
-          <Card>
-            <EmptyState icon={BatteryMedium} title={asking && snapshot.checkedAt === null ? t('battery.looking') : t('battery.noneAnswered')}>
-              {t('battery.emptyBody')}
-            </EmptyState>
-          </Card>
-        ) : (
-          <div className="grid cols-2 bat-grid">
+  return (
+    <Page>
+      <PageHeader title={t('battery.title')} description={t('phealth.bat.sub')} />
+      <PageHero
+        label={t('phealth.bat.heroLabel')}
+        tone={heroTone}
+        icon={lowest?.charging ? BatteryCharging : lowest?.low ? BatteryLow : BatteryMedium}
+        eyebrow={t('phealth.bat.eyebrow')}
+        title={heroTitle}
+        status={
+          lowest !== null && (
+            <Badge tone={lowest.charging ? 'ok' : lowest.low ? 'danger' : 'accent'} live>
+              {lowest.low ? t('battery.batteryLow') : stateText(lowest, t)}
+            </Badge>
+          )
+        }
+        actions={
+          <AsyncButton icon={RefreshCw} variant="primary" disabled={!asking} onRun={() => run(t('battery.checkRun'), () => invoke('battery:refresh')).then(apply)}>
+            {t('battery.checkNow')}
+          </AsyncButton>
+        }
+      >
+        {lowest !== null && <p>{estimateText(lowest.estimate, i18n)}</p>}
+        {snapshot.devices.length === 0 && <HelpLine text={t('battery.emptyBody')} title={heroTitle} />}
+        {!s.enabled && <p className="small muted">{t('battery.offTitle')}. {t('battery.offBody')}</p>}
+        {modeLine && <p className="small muted">{modeLine}</p>}
+        {snapshot.checkedAt !== null && asking && <p className="small faint">{t('battery.lastAsked', { ago: agoText(snapshot.checkedAt, now, t) })}</p>}
+      </PageHero>
+
+      {snapshot.loadError && (
+        <Notice tone="warn" title={t('battery.historyErrorTitle')}>
+          <p>{t('battery.historyErrorBody', { error: snapshot.loadError })}</p>
+          <AsyncButton size="small" onRun={() => run(t('battery.resetRun'), () => invoke('battery:resetBroken')).then(apply)}>
+            {t('battery.resetButton')}
+          </AsyncButton>
+        </Notice>
+      )}
+      {snapshot.problems.map((p) => (
+        <Notice key={p} tone="warn">
+          {p}
+        </Notice>
+      ))}
+
+      {snapshot.devices.length > 0 && (
+        <Section
+          title={t('phealth.bat.sec.devices')}
+          sub={t('phealth.bat.sec.devicesSub')}
+          actions={
+            <Level min="advanced">
+              <Segmented
+                label={t('battery.historyRange')}
+                value={range}
+                onChange={setRange}
+                options={[
+                  { value: '24h', label: t('battery.range.24h') },
+                  { value: '7d', label: t('battery.range.7d') }
+                ]}
+              />
+            </Level>
+          }
+        >
+          <CardGrid columns={2}>
             {snapshot.devices.map((d) => (
               <DeviceCard key={d.id} d={d} range={range} now={now} />
             ))}
-          </div>
-        )}
+          </CardGrid>
+        </Section>
+      )}
 
-        <Card searchId="p.devices.battery.battery.notices" title={t('battery.notices')} icon={BellRing}>
-          <div className="stack">
-            <SwitchRow searchId="p.devices.battery.battery.read.title" title={t('battery.read.title')} desc={t('battery.read.desc')} checked={s.enabled} onChange={(v) => save({ enabled: v })} />
-            <SwitchRow searchId="p.devices.battery.battery.taskbar.title" title={t('battery.taskbar.title')} desc={t('battery.taskbar.desc')} checked={s.taskbar} disabled={!s.enabled} onChange={(v) => save({ taskbar: v })} />
-            <SwitchRow searchId="p.devices.battery.battery.low.title"
-              title={t('battery.low.title')}
-              desc={t('battery.low.desc', { critical: fmt.percent(CRITICAL_PERCENT) })}
-              checked={s.notifyLow}
-              disabled={!s.enabled}
-              onChange={(v) => save({ notifyLow: v })}
-            />
-            <div className="row between">
-              <span>{t('battery.lowMeans')}</span>
+      <Section title={t('phealth.bat.sec.notices')} sub={t('phealth.bat.sec.noticesSub')} searchId="p.devices.battery.battery.notices">
+        <Card>
+          <Rows>
+            <SettingRow searchId="p.devices.battery.battery.read.title" title={t('battery.read.title')} desc={t('phealth.bat.readDesc')} more={t('battery.read.desc')}>
+              <Switch label={t('battery.read.title')} checked={s.enabled} onChange={(v) => save({ enabled: v })} />
+            </SettingRow>
+            <SettingRow searchId="p.devices.battery.battery.taskbar.title" title={t('battery.taskbar.title')} desc={t('phealth.bat.taskbarDesc')} more={t('battery.taskbar.desc')}>
+              <Switch label={t('battery.taskbar.title')} checked={s.taskbar} disabled={!s.enabled} onChange={(v) => save({ taskbar: v })} />
+            </SettingRow>
+            <SettingRow searchId="p.devices.battery.battery.low.title" title={t('battery.low.title')} desc={t('battery.low.desc', { critical: fmt.percent(CRITICAL_PERCENT) })}>
+              <Switch label={t('battery.low.title')} checked={s.notifyLow} disabled={!s.enabled} onChange={(v) => save({ notifyLow: v })} />
+            </SettingRow>
+            <SettingRow title={t('battery.lowMeans')}>
               <Segmented
                 label={t('battery.lowLevel')}
                 value={String(s.lowThreshold)}
                 onChange={(v) => save({ lowThreshold: LOW_THRESHOLDS.find((x) => String(x) === v) ?? s.lowThreshold })}
                 options={LOW_THRESHOLDS.map((x) => ({ value: String(x), label: fmt.percent(x) }))}
               />
-            </div>
-            <SwitchRow searchId="p.devices.battery.battery.full.title" title={t('battery.full.title')} checked={s.notifyFull} disabled={!s.enabled} onChange={(v) => save({ notifyFull: v })} />
-            {snapshot.checkedAt !== null && asking && <span className="small faint">{t('battery.lastAsked', { ago: agoText(snapshot.checkedAt, now, t) })}</span>}
-          </div>
+            </SettingRow>
+            <SettingRow searchId="p.devices.battery.battery.full.title" title={t('battery.full.title')}>
+              <Switch label={t('battery.full.title')} checked={s.notifyFull} disabled={!s.enabled} onChange={(v) => save({ notifyFull: v })} />
+            </SettingRow>
+          </Rows>
         </Card>
-      </div>
-    </div>
+      </Section>
+    </Page>
   )
+  // phealth: end
 }

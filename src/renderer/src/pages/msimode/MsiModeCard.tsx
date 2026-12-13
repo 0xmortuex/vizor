@@ -10,6 +10,7 @@ import { Cpu, FileDown, RefreshCw, Undo2, Zap } from 'lucide-react'
 import type { MsiChange, MsiPlan, MsiRow, MsiSnapshot, MsiValue } from '../../../../shared/msimode'
 import { errorMessage, invoke } from '../../api'
 import { AsyncButton, Badge, Button, Card, Modal, Notice, Spinner } from '../../components/ui'
+import { HelpLine } from '../../components/ds' // phealth
 import { Level } from '../../levels'
 import { useApp } from '../../state'
 import { useI18n, useT } from '../../i18n'
@@ -265,7 +266,7 @@ export function MsiModeCard(): ReactNode {
       }
     >
       <div className="stack">
-        <p className="small">{t('msimode.card.intro')}</p>
+        <div className="small"><HelpLine text={t('msimode.card.intro')} /></div> {/* phealth: text diet */}
         {error && (
           <Notice tone="danger" title={t('msimode.card.couldNotLoad')}>
             {error}

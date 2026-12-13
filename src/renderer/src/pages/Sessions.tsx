@@ -1,8 +1,9 @@
 import { Level } from '../levels'
 import { sessionsOverview } from '../../../shared/sessions-overview'
-import { Tile, TileGrid } from '../components/ds'
+import { CardGrid, HelpLine, Page, PageHeader, PageHero, SubNavViews } from '../components/ds' // phealth
+import { requestSearchTab } from '../search/tabs' // phealth
 import { useEffect, useMemo, useState, type ReactNode } from 'react' // lagwhy: useEffect
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { BarChart3, ChevronDown, ChevronRight, Clock, Gauge, Lightbulb, ListChecks, Timer } from 'lucide-react' // phealth: group icons
 import { appliedParts, appliedShort, durationText, filterSessions, gameTotals, longestSession, type SessionFilter } from '../../../shared/sessions-logic'
 import type { SessionRecord } from '../../../shared/sessions'
 import { SummaryBlock } from '../components/SessionSummary' // extras
@@ -25,7 +26,7 @@ import { CulpritLeaderboard } from '../components/CulpritLeaderboard' // leaderb
 import { invoke } from '../api'
 import { useLagLive, useSessions } from '../hooks'
 import { useApp, useNow } from '../state'
-import { AsyncButton, Badge, Button, Card, EmptyState, Field, Modal, Notice, PageHead, Spinner } from '../components/ui'
+import { AsyncButton, Badge, Button, Card, EmptyState, Field, Modal, Notice, Spinner } from '../components/ui'
 import { useI18n } from '../i18n'
 import './Sessions.css'
 
@@ -150,6 +151,7 @@ export function SessionsPage(): ReactNode {
     setRestore('all')
     setHas('')
     setOpen(id)
+    requestSearchTab('sessions', 'history') // phealth: the list is in the History group
     window.setTimeout(() => document.getElementById(`sess-${id}`)?.scrollIntoView({ block: 'center' }), 50)
   }
   // blackbox: end
@@ -185,30 +187,30 @@ export function SessionsPage(): ReactNode {
 
   if (error) {
     return (
-      <div className="page">
-        <PageHead title={t('sessions.title')} />
+      <Page>
+        <PageHeader title={t('sessions.title')} />
         <Notice tone="danger" title={t('sessions.loadError')}>
           {error}
         </Notice>
-      </div>
+      </Page>
     )
   }
   if (!snapshot) {
     return (
-      <div className="page">
-        <PageHead title={t('sessions.title')} />
+      <Page>
+        <PageHeader title={t('sessions.title')} />
         <Spinner label={t('common.loading')} />
-      </div>
+      </Page>
     )
   }
 
   const filtered = gameId !== '' || period !== 'all' || restore !== 'all' || has !== ''
 
   return (
-    <div className="page">
-      <PageHead
+    <Page>
+      <PageHeader
         title={t('sessions.title')}
-        sub={t('sessions.sub')}
+        description={t('phealth.sess.sub')}
         actions={
           <>
             <AsyncButton
@@ -228,29 +230,34 @@ export function SessionsPage(): ReactNode {
       />
 
       {snapshot.loadError && (
-        <div className="sessions-gap">
-          <Notice tone="danger" title={t('sessions.brokenTitle')}>
-            {snapshot.loadError}
-            <div className="btn-row" style={{ marginTop: 10 }}>
-              <AsyncButton onRun={() => run(t('sessions.historyRun'), async () => setSnapshot(await invoke('sessions:resetBroken')), t('sessions.freshDone'))}>
-                {t('sessions.keepCopy')}
-              </AsyncButton>
-            </div>
-          </Notice>
-        </div>
+        <Notice tone="danger" title={t('sessions.brokenTitle')}>
+          {snapshot.loadError}
+          <div className="btn-row" style={{ marginTop: 10 }}>
+            <AsyncButton onRun={() => run(t('sessions.historyRun'), async () => setSnapshot(await invoke('sessions:resetBroken')), t('sessions.freshDone'))}>
+              {t('sessions.keepCopy')}
+            </AsyncButton>
+          </div>
+        </Notice>
       )}
 
       {exported && (
-        <div className="sessions-gap">
-          <Notice tone="ok" title={t('sessions.saved')}>
-            {monoPart(t('sessions.savedBody', { path: exported }), exported)}
-          </Notice>
-        </div>
+        <Notice tone="ok" title={t('sessions.saved')}>
+          {monoPart(t('sessions.savedBody', { path: exported }), exported)}
+        </Notice>
       )}
 
-      {snapshot.active.length > 0 && (
-        <div className="sessions-gap">
-          <Card searchId="p.devices.sessions.sessions.playingNow" title={t('sessions.playingNow')}>
+      {/* phealth: begin (hero = this week's play time and what is running now) */}
+      <PageHero
+        label={t('phealth.sess.heroLabel')}
+        tone={snapshot.active.length > 0 ? 'ok' : 'accent'}
+        icon={Timer}
+        eyebrow={t('phealth.sess.eyebrow')}
+        title={durationText(t, sessionsOverview(totals).weekMs)}
+        status={sessionsOverview(totals).topGame && <Badge tone="accent">{sessionsOverview(totals).topGame?.name}</Badge>}
+      >
+        {snapshot.active.length > 0 && (
+          <div data-search-id="p.devices.sessions.sessions.playingNow">
+            <strong>{t('sessions.playingNow')}</strong>
             <ul className="sessions-list">
               {snapshot.active.map((a) => (
                 <li key={a.id}>
@@ -259,208 +266,224 @@ export function SessionsPage(): ReactNode {
                 </li>
               ))}
             </ul>
-          </Card>
-        </div>
-      )}
-
-      <TileGrid columns={2}>
-        <Tile label={t('sessions.colWeek')} value={durationText(t, sessionsOverview(totals).weekMs)} />
-        <Tile label={t('sessions.timePerGame')} value={sessionsOverview(totals).topGame?.name ?? t('sessions.noSession')} />
-      </TileGrid>
-      <div className="grid cols-2">
-        <Card searchId="p.devices.sessions.sessions.timePerGame" title={t('sessions.timePerGame')}>
-          {totals.length === 0 ? (
-            <p className="muted small" style={{ margin: 0 }}>
-              {t('sessions.nothingYet')}
-            </p>
-          ) : (
-            <table className="table sessions-table">
-              <thead>
-                <tr>
-                  <th scope="col">{t('sessions.colGame')}</th>
-                  <th scope="col">{t('sessions.colWeek')}</th>
-                  <th scope="col">{t('sessions.colMonth')}</th>
-                  <th scope="col">{t('sessions.colLongest')}</th>
-                  <th scope="col">{t('sessions.colSessions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {totals.map((g) => (
-                  <tr key={g.gameId}>
-                    <th scope="row">{g.gameName}</th>
-                    <td>{durationText(t, g.weekMs)}</td>
-                    <td>{durationText(t, g.monthMs)}</td>
-                    <td>{durationText(t, g.longestMs)}</td>
-                    <td>{g.sessions}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          <p className="faint small" style={{ margin: '10px 0 0' }}>
-            {t('sessions.weekNote', { max: snapshot.max })}
-          </p>
-        </Card>
-
-        <Card searchId="p.devices.sessions.sessions.longestTitle" min="advanced" title={t('sessions.longestTitle')}>
-          {longest ? (
-            <div className="stack tight">
-              <div className="sessions-big">{durationText(t, longest.durationMs)}</div>
-              <div>
-                {longest.gameName} <span className="muted">{t('sessions.longestOn', { when: when(longest.startedAt) })}</span>
-              </div>
-              <div className="muted small">{t('sessions.inHistory', { n: snapshot.sessions.length })}</div>
-            </div>
-          ) : (
-            <p className="muted small" style={{ margin: 0 }}>
-              {t('sessions.noSession')}
-            </p>
-          )}
-        </Card>
-      </div>
-
-      {/* lag: begin */}
-      <div className="sessions-gap">
-        <Level min="advanced"><LagSettingsCard settings={snapshot.lag} live={lagLive} incidentCount={snapshot.sessions.reduce((n, s) => n + (s.incidents?.length ?? 0), 0)} /></Level>
-      </div>
-      {/* lag: end */}
-
-      {/* diary: begin */}
-      <div className="sessions-gap">
-        <PlayDiary sessions={snapshot.sessions} />
-      </div>
-      {/* diary: end */}
-
-      {/* runcard: begin */}
-      <div className="sessions-gap">
-        <Level min="advanced"><RunCardsPanel sessions={snapshot.sessions} /></Level>
-      </div>
-      {/* runcard: end */}
-
-      {/* leaderboard: begin */}
-      <div className="sessions-gap">
-        <CulpritLeaderboard sessions={snapshot.sessions} />
-      </div>
-      {/* leaderboard: end */}
-
-      {/* regress: begin */}
-      {totals.length > 0 && (
-        <div className="sessions-gap">
-          <WhatChanged games={totals.map((g) => ({ id: g.gameId, name: g.gameName }))} initialGameId={gameId} refreshKey={`${snapshot.sessions.length}:${snapshot.active.length}`} />
-        </div>
-      )}
-      {/* regress: end */}
-
-      <div className="sessions-gap">
-        <Card searchId="p.devices.sessions.sessions.historyTitle" title={t('sessions.historyTitle')}>
-          <div className="sessions-filters">
-            <Field searchId="p.devices.sessions.sessions.filterGame" label={t('sessions.filterGame')} htmlFor="sess-game">
-              <select id="sess-game" className="input" value={gameId} onChange={(e) => setGameId(e.target.value)}>
-                <option value="">{t('sessions.allGames')}</option>
-                {totals.map((g) => (
-                  <option key={g.gameId} value={g.gameId}>
-                    {g.gameName}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field searchId="p.devices.sessions.sessions.filterWhen" label={t('sessions.filterWhen')} htmlFor="sess-period">
-              <select id="sess-period" className="input" value={period} onChange={(e) => setPeriod(e.target.value as Period)}>
-                <option value="all">{t('sessions.everything')}</option>
-                <option value="7">{t('sessions.last7')}</option>
-                <option value="30">{t('sessions.last30')}</option>
-              </select>
-            </Field>
-            <Field searchId="p.devices.sessions.sessions.filterRestore" label={t('sessions.filterRestore')} htmlFor="sess-restore">
-              <select id="sess-restore" className="input" value={restore} onChange={(e) => setRestore(e.target.value as typeof restore)}>
-                <option value="all">{t('sessions.any')}</option>
-                <option value="clean">{t('sessions.restore.clean')}</option>
-                <option value="problems">{t('sessions.problemsOrRecovered')}</option>
-              </select>
-            </Field>
-            <Field searchId="p.devices.sessions.sessions.whatWasOn" label={t('sessions.whatWasOn')} htmlFor="sess-has">
-              <select id="sess-has" className="input" value={has} onChange={(e) => setHas(e.target.value as typeof has)}>
-                <option value="">{t('sessions.anything')}</option>
-                {HAS.map((h) => (
-                  <option key={h} value={h}>
-                    {t(`sessions.has.${h}`)}
-                  </option>
-                ))}
-              </select>
-            </Field>
           </div>
-
-          <p className="muted small" role="status">
-            {t('sessions.countLine', { shown: shown.length, total: snapshot.sessions.length, dur: durationText(t, shownMs) })}
-            {filtered && (
-              <>
-                {' '}
-                <button
-                  type="button"
-                  className="btn ghost small"
-                  onClick={() => {
-                    setGameId('')
-                    setPeriod('all')
-                    setRestore('all')
-                    setHas('')
-                  }}
-                >
-                  {t('sessions.clearFilters')}
-                </button>
-              </>
-            )}
-          </p>
-
-          {shown.length === 0 ? (
-            snapshot.sessions.length === 0 ? (
-              <EmptyState title={t('sessions.emptyTitle')}>{t('sessions.emptyBody')}</EmptyState>
-            ) : (
-              <p className="muted small" style={{ margin: 0 }}>
-                {t('sessions.noMatch')}
-              </p>
-            )
-          ) : (
-            <ul className="sessions-rows">
-              {shown.map((s) => {
-                const expanded = open === s.id
-                const parts = appliedParts(t, s.applied)
-                return (
-                  <li key={s.id} id={`sess-${s.id}`} className="sessions-row">
-                    <button type="button" className="sessions-row-head" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : s.id)}>
-                      {expanded ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
-                      <span className="sessions-game">{s.gameName}</span>
-                      <span className="sessions-when muted small">{when(s.startedAt)}</span>
-                      <span className="sessions-dur mono">{durationText(t, s.durationMs)}</span>
-                      <span className="sessions-on muted small">{parts.length === 0 ? t('sessions.nothingApplied') : appliedShort(t, s.applied).join(', ')}</span>
-                      {s.incidents && s.incidents.length > 0 && <Badge tone="warn">{t('sessions.lagEvents', { count: s.incidents.length })}</Badge>} {/* lag */}
-                      <RestoreBadge s={s} />
-                    </button>
-                    {expanded && <Detail s={s} onShare={setSharingSession} openIncidentId={focusIncident} />} {/* lagwhy: openIncidentId */}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </Card>
-      </div>
-
-      {/* blackbox: begin */}
-      <div className="sessions-gap">
-        {linkProblem && (
-          <Notice tone="warn" title={t('sessions.notFound')}>
-            {linkProblem}
-          </Notice>
         )}
-        <BlackBoxTimeline
-          refreshKey={`${snapshot.sessions.length}:${snapshot.active.length}`}
-          onOpenSession={showSession}
-          onOpenJournal={() => {
-            requestDoctorHistory()
-            go('doctor')
-          }}
-        />
-      </div>
-      {/* blackbox: end */}
+      </PageHero>
+      {/* phealth: end */}
+
+      {/* phealth: begin (the rest in groups behind a sub-navigation) */}
+      <SubNavViews
+        page="sessions"
+        label={t('phealth.sess.nav')}
+        initial="overview"
+        views={[
+          {
+            id: 'overview',
+            label: t('phealth.sess.view.overview'),
+            sub: t('phealth.sess.view.overviewSub'),
+            icon: BarChart3,
+            content: (
+              <div className="lyt-stack">
+                <CardGrid columns={2}>
+                  <Card searchId="p.devices.sessions.sessions.timePerGame" title={t('sessions.timePerGame')}>
+                    {totals.length === 0 ? (
+                      <p className="muted small" style={{ margin: 0 }}>
+                        {t('sessions.nothingYet')}
+                      </p>
+                    ) : (
+                      <table className="table sessions-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">{t('sessions.colGame')}</th>
+                            <th scope="col">{t('sessions.colWeek')}</th>
+                            <th scope="col">{t('sessions.colMonth')}</th>
+                            <th scope="col">{t('sessions.colLongest')}</th>
+                            <th scope="col">{t('sessions.colSessions')}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {totals.map((g) => (
+                            <tr key={g.gameId}>
+                              <th scope="row">{g.gameName}</th>
+                              <td>{durationText(t, g.weekMs)}</td>
+                              <td>{durationText(t, g.monthMs)}</td>
+                              <td>{durationText(t, g.longestMs)}</td>
+                              <td>{g.sessions}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                    <div className="faint small" style={{ margin: '10px 0 0' }}>
+                      <HelpLine text={t('sessions.weekNote', { max: snapshot.max })} title={t('sessions.timePerGame')} />
+                    </div>
+                  </Card>
+
+                  <Card searchId="p.devices.sessions.sessions.longestTitle" min="advanced" title={t('sessions.longestTitle')}>
+                    {longest ? (
+                      <div className="stack tight">
+                        <div className="sessions-big">{durationText(t, longest.durationMs)}</div>
+                        <div>
+                          {longest.gameName} <span className="muted">{t('sessions.longestOn', { when: when(longest.startedAt) })}</span>
+                        </div>
+                        <div className="muted small">{t('sessions.inHistory', { n: snapshot.sessions.length })}</div>
+                      </div>
+                    ) : (
+                      <p className="muted small" style={{ margin: 0 }}>
+                        {t('sessions.noSession')}
+                      </p>
+                    )}
+                  </Card>
+                </CardGrid>
+                <PlayDiary sessions={snapshot.sessions} /> {/* diary */}
+              </div>
+            )
+          },
+          {
+            id: 'history',
+            label: t('phealth.sess.view.history'),
+            sub: t('phealth.sess.view.historySub'),
+            icon: ListChecks,
+            content: (
+              <Card searchId="p.devices.sessions.sessions.historyTitle" title={t('sessions.historyTitle')}>
+                <div className="sessions-filters">
+                  <Field searchId="p.devices.sessions.sessions.filterGame" label={t('sessions.filterGame')} htmlFor="sess-game">
+                    <select id="sess-game" className="input" value={gameId} onChange={(e) => setGameId(e.target.value)}>
+                      <option value="">{t('sessions.allGames')}</option>
+                      {totals.map((g) => (
+                        <option key={g.gameId} value={g.gameId}>
+                          {g.gameName}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field searchId="p.devices.sessions.sessions.filterWhen" label={t('sessions.filterWhen')} htmlFor="sess-period">
+                    <select id="sess-period" className="input" value={period} onChange={(e) => setPeriod(e.target.value as Period)}>
+                      <option value="all">{t('sessions.everything')}</option>
+                      <option value="7">{t('sessions.last7')}</option>
+                      <option value="30">{t('sessions.last30')}</option>
+                    </select>
+                  </Field>
+                  <Field searchId="p.devices.sessions.sessions.filterRestore" label={t('sessions.filterRestore')} htmlFor="sess-restore">
+                    <select id="sess-restore" className="input" value={restore} onChange={(e) => setRestore(e.target.value as typeof restore)}>
+                      <option value="all">{t('sessions.any')}</option>
+                      <option value="clean">{t('sessions.restore.clean')}</option>
+                      <option value="problems">{t('sessions.problemsOrRecovered')}</option>
+                    </select>
+                  </Field>
+                  <Field searchId="p.devices.sessions.sessions.whatWasOn" label={t('sessions.whatWasOn')} htmlFor="sess-has">
+                    <select id="sess-has" className="input" value={has} onChange={(e) => setHas(e.target.value as typeof has)}>
+                      <option value="">{t('sessions.anything')}</option>
+                      {HAS.map((h) => (
+                        <option key={h} value={h}>
+                          {t(`sessions.has.${h}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+
+                <p className="muted small" role="status">
+                  {t('sessions.countLine', { shown: shown.length, total: snapshot.sessions.length, dur: durationText(t, shownMs) })}
+                  {filtered && (
+                    <>
+                      {' '}
+                      <button
+                        type="button"
+                        className="btn ghost small"
+                        onClick={() => {
+                          setGameId('')
+                          setPeriod('all')
+                          setRestore('all')
+                          setHas('')
+                        }}
+                      >
+                        {t('sessions.clearFilters')}
+                      </button>
+                    </>
+                  )}
+                </p>
+
+                {shown.length === 0 ? (
+                  snapshot.sessions.length === 0 ? (
+                    <EmptyState title={t('sessions.emptyTitle')}>{t('sessions.emptyBody')}</EmptyState>
+                  ) : (
+                    <p className="muted small" style={{ margin: 0 }}>
+                      {t('sessions.noMatch')}
+                    </p>
+                  )
+                ) : (
+                  <ul className="sessions-rows">
+                    {shown.map((s) => {
+                      const expanded = open === s.id
+                      const parts = appliedParts(t, s.applied)
+                      return (
+                        <li key={s.id} id={`sess-${s.id}`} className="sessions-row">
+                          <button type="button" className="sessions-row-head" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : s.id)}>
+                            {expanded ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
+                            <span className="sessions-game">{s.gameName}</span>
+                            <span className="sessions-when muted small">{when(s.startedAt)}</span>
+                            <span className="sessions-dur mono">{durationText(t, s.durationMs)}</span>
+                            <span className="sessions-on muted small">{parts.length === 0 ? t('sessions.nothingApplied') : appliedShort(t, s.applied).join(', ')}</span>
+                            {s.incidents && s.incidents.length > 0 && <Badge tone="warn">{t('sessions.lagEvents', { count: s.incidents.length })}</Badge>} {/* lag */}
+                            <RestoreBadge s={s} />
+                          </button>
+                          {expanded && <Detail s={s} onShare={setSharingSession} openIncidentId={focusIncident} />} {/* lagwhy: openIncidentId */}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </Card>
+            )
+          },
+          {
+            id: 'insights',
+            label: t('phealth.sess.view.insights'),
+            sub: t('phealth.sess.view.insightsSub'),
+            icon: Lightbulb,
+            content: (
+              <div className="lyt-stack">
+                <CulpritLeaderboard sessions={snapshot.sessions} /> {/* leaderboard */}
+                {totals.length > 0 && <WhatChanged games={totals.map((g) => ({ id: g.gameId, name: g.gameName }))} initialGameId={gameId} refreshKey={`${snapshot.sessions.length}:${snapshot.active.length}`} />} {/* regress */}
+                <Level min="advanced"><RunCardsPanel sessions={snapshot.sessions} /></Level> {/* runcard */}
+              </div>
+            )
+          },
+          {
+            id: 'timeline',
+            label: t('phealth.sess.view.timeline'),
+            sub: t('phealth.sess.view.timelineSub'),
+            icon: Clock,
+            content: (
+              <div className="lyt-stack">
+                {linkProblem && (
+                  <Notice tone="warn" title={t('sessions.notFound')}>
+                    {linkProblem}
+                  </Notice>
+                )}
+                <BlackBoxTimeline
+                  refreshKey={`${snapshot.sessions.length}:${snapshot.active.length}`}
+                  onOpenSession={showSession}
+                  onOpenJournal={() => {
+                    requestDoctorHistory()
+                    go('doctor')
+                  }}
+                />
+              </div>
+            )
+          },
+          {
+            id: 'lag',
+            label: t('phealth.sess.view.lag'),
+            sub: t('phealth.sess.view.lagSub'),
+            icon: Gauge,
+            min: 'advanced',
+            content: <LagSettingsCard settings={snapshot.lag} live={lagLive} incidentCount={snapshot.sessions.reduce((n, s) => n + (s.incidents?.length ?? 0), 0)} /> // lag
+          }
+        ]}
+      />
+      {/* phealth: end */}
       {sharingSession && <RunCardShare session={sharingSession} onClose={() => setSharingSession(null)} />} {/* runcard */}
 
       {confirmClear && (
@@ -490,6 +513,6 @@ export function SessionsPage(): ReactNode {
           </p>
         </Modal>
       )}
-    </div>
+    </Page>
   )
 }
