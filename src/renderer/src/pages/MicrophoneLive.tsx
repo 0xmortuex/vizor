@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Activity } from 'lucide-react'
 import { dbToFraction, EMPTY_METERS, type MicMeters } from '../../../shared/mic'
-import { on } from '../api'
+import { useMicMeters } from '../mic-meters'
 import { Badge, Card } from '../components/ui'
 import { useI18n, useT } from '../i18n'
 
@@ -70,15 +70,13 @@ export function MicLive({ running }: { running: boolean }): ReactNode {
   const canvas = useRef<HTMLCanvasElement>(null)
   const lastWave = useRef<number[] | null>(null)
 
-  useEffect(() => {
-    return on('mic:meters', (next) => {
-      setM(next)
-      if (next.wave) {
-        lastWave.current = next.wave
-        if (canvas.current) drawWave(canvas.current, next.wave)
-      }
-    })
-  }, [])
+  useMicMeters((next) => {
+    setM(next)
+    if (next.wave) {
+      lastWave.current = next.wave
+      if (canvas.current) drawWave(canvas.current, next.wave)
+    }
+  })
 
   // Redraw when the card changes width (window resize, another display scale) so the backing store follows it.
   useEffect(() => {

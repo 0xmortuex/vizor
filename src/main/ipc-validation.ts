@@ -175,6 +175,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   'library:openSource': z.tuple([z.string().max(600).refine((u) => u.startsWith('https://') && URL.canParse(u), 'only https:// links can be opened')]),
   // mic: begin
   'mic:subscribe': z.tuple([z.boolean()]),
+  'mic:snapshot': none,
   'mic:start': none,
   'mic:stop': none,
   'mic:preset': z.tuple([z.enum(MIC_PRESET_NAMES)]),

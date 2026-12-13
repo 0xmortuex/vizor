@@ -1466,8 +1466,10 @@ export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMa
   /** Open a source link a preset cites, in the default browser (https only). */
   'library:openSource': { args: [string]; result: void }
   // mic: begin
-  /** Page opened (true) or closed (false). Meters are only sent while subscribed. Returns the state. */
+  /** This window wants meters (true) or no longer does (false). Meters are sent while any window wants them. Returns the state. */
   'mic:subscribe': { args: [boolean]; result: MicSnapshot }
+  /** Read the state only: leaves the meters subscription alone. */
+  'mic:snapshot': { args: []; result: MicSnapshot }
   'mic:start': { args: []; result: void }
   'mic:stop': { args: []; result: void }
   'mic:preset': { args: [MicPresetName]; result: void }
@@ -1808,6 +1810,7 @@ export const INVOKE_CHANNELS = [
   'library:openSource',
   // mic: begin
   'mic:subscribe',
+  'mic:snapshot',
   'mic:start',
   'mic:stop',
   'mic:preset',

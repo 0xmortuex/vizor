@@ -92,7 +92,7 @@ describe('conflict with a running micboost.exe', () => {
     expect(snap.status.error).toContain('fight')
     expect(snap.status.phase).toBe('idle')
     // opening the page must not start it either
-    s.subscribe(true)
+    s.subscribe(true, 1)
     await new Promise((r) => setTimeout(r, 100))
     expect(spawned).toBe(0)
   })
@@ -187,7 +187,7 @@ describe('engine location and hash', () => {
       { safeMode: false, exists: () => true, hashFile: () => Promise.resolve('C'.repeat(64)), spawn: () => { throw new Error('no spawn in this test') } },
       'C:\\fake\\micboost-engine.exe'
     )
-    s.subscribe(true)
+    s.subscribe(true, 1)
     await waitFor(() => s.snapshot().status.engineWarning !== null, 3000, 'hash warning')
     expect(s.snapshot().status.engineWarning).toContain('not the build')
   })
@@ -196,7 +196,7 @@ describe('engine location and hash', () => {
 describe('service with the fake engine', () => {
   it('starts, streams meters only while subscribed, applies settings, and shuts down clean', async () => {
     const { s, meters, states, dir } = service()
-    s.subscribe(true)
+    s.subscribe(true, 1)
     await waitFor(() => s.snapshot().status.devices !== null, 5000, 'devices')
     await s.set({ clarity: 9 })
     expect(s.snapshot().settings).toMatchObject({ clarity: 9, preset: 'Custom' })
@@ -204,7 +204,7 @@ describe('service with the fake engine', () => {
     expect(s.snapshot().settings).toMatchObject({ preset: 'Loud', target: -9 })
     await s.start()
     await waitFor(() => meters.length > 3, 5000, 'meters')
-    s.subscribe(false)
+    s.subscribe(false, 1)
     const n = meters.length
     await new Promise((r) => setTimeout(r, 250))
     expect(meters.length).toBe(n)
@@ -219,7 +219,7 @@ describe('service with the fake engine', () => {
 
   it('logs Start and Stop, with the loudest input and output level of the last 10 s at Stop', async () => {
     const { s, meters, logs } = service()
-    s.subscribe(true)
+    s.subscribe(true, 1)
     await s.start()
     expect(logs.some((l) => l.startsWith('mic: started (input '))).toBe(true)
     await waitFor(() => meters.length > 3, 5000, 'meters')

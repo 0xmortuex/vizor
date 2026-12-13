@@ -3722,6 +3722,7 @@ export async function startApp(): Promise<void> {
   // optimize: end
 
   const toolsHandlers = createToolsHandlers(tools) // tools: handlers (wrapped below to tell the notification centre)
+  const micWatched = new Set<number>() // mic: webContents ids whose close/crash/reload already drops their meters subscription
   const handlers: IpcHandlers = {
     ...toolsHandlers, // tools: handlers
     // extras: begin
@@ -4000,7 +4001,23 @@ export async function startApp(): Promise<void> {
       await shell.openExternal(uri)
     },
     // mic: begin
-    'mic:subscribe': (on) => mic.subscribe(on),
+    'mic:subscribe': (sender, on) => {
+      const id = sender.id
+      if (on && !micWatched.has(id)) {
+        // A window that closes, crashes or reloads never says "false": drop it here.
+        micWatched.add(id)
+        sender.once('destroyed', () => {
+          micWatched.delete(id)
+          mic.dropSubscriber(id)
+        })
+        sender.on('render-process-gone', () => mic.dropSubscriber(id))
+        sender.on('did-start-navigation', (details) => {
+          if (details.isMainFrame && !details.isSameDocument) mic.dropSubscriber(id)
+        })
+      }
+      return mic.subscribe(on, id)
+    },
+    'mic:snapshot': () => mic.snapshot(),
     'mic:start': () => mic.start(),
     'mic:stop': () => mic.stop(),
     'mic:preset': (name) => mic.setPreset(name),

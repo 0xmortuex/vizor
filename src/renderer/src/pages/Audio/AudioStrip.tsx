@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Mic, MicOff, Play, Square } from 'lucide-react'
 import { dbToFraction, EMPTY_METERS, type MicSnapshot } from '../../../../shared/mic'
 import type { SoundsSnapshot } from '../../../../shared/sounds'
-import { invoke, on } from '../../api'
+import { invoke } from '../../api'
+import { useMicMeters } from '../../mic-meters'
 import { AsyncButton, Badge } from '../../components/ui'
 import { PageHero, type HeroTone } from '../../components/ds' // psound
 import { useI18n, useT } from '../../i18n'
@@ -14,7 +15,7 @@ type Run = <T>(label: string, action: () => Promise<T>, okText?: string) => Prom
 function StripMeter({ running }: { running: boolean }): ReactNode {
   const { t, fmt } = useI18n()
   const [db, setDb] = useState(EMPTY_METERS.mic_db)
-  useEffect(() => on('mic:meters', (m) => setDb(m.mic_db)), [])
+  useMicMeters((m) => setDb(m.mic_db))
   useEffect(() => {
     if (!running) setDb(EMPTY_METERS.mic_db)
   }, [running])

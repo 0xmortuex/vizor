@@ -20,6 +20,7 @@ import {
 } from '../../../shared/mic'
 import { plainMicEngineError } from '../../../shared/friendly'
 import { errorMessage, invoke, on } from '../api'
+import { useMicMeters } from '../mic-meters'
 import { DependencyCard } from '../components/DependencyCard' // deps
 import { AsyncButton, Badge, Button, Card, Field, Notice, Segmented, Switch, SwitchRow } from '../components/ui'
 import { CardGrid, Rows, Section, SettingRow } from '../components/ds' // psound
@@ -207,10 +208,12 @@ function usePendingSettings(snapshot: MicSnapshot, send: (patch: MicSettingsPatc
   return { settings, change }
 }
 
+const ignoreMeters = (): void => undefined
+
 /**
  * The microphone's state while the Audio page is open: the snapshot the main process keeps, pushed
- * whenever it changes. Opening it also tells the main process to send meters (and to start an idle
- * engine so the device lists are real); closing it stops them.
+ * whenever it changes. Opening it also holds a meters subscription (which starts an idle engine so
+ * the device lists are real); closing it lets go of that hold.
  */
 export function useMicSnapshot(): { snap: MicSnapshot | null; loadError: string | null } {
   const [snap, setSnap] = useState<MicSnapshot | null>(null)
@@ -221,7 +224,7 @@ export function useMicSnapshot(): { snap: MicSnapshot | null; loadError: string 
     const off = on('mic:state', (s) => {
       if (active) setSnap(s)
     })
-    invoke('mic:subscribe', true).then(
+    invoke('mic:snapshot').then(
       (s) => {
         if (active) setSnap((cur) => cur ?? s)
       },
@@ -230,9 +233,9 @@ export function useMicSnapshot(): { snap: MicSnapshot | null; loadError: string 
     return () => {
       active = false
       off()
-      void invoke('mic:subscribe', false)
     }
   }, [])
+  useMicMeters(ignoreMeters) // only the hold (and its engine warm-up): MicLive and the strip meter show the levels
 
   return { snap, loadError }
 }

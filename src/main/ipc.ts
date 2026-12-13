@@ -1,10 +1,17 @@
 /** Registers the IPC handlers: allow-listed channels, trusted sender only, validated arguments. */
-import { ipcMain, type BrowserWindow } from 'electron'
+import { ipcMain, type BrowserWindow, type WebContents } from 'electron'
 import { INVOKE_CHANNELS, type InvokeChannel, type InvokeMap } from '../shared/ipc'
 import { isTrustedSenderUrl, validateIpcArgs } from './ipc-validation'
 
+/** Channels whose handler also gets the sending webContents, before its arguments. */
+const SENDER_CHANNELS: readonly InvokeChannel[] = ['mic:subscribe']
+type SenderChannel = 'mic:subscribe'
+
+type Result<C extends InvokeChannel> = Promise<InvokeMap[C]['result']> | InvokeMap[C]['result']
 export type IpcHandlers = {
-  [C in InvokeChannel]: (...args: InvokeMap[C]['args']) => Promise<InvokeMap[C]['result']> | InvokeMap[C]['result']
+  [C in InvokeChannel]: C extends SenderChannel
+    ? (sender: WebContents, ...args: InvokeMap[C]['args']) => Result<C>
+    : (...args: InvokeMap[C]['args']) => Result<C>
 }
 
 export function registerIpc(
@@ -21,7 +28,7 @@ export function registerIpc(
       }
       const args = validateIpcArgs(channel, rawArgs)
       const handler = handlers[channel] as (...a: unknown[]) => unknown
-      return handler(...args)
+      return SENDER_CHANNELS.includes(channel) ? handler(event.sender, ...args) : handler(...args)
     })
   }
 }

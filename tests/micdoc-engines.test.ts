@@ -60,7 +60,7 @@ function voiceFx(fake: FakeVoiceFxOptions) {
 describe('the voice changer', () => {
   it('refuses the recording end of the cable it plays into, with the reason and what to pick; the engine is never asked', async () => {
     const { s, logs, troubles } = voiceFx({ extraInputs: [CABLE_OUT] })
-    s.subscribe(true)
+    s.subscribe(true, 1)
     await waitFor(() => s.snapshot().devices !== null, 3000, 'devices')
     await s.set({ inputName: CABLE_OUT }) // the output stays automatic: the cable
     await expect(s.start()).rejects.toThrow(`The voice changer did not start: the microphone "${CABLE_OUT}" is the recording end of "CABLE Input (VB-Audio Virtual C`)
@@ -82,7 +82,7 @@ describe('the voice changer', () => {
 
   it('a microphone Windows will not open: plain words to the person, the raw text in the log and to the micdoc check', async () => {
     const { s, logs, troubles } = voiceFx({ startError: RAW_9999 })
-    s.subscribe(true)
+    s.subscribe(true, 1)
     await waitFor(() => s.snapshot().devices !== null, 3000, 'devices')
     await s.set({ inputName: 'Microphone (Fake USB Mic)' })
     const err = await s.start().then(
@@ -98,7 +98,7 @@ describe('the voice changer', () => {
 
   it('any other start error is shown as it was', async () => {
     const { s, troubles } = voiceFx({ startError: 'text that is not a PortAudio failure' })
-    s.subscribe(true)
+    s.subscribe(true, 1)
     await waitFor(() => s.snapshot().devices !== null, 3000, 'devices')
     await s.set({ inputName: 'Microphone (Fake USB Mic)' })
     await expect(s.start()).rejects.toThrow('text that is not a PortAudio failure')
@@ -157,7 +157,7 @@ describe('the microphone engine', () => {
 
   it('a dead input that the first restart did not bring back is handed to the check once; sound coming back clears it', async () => {
     const { s, logs, troubles, clock } = mic(['--input-silent'])
-    s.subscribe(true)
+    s.subscribe(true, 1)
     await s.start()
     expect(troubles).toEqual([null]) // the mic opened
     await new Promise((r) => setTimeout(r, 150))
