@@ -272,3 +272,18 @@ connections data updates advanced about`. A new setting goes into one of these v
 6. Keep every `searchId` / `data-search-id` (the search test checks them); move them with the element.
 7. Check the page in dark, light, Warm Stone and Turkish (screenshots with your page's script, see
    `scripts/layout-screenshots.mjs`), look at alignment and text length, and fix before you finish.
+
+### Converted pages: Games, Network, Bypass (pplay)
+
+- **Games**: a "Now playing" hero (Add game on the right), then "Your games" with the filter as the section's
+  action. Every game is a card; an open game shows blocks with `GameBlockHead` (`pages/pplay/GameBlockHead.tsx`,
+  the Section look one step smaller): Boost, When the game starts, When I play this game, NVIDIA driver
+  settings, More options. Inside a block, `<div className="pplay-fields">` turns existing `Field`s (label,
+  control, hint) into setting rows with the control in the right-hand column (`games.css`); pass long hints as
+  `hint={<HelpLine text={…} />}`.
+- **Network**: "Fix my connection" is the hero. Basic: Your connection (status + DNS) and While you play
+  (downloads). Advanced: a `SubNavViews` with the six groups; only the open group's content is mounted, so the
+  live ping and the quality monitor still measure only while their group is on screen.
+- **Bypass**: the selected profile's state with Start / Stop is the hero; then Start automatically, Profiles
+  and (Advanced) Zapret in the app as sections.
+- Screenshots: `node scripts/pplay-screenshots.mjs [--before]` after `pnpm build:app`.

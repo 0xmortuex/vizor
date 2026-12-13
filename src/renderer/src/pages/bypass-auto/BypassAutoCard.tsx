@@ -4,13 +4,12 @@
  * The start at Windows sign-in stays a separate choice in the Zapret section (Advanced).
  */
 import { useEffect, useState, type ReactNode } from 'react'
-import { Zap } from 'lucide-react'
 import { BYPASS_AUTO_DEFAULT_PROFILE, BYPASS_AUTO_LABEL, type BypassAutoState, type BypassAutoTarget } from '../../../../shared/bypass-auto'
 import { invoke, on } from '../../api'
 import { useI18n } from '../../i18n'
 import { useApp } from '../../state'
-import { AsyncButton, Card, Field, Notice, SwitchRow } from '../../components/ui'
-import { StatusChip } from '../../components/ds'
+import { AsyncButton, Card, Notice, Switch } from '../../components/ui'
+import { HelpLine, Rows, SettingRow, StatusChip } from '../../components/ds' // pplay: HelpLine, Rows, SettingRow
 
 function TargetRow({ target, searchId, state, save }: { target: BypassAutoTarget; searchId: string; state: BypassAutoState; save: (patch: { enabled?: boolean; profileId?: string | null }) => void }): ReactNode {
   const { data } = useApp()
@@ -26,22 +25,25 @@ function TargetRow({ target, searchId, state, save }: { target: BypassAutoTarget
       : s.running
         ? t('dashwarn.auto.isOpen', { name })
         : t('dashwarn.auto.isClosed', { name })
+  // pplay: a setting row (the switch on the right, the state under the line) and, in Advanced, the profile as a row
   return (
-    <div className="stack" style={{ gap: 6 }}>
-      <SwitchRow
+    <>
+      <SettingRow
         searchId={searchId}
         title={t(`dashwarn.auto.${target}.title`)}
-        desc={t(`dashwarn.auto.${target}.desc`)}
-        checked={s.enabled}
-        onChange={(enabled) => save({ enabled })}
-      />
-      {s.enabled && (
-        <p className="small muted" style={{ margin: 0 }} data-testid={`dashwarn-status-${target}`}>
-          {status}
-        </p>
-      )}
-      <Field min="advanced" label={t('dashwarn.auto.profile', { name })} htmlFor={selectId}>
-        <select id={selectId} className="input" value={s.profileId ?? ''} onChange={(e) => save({ profileId: e.target.value === '' ? null : e.target.value })}>
+        help={t(`dashwarn.auto.${target}.desc`)}
+        extra={
+          s.enabled ? (
+            <p className="small muted" style={{ margin: 0 }} data-testid={`dashwarn-status-${target}`}>
+              {status}
+            </p>
+          ) : undefined
+        }
+      >
+        <Switch label={t(`dashwarn.auto.${target}.title`)} checked={s.enabled} onChange={(enabled) => save({ enabled })} />
+      </SettingRow>
+      <SettingRow min="advanced" title={t('dashwarn.auto.profile', { name })}>
+        <select id={selectId} className="input" aria-label={t('dashwarn.auto.profile', { name })} value={s.profileId ?? ''} onChange={(e) => save({ profileId: e.target.value === '' ? null : e.target.value })}>
           <option value="">{fallbackName ? t('dashwarn.auto.profileDefault', { profile: fallbackName }) : t('dashwarn.auto.profileDefaultMissing', { id: fallback })}</option>
           {data.bypassProfiles.map((p) => (
             <option key={p.id} value={p.id}>
@@ -49,8 +51,8 @@ function TargetRow({ target, searchId, state, save }: { target: BypassAutoTarget
             </option>
           ))}
         </select>
-      </Field>
-    </div>
+      </SettingRow>
+    </>
   )
 }
 
@@ -81,11 +83,11 @@ export function BypassAutoCard(): ReactNode {
   }
 
   return (
-    <Card searchId="dashwarn.auto" title={t('dashwarn.auto.title')} icon={Zap}>
+    <Card searchId="dashwarn.auto">{/* pplay: the section above carries the title */}
       <div className="stack">
-        <p className="muted small" style={{ margin: 0 }}>
-          {t('dashwarn.auto.intro')}
-        </p>
+        <div className="muted small">
+          <HelpLine text={t('dashwarn.auto.intro')} title={t('dashwarn.auto.title')} />
+        </div>
         {error && (
           <Notice tone="danger" title={t('dashwarn.auto.readFailed')}>
             {error}
@@ -108,17 +110,15 @@ export function BypassAutoCard(): ReactNode {
                   : t('dashwarn.auto.runningFor', { name: BYPASS_AUTO_LABEL[state.activeFor] })}
               </Notice>
             )}
-            <TargetRow target="roblox" searchId="dashwarn.auto.roblox" state={state} save={save('roblox')} />
-            <TargetRow target="discord" searchId="dashwarn.auto.discord" state={state} save={save('discord')} />
-            <div className="row between" style={{ gap: 12, flexWrap: 'wrap' }}>
-              <div className="stack" style={{ gap: 2 }}>
-                <span>{t('dashwarn.auto.signIn.title')}</span>
-                <span className="small muted">{t('dashwarn.auto.signIn.desc')}</span>
-              </div>
-              <StatusChip tone={state.atSignIn === true ? 'on' : state.atSignIn === false ? 'off' : 'warn'}>
-                {state.atSignIn === true ? t('dashwarn.auto.signIn.on') : state.atSignIn === false ? t('dashwarn.auto.signIn.off') : t('dashwarn.auto.signIn.unknown')}
-              </StatusChip>
-            </div>
+            <Rows>
+              <TargetRow target="roblox" searchId="dashwarn.auto.roblox" state={state} save={save('roblox')} />
+              <TargetRow target="discord" searchId="dashwarn.auto.discord" state={state} save={save('discord')} />
+              <SettingRow title={t('dashwarn.auto.signIn.title')} help={t('dashwarn.auto.signIn.desc')}>
+                <StatusChip tone={state.atSignIn === true ? 'on' : state.atSignIn === false ? 'off' : 'warn'}>
+                  {state.atSignIn === true ? t('dashwarn.auto.signIn.on') : state.atSignIn === false ? t('dashwarn.auto.signIn.off') : t('dashwarn.auto.signIn.unknown')}
+                </StatusChip>
+              </SettingRow>
+            </Rows>
           </>
         )}
       </div>

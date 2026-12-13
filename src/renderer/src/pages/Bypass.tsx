@@ -6,7 +6,9 @@ import type { LogLine } from '../../../shared/types'
 import type { Translate } from '../../../shared/i18n'
 import { invoke, on } from '../api'
 import { useApp, useNow } from '../state'
-import { AsyncButton, Badge, Button, Card, Field, Notice, PageHead, Segmented } from '../components/ui'
+import { AsyncButton, Badge, Button, Card, Field, Notice, Segmented } from '../components/ui'
+import { HelpLine, Page, PageHeader, PageHero, Section, type HeroTone } from '../components/ds' // pplay
+import './pplay/pplay.css' // pplay
 import { BypassBadge } from '../components/status'
 import { slug } from '../format'
 import { useI18n, useT } from '../i18n'
@@ -136,11 +138,58 @@ export function BypassPage(): ReactNode {
   const running = b.state === 'running'
   const startBlocked = b.state === 'external' || b.state === 'starting' || b.state === 'stopping' || info.safeMode || status.helper.state === 'not-installed'
 
+  // pplay: the hero is the selected profile's state with Start / Stop (moved here from the editor's head)
+  const selectedState = selected && (b.profileId === selected.id || b.state === 'external') ? b : { ...b, state: 'stopped' as const }
+  const heroTone: HeroTone = selectedState.state === 'running' ? 'ok' : selectedState.state === 'error' ? 'danger' : selectedState.state === 'external' ? 'warn' : 'accent'
+  const selectedRuns = running && selected !== null && b.profileId === selected.id
   return (
-    <div className="page">
-      <PageHead title={t('shell.nav.bypass')} sub={t('bypass.page.sub', { dir: data.settings.zapretDir })} />
+    <Page>
+      <PageHeader title={t('shell.nav.bypass')} description={t('pplay.bypass.sub')} />
+      <PageHero
+        label={t('pplay.bypass.hero.label')}
+        icon={ShieldCheck}
+        tone={heroTone}
+        eyebrow={t('pplay.bypass.hero.eyebrow')}
+        title={selected ? selected.name : t('pplay.bypass.hero.none')}
+        status={selected ? <BypassBadge s={selectedState} /> : undefined}
+        actions={
+          selected && draft ? (
+            selectedRuns ? (
+              <AsyncButton variant="danger" onRun={() => run(t('bypass.page.stopRun'), () => invoke('bypass:stop'))}>
+                {t('bypass.page.stop')}
+              </AsyncButton>
+            ) : (
+              <AsyncButton variant="primary" disabled={startBlocked || running || dirty} onRun={() => run(t('bypass.page.startRun'), () => invoke('bypass:start', selected.id))}>
+                {t('bypass.page.start')}
+              </AsyncButton>
+            )
+          ) : undefined
+        }
+      >
+        {selectedRuns && (
+          <div className="stat-row">
+            <div className="stat">
+              <span className="label">{t('bypass.page.pid')}</span>
+              <span className="value">{b.pid}</span>
+            </div>
+            <div className="stat">
+              <span className="label">{t('bypass.page.uptime')}</span>
+              <span className="value">{uptime(t, b.startedAt, now)}</span>
+            </div>
+            {b.autoStartedFor && (
+              <div className="stat">
+                <span className="label">{t('bypass.page.autoStartedFor')}</span>
+                <span className="value">{b.autoStartedFor}</span>
+              </div>
+            )}
+          </div>
+        )}
+        <div className="pplay-hero-line">
+          <HelpLine text={t('bypass.page.sub', { dir: data.settings.zapretDir })} title={t('shell.nav.bypass')} />
+        </div>
+      </PageHero>
 
-      <div className="stack" style={{ marginBottom: 16 }}>
+      <div className="lyt-stack">
         {b.state === 'external' && (
           <Notice tone="info" title={t('bypass.page.externalTitle', { pids: b.externalPids.join(', ') })}>
             {t('bypass.page.externalText')}
@@ -160,8 +209,11 @@ export function BypassPage(): ReactNode {
         )}
       </div>
 
-      <div style={{ marginBottom: 16 }}><BypassAutoCard /></div>{/* dashwarn: start with Roblox / Discord */}
+      <Section title={t('dashwarn.auto.title')} sub={t('pplay.bypass.sec.autoSub')}>
+        <BypassAutoCard /> {/* dashwarn: start with Roblox / Discord */}
+      </Section>
 
+      <Section title={t('pplay.bypass.sec.profiles')} sub={t('pplay.bypass.sec.profilesSub')}>
       <div className="grid sidebar-layout">
         <Card searchId="p.perf.bypass.bypass.page.profiles" title={t('bypass.page.profiles')} icon={ShieldCheck} actions={<Button size="small" icon={Plus} onClick={() => void newProfile()}>{t('bypass.page.new')}</Button>}>
           <div className="list" role="listbox" aria-label={t('bypass.page.profilesAria')}>
@@ -199,49 +251,15 @@ export function BypassPage(): ReactNode {
 
         <div className="stack">
           {selected && draft && (
-            <Card
-              title={selected.name}
-              actions={
-                <>
-                  <BypassBadge s={b.profileId === selected.id || b.state === 'external' ? b : { ...b, state: 'stopped' }} />
-                  {running && b.profileId === selected.id ? (
-                    <AsyncButton variant="danger" onRun={() => run(t('bypass.page.stopRun'), () => invoke('bypass:stop'))}>
-                      {t('bypass.page.stop')}
-                    </AsyncButton>
-                  ) : (
-                    <AsyncButton variant="primary" disabled={startBlocked || running || dirty} onRun={() => run(t('bypass.page.startRun'), () => invoke('bypass:start', selected.id))}>
-                      {t('bypass.page.start')}
-                    </AsyncButton>
-                  )}
-                </>
-              }
-            >
+            <Card title={selected.name}>{/* pplay: the state and Start / Stop are in the hero */}
               <div className="stack">
-                {running && b.profileId === selected.id && (
-                  <div className="stat-row">
-                    <div className="stat">
-                      <span className="label">{t('bypass.page.pid')}</span>
-                      <span className="value">{b.pid}</span>
-                    </div>
-                    <div className="stat">
-                      <span className="label">{t('bypass.page.uptime')}</span>
-                      <span className="value">{uptime(t, b.startedAt, now)}</span>
-                    </div>
-                    {b.autoStartedFor && (
-                      <div className="stat">
-                        <span className="label">{t('bypass.page.autoStartedFor')}</span>
-                        <span className="value">{b.autoStartedFor}</span>
-                      </div>
-                    )}
-                  </div>
-                )}
                 <Field searchId="p.perf.bypass.bypass.page.name" label={t('bypass.page.name')} htmlFor="bp-name">
                   <input id="bp-name" className="input" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
                 </Field>
                 <Field searchId="p.perf.bypass.bypass.page.args"
                   label={t('bypass.page.args')}
                   htmlFor="bp-args"
-                  hint={t('bypass.page.argsHint')}
+                  hint={<HelpLine text={t('bypass.page.argsHint')} />}
                 >
                   <textarea id="bp-args" className="input" rows={9} spellCheck={false} value={draft.args} onChange={(e) => setDraft({ ...draft, args: e.target.value })} />
                 </Field>
@@ -304,9 +322,10 @@ export function BypassPage(): ReactNode {
           </Card>
         </div>
       </div>
+      </Section>
       {/* zapret: begin */}
       <Level min="advanced"><BypassExtra onOverview={onZapretOverview} /></Level>
       {/* zapret: end */}
-    </div>
+    </Page>
   )
 }

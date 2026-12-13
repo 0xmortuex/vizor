@@ -1,9 +1,7 @@
 /* "When I play this game" on the Games page. Theme variables only (docs/DESIGN.md). */
-.gp { display:flex; flex-direction:column; gap:14px; border-top:1px solid var(--panel-border-strong); padding-top:20px; }
-.gp .ds-section-header { margin:0; }
-.gp-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:16px 24px; align-items:start; }
-.gp-grid .field { margin:0; }
-.gp-range { width:100%; accent-color:var(--accent); }
+/* pplay: the block, its head and the rows come from games.css (.pplay-block, .pplay-head, .pplay-fields) */
+.gp { display:flex; flex-direction:column; gap:var(--space-3); }
+.gp-range { accent-color:var(--accent); }
 .gp-note { margin:0; line-height:1.6; }
 .gp-problems { margin:4px 0 8px; padding-left:18px; }
 .gp-problems li { margin:2px 0; overflow-wrap:anywhere; }
@@ -19,7 +17,6 @@
 .gp-log-table tr[data-tone="warn"] td:first-child { box-shadow:inset 3px 0 0 var(--warn); }
 .gp-log-table tr[data-tone="danger"] td:nth-child(2),.gp-log-table tr[data-tone="warn"] td:nth-child(2) { font-weight:600; }
 .gp-log-detail { overflow-wrap:anywhere; }
-@media (max-width:1000px) { .gp-grid { grid-template-columns:1fr; } }
 /* volmerge: the app volume rule of a game (Advanced), the mixer's own rule */
 .gp-vol { display:flex; flex-direction:column; gap:8px; }
 .gp-vol-hint { margin:0; line-height:1.6; }

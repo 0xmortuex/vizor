@@ -291,7 +291,7 @@ export function GameEqField({ id, preset, disabled, save }: { id: string; preset
   const ready = state !== null && state.file.connected && state.includePresent === true
   const hint = preset !== null && state !== null && !ready ? t('footeq.profile.notConnected') : t('footeq.profile.hint')
   return (
-    <Field label={t('profiles.kind.eq')} htmlFor={id} hint={hint} searchId="games.profile.eq">
+    <Field label={t('profiles.kind.eq')} htmlFor={id} hint={<HelpLine text={hint} />} searchId="games.profile.eq"> {/* pplay: HelpLine */}
       <select id={id} className="input" value={preset ?? ''} disabled={disabled} onChange={(e) => save(e.target.value === '' ? null : (e.target.value as EqPresetId))}>
         <option value="">{t('profiles.ui.keep')}</option>
         {EQ_PRESET_IDS.map((p) => (

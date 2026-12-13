@@ -10,6 +10,7 @@ import { VOICEFX_PRESET_IDS, type VoiceFxPresetId } from '../../../shared/voicef
 import { errorMessage, invoke } from '../api'
 import { useT } from '../i18n'
 import { Field, Notice } from '../components/ui'
+import { HelpLine } from '../components/ds' // pplay
 import { useApp } from '../state' // volmerge
 import { RuleEditor } from './Audio/MixerRuleEditor' // volmerge: the same editor as Audio › App volumes
 
@@ -37,7 +38,7 @@ export function OutputField({ id, profile, disabled, save }: { id: string; profi
   const missing = chosen !== null && list !== null && !devices.some((d) => d.id === chosen.id)
   const problem = readError ?? list?.problem ?? null
   return (
-    <Field label={t('profiles.kind.output')} htmlFor={id} hint={problem !== null ? t('profiles.ui.outputProblem', { error: problem }) : t('profiles.ui.outputHint')} searchId="games.profile.output">
+    <Field label={t('profiles.kind.output')} htmlFor={id} hint={problem !== null ? t('profiles.ui.outputProblem', { error: problem }) : <HelpLine text={t('profiles.ui.outputHint')} />} searchId="games.profile.output">
       <select
         id={id}
         className="input"
@@ -78,7 +79,7 @@ function voiceFrom(v: string): ProfileSettings['voice'] {
 export function VoiceField({ id, profile, disabled, save }: { id: string; profile: ProfileSettings; disabled: boolean; save: Save }): ReactNode {
   const t = useT()
   return (
-    <Field label={t('profiles.kind.voice')} htmlFor={id} hint={t('profiles.ui.voiceHint')} searchId="games.profile.voice">
+    <Field label={t('profiles.kind.voice')} htmlFor={id} hint={<HelpLine text={t('profiles.ui.voiceHint')} />} searchId="games.profile.voice">
       <select id={id} className="input" value={voiceValue(profile)} disabled={disabled} onChange={(e) => void save({ voice: voiceFrom(e.target.value) })}>
         <option value={KEEP}>{t('profiles.ui.keep')}</option>
         <option value="off">{t('profiles.value.voiceOff')}</option>

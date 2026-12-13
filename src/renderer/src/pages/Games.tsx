@@ -7,7 +7,9 @@ import { libraryHint } from '../../../shared/game-tree'
 import { invoke } from '../api'
 import { useT } from '../i18n'
 import { useApp } from '../state'
-import { AsyncButton, Badge, Button, EmptyState, Field, Modal, Notice, PageHead, Spinner, Switch } from '../components/ui'
+import { AsyncButton, Badge, Button, EmptyState, Field, Modal, Notice, Spinner, Switch } from '../components/ui'
+import { HelpLine, Page, PageHeader, PageHero, Rows, Section, SettingRow, StatusChip } from '../components/ds' // pplay
+import { GameBlockHead } from './pplay/GameBlockHead' // pplay
 import { CrosshairGameChoice } from '../components/CrosshairGame'
 import { GameDisplayChoice } from '../components/GameDisplay' // extras
 import { GameSceneChoice } from '../components/ScenesPanel' // scenes
@@ -129,11 +131,11 @@ function GameTechnicalOptions({ game, save }: { game: GameProfile; save: (patch:
   const t = useT()
   const forecast = useForecast(game.id)
   return <div className="stack">
-    <Field searchId="p.play.games.games.gammaWhilePlaying" label={t('games.gammaWhilePlaying')} htmlFor={`gg-${game.id}`}>
+    <div className="pplay-fields">{/* pplay */}<Field searchId="p.play.games.games.gammaWhilePlaying" label={t('games.gammaWhilePlaying')} htmlFor={`gg-${game.id}`}>
       <select id={`gg-${game.id}`} className="input" value={game.gammaPreset} onChange={(e) => save({ gammaPreset: e.target.value as GammaPresetId })}>
         {(['off', 'light', 'strong', 'custom'] as const).map((preset) => <option value={preset} key={preset}>{t(`games.gamma.${preset}`)}</option>)}
       </select>
-    </Field>
+    </Field></div>
     {/* forecast: begin */}
     <Level min="advanced"><details className="xh-gamerow" data-testid={`forecast-${game.id}`}>
       <summary>
@@ -190,9 +192,10 @@ function GameOptions({ game, config, locked, change, running }: { game: GameProf
     void run(t('games.save'), () => invoke('games:save', { ...game, ...patch }))
   }
   return (
-    <div className="game-options stack" id={`game-options-${game.id}`}>
-      <div className="game-presets" data-search-id="games.boostPreset">
-        <span className="label">{t('games.rows.preset')}</span>
+    <div className="game-options" id={`game-options-${game.id}`}>
+      {/* pplay: the boost block */}
+      <div className="pplay-block game-presets" data-search-id="games.boostPreset">
+        <GameBlockHead title={t('pplay.games.opt.boost')} sub={t('pplay.games.opt.boostSub')} actions={config.tweaks.length > 0 && !selected ? <Badge>{t('tune.ui.customMix')}</Badge> : undefined} />
         <div className="game-preset-choices">
           {PRESETS.filter((p) => p.id !== 'everything').map((preset) => (
             <button key={preset.id} type="button" className="game-preset" aria-pressed={selected === preset.id || (!config.tweaks.length && preset.id === 'safe')} disabled={locked} onClick={() => void change({ preset: preset.id })}>
@@ -202,36 +205,46 @@ function GameOptions({ game, config, locked, change, running }: { game: GameProf
           ))}
         </div>
         {!config.tweaks.length && <p className="small muted">{t('games.rows.defaultSafe')}</p>}
-        {config.tweaks.length > 0 && !selected && <Badge>{t('tune.ui.customMix')}</Badge>}
+        <details className="game-disclosure lyt-more">
+          <summary>{t('games.rows.fineTune')}</summary>
+          <div className="game-tweaks">
+            <Rows>
+              {TWEAKS.filter((tw) => PRESETS.find((p) => p.id === 'competitive')?.tweaks.includes(tw.id)).map((tw) => (
+                <SettingRow key={tw.id} title={t(`tune.tweak.${tw.id}.title`)} desc={`${t(`tune.tweak.${tw.id}.summary`)} ${tw.persistent ? t('games.rows.persistent') : ''}`.trim()}>
+                  <Switch label={t(`tune.tweak.${tw.id}.title`)} checked={effectiveTweaks.includes(tw.id)} disabled={locked || (effectiveTweaks.length === 1 && effectiveTweaks.includes(tw.id))} onChange={(on) => void change({ tweaks: on ? [...effectiveTweaks, tw.id] : effectiveTweaks.filter((id) => id !== tw.id) })} />
+                </SettingRow>
+              ))}
+            </Rows>
+            <div className="btn-row"><Button size="small" variant="ghost" onClick={() => go('boost', game.id)}>{t('games.rows.advancedBoost')}</Button></div>
+          </div>
+        </details>
       </div>
-      <details className="game-disclosure">
-        <summary>{t('games.rows.fineTune')}</summary>
-        <div className="stack game-tweaks">
-          {TWEAKS.filter((tw) => PRESETS.find((p) => p.id === 'competitive')?.tweaks.includes(tw.id)).map((tw) => (
-            <div className="switch-row" key={tw.id}>
-              <div className="text"><span>{t(`tune.tweak.${tw.id}.title`)}</span><span className="desc">{t(`tune.tweak.${tw.id}.summary`)} {tw.persistent ? t('games.rows.persistent') : ''}</span></div>
-              <Switch label={t(`tune.tweak.${tw.id}.title`)} checked={effectiveTweaks.includes(tw.id)} disabled={locked || (effectiveTweaks.length === 1 && effectiveTweaks.includes(tw.id))} onChange={(on) => void change({ tweaks: on ? [...effectiveTweaks, tw.id] : effectiveTweaks.filter((id) => id !== tw.id) })} />
-            </div>
-          ))}
-          <Button size="small" variant="ghost" onClick={() => go('boost', game.id)}>{t('games.rows.advancedBoost')}</Button>
-        </div>
-      </details>
-      <div className="game-start-choices">
-        <Field searchId="p.play.games.games.bypassWhenStarts" label={t('games.rows.bypass')} htmlFor={`gb-${game.id}`}>
-          <select id={`gb-${game.id}`} className="input" value={game.bypassProfileId ?? ''} onChange={(e) => save({ bypassProfileId: e.target.value || null })}>
-            <option value="">{t('games.none')}</option>
-            {data.bypassProfiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-        </Field>
-        <div className="switch-row"><div className="text"><span>{t('games.rows.overlay')}</span></div><Switch label={t('games.overlayFor', { name: game.name })} checked={game.overlay} onChange={(v) => save({ overlay: v })} /></div>
+      {/* pplay: the start block */}
+      <div className="pplay-block">
+        <GameBlockHead title={t('pplay.games.opt.start')} sub={t('pplay.games.opt.startSub')} />
+        <Rows>
+          <SettingRow searchId="p.play.games.games.bypassWhenStarts" title={t('games.rows.bypass')}>
+            <select id={`gb-${game.id}`} className="input" aria-label={t('games.rows.bypass')} value={game.bypassProfileId ?? ''} onChange={(e) => save({ bypassProfileId: e.target.value || null })}>
+              <option value="">{t('games.none')}</option>
+              {data.bypassProfiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </SettingRow>
+          <SettingRow title={t('games.rows.overlay')}>
+            <Switch label={t('games.overlayFor', { name: game.name })} checked={game.overlay} onChange={(v) => save({ overlay: v })} />
+          </SettingRow>
+        </Rows>
+        <HelpLine text={t('games.rows.startChoices')} title={t('pplay.games.opt.start')} />
       </div>
-      <p className="small muted game-start-note">{t('games.rows.startChoices')}</p>
       <GameProfilePanel game={game} running={running} /> {/* profiles: "When I play this game" */}
       <NvProfileCard game={game} /> {/* nvprofile: NVIDIA driver settings (nothing without an NVIDIA card) */}
-      <details className="game-disclosure">
+      <details className="game-disclosure pplay-block">
         <summary>{t('games.rows.more')}</summary>
         <div className="stack game-more">
-          <div className="switch-row"><div className="text"><span>{t('games.rows.auto')}</span></div><Switch label={t('games.rows.auto')} checked={config.auto} disabled={locked} onChange={(auto) => void change({ auto, ...(!config.tweaks.length ? { preset: 'safe' as const } : {}) })} /></div>
+          <Rows>
+            <SettingRow title={t('games.rows.auto')}>
+              <Switch label={t('games.rows.auto')} checked={config.auto} disabled={locked} onChange={(auto) => void change({ auto, ...(!config.tweaks.length ? { preset: 'safe' as const } : {}) })} />
+            </SettingRow>
+          </Rows>
           <details className="xh-gamerow"><summary>{t('games.crosshair')}</summary><CrosshairGameChoice game={game} /></details>
           <Level min="advanced"><GameTechnicalOptions game={game} save={save} /></Level>
           <div className="row between">
@@ -264,14 +277,34 @@ export function GamesPage(): ReactNode {
     try { await run(label, action) } finally { await overview.reload(); setBusy(false) }
   }
   const filtered = data.games.filter((game) => game.name.toLocaleLowerCase().includes(filter.toLocaleLowerCase()))
+  // pplay: the hero shows the game that runs now (the first one), and whether a boost is on
+  const nowRunning = status.runningGames[0]
+  const boosted = !!overview.value?.session || !!status.boost.active
   return (
-    <div className="page games-page" data-search-id="games.profiles">
-      <PageHead title={t('games.title')} sub={t('games.sub')} actions={<Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>{t('games.add')}</Button>} />
-      {overview.error && <Notice tone="warn">{overview.error}</Notice>}
-      {overview.value?.loadError && <Notice tone="warn">{overview.value.loadError}</Notice>}
-      {overview.value?.session?.errors.map((error, index) => <Notice key={index} tone="warn">{error}</Notice>)}
-      {!data.games.length ? <EmptyState icon={Gamepad2} title={t('games.emptyTitle')} action={<Button icon={Plus} onClick={() => setAdding(true)}>{t('games.addAGame')}</Button>}>{t('games.emptyBody')}</EmptyState> : <>
-        <div className="games-toolbar"><span className="label">{t('games.rows.allGames')} <span className="muted">{data.games.length}</span></span><input className="input games-filter" aria-label={t('games.rows.filter')} placeholder={t('games.rows.filter')} value={filter} onChange={(e) => { setFilter(e.target.value); setView('list') }} /></div>
+    <Page className="games-page">
+      <PageHeader title={t('games.title')} description={t('games.sub')} />
+      <PageHero
+        label={t('pplay.games.hero.label')}
+        searchId="games.profiles"
+        icon={Gamepad2}
+        tone={nowRunning ? 'ok' : 'accent'}
+        eyebrow={t('pplay.games.hero.eyebrow')}
+        title={nowRunning ? t('pplay.games.hero.running', { name: nowRunning.name }) : t('pplay.games.hero.none')}
+        status={boosted ? <StatusChip tone="on">{t('pplay.games.hero.boosted')}</StatusChip> : undefined}
+        actions={<Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>{t('games.add')}</Button>}
+      >
+        <p>{nowRunning ? t('pplay.games.hero.runningText') : t('pplay.games.hero.noneText')}</p>
+      </PageHero>
+      {(overview.error || overview.value?.loadError || (overview.value?.session?.errors.length ?? 0) > 0) && <div className="lyt-stack">
+        {overview.error && <Notice tone="warn">{overview.error}</Notice>}
+        {overview.value?.loadError && <Notice tone="warn">{overview.value.loadError}</Notice>}
+        {overview.value?.session?.errors.map((error, index) => <Notice key={index} tone="warn">{error}</Notice>)}
+      </div>}
+      {!data.games.length ? <EmptyState icon={Gamepad2} title={t('games.emptyTitle')} action={<Button icon={Plus} onClick={() => setAdding(true)}>{t('games.addAGame')}</Button>}>{t('games.emptyBody')}</EmptyState> : <Section
+        title={`${t('pplay.games.sec.list')} · ${data.games.length}`}
+        sub={t('pplay.games.sec.listSub')}
+        actions={<input className="input games-filter" aria-label={t('games.rows.filter')} placeholder={t('games.rows.filter')} value={filter} onChange={(e) => { setFilter(e.target.value); setView('list') }} />}
+      >
         <div className="games-list" data-search-id="games.play" /* launch */>
           {filtered.map((game) => {
             const running = status.runningGames.find((r) => r.gameId === game.id)
@@ -313,8 +346,9 @@ export function GamesPage(): ReactNode {
           })}
           {!filtered.length && <p className="muted">{t('games.rows.noMatches')}</p>}
         </div>
-      </>}
+      </Section>}
       {adding && <AddGameModal onClose={() => setAdding(false)} />}
-    </div>
+    </Page>
   )
 }
+

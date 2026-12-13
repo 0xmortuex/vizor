@@ -28,7 +28,8 @@ import { errorMessage, invoke } from '../../api'
 import { useT } from '../../i18n'
 import { Level } from '../../levels'
 import { useApp } from '../../state'
-import { LevelTag, SectionHeader, StatusChip } from '../../components/ds'
+import { HelpLine, LevelTag, StatusChip } from '../../components/ds' // pplay: HelpLine
+import { GameBlockHead } from '../pplay/GameBlockHead' // pplay
 import { AsyncButton, Button, Field, Notice } from '../../components/ui'
 import './nvprofile.css'
 
@@ -117,8 +118,12 @@ export function NvProfileCard({ game }: { game: GameProfile }): ReactNode {
           htmlFor={id(group)}
           hint={
             <>
-              {t(`nvprofile.group.${group}.hint`)}
-              {def.scope === 'base' && <> {t('nvprofile.ui.allGames')}</>}
+              <HelpLine text={`${t(`nvprofile.group.${group}.hint`)}${def.scope === 'base' ? ` ${t('nvprofile.ui.allGames')}` : ''}`} />
+              {/* pplay: the source chip under the line, the control stays in the right-hand column */}
+              <span className="nvp-meta">
+                <StatusChip tone={SOURCE_TONE[g.source]}>{t(`nvprofile.src.${g.source}`)}</StatusChip>
+                {def.unofficial && <span className="nvp-unofficial">{t('nvprofile.ui.unofficial')}</span>}
+              </span>
             </>
           }
         >
@@ -135,10 +140,6 @@ export function NvProfileCard({ game }: { game: GameProfile }): ReactNode {
             )}
           </div>
         </Field>
-        <div className="nvp-meta">
-          <StatusChip tone={SOURCE_TONE[g.source]}>{t(`nvprofile.src.${g.source}`)}</StatusChip>
-          {def.unofficial && <span className="nvp-unofficial">{t('nvprofile.ui.unofficial')}</span>}
-        </div>
       </div>
     )
   }
@@ -151,14 +152,13 @@ export function NvProfileCard({ game }: { game: GameProfile }): ReactNode {
         : t('nvprofile.ui.profileUser', { name: snap.profile.name })
 
   return (
-    <section className="nvp" aria-labelledby={id('title')} data-search-id="games.nvprofile">
-      <div id={id('title')}>
-        <SectionHeader
-          title={t('nvprofile.ui.title')}
-          sub={t('nvprofile.ui.sub', { exe: game.exe })}
-          actions={<AsyncButton size="small" variant="ghost" onRun={load}>{t('nvprofile.ui.reload')}</AsyncButton>}
-        />
-      </div>
+    <section className="nvp pplay-block" aria-labelledby={id('title')} data-search-id="games.nvprofile">
+      <GameBlockHead
+        id={id('title')}
+        title={t('nvprofile.ui.title')}
+        sub={<HelpLine text={t('nvprofile.ui.sub', { exe: game.exe })} title={t('nvprofile.ui.title')} />}
+        actions={<AsyncButton size="small" variant="ghost" onRun={load}>{t('nvprofile.ui.reload')}</AsyncButton>}
+      /> {/* pplay */}
       {loadError && <Notice tone="warn" title={t('nvprofile.ui.loadFailed')}>{loadError}</Notice>}
       {snap?.gpu === 'unknown' && <Notice tone="warn" title={t('nvprofile.ui.gpuUnknown')}>{snap.gpuError}</Notice>}
       {snap?.readError && <Notice tone="warn" title={t('nvprofile.ui.readFailed')}>{snap.readError}</Notice>}
@@ -166,12 +166,12 @@ export function NvProfileCard({ game }: { game: GameProfile }): ReactNode {
         <>
           <p className="small muted nvp-profile">{profileLine}</p>
           {snap.safeMode && <p className="small muted">{t('nvprofile.ui.safeMode')}</p>}
-          <div className="nvp-grid">
+          <div className="nvp-grid pplay-fields">
             <div data-search-id="games.nvprofile.lowLatency">{row('lowLatency')}</div>
             <div data-search-id="games.nvprofile.fpsCap">{row('fpsCap')}</div>
           </div>
           <Level min="advanced">
-            <div className="nvp-grid">
+            <div className="nvp-grid pplay-fields">
               {row('power')}
               {row('texture')}
               {row('vsync')}
@@ -183,13 +183,13 @@ export function NvProfileCard({ game }: { game: GameProfile }): ReactNode {
                 <LevelTag level="advanced" />
               </div>
               <Notice tone="warn" title={t('nvprofile.ui.rbarWarnTitle')}>{t('nvprofile.ui.rbarWarn')}</Notice>
-              <div className="nvp-grid">
+              <div className="nvp-grid pplay-fields">
                 {row('rbar')}
                 {row('rbarSize')}
               </div>
             </div>
           </Level>
-          <p className="small muted nvp-note">{t('nvprofile.ui.note')}</p>
+          <div className="small muted nvp-note"><HelpLine text={t('nvprofile.ui.note')} /></div>
           <Level min="debug">
             <DebugTable snap={snap} />
           </Level>

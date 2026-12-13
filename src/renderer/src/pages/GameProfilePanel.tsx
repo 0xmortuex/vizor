@@ -29,7 +29,8 @@ import { useI18n, useT } from '../i18n'
 import { Level, useLevel } from '../levels'
 import { useApp } from '../state'
 import { useSnapshot } from './Boost2'
-import { SectionHeader, StatusChip } from '../components/ds'
+import { HelpLine, StatusChip } from '../components/ds' // pplay: HelpLine
+import { GameBlockHead } from './pplay/GameBlockHead' // pplay
 import { GameVolumesRule, OutputField, VoiceField } from './GameProfileSound' // profaudio; volmerge: GameVolumesRule
 import { AsyncButton, Button, Field, Notice } from '../components/ui'
 import './game-profile.css'
@@ -141,10 +142,8 @@ export function GameProfilePanel({ game, running }: { game: GameProfile; running
   }
 
   return (
-    <section className="gp" aria-labelledby={id('title')} data-search-id="games.profile">
-      <div id={id('title')}>
-        <SectionHeader title={t('profiles.ui.title')} sub={t('profiles.ui.sub')} actions={<StatusChip tone={chip.tone}>{chip.text}</StatusChip>} />
-      </div>
+    <section className="gp pplay-block" aria-labelledby={id('title')} data-search-id="games.profile">
+      <GameBlockHead id={id('title')} title={t('profiles.ui.title')} sub={<HelpLine text={t('profiles.ui.sub')} title={t('profiles.ui.title')} />} actions={<StatusChip tone={chip.tone}>{chip.text}</StatusChip>} />
       {state?.loadError && (
         <Notice tone="danger" title={t('profiles.ui.brokenTitle')}>
           <p>{state.loadError}</p>
@@ -169,16 +168,16 @@ export function GameProfilePanel({ game, running }: { game: GameProfile; running
           <AsyncButton size="small" onRun={() => run(t('profiles.ui.retryAction'), () => invoke('profiles:retry')).then((r) => r && snap.set(r))}>{t('profiles.ui.retry')}</AsyncButton>
         </Notice>
       )}
-      {screen?.safeMode && <p className="small muted">{t('profiles.ui.safeMode')}</p>}
+      {screen?.safeMode && <div className="small muted gp-note"><HelpLine text={t('profiles.ui.safeMode')} /></div>}
 
-      <div className="gp-grid">
-        <Field label={t('profiles.kind.resolution')} htmlFor={id('res')} hint={t('profiles.ui.resolutionHint')} searchId="games.profile.resolution">
+      <div className="gp-grid pplay-fields">
+        <Field label={t('profiles.kind.resolution')} htmlFor={id('res')} hint={<HelpLine text={t('profiles.ui.resolutionHint')} />} searchId="games.profile.resolution">
           <select id={id('res')} className="input" value={resolutionValue(profile)} disabled={!state} onChange={(e) => void save({ resolution: resolutions.find((r) => r.value === e.target.value)?.data ?? null })}>
             <option value={KEEP}>{t('profiles.ui.keep')}</option>
             {resolutions.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
           </select>
         </Field>
-        <Field label={t('profiles.kind.filter')} htmlFor={id('filter')} hint={t('profiles.ui.filterHint')} searchId="games.profile.filter">
+        <Field label={t('profiles.kind.filter')} htmlFor={id('filter')} hint={<HelpLine text={t('profiles.ui.filterHint')} />} searchId="games.profile.filter">
           <select id={id('filter')} className="input" value={filterValue(profile)} disabled={!state} onChange={(e) => void save({ filter: filterFrom(e.target.value) })}>
             <option value={KEEP}>{t('profiles.ui.keep')}</option>
             <option value="off">{t('profiles.value.filterOff')}</option>
@@ -200,7 +199,7 @@ export function GameProfilePanel({ game, running }: { game: GameProfile; running
             <option value="off">{t('profiles.value.eyeOff')}</option>
           </select>
         </Field>
-        <Field label={t('profiles.kind.crosshair')} htmlFor={id('xh')} hint={xhMissing ? t('crosshair.game.deleted') : t('profiles.ui.crosshairHint')} searchId="games.profile.crosshair">
+        <Field label={t('profiles.kind.crosshair')} htmlFor={id('xh')} hint={<HelpLine text={xhMissing ? t('crosshair.game.deleted') : t('profiles.ui.crosshairHint')} />} searchId="games.profile.crosshair">
           <select id={id('xh')} className="input" value={xhChosen ?? KEEP} onChange={(e) => saveCrosshair(e.target.value)}>
             <option value={KEEP}>{t('profiles.ui.keep')}</option>
             <optgroup label={t('profiles.ui.showCrosshair')}>
@@ -209,7 +208,7 @@ export function GameProfilePanel({ game, running }: { game: GameProfile; running
             </optgroup>
           </select>
         </Field>
-        <Field label={t('profiles.kind.boost')} htmlFor={id('boost')} hint={t('profiles.ui.boostHint')} searchId="games.profile.boost">
+        <Field label={t('profiles.kind.boost')} htmlFor={id('boost')} hint={<HelpLine text={t('profiles.ui.boostHint')} />} searchId="games.profile.boost">
           <select id={id('boost')} className="input" value={profile.boost ?? KEEP} disabled={!state} onChange={(e) => void save({ boost: e.target.value === 'on' ? 'on' : null })}>
             <option value={KEEP}>{t('profiles.ui.keep')}</option>
             <option value="on">{t('profiles.value.boostOn')}</option>
@@ -222,7 +221,7 @@ export function GameProfilePanel({ game, running }: { game: GameProfile; running
         {/* profaudio: end */}
         <GameEqField id={id('eq')} preset={profile.eq?.preset ?? null} disabled={!state} save={(preset) => void save({ eq: preset === null ? null : { preset } })} /> {/* footeq */}
         <Level min="advanced">
-          <Field label={t('profiles.kind.mic')} htmlFor={id('mic')} hint={t('profiles.ui.micHint')} searchId="games.profile.mic">
+          <Field label={t('profiles.kind.mic')} htmlFor={id('mic')} hint={<HelpLine text={t('profiles.ui.micHint')} />} searchId="games.profile.mic">
             <select id={id('mic')} className="input" value={profile.mic ?? KEEP} disabled={!state} onChange={(e) => void save({ mic: e.target.value === KEEP ? null : (e.target.value as MicPresetName) })}>
               <option value={KEEP}>{t('profiles.ui.keep')}</option>
               {MIC_PRESET_NAMES.map((n) => <option key={n} value={n}>{t(`mic.preset.${n}`)}</option>)}
@@ -241,7 +240,7 @@ export function GameProfilePanel({ game, running }: { game: GameProfile; running
       <Level min="advanced">
         <GameVolumesRule gameId={game.id} gameName={game.name} onRule={setHasVolumeRule} />
       </Level>
-      <p className="small muted gp-note">{t('profiles.ui.rule')}</p>
+      <div className="small muted gp-note"><HelpLine text={t('profiles.ui.rule')} /></div>
 
       {active && (
         <Level min="advanced">

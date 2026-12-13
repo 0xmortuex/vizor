@@ -9,8 +9,8 @@ import { Download, ExternalLink, History, Wrench } from 'lucide-react'
 import { editionMayIgnore, type DlPauseSettingsPatch, type DlPauseSnapshot } from '../../../../shared/dlpause'
 import type { Translate } from '../../../../shared/i18n'
 import { errorMessage, invoke } from '../../api'
-import { AsyncButton, Button, Card, CheckRow, Notice, Spinner, SwitchRow } from '../../components/ui'
-import { StatusChip } from '../../components/ds'
+import { AsyncButton, Button, Card, CheckRow, Notice, Spinner, Switch } from '../../components/ui'
+import { Rows, SettingRow, StatusChip } from '../../components/ds' // pplay: Rows, SettingRow
 import { Level } from '../../levels'
 import { useI18n } from '../../i18n'
 import { useApp } from '../../state'
@@ -89,13 +89,12 @@ export function DlPauseCard(): ReactNode {
         )}
         {snap && (
           <>
-            <SwitchRow
-              searchId="dlpause.switch"
-              title={t('dlpause.card.switch')}
-              desc={t('dlpause.card.desc', { n: snap.cap })}
-              checked={snap.settings.enabled}
-              onChange={(v) => void save({ enabled: v })}
-            />
+            {/* pplay: the long explanation behind More, the switch in the right-hand column */}
+            <Rows>
+              <SettingRow searchId="dlpause.switch" title={t('dlpause.card.switch')} help={t('dlpause.card.desc', { n: snap.cap })}>
+                <Switch label={t('dlpause.card.switch')} checked={snap.settings.enabled} onChange={(v) => void save({ enabled: v })} />
+              </SettingRow>
+            </Rows>
             <div className="dlpause-state" role="status">
               <StatusChip tone={stateLine(t, snap).tone}>{snap.active ? t('ui.ds.on') : snap.settings.enabled ? t('ui.ds.on') : t('ui.ds.off')}</StatusChip>
               <span className="small">{stateLine(t, snap).text}</span>

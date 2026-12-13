@@ -29,7 +29,7 @@ import { useI18n, useT } from '../i18n'
 import { Level } from '../levels'
 import { useApp } from '../state'
 import { useSnapshot } from './Boost2'
-import { SectionHeader } from '../components/ds'
+import { HelpLine, SectionHeader } from '../components/ds' // pplay: HelpLine
 import { AsyncButton, Button, Field, Notice } from '../components/ui'
 
 const KEEP = ''
@@ -41,7 +41,7 @@ export function CpuField({ id, profile, disabled, save }: { id: string; profile:
   const t = useT()
   const cpu = profile.cpu ?? null
   return (
-    <Field label={t('profiles.kind.cpu')} htmlFor={id} hint={t('corepark.ui.hint')} searchId="games.profile.cpu">
+    <Field label={t('profiles.kind.cpu')} htmlFor={id} hint={<HelpLine text={t('corepark.ui.hint')} />} searchId="games.profile.cpu">
       <select
         id={id}
         className="input"
