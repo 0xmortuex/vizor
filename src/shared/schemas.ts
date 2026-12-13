@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { crosshairSettingsSchema, gameCrosshairSchema, userCrosshairSchema } from './crosshair-schema'
 import { LANGUAGES } from './i18n/types'
 import { THEME_CONTRASTS, THEME_IDS, UI_FONT_IDS, UI_SIZE_IDS, UI_STYLES } from './themes'
+import { SNOW_SETTINGS } from './snow' // pivotlook
 import { OVERLAY_COLOR_MODES } from './overlay-look' // ovtheme
 import { UI_LEVELS } from './levels'
 import { NAV_LAYOUTS } from './nav'
@@ -121,6 +122,8 @@ export const settingsSchema = z.object({
    * THEME_CONTRASTS). Absent: 'dark-cards' (the owner's pick, 2026-12-06).
    */
   themeContrast: z.enum(THEME_CONTRASTS).optional(),
+  /** pivotlook: snow in the main window (src/shared/snow.ts). Absent: 'auto', light snow with a winter theme only. */
+  snow: z.enum(SNOW_SETTINGS).optional(),
   /**
    * The older Simple / Advanced mode, replaced by `uiLevel`. Still read so older files load: 'simple' means
    * Basic, 'advanced' Advanced; absent (and no `uiLevel`) means Advanced (src/shared/levels.ts). No longer written.

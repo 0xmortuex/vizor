@@ -6,7 +6,7 @@ import { Level } from '../levels'
  */
 import type { ReactNode } from 'react'
 import { Brush, Check } from 'lucide-react'
-import { THEME_IDS, themeSwatch, UI_FONT_IDS, UI_FONTS, UI_SIZE_IDS, UI_STYLES, type ThemeContrast, type ThemeId } from '../../../shared/themes'
+import { isWinterTheme, THEME_IDS, themeSwatch, UI_FONT_IDS, UI_FONTS, UI_SIZE_IDS, UI_STYLES, type ThemeContrast, type ThemeId } from '../../../shared/themes'
 import type { SettingsPatch } from '../../../shared/schemas'
 import { effectiveNavLayout, NAV_LAYOUTS, type NavLayout } from '../../../shared/nav'
 import { invoke } from '../api'
@@ -14,6 +14,7 @@ import { useT } from '../i18n'
 import { useApp } from '../state'
 import { Card, Segmented } from '../components/ui'
 import { SettingRow } from '../components/ds'
+import { SnowSetting } from './pivotlook/SnowSetting' // pivotlook
 
 /** A small picture of the theme (Vizor's ThemeCard): sidebar with a selected item, a panel, a slider and a button. */
 function ThemePreview({ id, mode }: { id: ThemeId; mode: ThemeContrast | undefined }): ReactNode {
@@ -45,22 +46,34 @@ export function ThemePicker(): ReactNode {
   const { data, run } = useApp()
   const t = useT()
   const s = data.settings
+  const card = (id: ThemeId): ReactNode => {
+    const name = t(`settings.look.theme.${id}`)
+    const on = s.theme === id
+    return (
+      <button key={id} type="button" className="theme-card" aria-pressed={on} aria-label={name} onClick={() => void run(t('settings.look.theme'), () => invoke('settings:update', { theme: id }))}>
+        <ThemePreview id={id} mode={s.themeContrast} />
+        <span className="theme-name">
+          {name}
+          {on && <Check size={15} aria-hidden="true" />}
+        </span>
+      </button>
+    )
+  }
   return (
-    <div className="theme-grid" role="group" aria-label={t('settings.look.theme')}>
-      {THEME_IDS.map((id) => {
-        const name = t(`settings.look.theme.${id}`)
-        const on = s.theme === id
-        return (
-          <button key={id} type="button" className="theme-card" aria-pressed={on} aria-label={name} onClick={() => void run(t('settings.look.theme'), () => invoke('settings:update', { theme: id }))}>
-            <ThemePreview id={id} mode={s.themeContrast} />
-            <span className="theme-name">
-              {name}
-              {on && <Check size={15} aria-hidden="true" />}
-            </span>
-          </button>
-        )
-      })}
-    </div>
+    <>
+      <div className="theme-grid" role="group" aria-label={t('settings.look.theme')}>
+        {THEME_IDS.filter((id) => !isWinterTheme(id)).map(card)}
+      </div>
+      {/* pivotlook: begin (the winter themes in their own group; snow falls with them by default) */}
+      <div className="text" data-search-id="pivotlook.winter">
+        <span>{t('pivotlook.winter.title')}</span>
+        <span className="desc">{t('pivotlook.winter.desc')}</span>
+      </div>
+      <div className="theme-grid" role="group" aria-label={t('pivotlook.winter.title')}>
+        {THEME_IDS.filter(isWinterTheme).map(card)}
+      </div>
+      {/* pivotlook: end */}
+    </>
   )
 }
 
@@ -142,6 +155,8 @@ export function LookCard(): ReactNode {
           </div>
           <ThemePicker />
         </details>
+
+        <SnowSetting /> {/* pivotlook */}
 
         <details className="look-section" data-search-id="settings.layout"><summary>{t('ui.nav.layout')}</summary>
           <div className="text">

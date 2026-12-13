@@ -1,0 +1,39 @@
+/* pivotlook: the snow layer (SnowLayer.tsx). Over the page, under dialogs (.modal-backdrop is 40), toasts,
+   the search results and the wizard. It never takes clicks. */
+:root {
+  --snow-flake: 255, 255, 255;
+  --snow-bank-top: rgba(250, 253, 255, 0.96);
+  --snow-bank-bottom: rgba(184, 208, 235, 0.96);
+  --snow-bank-edge: rgba(255, 255, 255, 0.9);
+}
+
+/* white snow does not show on a light page: ice blue instead */
+[data-theme='light'] {
+  --snow-flake: 105, 145, 190;
+  --snow-bank-top: rgba(255, 255, 255, 1);
+  --snow-bank-bottom: rgba(168, 197, 228, 1);
+  --snow-bank-edge: rgba(118, 158, 204, 1);
+}
+
+.snow-layer {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 35;
+}
+
+/* room for the snow bank (snow-field.ts BANK_MAX) below the last card */
+html[data-snow='on'] .content {
+  padding-bottom: calc(40px + 36px);
+}
+
+/* and below the sidebar's footer (level switch, Settings) and the rail's last item */
+html[data-snow='on'] .sidebar-foot {
+  padding-bottom: calc(12px + 36px);
+}
+
+html[data-snow='on'] .rail {
+  padding-bottom: calc(12px + 36px);
+}
