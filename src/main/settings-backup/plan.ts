@@ -69,6 +69,7 @@ import { FOOTEQ_FILE } from '../../shared/footeq' // footeq
 import { HPEQ_FILE } from '../../shared/hpeq' // hpeq
 import { TEAMMATES_FILE } from '../../shared/teammates' // mate
 import { DRIFT_FILE } from '../../shared/drift' // drift
+import { BYPASS_AUTO_FILE } from '../../shared/bypass-auto' // dashwarn
 
 /** An i18n key under `backup.why.*`: the reason shown in the Debug list. */
 export type ExclusionReason = 'devices' | 'undo' | 'measured' | 'log' | 'journal' | 'zapret' | 'localModel' | 'display' | 'setup' | 'token' | 'cache' | 'self' | 'paths' | 'schedule' /* autobackup */ | 'live' /* bridge */
@@ -193,6 +194,7 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   ]),
   [AUTO_BACKUP_FILE]: excluded('schedule'), // autobackup: this PC's automatic backup folder and what its runs did
   [DRIFT_FILE]: excluded('journal'), // drift: names lines of this PC's change journal (not tracked, last seen) and this PC's Windows build
+  [BYPASS_AUTO_FILE]: excluded('zapret'), // dashwarn: when this PC starts its own Zapret bypass (Roblox / Discord) and which profile
   [GUIDE_FILE]: excluded('setup') // the setup wizard and tour progress of this PC
 }
 
