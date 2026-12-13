@@ -7,7 +7,7 @@
  * The main process does all of it (src/main/ptt/); this card only shows and saves.
  */
 import { useCallback, useEffect, useId, useState, type ReactNode } from 'react'
-import { Mic, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import {
   keyLabel,
   MOUSE_EVENT_BUTTON,
@@ -24,7 +24,7 @@ import {
 } from '../../../../shared/ptt'
 import type { Translate } from '../../../../shared/i18n'
 import { errorMessage, invoke, on } from '../../api'
-import { Button, Card, Notice, Segmented, Spinner, SwitchRow } from '../../components/ui'
+import { Button, Card, Notice, Segmented, Spinner, Switch, SwitchRow } from '../../components/ui'
 import { SettingRow, StatusChip } from '../../components/ds'
 import { Level, useLevel } from '../../levels'
 import { useT } from '../../i18n'
@@ -230,7 +230,8 @@ export function PttCard(): ReactNode {
   const onCancel = useCallback(() => setCapturing(false), [])
 
   return (
-    <Card title={t('ptt.card.title')} icon={Mic} searchId="ptt.card" className="ptt-card">
+    // psound: no card title: the Audio page's "Push to talk" section above already names it
+    <Card searchId="ptt.card" className="ptt-card">
       <div className="stack">
         {error && <Notice tone="danger">{error}</Notice>}
         {!snap && !error && <Spinner label={t('ptt.card.loading')} />}
@@ -251,7 +252,9 @@ export function PttCard(): ReactNode {
         )}
         {snap && !snap.loadError && (
           <>
-            <SwitchRow searchId="ptt.switch" title={t('ptt.card.switch')} desc={t('ptt.card.desc')} checked={snap.file.enabled} onChange={(v) => void save({ enabled: v })} />
+            <SettingRow searchId="ptt.switch" title={t('ptt.card.switch')} help={t('ptt.card.desc')}>
+              <Switch label={t('ptt.card.switch')} checked={snap.file.enabled} onChange={(v) => void save({ enabled: v })} />
+            </SettingRow>
             <div className="ptt-state" role="status">
               <StatusChip tone={stateLine(t, snap).tone}>{stateLine(t, snap).chip}</StatusChip>
               <span className="small">{stateLine(t, snap).text}</span>

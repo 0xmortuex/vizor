@@ -9,7 +9,7 @@ import { hpCurve, type HpEqState, type HpModel, type HpProfile, type HpSearchRes
 import type { OutputDevicesState } from '../../../../shared/profiles'
 import { errorMessage, invoke, on } from '../../api'
 import { AsyncButton, Button, Card, Field, Notice, SwitchRow } from '../../components/ui'
-import { StatusChip } from '../../components/ds'
+import { HelpLine, StatusChip } from '../../components/ds' // psound: HelpLine
 import { useI18n } from '../../i18n'
 import { Level } from '../../levels'
 import { useApp } from '../../state'
@@ -58,7 +58,7 @@ export function HpEqCard(): ReactNode {
   return (
     <Card title={t('hpeq.title')} icon={Headphones} actions={chip} searchId="audio.hpeq">
       <div className="stack hpeq">
-        <p className="small muted hpeq-p">{t('hpeq.intro')}</p>
+        <div className="small muted hpeq-p stack tight"><HelpLine text={t('hpeq.intro')} /></div> {/* psound: text diet */}
         <p className="small muted hpeq-p">
           {t('hpeq.credit')}{' '}
           <Button size="small" variant="ghost" onClick={() => void run(t('hpeq.creditRun'), () => invoke('hpeq:openSource'))}>

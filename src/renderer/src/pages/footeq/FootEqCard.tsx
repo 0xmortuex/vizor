@@ -19,7 +19,7 @@ import {
 import type { OutputDevicesState } from '../../../../shared/profiles'
 import { errorMessage, invoke, on } from '../../api'
 import { AsyncButton, Button, Card, Field, Notice } from '../../components/ui'
-import { StatusChip } from '../../components/ds'
+import { HelpLine, StatusChip } from '../../components/ds' // psound: HelpLine
 import { useI18n } from '../../i18n'
 import { Level } from '../../levels'
 import { useApp } from '../../state'
@@ -61,7 +61,7 @@ export function FootEqCard(): ReactNode {
   return (
     <Card title={t('footeq.title')} icon={SlidersHorizontal} actions={chip} searchId="audio.footeq">
       <div className="stack footeq">
-        <p className="small muted footeq-p">{t('footeq.intro')}</p>
+        <div className="small muted footeq-p stack tight"><HelpLine text={t('footeq.intro')} /></div> {/* psound: text diet */}
         {s?.safeMode && <p className="small muted footeq-p">{t('footeq.safeMode')}</p>}
         {error && <Notice tone="warn">{error}</Notice>}
         {s?.loadError && (
@@ -106,7 +106,7 @@ export function FootEqCard(): ReactNode {
               </Notice>
             )}
             <PresetPicker s={s} onPick={(id) => void apply(t('footeq.presetRun'), () => invoke('footeq:choose', id))} />
-            {!connected && <p className="small muted footeq-p">{t('footeq.connect.what')}</p>}
+            {!connected && <div className="small muted footeq-p stack tight"><HelpLine text={t('footeq.connect.what')} /></div>}
             <div className="btn-row">
               {!connected ? (
                 <AsyncButton variant="primary" disabled={s.loadError !== null} onRun={() => apply(t('footeq.connectRun'), () => invoke('footeq:connect'), t('footeq.connectDone'))}>
@@ -165,7 +165,7 @@ function PresetPicker({ s, onPick }: { s: FootEqState; onPick: (id: EqPresetId) 
       </Field>
       <p className="small footeq-p">{t(`footeq.desc.${s.file.active}`)}</p>
       <p className="small muted footeq-p">{s.preamp < 0 ? t('footeq.preamp', { db: fmt.number(-s.preamp, { maximumFractionDigits: 1 }) }) : t('footeq.preampNone')}</p>
-      <p className="small muted footeq-p">{t('footeq.generic')}</p>
+      <div className="small muted footeq-p stack tight"><HelpLine text={t('footeq.generic')} /></div> {/* psound: text diet */}
     </div>
   )
 }

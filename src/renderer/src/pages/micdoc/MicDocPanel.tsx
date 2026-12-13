@@ -193,7 +193,7 @@ export function MicDocNotice({ run }: { run: Run }): ReactNode {
   const device = p === null ? '' : p.device.replace(/^\s*\[[^\]]+\]\s*/, '')
   const v = micDocVerdict(p, state.check, t)
   return (
-    <div className="micdoc-notice" style={{ marginBottom: 16 }} data-search-id="micdoc.notice">
+    <div className="micdoc-notice" data-search-id="micdoc.notice"> {/* psound: spaced by the Audio page's notice stack */}
       <Notice tone={p?.kind === 'silent' ? 'warn' : 'danger'} title={v?.title ?? (p ? t('micdoc.verdict.title', { device }) : t('micdoc.ui.restartingTitle'))}>
         <div className="stack tight">
           {p && <Finding state={state} />}

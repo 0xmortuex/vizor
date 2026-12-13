@@ -3,9 +3,10 @@ import { Keyboard, MessageSquareText, Mic, Power, RefreshCw, SlidersHorizontal, 
 import { resolveVoiceFxOutput /* micdoc */, VOICEFX_MAX_PHRASE_CHARS, VOICEFX_MAX_TEXT_CHARS, voiceFxHasCable, voicesForLanguage, type VoiceFxLanguage, type VoiceFxPatch, type VoiceFxSnapshot } from '../../../../shared/voicefx'
 import { errorMessage, invoke, on } from '../../api'
 import { DependencyCard } from '../../components/DependencyCard' // deps: VB-Cable setup lives there, not here
-import { AsyncButton, Badge, Button, Card, Field, HotkeyInput, Notice, Spinner, SwitchRow } from '../../components/ui'
+import { AsyncButton, Badge, Button, Card, Field, HotkeyInput, Notice, Spinner, Switch, SwitchRow } from '../../components/ui'
 import { pretty } from '../../format'
 import { useI18n, useT } from '../../i18n'
+import { CardGrid, Rows, Section, SettingRow } from '../../components/ds' // psound
 import { DevicePicker } from '../Microphone'
 import { MoreEffectSliders, VoiceFxDebugCard, VoicePresets } from './VoiceFxPresets' // vfxpresets
 import { NoiseSuppression } from './VoiceFxNoise' // noise
@@ -146,12 +147,9 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
   const speak = (words: string): Promise<boolean> => take(t('audio.vfx.run.speak'), () => languageReady ? invoke('voicefx:speak', words) : Promise.reject(new Error(t('audio.vfx.tts.chooseVoice'))))
 
   return (
-    <div className="stack" style={{ gap: 16 }}>
-      <p className="small muted" style={{ margin: 0 }}>
-        {t('audio.vfx.intro')}
-      </p>
-
-      <div className="stack">
+    <>
+      {/* psound: the intro line is the Voice changer section's subtitle now */}
+      <div className="lyt-stack">
         {snap.loadError && (
           <Notice tone="danger" title={t('audio.vfx.loadErrorTitle')}>
             {t('audio.vfx.loadErrorBody', { error: snap.loadError })}
@@ -197,7 +195,8 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
 
       <VoicePresets snap={snap} take={take} disabled={busy || noEngine} /> {/* vfxpresets */}
 
-      <div className="grid cols-2">
+      <Section title={t('psound.vfx.sec.changer')} sub={t('psound.vfx.sec.changerSub')}>
+      <CardGrid columns={2}>
         <Card searchId="p.sound.audio.voicefx.audio.vfx.changer.title"
           title={t('audio.vfx.changer.title')}
           icon={Power}
@@ -222,27 +221,12 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
               <div className={`mic-bar-fill${level > 0.9 && snap.running ? ' warn' : ''}`} style={{ width: `${(snap.running ? level : 0) * 100}%` }} />
             </div>
             <NoiseSuppression snap={snap} save={save} Slider={PercentSlider} /> {/* noise */}
-            <SwitchRow searchId="p.sound.audio.voicefx.audio.vfx.monitor.title"
-              title={t('audio.vfx.monitor.title')}
-              desc={t('audio.vfx.monitor.desc')}
-              checked={snap.monitoring}
-              disabled={!snap.running}
-              onChange={(v) => void take(t('audio.vfx.run.monitor'), () => invoke('voicefx:monitor', v))}
-            />
+            <Rows>
+              <SettingRow searchId="p.sound.audio.voicefx.audio.vfx.monitor.title" title={t('audio.vfx.monitor.title')} desc={t('audio.vfx.monitor.desc')}>
+                <Switch label={t('audio.vfx.monitor.title')} checked={snap.monitoring} disabled={!snap.running} onChange={(v) => void take(t('audio.vfx.run.monitor'), () => invoke('voicefx:monitor', v))} />
+              </SettingRow>
+            </Rows>
             <PercentSlider label={(v) => t('audio.vfx.monitor.volume', { value: v })} value={f.monitorVolume} onSave={(v) => save({ monitorVolume: v })} />
-          </div>
-        </Card>
-
-        <TeammatesCard run={run} /> {/* mate: noise suppression on what you hear (its own engine process) */}
-
-        <Card searchId="p.sound.audio.voicefx.audio.vfx.fx.title" min="advanced" title={t('audio.vfx.fx.title')} icon={SlidersHorizontal}>
-          <div className="stack">
-            <p className="small muted" style={{ margin: 0 }}>
-              {t('audio.vfx.fx.desc')}
-            </p>
-            <PercentSlider label={(v) => t('audio.vfx.fx.crackle', { value: v })} desc={t('audio.vfx.fx.crackleDesc')} value={f.crackle} onSave={(v) => save({ crackle: v })} />
-            <PercentSlider label={(v) => t('audio.vfx.fx.bass', { value: v })} desc={t('audio.vfx.fx.bassDesc')} value={f.bass} onSave={(v) => save({ bass: v })} />
-            <MoreEffectSliders snap={snap} save={save} /> {/* vfxpresets */}
           </div>
         </Card>
 
@@ -308,8 +292,22 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
             )}
           </div>
         </Card>
-      </div>
+        <TeammatesCard run={run} /> {/* mate: noise suppression on what you hear (its own engine process) */}
+        {/* psound: the Advanced effects take the whole last row, so Basic and Advanced both fill the grid */}
+        <Card searchId="p.sound.audio.voicefx.audio.vfx.fx.title" min="advanced" title={t('audio.vfx.fx.title')} icon={SlidersHorizontal} className="span-all">
+          <div className="stack">
+            <p className="small muted" style={{ margin: 0 }}>
+              {t('audio.vfx.fx.desc')}
+            </p>
+            <PercentSlider label={(v) => t('audio.vfx.fx.crackle', { value: v })} desc={t('audio.vfx.fx.crackleDesc')} value={f.crackle} onSave={(v) => save({ crackle: v })} />
+            <PercentSlider label={(v) => t('audio.vfx.fx.bass', { value: v })} desc={t('audio.vfx.fx.bassDesc')} value={f.bass} onSave={(v) => save({ bass: v })} />
+            <MoreEffectSliders snap={snap} save={save} /> {/* vfxpresets */}
+          </div>
+        </Card>
+      </CardGrid>
+      </Section>
 
+      <Section title={t('psound.vfx.sec.tts')} sub={t('psound.vfx.sec.ttsSub')}>
       <Card searchId="p.sound.audio.voicefx.audio.vfx.tts.title"
         title={t('audio.vfx.tts.title')}
         icon={MessageSquareText}
@@ -423,10 +421,11 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
           </form>
         </div>
       </Card>
-      <VoiceFxDebugCard /> {/* vfxpresets */}
+      </Section>
+      <div className="lyt-stack"><VoiceFxDebugCard /></div> {/* vfxpresets; psound: spaced like a section */}
       <p className="sr-only" aria-live="polite" role="status">
         {snap.running ? t('audio.vfx.status.on') : t('audio.vfx.status.off')}
       </p>
-    </div>
+    </>
   )
 }
