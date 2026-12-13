@@ -18,7 +18,7 @@ import { useApp } from '../state'
 import { requestSearchTab } from '../search/tabs'
 import { revealAnchor } from '../search/highlight'
 import { requestDoctorHistory } from '../restore-nav'
-import { StatusChip } from '../components/ds'
+import { HelpLine, StatusChip } from '../components/ds' // layout: HelpLine
 import { AsyncButton, Badge, Button, Card, CheckRow, Notice } from '../components/ui'
 import './optimize.css'
 import { entryForStartup } from '../../../shared/never-touch' // nevertouch
@@ -389,7 +389,7 @@ export function OptimizeCard(): ReactNode {
         <RunView runRec={lastRun} helperConnected={status.helper.state === 'connected'} onClose={() => setShowRun(false)} onChanged={setState} />
       ) : (
         <div className="optimize-idle stack">
-          <p className="optimize-p muted">{t('optimize.intro')}</p>
+          <div className="optimize-p muted"><HelpLine text={t('optimize.intro')} /></div> {/* layout: the text diet */}
           <div className="btn-row">
             <AsyncButton variant="primary" icon={Sparkles} className="optimize-go" onRun={makePlan} disabled={state === null || state.busy}>
               {t('optimize.button')}

@@ -14,7 +14,7 @@ import { groupByFeature, keyCaps, normalizeHotkey, previewKey, type HotkeyConfli
 import { translate } from '../../../shared/i18n'
 import { levelAllows } from '../../../shared/levels'
 import { errorMessage, invoke, on } from '../api'
-import { StatusChip, type ChipTone } from '../components/ds'
+import { StatusChip, type ChipTone, HelpLine } from '../components/ds' // layout
 import { Button, Card, HotkeyInput, Notice } from '../components/ui'
 import { useI18n } from '../i18n'
 import { Level, useLevel } from '../levels'
@@ -250,7 +250,7 @@ export function HotkeysCard(): ReactNode {
       }
     >
       <div className="stack">
-        <p className="muted small">{t('hotkeys.desc')}</p>
+        <div className="muted small"><HelpLine text={t('hotkeys.desc')} /></div> {/* layout: the text diet */}
         {error && <Notice tone="danger">{t('hotkeys.loadFailed', { error })}</Notice>}
         {cleared && <Notice tone="ok">{cleared}</Notice>}
         {overview && (

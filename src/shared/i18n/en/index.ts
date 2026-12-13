@@ -77,6 +77,7 @@ import { micdoc } from './micdoc' // micdoc
 import { pivotlook } from './pivotlook' // pivotlook
 import { pivottools } from './pivottools' // pivottools
 import { dashwarn } from './dashwarn' // dashwarn
+import { layout } from './layout' // layout
 
 export const en = {
   common,
@@ -157,4 +158,5 @@ export const en = {
   pivotlook, // pivotlook
   pivottools, // pivottools
   dashwarn, // dashwarn
+  layout, // layout
 } as const

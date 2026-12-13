@@ -9,6 +9,7 @@ import { useT } from '../../i18n'
 import { useApp } from '../../state'
 import { Segmented } from '../../components/ui'
 import { SettingRow } from '../../components/ds'
+import { splitHelp } from '../../../../shared/layout' // layout: the text diet
 import { useSnowPause } from '../../snow/SnowLayer'
 
 export function SnowSetting(): ReactNode {
@@ -24,14 +25,19 @@ export function SnowSetting(): ReactNode {
       searchId="pivotlook.snow"
       desc={
         <>
-          {t('pivotlook.snow.desc')}
-          {(s.snow ?? 'auto') === 'auto' && <> {t(density === 'off' ? 'pivotlook.snow.autoOff' : 'pivotlook.snow.autoOn')}</>}
+          {splitHelp(t('pivotlook.snow.desc')).line}
           {note && (
             <>
               {' '}
               <strong>{note}</strong>
             </>
           )}
+        </>
+      }
+      more={
+        <>
+          {splitHelp(t('pivotlook.snow.desc')).more}
+          {(s.snow ?? 'auto') === 'auto' && <> {t(density === 'off' ? 'pivotlook.snow.autoOff' : 'pivotlook.snow.autoOn')}</>}
         </>
       }
     >

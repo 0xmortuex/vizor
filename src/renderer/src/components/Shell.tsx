@@ -1,4 +1,5 @@
 import { BRAND_COLORS, BRAND_V_POINTS, BRAND_VISOR_POINTS } from '../../../shared/brand'
+import { requestSearchTab } from '../search/tabs' // layout
 import { useLevel } from '../levels'
 /**
  * The app's frame (docs/DESIGN.md): the header with the search and the window buttons, and the navigation in
@@ -174,7 +175,14 @@ function HelperLine(): ReactNode {
   const t = useT()
   if (status.helper.state !== 'not-installed') return null
   return (
-    <button type="button" className="helper-line" onClick={() => go('settings')}>
+    <button
+      type="button"
+      className="helper-line"
+      onClick={() => {
+        requestSearchTab('settings', 'general') // layout: the helper is in Settings › General
+        go('settings')
+      }}
+    >
       <span>{t('ui.nav.helperMissing')}</span>
       <HelperBadge h={status.helper} />
     </button>

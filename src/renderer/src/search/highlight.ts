@@ -2,6 +2,7 @@
  * Scroll to and highlight the element a search result points at (`data-search-id`). The page is usually
  * being drawn when this starts, so it waits for the element to appear.
  */
+import { REVEAL_VIEW_ATTR, REVEAL_VIEW_EVENT } from '../../../shared/layout' // layout
 const WAIT_MS = 4000
 const HIGHLIGHT_MS = 2600
 
@@ -26,6 +27,14 @@ function show(el: HTMLElement): void {
   }
 }
 
+// layout: begin (an element in a hidden sub-view, e.g. a Settings group: ask that view to open)
+function askView(el: HTMLElement): void {
+  const view = el.closest<HTMLElement>(`[${REVEAL_VIEW_ATTR}][hidden]`)
+  const id = view?.getAttribute(REVEAL_VIEW_ATTR)
+  if (view && id) view.dispatchEvent(new CustomEvent(REVEAL_VIEW_EVENT, { detail: id, bubbles: true }))
+}
+// layout: end
+
 /** Resolves once the element was shown; rejects with `notFound` when it did not appear in time. */
 export function revealAnchor(anchor: string, notFound: string): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -35,9 +44,14 @@ export function revealAnchor(anchor: string, notFound: string): Promise<void> {
       resolve()
       return
     }
+    if (now) askView(now) // layout
     const observer = new MutationObserver(() => {
       const el = find(anchor)
-      if (!el || el.closest('[hidden]')) return
+      if (!el) return
+      if (el.closest('[hidden]')) {
+        askView(el) // layout
+        return
+      }
       observer.disconnect()
       clearTimeout(timer)
       show(el)

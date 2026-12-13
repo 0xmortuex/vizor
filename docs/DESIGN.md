@@ -201,3 +201,74 @@ Each group registers controls in `search/entries-{play,perf,display,sound,device
 Basic emphasizes everyday actions. Advanced adds tuning and histories; Debug adds logs and raw values. Screen separates resolution controls from picture controls, background-app selection opens in a dialog, Doctor puts failing checks first, and Settings puts language/detail level/setup before the helper controls.
 
 `pnpm screenshots` builds and runs `scripts/redesign-screenshots.mjs` against temporary data and a fixture game library. It captures Basic and Advanced in Warm Stone, a light theme and large HUD, plus the Audio sections, navigation, search and wizard. It never uses the installed profile.
+
+## Page layout (2.4.43)
+
+Every page is built from the same few parts, taken from the Game boost page: a header, an optional hero
+card, uppercase sections with one line under them, and cards. The parts live in
+`components/layout.tsx` (`layout.css`) and are exported from `components/ds.tsx`, so a page imports
+everything from `'../components/ds'`. The rules behind them (text diet split, sub-navigation) are in
+`src/shared/layout.ts`, tested in `tests/layout.test.ts`.
+
+| Component | Use |
+| --- | --- |
+| `Page` | the page frame (`.page` + the container the grids measure). Use it instead of `<div className="page">`. |
+| `PageHeader` | `title`, `description` (one line), `actions` (right) |
+| `PageHero` | the big card at the top: `label` (landmark name), `tone` accent/ok/warn/danger, `icon` or `visual`, `eyebrow`, `title`, `status` (a chip), `actions` (right column), children (a line or two). `compact` is a one-line hero. |
+| `Section` | a group: `title` (shown in capitals with an accent mark), `sub` (one line), `actions`, `min`, `searchId` |
+| `CardGrid` | cards side by side, `columns` 1/2/3; fewer columns as the *page* gets narrow (container query). `className="span-all"` on a card takes the full row. Cards in a row share its height. |
+| `Rows` | setting rows in a card with a divider between them |
+| `SettingRow` | `title`, `desc` (one short line), `more` (long explanation behind "More"), or `help` (an existing long text: first sentence shown, the rest folded), `extra` (warning under the row, full width), the control as children (right-hand column) |
+| `More` | the "More" disclosure (native `<details>`; a search hit inside opens it) |
+| `HelpLine` | an existing long text as one line + "More", outside a SettingRow |
+| `TileGrid` + `Tile` | as before; `Tile` now has `active` (accent glow) and shows its icon in a badge; `TileGrid columns="auto"` fits 5+ tiles in one row |
+| `SubNavViews` | a page with several groups: left sub-navigation (tabs on top when narrow), one group at a time. `views: { id, label, sub, icon, min?, content }[]`, `page`, `label`, `initial`. |
+
+**Tokens** (`layout.css`): spacing `--space-1`…`--space-6` = 4/8/12/16/24/32 px. Cards on a layout page
+use `--card-pad` (24 px) and `--card-radius` (`--radius-lg`). Sections are 32 px apart, a section head is
+12 px above its content, cards in a stack 16 px apart. Theme variables only, as everywhere.
+
+**Alignment:** every control (switch, picker, hotkey field, button) sits in the right-hand column of its
+row, so their right edges line up down the card. Pickers never wrap into a column; hotkey fields are
+240 px wide. Put an optional button (Clear) left of the field, not right of it.
+
+**Sub-navigation and the search:** every group of a `SubNavViews` stays mounted; the others are `hidden`
+and marked `data-reveal-view`. When a search result's anchor is in a hidden group, `search/highlight.ts`
+sends `vizor:reveal-view` to it and the group opens before the scroll and highlight. So anchors need no
+extra field. The chosen group is kept per page in `search/tabs.ts`: a search entry's `tab`, or
+`requestSearchTab('settings', 'general')` before `go('settings')`, opens a given group.
+
+### Text diet
+
+- **Basic: one short line per setting at most** (≤ 90 characters, one sentence). The longer explanation goes
+  behind "More" (`SettingRow more` / `help`, `HelpLine`, `More`) or only into Advanced.
+- Section subtitles and page descriptions: one line.
+- Do not repeat the same sentence: a safe-mode note said once per card, not on every row.
+- `splitHelp(text)` (`src/shared/layout.ts`) does the split for an existing text; `isShortLine(text)` checks
+  a new one. `tests/layout.test.ts` checks every `…Desc`/`…Sub` text of the `layout` area in both languages.
+
+### Settings groups
+
+General (language, level, setup wizard, admin helper) · Appearance (theme, winter themes and snow,
+navigation layout, text and size) · Notifications · Startup & tray · Hotkeys · Integrations (OBS, CS2 kill
+clips, Vex link) · Data & backup · Updates · Advanced (Advanced level: network monitoring, never touch,
+Zapret folder, Debug diagnostics) · About. Ids: `general appearance notifications startup hotkeys
+connections data updates advanced about`. A new setting goes into one of these views in
+`pages/Settings.tsx`.
+
+### How to convert a page
+
+1. Replace `<div className="page">` + `PageHead` with `<Page>` + `<PageHeader title description>`. Cut the
+   description to one line.
+2. If the page has one main status or action, put it in a `PageHero` (tone from the state; main button in
+   `actions`). One hero per page, at the top.
+3. Group the rest into `Section`s (title + one-line `sub`). Typical order: everyday actions, live state,
+   options, then `min="advanced"` sections (tuning, history), then Debug.
+4. Cards side by side: `CardGrid columns={2|3}` instead of `grid cols-2/3`; full-width cards get
+   `className="span-all"`. A section with one card needs no grid.
+5. Inside a card: `Rows` + `SettingRow` per setting (control as children). Swap `SwitchRow` for
+   `SettingRow` + `Switch` where the text is long. Apply the text diet: `desc` one line, the rest in
+   `more`/`help`. A card title that only repeats the section title can go.
+6. Keep every `searchId` / `data-search-id` (the search test checks them); move them with the element.
+7. Check the page in dark, light, Warm Stone and Turkish (screenshots with your page's script, see
+   `scripts/layout-screenshots.mjs`), look at alignment and text length, and fix before you finish.

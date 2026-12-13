@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Activity } from 'lucide-react'
 import type { NetqSnapshot } from '../../../../shared/netq'
 import { errorMessage, invoke } from '../../api'
-import { Card, Notice, SwitchRow } from '../../components/ui'
+import { Card, Notice, Switch } from '../../components/ui'
+import { SettingRow } from '../../components/ds' // layout
 import { useApp } from '../../state'
 import { useT } from '../../i18n'
 
@@ -26,13 +27,15 @@ export function NetqSettingsCard(): ReactNode {
     <Card title={t('network.settings.title')} icon={Activity}>
       <div className="stack">
         {error && <Notice tone="danger">{error}</Notice>}
-        <SwitchRow
-          title={t('network.settings.monitor')}
-          desc={t('network.settings.monitorDesc')}
-          checked={snapshot?.file.settings.monitorWhileGame ?? false}
-          disabled={snapshot === null}
-          onChange={(v) => void run(t('network.settings.save'), () => invoke('netq:settings', { monitorWhileGame: v })).then((s) => s && setSnapshot(s))}
-        />
+        {/* layout: the text diet: the first sentence, the rest under "More" */}
+        <SettingRow title={t('network.settings.monitor')} help={t('network.settings.monitorDesc')}>
+          <Switch
+            label={t('network.settings.monitor')}
+            checked={snapshot?.file.settings.monitorWhileGame ?? false}
+            disabled={snapshot === null}
+            onChange={(v) => void run(t('network.settings.save'), () => invoke('netq:settings', { monitorWhileGame: v })).then((s) => s && setSnapshot(s))}
+          />
+        </SettingRow>
       </div>
     </Card>
   )

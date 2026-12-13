@@ -11,7 +11,11 @@ import type { DetailLevel } from '../../../shared/levels'
 import { useT } from '../i18n'
 import { useLevel } from '../levels'
 import { Switch } from './ui'
+import { HelpLine, More } from './layout' // layout
 import './ds.css'
+
+// layout: the page layout system lives in layout.tsx; one import surface for pages
+export { CardGrid, HelpLine, More, Page, PageHeader, PageHero, Rows, Section, SubNavViews, type HeroTone, type SubView } from './layout'
 
 interface Marked {
   /** The detail level needed to show it. Absent: Basic (always shown). */
@@ -61,8 +65,8 @@ export function SectionHeader({ title, sub, actions, min, searchId }: Marked & {
   )
 }
 
-/** A grid of tiles, 4 across on a wide window, fewer on a narrow one. */
-export function TileGrid({ children, columns = 4 }: { children: ReactNode; columns?: 2 | 3 | 4 }): ReactNode {
+/** A grid of tiles, 4 across on a wide window, fewer on a narrow one. `auto` (layout): as many as fit, at least 200px each, so 5 tiles stay in one row. */
+export function TileGrid({ children, columns = 4 }: { children: ReactNode; columns?: 2 | 3 | 4 | 'auto' }): ReactNode {
   return (
     <div className="ds-tile-grid" data-cols={columns}>
       {children}
@@ -82,15 +86,20 @@ export function Tile({
   icon: Icon,
   onClick,
   ariaLabel,
+  active,
   min,
   searchId
-}: Marked & { label: string; value: ReactNode; hint?: ReactNode; chip?: { tone: ChipTone; text: string }; icon?: LucideIcon; onClick?: () => void; ariaLabel?: string }): ReactNode {
+}: Marked & { label: string; value: ReactNode; hint?: ReactNode; chip?: { tone: ChipTone; text: string }; icon?: LucideIcon; onClick?: () => void; ariaLabel?: string; /** layout: on / running: an accent glow */ active?: boolean }): ReactNode {
   if (!useShown(min)) return null
   const body = (
     <>
       <span className="ds-tile-top">
         <span className="ds-tile-label">
-          {Icon && <Icon size={14} aria-hidden="true" />}
+          {Icon && (
+            <span className="ds-tile-icon" aria-hidden="true">
+              <Icon size={16} />
+            </span>
+          )}
           {label}
         </span>
         {chip && <StatusChip tone={chip.tone}>{chip.text}</StatusChip>}
@@ -101,13 +110,13 @@ export function Tile({
   )
   if (onClick) {
     return (
-      <button type="button" className="ds-tile" data-clickable="true" data-search-id={searchId} onClick={onClick} aria-label={ariaLabel}>
+      <button type="button" className="ds-tile" data-clickable="true" data-active={active ? 'true' : undefined} data-search-id={searchId} onClick={onClick} aria-label={ariaLabel}>
         {body}
       </button>
     )
   }
   return (
-    <div className="ds-tile" data-search-id={searchId}>
+    <div className="ds-tile" data-active={active ? 'true' : undefined} data-search-id={searchId}>
       {body}
     </div>
   )
@@ -164,18 +173,33 @@ export function BigToggleCard({
 }
 
 /**
- * One setting: its name and explanation on the left, its control on the right. Mark Advanced or Debug ones
- * with `min`; give `searchId` and register it to make it searchable.
+ * One setting: its name and one short line on the left, its control in the right-hand column (layout.css).
+ * The text diet (docs/DESIGN.md): `desc` is one short line; a longer explanation goes in `more` (behind a
+ * "More" disclosure), or pass an existing long text as `help`: its first sentence stays, the rest folds.
+ * `extra` (a warning, a refused key) goes under the row, full width. Mark Advanced or Debug ones with `min`;
+ * give `searchId` and register it to make it searchable.
  */
-export function SettingRow({ title, desc, children, min, searchId }: Marked & { title: string; desc?: ReactNode; children: ReactNode }): ReactNode {
+export function SettingRow({
+  title,
+  desc,
+  help,
+  more,
+  extra,
+  children,
+  min,
+  searchId
+}: Marked & { title: string; desc?: ReactNode; help?: string; more?: ReactNode; extra?: ReactNode; children: ReactNode }): ReactNode {
   if (!useShown(min)) return null
   return (
     <div className="ds-setting-row switch-row" data-search-id={searchId}>
       <div className="text">
         <span>{title}</span>
         {desc && <span className="desc">{desc}</span>}
+        {help !== undefined && <HelpLine text={help} title={title} />}
+        {more && <More title={title}>{more}</More>}
       </div>
-      {children}
+      <div className="ds-setting-row-control">{children}</div>
+      {extra && <div className="ds-setting-row-extra">{extra}</div>}
     </div>
   )
 }

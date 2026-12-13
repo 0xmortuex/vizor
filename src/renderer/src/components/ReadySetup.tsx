@@ -12,6 +12,7 @@ import { invoke } from '../api'
 import { useApp } from '../state'
 import { useT } from '../i18n'
 import { Button } from './ui'
+import { PageHero } from './ds' // layout
 import { ForecastSummary, type ForecastState } from './ForecastPanel' // forecast
 import { ReadyFolded, ReadyGotIt, useForecasts, useReadyHide } from './ReadyHide' // dashwarn
 import './friendly.css'
@@ -83,43 +84,56 @@ export function ReadyCard(): ReactNode {
   const forecasts = useForecasts(shownGames.map((g) => g.id))
   const hide = useReadyHide(r, doctor, forecasts, doctorSettled)
   if (hide.kind === 'loading') return null
-  if (hide.kind === 'folded') return <ReadyFolded total={hide.total} onShow={hide.show} />
+  // layout: folded, the hero shrinks to one line
+  if (hide.kind === 'folded') return (
+    <PageHero compact className="ready-hero" tone="warn" icon={TriangleAlert} label={t('dashboard.readyCard.aria')}>
+      <ReadyFolded total={hide.total} onShow={hide.show} />
+    </PageHero>
+  )
   // dashwarn: end
   const Icon = r.state === 'ready' ? CircleCheck : r.state === 'almost' ? TriangleAlert : CircleAlert
+  // layout: the Dashboard's hero: readiness, the reasons, the per-game forecasts, the next step and "Got it"
   return (
-    <section className="ready-card" data-state={r.state} aria-label={t('dashboard.readyCard.aria')}>
-      <Icon className="ready-icon" data-state={r.state} size={30} aria-hidden="true" />
-      <div>
-        <h2>
-          {r.headline}
-        </h2>
-        {r.state === 'ready' ? (
-          <p className="ready-sub">{t('dashboard.readyCard.allGood')}</p>
-        ) : (
-          <ul>
-            {r.reasons.slice(0, 3).map((x) => (
-              <li key={x.id}>{x.text}</li>
-            ))}
-          </ul>
-        )}
-        {/* forecast: begin */}
-        {data.games.length > 0 && (
-          <ul className="ready-forecasts" aria-label={t('dashboard.readyCard.beforePlay')}>
-            {shownGames.map((g) => (
-              <ForecastLine key={g.id} gameId={g.id} name={g.name} state={forecasts[g.id] ?? { kind: 'loading' }} />
-            ))}
-          </ul>
-        )}
-        {/* forecast: end */}
-      </div>
-      <div className="ready-actions">{/* dashwarn: the next step and "Got it" */}
-        {r.next && r.next.target.kind === 'page' && (
-          <Button variant="primary" onClick={() => r.next && r.next.target.kind === 'page' && go(r.next.target.page)}>
-            {r.next.label}
-          </Button>
-        )}
-        {hide.kind === 'shown' && <ReadyGotIt onHide={hide.hide} ready={hide.complete} />}
-      </div>
-    </section>
+    <PageHero
+      className="ready-hero"
+      label={t('dashboard.readyCard.aria')}
+      tone={r.state === 'ready' ? 'ok' : r.state === 'almost' ? 'warn' : 'danger'}
+      icon={Icon}
+      eyebrow={t('layout.dash.eyebrow')}
+      title={r.headline}
+      state={r.state}
+      actions={
+        (r.next?.target.kind === 'page' || hide.kind === 'shown') && (
+          <>
+            {/* dashwarn: the next step and "Got it" */}
+            {r.next && r.next.target.kind === 'page' && (
+              <Button variant="primary" onClick={() => r.next && r.next.target.kind === 'page' && go(r.next.target.page)}>
+                {r.next.label}
+              </Button>
+            )}
+            {hide.kind === 'shown' && <ReadyGotIt onHide={hide.hide} ready={hide.complete} />}
+          </>
+        )
+      }
+    >
+      {r.state === 'ready' ? (
+        <p className="ready-sub">{t('dashboard.readyCard.allGood')}</p>
+      ) : (
+        <ul>
+          {r.reasons.slice(0, 3).map((x) => (
+            <li key={x.id}>{x.text}</li>
+          ))}
+        </ul>
+      )}
+      {/* forecast: begin */}
+      {data.games.length > 0 && (
+        <ul className="ready-forecasts" aria-label={t('dashboard.readyCard.beforePlay')}>
+          {shownGames.map((g) => (
+            <ForecastLine key={g.id} gameId={g.id} name={g.name} state={forecasts[g.id] ?? { kind: 'loading' }} />
+          ))}
+        </ul>
+      )}
+      {/* forecast: end */}
+    </PageHero>
   )
 }

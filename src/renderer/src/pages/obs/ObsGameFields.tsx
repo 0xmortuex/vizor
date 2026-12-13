@@ -4,6 +4,7 @@
  * applies it at game start and, when the game closes, stops only what Vizor started and restores the scene.
  */
 import type { ReactNode } from 'react'
+import { requestSearchTab } from '../../search/tabs' // layout
 import { obsChoiceIsEmpty, type ObsStartAction, type ProfileObs } from '../../../../shared/obs'
 import type { ProfileSettings } from '../../../../shared/profiles'
 import { invoke } from '../../api'
@@ -71,7 +72,14 @@ export function ObsGameFields({ profile, disabled, idOf, save }: { profile: Prof
               {t('obs.profile.loadScenes')}
             </Button>
           ) : (
-            <Button size="small" variant="ghost" onClick={() => go('settings')}>
+            <Button
+              size="small"
+              variant="ghost"
+              onClick={() => {
+                requestSearchTab('settings', 'connections') // layout: OBS is in Settings › Integrations
+                go('settings')
+              }}
+            >
               {t('obs.profile.openSettings')}
             </Button>
           )}

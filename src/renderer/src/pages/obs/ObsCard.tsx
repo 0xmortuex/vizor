@@ -7,7 +7,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react'
 import { Clapperboard, Eye, EyeOff } from 'lucide-react'
 import { OBS_DEFAULT_PORT, type ObsState } from '../../../../shared/obs'
 import { invoke } from '../../api'
-import { SettingRow, StatusChip, type ChipTone } from '../../components/ds'
+import { HelpLine, SettingRow, StatusChip, type ChipTone } from '../../components/ds' // layout: HelpLine
 import { AsyncButton, Button, Card, Field, HotkeyInput, Notice, Switch } from '../../components/ui'
 import { useI18n } from '../../i18n'
 import { Level } from '../../levels'
@@ -59,7 +59,7 @@ export function ObsCard(): ReactNode {
   return (
     <Card title={t('obs.title')} icon={Clapperboard} className="span-all obs-card" searchId="obs.card" actions={chip && <StatusChip tone={chip.tone}>{t(chip.key)}</StatusChip>}>
       <div className="stack">
-        <p className="muted small obs-p">{t('obs.intro')}</p>
+        <div className="muted small obs-p"><HelpLine text={t('obs.intro')} /></div> {/* layout: the text diet */}
         {error && <Notice tone="danger">{error}</Notice>}
         {s?.loadError && (
           <Notice tone="danger" title={t('obs.brokenTitle')}>
