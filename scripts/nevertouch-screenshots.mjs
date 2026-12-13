@@ -56,7 +56,7 @@ try {
     await win.locator('.nav-item', { hasText: label }).first().click()
     await sleep(900)
   }
-  const card = win.locator('.optimize-card')
+  const card = win.locator('[data-search-id="optimize.card"]') // planc: the Optimize row on Home (plan and result open under it)
   const openPlan = async (go) => {
     await nav(go.dashboard)
     const cancel = card.getByRole('button', { name: go.cancel, exact: true })

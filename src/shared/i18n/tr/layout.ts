@@ -109,7 +109,14 @@ export const layout = {
   'dash.sec.recap': 'Son oyun',
   'dash.sec.recapSub': 'Son maçınızın nasıl geçtiği.',
   'dash.sec.activity': 'Etkinlik',
-  'dash.sec.activitySub': 'Ağ, çalışan oyunlar ve son oturumlar.',
+  'dash.sec.activitySub': 'Ağ ve son oturumlar.',
   'dash.sec.shortcuts': 'Kısayollar',
-  'dash.sec.shortcutsSub': 'Hızlı şerit ve sahneler.'
+  'dash.sec.shortcutsSub': 'Hızlı şerit ve sahneler.',
+  'dash.sec.games': 'Oyunlarınız',
+  'dash.sec.gamesSub': 'Ayarlamak, hızlandırmak veya oynamak için bir oyunu açın.',
+  'dash.game.open': 'Aç',
+  'dash.game.notRunning': 'Çalışmıyor',
+  'dash.game.boosted': 'Çalışıyor, hızlandırıldı',
+  'dash.game.all': 'Tüm oyunlar ({count})',
+  'ring.label': 'Son Doktor taramasında {total} denetimden {passed} tanesi geçti'
 } satisfies AreaTranslation<typeof en>

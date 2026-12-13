@@ -18,3 +18,16 @@ export function Slider({ className, style, min = 0, max = 100, value, ...rest }:
   const fill = sliderFill(value, min, max)
   return <input {...rest} type="range" min={min} max={max} value={value} className={`slider${className ? ` ${className}` : ''}`} style={{ ...style, '--fill': `${fill}%` } as CSSProperties} />
 }
+
+/**
+ * planc step 2: the readiness ring on Home. `passed` of `total` checks of the last Doctor scan, drawn as a
+ * ring in the hero's tone; null before the first scan (an empty ring with "-"). `label` names it for screen readers.
+ */
+export function ReadyRing({ passed, total, label }: { passed: number | null; total: number | null; label: string }): ReactNode {
+  const known = passed !== null && total !== null && total > 0
+  return (
+    <span className="ready-ring" role="img" aria-label={label} style={{ '--p': known ? sliderFill(passed, 0, total) : 0 } as CSSProperties}>
+      <b aria-hidden="true">{known ? `${passed}/${total}` : '-'}</b>
+    </span>
+  )
+}
