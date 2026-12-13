@@ -48,6 +48,7 @@ export const doctor = {
   'source.schedab': 'Ön plan zamanlaması', // schedab
   'source.nvprofile': 'NVIDIA sürücü ayarları', // nvprofile
   'source.appout': 'Uygulama aygıtları', // appout
+  'source.resolution': 'Ekran çözünürlüğü', // pivottools
 
   'page.sub': 'Bu bilgisayarın ve uygulamanın her özelliğin beklediği gibi ayarlandığını denetler. Yalnızca okur: sizin yerinize hiçbir şey düzeltilmez ya da değiştirilmez.',
   'page.checkAgain': 'Yeniden denetle',

@@ -2,6 +2,7 @@
 import type { InvokeMap, ScreenChannel } from '../../shared/ipc'
 import type { ResolutionService } from './resolution'
 import type { ScreenColorService } from './color'
+import type { ScreenState } from '../../shared/screen' // pivottools
 
 export type ScreenHandlers = {
   [C in ScreenChannel]: (...args: InvokeMap[C]['args']) => Promise<InvokeMap[C]['result']> | InvokeMap[C]['result']
@@ -10,14 +11,17 @@ export type ScreenHandlers = {
 export interface ScreenHandlerDeps {
   resolution: ResolutionService
   color: ScreenColorService
+  /** pivottools: runs a resolution change from the page under the keep-or-revert countdown. */
+  guard?: { track(wanted: string, change: () => ScreenState): ScreenState }
 }
 
 export function createScreenHandlers(d: ScreenHandlerDeps): ScreenHandlers {
+  const guarded = (wanted: string, change: () => ScreenState): ScreenState => (d.guard ? d.guard.track(wanted, change) : change()) // pivottools
   return {
     'screen:get': () => d.resolution.state(),
-    'screen:resApply': (size) => d.resolution.applyFromPage(size),
-    'screen:resBack': () => d.resolution.goBack(),
-    'screen:resCustom': (size, hz, timing) => d.resolution.applyCustom(size, hz, timing),
+    'screen:resApply': (size) => guarded(`${size.width} x ${size.height}`, () => d.resolution.applyFromPage(size)), // pivottools: guarded
+    'screen:resBack': () => guarded('the mode before', () => d.resolution.goBack()), // pivottools: guarded
+    'screen:resCustom': (size, hz, timing) => guarded(`${size.width} x ${size.height} @ ${hz} Hz`, () => d.resolution.applyCustom(size, hz, timing)), // pivottools: guarded
     'screen:resCustomDismiss': () => d.resolution.dismissCustomProblem(),
     'screen:resAdd': (size) => d.resolution.add(size),
     'screen:resRemove': (size) => d.resolution.remove(size),

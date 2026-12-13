@@ -48,6 +48,7 @@ export const doctor = {
   'source.schedab': 'Foreground scheduling', // schedab
   'source.nvprofile': 'NVIDIA driver settings', // nvprofile
   'source.appout': 'App devices', // appout
+  'source.resolution': 'Screen resolution', // pivottools
 
   // pages/Doctor.tsx
   'page.sub': 'Checks that this PC and the app are set up the way each feature expects. It only reads: nothing is fixed or changed for you.',

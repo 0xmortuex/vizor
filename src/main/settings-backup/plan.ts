@@ -61,6 +61,7 @@ import { DLPAUSE_FILE } from '../../shared/dlpause' // dlpause
 import { CS2CLIPS_FILE } from '../../shared/cs2clips' // cs2clips
 import { MSIMODE_FILE } from '../../shared/msimode' // msimode
 import { APPOUT_FILE } from '../../shared/appout' // appout
+import { PIVOT_FILE } from '../../shared/pivottools' // pivottools
 import { PTT_FILE } from '../../shared/ptt' // ptt
 import { COREPARK_FILE } from '../../shared/corepark' // corepark
 import { CPULIMIT_FILE } from '../../shared/cpulimit' // cpulimit
@@ -144,6 +145,7 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   // screen
   [SCREEN_FILE]: area('screen', [{ path: ['previous'], empty: null, why: 'the resolution to go back to on this PC (undo record)' }]),
   [SCREEN_COLOR_FILE]: area('screen'),
+  [PIVOT_FILE]: area('screen', [{ path: ['pendingRes'], empty: null, why: 'a resolution change on this PC still waiting for Keep (undo record)' }]), // pivottools: the eye protection key and the VALORANT pause
 
   // history (unticked by default)
   [RECAP_FILE]: area('history'),

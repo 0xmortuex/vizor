@@ -128,6 +128,15 @@ import { appOutOwner } from './appout/owner'
 import { APPOUT_FILE } from '../shared/appout'
 import { VersionedStore } from './versioned-store'
 // appout: end (imports)
+// pivottools: begin (imports)
+import { PivotToolsService } from './pivottools/service'
+import { FAKE_HARDWARE, HardwareService } from './pivottools/hardware'
+import { createPivotToolsHandlers } from './pivottools/handlers'
+import { translate } from '../shared/i18n'
+import { listActiveDisplays } from './setup/displays-real'
+import { maxHzAtCurrent } from './setup/checks'
+import { PIVOT_FILE } from '../shared/pivottools'
+// pivottools: end (imports)
 // doctor: begin (imports)
 import { REQUIRED_BUNDLE_FILES } from '../shared/zapret'
 import { winwsBinDir } from './bypass/winws-args'
@@ -1660,6 +1669,7 @@ export async function startApp(): Promise<void> {
     createdAt: (pid) => processCreationTime(pid)
   }
   let bypassAuto: BypassAutoService | null = null // dashwarn: set below, after the Zapret service it reads the sign-in task from
+  let pivotTools: PivotToolsService | null = null // pivottools: set below, after the hotkeys
   const controller: AppController = new AppController({
     store,
     dataDir,
@@ -1680,7 +1690,10 @@ export async function startApp(): Promise<void> {
     display, // extras: display refresh rate
     restore: { recorder: journal, gameStarted: (g) => restoreService.gameStarted(g), gameExited: (g) => restoreService.gameExited(g) }, // restore: restore points
     notices: recordNotice, // extras: notification centre
-    onSnapshot: (p) => void bypassAuto?.onSnapshot(p).catch((err: unknown) => controller.reportError(`Bypass auto start: ${(err as Error).message}`)), // dashwarn
+    onSnapshot: (p) => {
+      void bypassAuto?.onSnapshot(p).catch((err: unknown) => controller.reportError(`Bypass auto start: ${(err as Error).message}`)) // dashwarn
+      pivotTools?.onProcesses(p.map((x) => x.name)) // pivottools: VALORANT pauses the hotkeys
+    },
     acgate, // acgate: anti-cheat gate
     conductor: conductorService, // conductor: run sheet choice and last run
     // audio: begin (a microphone preset per game; the hub exists once the microphone and the sounds are up)
@@ -1878,6 +1891,7 @@ export async function startApp(): Promise<void> {
     sbOverlay?.applyHotkey() // sboverlay: ... and the soundboard overlay's hold key
     quickPanel?.applyHotkey() // quickpanel: ... and the quick panel's key
     obs?.applyHotkey() // obs: ... and the OBS clip key
+    pivotTools?.applyHotkey() // pivottools: ... and the eye protection key
   }
   // corekeys: begin (every other Vizor key, for the overlay/gamma/crosshair keys' check in settings:update)
   const coreHotkeyOthers = (): AppHotkey[] => {
@@ -3488,6 +3502,55 @@ export async function startApp(): Promise<void> {
   hotkeyRegistry.report('quickpanel', () => quickPanelReports(quickPanelService.snapshot(), (a) => quickPanelService.setHotkey(a))) // quickpanel
   hotkeyRegistry.report('app', () => appReports())
   hotkeyRegistry.report('obs', () => obsReports(obsService.state(), (a) => obsService.setHotkey(a))) // obs
+  // pivottools: begin (Pivot-inspired tools: resolution keep-or-revert, eye protection key, VALORANT pause, This PC)
+  const pivotToolsService: PivotToolsService = new PivotToolsService({
+    filePath: path.join(dataDir, PIVOT_FILE),
+    safeMode,
+    resolution,
+    recorder: journal,
+    registrar: {
+      register: (accelerator, callback) => shortcuts.register(accelerator, callback), // hotkeys: recorded
+      unregister: (accelerator) => shortcuts.unregister(accelerator)
+    },
+    shortcuts,
+    hotkeysOff: safeMode ? t('main.safe.hotkeys') : null,
+    otherKeys: () =>
+      hotkeyRegistry
+        .overview()
+        .rows.filter((r) => r.id !== 'pivottools.eye')
+        .map((r) => ({ name: translate(mainLanguage(), r.label, r.labelVars), accelerator: r.accelerator })),
+    toggleEye: async () => {
+      await colorService.setEye({ on: !colorService.state().file.eye.on })
+    },
+    notify: (title, body) => recordNotice('info', title, body),
+    changed: (st) => send(mainWindow, 'pivottools:state', st),
+    report: (message) => controller.reportError(message),
+    log: (line) => helperLog.info(line),
+    now: () => new Date(),
+    setTimer: (fn, ms) => setTimeout(fn, ms),
+    clearTimer: (h) => clearTimeout(h as NodeJS.Timeout)
+  })
+  pivotTools = pivotToolsService
+  pivotToolsService.applyHotkey()
+  hotkeyRegistry.report('pivottools', () => {
+    const st = pivotToolsService.state()
+    if (st.eyeHotkey === null) return []
+    return [{ id: 'pivottools.eye', feature: 'screen', label: 'pivottools.eye.hotkeyName', accelerator: st.eyeHotkey, scope: 'global', enabled: true, problem: st.eyeHotkeyProblem, settingId: 'pivottools.eyeHotkey', edit: 'change-or-clear', set: (a) => pivotToolsService.setEyeHotkey(a) }]
+  })
+  // Safe mode: a made-up PC (nothing is read). Otherwise read only: WMI for the cards, EnumDisplaySettings, the recording devices.
+  const pivotHardware = new HardwareService(
+    safeMode
+      ? FAKE_HARDWARE
+      : {
+          gpus: async () => (await detectGpus()).gpus.map((g) => ({ name: g.name, vendor: g.vendor })),
+          displays: async () =>
+            listActiveDisplays().map((d) => ({ device: d.device, primary: d.primary, width: d.current.width, height: d.current.height, hz: d.current.refreshHz, maxHz: maxHzAtCurrent(d) ?? d.current.refreshHz })),
+          mics: async () => (await ptt.devices()).devices.map((d) => d.name)
+        },
+    () => new Date(),
+    (line) => helperLog.info(line)
+  )
+  // pivottools: end
   obsService.start() // obs: registers the clip key and connects when "connect" was on
   // hotkeys: end
   // profiles: begin (game profiles: every step goes through the services above; safe mode uses their memory backends)
@@ -3694,7 +3757,8 @@ export async function startApp(): Promise<void> {
     ...createSaferunHandlers(saferun), // saferun: handlers
     ...createIspHandlers(isp), // isp: handlers
     ...createBatteryHandlers(batteryService), // battery: handlers
-    ...createScreenHandlers({ resolution, color: colorService }), // screen: handlers
+    ...createScreenHandlers({ resolution, color: colorService, guard: pivotToolsService }), // screen: handlers (pivottools: guard)
+    ...createPivotToolsHandlers(pivotToolsService, pivotHardware), // pivottools: handlers
     ...createProfilesHandlers(profiles, () => outputDevicesState(outputDevices, safeMode)), // profiles: handlers (profaudio: the output devices)
     ...createOldappHandlers(oldApp), // oldapp: handlers
     ...createOptimizeHandlers(optimize), // optimize: handlers
@@ -4239,6 +4303,13 @@ export async function startApp(): Promise<void> {
         problems.push(t('main.quit.micEngine', { error: (err as Error).message }))
       }
       // mic: end
+      // pivottools: begin (a resolution change still waiting for Keep is put back)
+      try {
+        pivotToolsService.onQuit()
+      } catch (err) {
+        problems.push((err as Error).message)
+      }
+      // pivottools: end
       // screen: begin (the screen colour back to normal, the filter overlay stopped, only our engine child ended)
       try {
         problems.push(...(await colorService.shutdown()))
@@ -4343,6 +4414,13 @@ export async function startApp(): Promise<void> {
     controller.reportError(t('appout.err.recoverShort', { problems: (err as Error).message }))
   }
   // appout: end
+  // pivottools: begin (a resolution change the last run left waiting for Keep is put back)
+  try {
+    pivotToolsService.recoverOnStartup()
+  } catch (err) {
+    controller.reportError((err as Error).message)
+  }
+  // pivottools: end
   await controller.init()
   // corepark: begin (CPU values a crash left in the power plan while no profile step lists them: put back after the profiles did theirs)
   try {
@@ -4386,6 +4464,7 @@ export async function startApp(): Promise<void> {
     restoreService.register(dlPause.owner()) // dlpause: the Windows download limit
     restoreService.register(msiMode.owner()) // msimode: the MSI mode of one device
     restoreService.register(sched.owner()) // schedab: Win32PrioritySeparation
+    restoreService.register(pivotToolsService.owner()) // pivottools: a screen resolution change
   }
   // scenes: a scene left on by a crash is left now (its display and colour steps were already put back above)
   try {
