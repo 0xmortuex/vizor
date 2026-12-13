@@ -192,3 +192,18 @@
   gap: 8px;
   margin-top: 10px;
 }
+
+/* layout: the Ready check as the Dashboard's hero (components/layout.tsx PageHero) */
+.ready-hero .ready-forecasts {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  display: grid;
+  gap: 4px;
+}
+.ready-hero .ready-folded {
+  margin: 0;
+}
+.ready-hero .ready-forecast {
+  color: var(--text);
+}

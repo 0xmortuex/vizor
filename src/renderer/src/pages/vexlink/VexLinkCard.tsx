@@ -6,8 +6,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link2 } from 'lucide-react'
 import type { VexLinkState } from '../../../../shared/vexlink'
 import { invoke, on } from '../../api'
-import { StatusChip } from '../../components/ds'
-import { AsyncButton, Card, Notice, SwitchRow } from '../../components/ui'
+import { SettingRow, StatusChip } from '../../components/ds' // layout: SettingRow
+import { AsyncButton, Card, Notice, Switch } from '../../components/ui'
 import { useI18n } from '../../i18n'
 import { Level } from '../../levels'
 import { useApp } from '../../state'
@@ -45,18 +45,19 @@ export function VexLinkCard(): ReactNode {
             </div>
           </Notice>
         )}
-        <SwitchRow
-          searchId="vexlink.toggle"
-          title={t('vexlink.toggle')}
-          desc={t('vexlink.desc')}
-          checked={s?.enabled === true}
-          disabled={s === null || s.loadError !== null}
-          onChange={(v) =>
-            void run(t('vexlink.save'), async () => {
-              setS(await invoke('vexlink:setEnabled', v))
-            })
-          }
-        />
+        {/* layout: the text diet: the first sentence, the rest under "More" */}
+        <SettingRow searchId="vexlink.toggle" title={t('vexlink.toggle')} help={t('vexlink.desc')}>
+          <Switch
+            label={t('vexlink.toggle')}
+            checked={s?.enabled === true}
+            disabled={s === null || s.loadError !== null}
+            onChange={(v) =>
+              void run(t('vexlink.save'), async () => {
+                setS(await invoke('vexlink:setEnabled', v))
+              })
+            }
+          />
+        </SettingRow>
         {s?.safeMode && <Notice>{t('vexlink.safeMode')}</Notice>}
         {s && !s.safeMode && !s.vexSees && s.enabled && <Notice tone="warn">{t('vexlink.notSeen', { path: s.vexPath })}</Notice>}
         {s?.lastError && (

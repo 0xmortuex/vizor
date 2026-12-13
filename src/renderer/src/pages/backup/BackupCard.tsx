@@ -13,6 +13,7 @@ import { Level, useLevel } from '../../levels'
 import { useApp } from '../../state'
 import { AsyncButton, Badge, Button, Card, CheckRow, Modal, Notice } from '../../components/ui'
 import { AutoBackupSection } from './AutoBackup' // autobackup
+import { HelpLine } from '../../components/ds' // layout
 import './backup.css'
 
 function mb(bytes: number, fmt: { number: (n: number, o?: Intl.NumberFormatOptions) => string }): string {
@@ -53,9 +54,7 @@ export function BackupCard({ where, onRestored }: { where: 'settings' | 'doctor'
   const body = (
     <>
       <div className="stack">
-        <p className="small muted" style={{ margin: 0 }}>
-          {t('backup.ui.intro')}
-        </p>
+        <div className="small muted"><HelpLine text={t('backup.ui.intro')} /></div> {/* layout: the text diet */}
         {invError && <Notice tone="danger" title={t('backup.ui.invError')}>{invError}</Notice>}
 
         <Level min="advanced">

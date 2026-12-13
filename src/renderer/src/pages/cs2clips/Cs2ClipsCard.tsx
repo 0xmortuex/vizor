@@ -7,7 +7,7 @@ import { useId, type ReactNode } from 'react'
 import { Target } from 'lucide-react'
 import { CS2CLIPS_DELAY_MAX_MS, CS2CLIPS_DELAY_MIN_MS, GSI_CFG_NAME, type Cs2ClipsState } from '../../../../shared/cs2clips'
 import { invoke } from '../../api'
-import { SettingRow, StatusChip, type ChipTone } from '../../components/ds'
+import { HelpLine, SettingRow, StatusChip, type ChipTone } from '../../components/ds' // layout: HelpLine
 import { AsyncButton, Card, Notice, Switch, SwitchRow } from '../../components/ui'
 import { useI18n } from '../../i18n'
 import { Level } from '../../levels'
@@ -62,7 +62,7 @@ export function Cs2ClipsCard(): ReactNode {
   return (
     <Card title={t('cs2clips.title')} icon={Target} className="span-all cs2-card" searchId="cs2clips.card" actions={s && <StatusChip tone={s.enabled ? 'on' : 'off'}>{t(s.enabled ? 'cs2clips.chip.on' : 'cs2clips.chip.off')}</StatusChip>}>
       <div className="stack">
-        <p className="muted small cs2-p">{t('cs2clips.intro')}</p>
+        <div className="muted small cs2-p"><HelpLine text={t('cs2clips.intro')} /></div> {/* layout: the text diet */}
         {error && <Notice tone="danger">{error}</Notice>}
         {s?.loadError && (
           <Notice tone="danger" title={t('cs2clips.brokenTitle')}>

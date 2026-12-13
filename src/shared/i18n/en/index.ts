@@ -76,6 +76,7 @@ import { drift } from './drift' // drift
 import { micdoc } from './micdoc' // micdoc
 import { pivotlook } from './pivotlook' // pivotlook
 import { dashwarn } from './dashwarn' // dashwarn
+import { layout } from './layout' // layout
 
 export const en = {
   common,
@@ -155,4 +156,5 @@ export const en = {
   drift, // drift
   pivotlook, // pivotlook
   dashwarn, // dashwarn
+  layout, // layout
 } as const

@@ -9,35 +9,39 @@ import { QUIET_PLAY_EXEMPT } from '../../../shared/quiet-play'
 import { invoke } from '../api'
 import { useI18n } from '../i18n'
 import { useApp } from '../state'
-import { AsyncButton, SwitchRow } from '../components/ui'
+import { AsyncButton, Switch } from '../components/ui'
+import { SettingRow } from '../components/ds' // layout
+import { splitHelp } from '../../../shared/layout' // layout
 
 export function QuietPlaySection(): ReactNode {
   const { data, run, info } = useApp()
   const { t } = useI18n()
   const on = data.settings.quietPlay === true
+  const quiet = splitHelp(t('dnd.card.quietDesc')) // layout
   const always = QUIET_PLAY_EXEMPT.map((about) => t(`notifprefs.kind.${about}.title`)).join(', ')
   return (
-    <section className="notifprefs-quiet stack" aria-labelledby="dnd-heading">
-      <h3 id="dnd-heading">{t('dnd.card.heading')}</h3>
-      <SwitchRow
+    <section className="notifprefs-quiet stack" aria-label={t('dnd.card.heading')}>
+      {/* layout: the heading is the Settings section's title now */}
+      {/* layout: one line; the rest, the always-shown kinds and the Windows option under "More" */}
+      <SettingRow
         searchId="dnd.quiet"
         title={t('dnd.card.quiet')}
-        desc={
-          <>
-            {t('dnd.card.quietDesc')} {t('dnd.card.always', { list: always })}
-          </>
+        desc={quiet.line}
+        more={
+          <div className="stack tight">
+            {quiet.more && <span>{quiet.more}</span>}
+            <span>{t('dnd.card.always', { list: always })}</span>
+            <span>{t('dnd.card.windows')}</span>
+            <div className="btn-row">
+              <AsyncButton size="small" variant="ghost" icon={ExternalLink} disabled={info.safeMode} onRun={() => run(t('dnd.card.openWindowsRun'), () => invoke('library:openSettingsPage', 'ms-settings:notifications'))}>
+                {t('dnd.card.openWindows')}
+              </AsyncButton>
+            </div>
+          </div>
         }
-        checked={on}
-        onChange={(v) => void run(t('notifprefs.card.save'), () => invoke('settings:update', { quietPlay: v }))}
-      />
-      <p className="muted small" style={{ margin: 0 }}>
-        {t('dnd.card.windows')}
-      </p>
-      <div className="btn-row">
-        <AsyncButton size="small" variant="ghost" icon={ExternalLink} disabled={info.safeMode} onRun={() => run(t('dnd.card.openWindowsRun'), () => invoke('library:openSettingsPage', 'ms-settings:notifications'))}>
-          {t('dnd.card.openWindows')}
-        </AsyncButton>
-      </div>
+      >
+        <Switch checked={on} label={t('dnd.card.quiet')} onChange={(v) => void run(t('notifprefs.card.save'), () => invoke('settings:update', { quietPlay: v }))} />
+      </SettingRow>
     </section>
   )
 }

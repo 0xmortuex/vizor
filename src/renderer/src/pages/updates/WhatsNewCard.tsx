@@ -7,6 +7,7 @@ import { useI18n } from '../../i18n'
 import { useApp } from '../../state'
 import { ChangelogBody, changelogFor } from './ChangelogEntry'
 import { requestChangelog, useUpdates } from './useUpdates'
+import { requestSearchTab } from '../../search/tabs' // layout
 import './updates.css'
 
 export function WhatsNewCard(): ReactNode {
@@ -41,6 +42,7 @@ export function WhatsNewCard(): ReactNode {
               icon={History}
               onClick={() => {
                 requestChangelog()
+                requestSearchTab('settings', 'updates') // layout: open Settings › Updates
                 go('settings')
               }}
             >

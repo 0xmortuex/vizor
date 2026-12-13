@@ -5,14 +5,16 @@
  * bell (the in-app notification centre). Debug: each kind's id.
  */
 import { useId, type ReactNode } from 'react'
-import { Bell, Eye, TriangleAlert } from 'lucide-react'
+import { Eye, TriangleAlert } from 'lucide-react'
 import { NOTICE_GROUPS, NOTICE_PREFS, noticeKindOn, noticeKindsOf, withNoticeKind, withNoticesAll, type NoticePrefs } from '../../../shared/notice-prefs'
 import type { NoticeAbout } from '../../../shared/notice-targets'
 import { invoke } from '../api'
 import { useI18n } from '../i18n'
 import { Level } from '../levels'
 import { useApp } from '../state'
-import { AsyncButton, Card, Notice, Switch, SwitchRow } from '../components/ui'
+import { AsyncButton, Card, Notice, Switch } from '../components/ui'
+import { Section, SettingRow } from '../components/ds' // layout
+import { splitHelp } from '../../../shared/layout' // layout
 import './notifprefs.css'
 import { QuietPlaySection } from './QuietPlaySection' // dnd
 
@@ -70,28 +72,40 @@ export function NotificationsCard(): ReactNode {
   const prefs = data.settings.notices
   const allOn = prefs?.all ?? true
   const save = (notices: NoticePrefs): void => void run(t('notifprefs.card.save'), () => invoke('settings:update', { notices }))
+  // layout: three sections (all of them, while you play, each kind), each kind on one full-width row
   return (
-    <Card title={t('notifprefs.card.title')} icon={Bell} className="span-all" searchId="notifprefs.card">
-      <div className="stack">
-        <p className="muted small" style={{ margin: 0 }}>
-          {t('notifprefs.card.intro')}
-        </p>
-        <Notice tone="info">{t('notifprefs.card.bell')}</Notice>
-        <SwitchRow searchId="notifprefs.all" title={t('notifprefs.card.all')} desc={t('notifprefs.card.allDesc')} checked={allOn} onChange={(v) => save(withNoticesAll(prefs, v))} />
-        {!allOn && <Notice tone="warn">{t('notifprefs.card.allOff')}</Notice>}
-        {info.safeMode && <p className="faint small" style={{ margin: 0 }}>{t('notifprefs.card.safeModeNote')}</p>}
-        <QuietPlaySection /> {/* dnd */}
-        <div className="notifprefs-groups">
-          {NOTICE_GROUPS.map((group) => (
-            <section key={group} className="notifprefs-group" aria-labelledby={`notifprefs-group-${group}`}>
-              <h3 id={`notifprefs-group-${group}`}>{t(`notifprefs.group.${group}`)}</h3>
-              {noticeKindsOf(group).map((about) => (
-                <KindRow key={about} about={about} prefs={prefs} allOn={allOn} save={save} />
-              ))}
-            </section>
-          ))}
-        </div>
-      </div>
-    </Card>
+    <>
+      <Section title={t('layout.notifications.sec.main')} sub={t('layout.notifications.sec.mainSub')}>
+        <Card searchId="notifprefs.card">
+          <div className="stack">
+            {/* layout: the text diet: one line, the rest (and where turned-off notifications go) under "More" */}
+            <SettingRow searchId="notifprefs.all" title={t('notifprefs.card.all')} desc={splitHelp(t('notifprefs.card.allDesc')).line} more={`${splitHelp(t('notifprefs.card.allDesc')).more ?? ''} ${t('notifprefs.card.bell')}`.trim()}>
+              <Switch checked={allOn} label={t('notifprefs.card.all')} onChange={(v) => save(withNoticesAll(prefs, v))} />
+            </SettingRow>
+            {!allOn && <Notice tone="warn">{t('notifprefs.card.allOff')}</Notice>}
+            {info.safeMode && <p className="faint small" style={{ margin: 0 }}>{t('notifprefs.card.safeModeNote')}</p>}
+          </div>
+        </Card>
+      </Section>
+      <Section title={t('dnd.card.heading')} sub={t('layout.notifications.sec.quietSub')}>
+        <Card>
+          <QuietPlaySection /> {/* dnd */}
+        </Card>
+      </Section>
+      <Section title={t('layout.notifications.sec.kinds')} sub={t('layout.notifications.sec.kindsSub')}>
+        <Card>
+          <div className="notifprefs-groups lyt-one-col">
+            {NOTICE_GROUPS.map((group) => (
+              <section key={group} className="notifprefs-group" aria-labelledby={`notifprefs-group-${group}`}>
+                <h3 id={`notifprefs-group-${group}`}>{t(`notifprefs.group.${group}`)}</h3>
+                {noticeKindsOf(group).map((about) => (
+                  <KindRow key={about} about={about} prefs={prefs} allOn={allOn} save={save} />
+                ))}
+              </section>
+            ))}
+          </div>
+        </Card>
+      </Section>
+    </>
   )
 }

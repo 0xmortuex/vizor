@@ -5,7 +5,8 @@ import { pretty } from '../format'
 import { useQuickState } from '../hooks'
 import { useApp } from '../state'
 import { useT } from '../i18n'
-import { Button, Field, HotkeyInput, Notice } from './ui'
+import { Button, HotkeyInput, Notice } from './ui'
+import { HelpLine, SettingRow } from './ds' // layout
 
 /**
  * The quick-action hotkeys that are new (the overlay, gamma, crosshair and Stop-all-sounds
@@ -25,35 +26,29 @@ export function QuickHotkeys(): ReactNode {
         const accel = state.file.hotkeys[id]
         const problem = state.problems[id]
         const title = t(`dashboard.quickHotkeys.title.${id}`)
+        const hint = id === 'mic' && state.mic === null ? t('dashboard.quickHotkeys.micOff') : id === 'mic' && !state.mic?.engineFound ? t('dashboard.quickHotkeys.micMissing') : undefined
+        // layout: one setting row each (Settings › Hotkeys), the field in the right-hand column
         return (
-          <div key={id} className="stack tight">
-            <Field
-              label={title}
-              hint={id === 'mic' && state.mic === null ? t('dashboard.quickHotkeys.micOff') : id === 'mic' && !state.mic?.engineFound ? t('dashboard.quickHotkeys.micMissing') : undefined}
-            >
-              <div className="row">
-                <div style={{ flex: 1 }}>
-                  <HotkeyInput
-                    label={t('dashboard.quickHotkeys.inputLabel', { action: title })}
-                    value={accel ?? ''}
-                    emptyText={t('dashboard.quickHotkeys.empty')}
-                    onChange={(a) => void run(t('dashboard.quickHotkeys.saveRun'), () => invoke('quick:setHotkey', id, a))}
-                  />
-                </div>
-                {accel !== null && (
-                  <Button variant="ghost" size="small" onClick={() => void run(t('dashboard.quickHotkeys.clearRun'), () => invoke('quick:setHotkey', id, null))}>
-                    {t('dashboard.quickHotkeys.clear')}
-                  </Button>
-                )}
-              </div>
-            </Field>
-            {problem && accel !== null && <Notice tone="warn">{problem}</Notice>}
-          </div>
+          <SettingRow key={id} title={title} desc={hint} extra={problem && accel !== null ? <Notice tone="warn">{problem}</Notice> : undefined}>
+            {/* layout: Clear sits left of the field, so every field's right edge lines up */}
+            {accel !== null && (
+              <Button variant="ghost" size="small" onClick={() => void run(t('dashboard.quickHotkeys.clearRun'), () => invoke('quick:setHotkey', id, null))}>
+                {t('dashboard.quickHotkeys.clear')}
+              </Button>
+            )}
+            <HotkeyInput
+              label={t('dashboard.quickHotkeys.inputLabel', { action: title })}
+              value={accel ?? ''}
+              emptyText={t('dashboard.quickHotkeys.empty')}
+              onChange={(a) => void run(t('dashboard.quickHotkeys.saveRun'), () => invoke('quick:setHotkey', id, a))}
+            />
+          </SettingRow>
         )
       })}
-      <p className="faint small" style={{ margin: 0 }}>
-        {state.sounds?.stopAllHotkey ? t('dashboard.quickHotkeys.noteNow', { keys: pretty(state.sounds.stopAllHotkey) }) : t('dashboard.quickHotkeys.note')}
-      </p>
+      {/* layout: the text diet: the first sentence, the rest under "More" */}
+      <div className="text small muted">
+        <HelpLine text={state.sounds?.stopAllHotkey ? t('dashboard.quickHotkeys.noteNow', { keys: pretty(state.sounds.stopAllHotkey) }) : t('dashboard.quickHotkeys.note')} />
+      </div>
     </>
   )
 }

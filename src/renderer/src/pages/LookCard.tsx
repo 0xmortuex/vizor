@@ -1,11 +1,11 @@
 import { Level } from '../levels'
 /**
- * Settings: theme, navigation layout, font, size and style of the main window (ported from Vizor's look
- * options). The theme and layout pickers are also used by the setup wizard.
+ * Settings › Appearance: theme, navigation layout, font, size and style of the main window (ported from
+ * Vizor's look options). The theme and layout pickers are also used by the setup wizard.
  * Basic: theme, layout and size. Advanced adds the font and the style (Soft / HUD).
  */
 import type { ReactNode } from 'react'
-import { Brush, Check } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { isWinterTheme, THEME_IDS, themeSwatch, UI_FONT_IDS, UI_FONTS, UI_SIZE_IDS, UI_STYLES, type ThemeContrast, type ThemeId } from '../../../shared/themes'
 import type { SettingsPatch } from '../../../shared/schemas'
 import { effectiveNavLayout, NAV_LAYOUTS, type NavLayout } from '../../../shared/nav'
@@ -13,7 +13,7 @@ import { invoke } from '../api'
 import { useT } from '../i18n'
 import { useApp } from '../state'
 import { Card, Segmented } from '../components/ui'
-import { SettingRow } from '../components/ds'
+import { Rows, Section, SettingRow } from '../components/ds' // layout
 import { SnowSetting } from './pivotlook/SnowSetting' // pivotlook
 
 /** A small picture of the theme (Vizor's ThemeCard): sidebar with a selected item, a panel, a slider and a button. */
@@ -41,8 +41,8 @@ function ThemePreview({ id, mode }: { id: ThemeId; mode: ThemeContrast | undefin
   )
 }
 
-/** The theme cards. */
-export function ThemePicker(): ReactNode {
+/** The theme cards. `which` (layout): the regular themes, the winter ones, or both (the wizard). */
+export function ThemePicker({ which = 'all' }: { which?: 'all' | 'main' | 'winter' }): ReactNode {
   const { data, run } = useApp()
   const t = useT()
   const s = data.settings
@@ -59,20 +59,28 @@ export function ThemePicker(): ReactNode {
       </button>
     )
   }
+  const winter = (
+    <div className="theme-grid" role="group" aria-label={t('pivotlook.winter.title')}>
+      {THEME_IDS.filter(isWinterTheme).map(card)}
+    </div>
+  )
+  if (which === 'winter') return winter // layout: Settings › Appearance shows them in their own section
   return (
     <>
       <div className="theme-grid" role="group" aria-label={t('settings.look.theme')}>
         {THEME_IDS.filter((id) => !isWinterTheme(id)).map(card)}
       </div>
-      {/* pivotlook: begin (the winter themes in their own group; snow falls with them by default) */}
-      <div className="text" data-search-id="pivotlook.winter">
-        <span>{t('pivotlook.winter.title')}</span>
-        <span className="desc">{t('pivotlook.winter.desc')}</span>
-      </div>
-      <div className="theme-grid" role="group" aria-label={t('pivotlook.winter.title')}>
-        {THEME_IDS.filter(isWinterTheme).map(card)}
-      </div>
-      {/* pivotlook: end */}
+      {which === 'all' && (
+        <>
+          {/* pivotlook: begin (the winter themes in their own group; snow falls with them by default) */}
+          <div className="text">
+            <span>{t('pivotlook.winter.title')}</span>
+            <span className="desc">{t('pivotlook.winter.desc')}</span>
+          </div>
+          {winter}
+          {/* pivotlook: end */}
+        </>
+      )}
     </>
   )
 }
@@ -138,7 +146,11 @@ export function LayoutPicker(): ReactNode {
   )
 }
 
-export function LookCard(): ReactNode {
+/**
+ * layout: Settings › Appearance, one section each: theme, winter (themes and snow), navigation layout,
+ * and text and size (size; Advanced adds the font and the style).
+ */
+export function LookViews(): ReactNode {
   const { data, run } = useApp()
   const t = useT()
   const s = data.settings
@@ -146,68 +158,77 @@ export function LookCard(): ReactNode {
   const font = s.uiFont ?? 'segoe-var'
 
   return (
-    <Card searchId="p.settings.lookcard.settings.look.title" title={t('settings.look.title')} icon={Brush} className="span-all">
-      <div className="stack">
-        <details className="look-section" data-search-id="settings.theme"><summary>{t('settings.look.theme')}</summary>
-          <div className="text">
-            <span>{t('settings.look.theme')}</span>
-            <span className="desc">{t('settings.look.themeDesc')}</span>
+    <>
+      <Section title={t('settings.look.theme')} sub={t('layout.appearance.themeSub')} searchId="p.settings.lookcard.settings.look.title">
+        <Card>
+          <div data-search-id="settings.theme">
+            <ThemePicker which="main" />
           </div>
-          <ThemePicker />
-        </details>
+        </Card>
+      </Section>
 
-        <SnowSetting /> {/* pivotlook */}
-
-        <details className="look-section" data-search-id="settings.layout"><summary>{t('ui.nav.layout')}</summary>
-          <div className="text">
-            <span>{t('ui.nav.layout')}</span>
-            <span className="desc">{t('ui.nav.layoutDesc')}</span>
+      {/* pivotlook: begin (the winter themes and the snow) */}
+      <Section title={t('pivotlook.winter.title')} sub={t('pivotlook.winter.desc')} searchId="pivotlook.winter">
+        <Card>
+          <div className="stack">
+            <ThemePicker which="winter" />
+            <SnowSetting />
           </div>
+        </Card>
+      </Section>
+      {/* pivotlook: end */}
+
+      <Section title={t('ui.nav.layout')} sub={t('layout.appearance.layoutSub')} searchId="settings.layout">
+        <Card>
           <LayoutPicker />
-        </details>
+        </Card>
+      </Section>
 
-        <Level min="advanced">
-          <div className="look-section" data-search-id="settings.font">
-            <div className="text">
-              <span>{t('settings.look.font')}</span>
-              <span className="desc">{t('settings.look.fontDesc')}</span>
-            </div>
-            <div className="font-grid" role="group" aria-label={t('settings.look.font')}>
-              {UI_FONT_IDS.map((id) => {
-                const family = UI_FONTS[id]
-                const name = family ?? 'Segoe UI Variable'
-                return (
-                  <button key={id} type="button" className="font-tile" aria-pressed={font === id} onClick={() => save(t('settings.look.font'), { uiFont: id })}>
-                    <span className="font-sample" style={{ fontFamily: family === null ? undefined : `'${family}', 'Segoe UI', sans-serif` }} aria-hidden="true">
-                      Aa
-                    </span>
-                    <span className="font-name">{name}</span>
-                    <span className="font-note">{t(`settings.look.fontNote.${id}`)}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </Level>
-
-        <SettingRow title={t('settings.look.size')} desc={t('settings.look.sizeDesc')} searchId="settings.size">
-          <Segmented
-            label={t('settings.look.size')}
-            value={s.uiSize ?? 'normal'}
-            onChange={(uiSize) => save(t('settings.look.size'), { uiSize })}
-            options={UI_SIZE_IDS.map((value) => ({ value, label: t(`settings.look.size.${value}`) }))}
-          />
-        </SettingRow>
-
-        <SettingRow title={t('settings.look.style')} desc={t('settings.look.styleDesc')} searchId="settings.style" min="advanced">
-          <Segmented
-            label={t('settings.look.style')}
-            value={s.uiStyle ?? 'soft'}
-            onChange={(uiStyle) => save(t('settings.look.style'), { uiStyle })}
-            options={UI_STYLES.map((value) => ({ value, label: t(`settings.look.style.${value}`) }))}
-          />
-        </SettingRow>
-      </div>
-    </Card>
+      <Section title={t('layout.appearance.sec.text')} sub={t('layout.appearance.sec.textSub')}>
+        <Card>
+          <Rows>
+            <SettingRow title={t('settings.look.size')} desc={t('settings.look.sizeDesc')} searchId="settings.size">
+              <Segmented
+                label={t('settings.look.size')}
+                value={s.uiSize ?? 'normal'}
+                onChange={(uiSize) => save(t('settings.look.size'), { uiSize })}
+                options={UI_SIZE_IDS.map((value) => ({ value, label: t(`settings.look.size.${value}`) }))}
+              />
+            </SettingRow>
+            <SettingRow title={t('settings.look.style')} desc={t('settings.look.styleDesc')} searchId="settings.style" min="advanced">
+              <Segmented
+                label={t('settings.look.style')}
+                value={s.uiStyle ?? 'soft'}
+                onChange={(uiStyle) => save(t('settings.look.style'), { uiStyle })}
+                options={UI_STYLES.map((value) => ({ value, label: t(`settings.look.style.${value}`) }))}
+              />
+            </SettingRow>
+            <Level min="advanced">
+              <div className="look-section" data-search-id="settings.font">
+                <div className="text">
+                  <span>{t('settings.look.font')}</span>
+                  <span className="desc">{t('settings.look.fontDesc')}</span>
+                </div>
+                <div className="font-grid" role="group" aria-label={t('settings.look.font')}>
+                  {UI_FONT_IDS.map((id) => {
+                    const family = UI_FONTS[id]
+                    const name = family ?? 'Segoe UI Variable'
+                    return (
+                      <button key={id} type="button" className="font-tile" aria-pressed={font === id} onClick={() => save(t('settings.look.font'), { uiFont: id })}>
+                        <span className="font-sample" style={{ fontFamily: family === null ? undefined : `'${family}', 'Segoe UI', sans-serif` }} aria-hidden="true">
+                          Aa
+                        </span>
+                        <span className="font-name">{name}</span>
+                        <span className="font-note">{t(`settings.look.fontNote.${id}`)}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            </Level>
+          </Rows>
+        </Card>
+      </Section>
+    </>
   )
 }
