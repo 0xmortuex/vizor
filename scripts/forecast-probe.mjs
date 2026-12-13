@@ -17,7 +17,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { stopDevApp } from './lib/probe-stop.mjs'
-import { openDetails, openGameRow } from './lib/probe-ui.mjs'
+import { openGameRow } from './lib/probe-ui.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argValue = (name) => {
@@ -203,10 +203,9 @@ try {
   check(/fix before playing/.test(await ready1.innerText()), 'the Ready check carries the game headline')
   await shot('ready-dark', page.locator('section.ready-card'))
 
-  // 2. The game's "Before you play" row (Games › the game's row › More, an Advanced part).
+  // 2. The game's "Before you play" row (Games › the game's page › This game, an Advanced part).
   const openForecastOf = async (name) => {
-    const gameRow = await openGameRow(page, name)
-    await openDetails(gameRow, 'More')
+    await openGameRow(page, name)
   }
   await page.locator('nav .nav-item', { hasText: 'Games' }).first().click()
   await openForecastOf('Probe Shooter')

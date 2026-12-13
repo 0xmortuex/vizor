@@ -17,6 +17,12 @@ export const pplay = {
   'games.opt.boostSub': 'Oyun çalışırken Vizor’un bu bilgisayarı ne kadar ayarladığı.',
   'games.opt.start': 'Oyun başladığında',
   'games.opt.startSub': 'Bypass ve katman, bir sonraki başlatmadan itibaren.',
+  // planc step 3: the game page
+  'games.openAria': '{name} oyununu açın',
+  'games.opt.this': 'Bu oyun',
+  'games.opt.thisSub': 'Yalnızca bu oyun için hile önleyici, nişangah ve diğerleri.',
+  'games.opt.tweaksShow': 'Anahtarları gösterin',
+  'games.opt.tweaksHide': 'Anahtarları gizleyin',
 
   // Network
   'net.sub': 'Bağlantıyı onarın, ping’inize bakın ve DNS’inizi görün.',

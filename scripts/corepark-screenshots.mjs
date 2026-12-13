@@ -72,10 +72,11 @@ try {
   // Basic: the one choice.
   await set({ uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', theme: 'light', language: 'en' })
   await nav('Games')
-  await win.locator('.game-row-select').first().click()
+  await win.locator('.game-row-open').first().click() // planc step 3: the game's own page
   await sleep(1200)
+  await win.evaluate(() => { for (const d of globalThis.document.querySelectorAll('details.lyt-fold')) d.open = true }) // planc step 3: the profile's other rows are in its fold
   await shotOf('[data-search-id="games.profile.cpu"]', 'basic-light')
-  await shotOf('.gp', 'panel-basic-light')
+  await shotOf('[data-search-id="games.profile"]', 'panel-basic-light')
 
   // Advanced: AC and DC values (the pretend laptop has a battery).
   await set({ uiLevel: 'advanced' })

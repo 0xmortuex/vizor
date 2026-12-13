@@ -99,11 +99,12 @@ try {
   const current = profiles.profiles[game.id] ?? { resolution: null, filter: null, eye: null, mic: null, boost: null }
   await invoke('profiles:set', game.id, { ...current, obs: { start: 'record', scene: 'Game' } })
   await nav('Games')
-  await win.locator('.game-row-select').first().click()
+  await win.locator('.game-row-open').first().click() // planc step 3: the game's own page
   await sleep(1200)
-  await shotOf('.gp', 'game-profile-light')
+  await win.evaluate(() => { for (const d of globalThis.document.querySelectorAll('details.lyt-fold')) d.open = true }) // planc step 3: the profile's other rows are in its fold
+  await shotOf('[data-search-id="games.profile"]', 'game-profile-light')
   await set({ theme: 'dark', language: 'tr' })
-  await shotOf('.gp', 'game-profile-tr-dark')
+  await shotOf('[data-search-id="games.profile"]', 'game-profile-tr-dark')
   await set({ language: 'en' })
 
   // The recap card with the clips line and the dropped-frames line.

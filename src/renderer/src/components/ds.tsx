@@ -17,7 +17,7 @@ import './ds.css'
 
 // layout: the page layout system lives in layout.tsx; one import surface for pages
 export { CardGrid, Fold, HelpLine, More, Page, PageHeader, PageHero, Rows, Section, SubNavViews, type Crumb, type HeroTone, type SubView } from './layout'
-export { ReadyRing, Slider } from './controls'
+export { PresetCards, ReadyRing, Slider, StretchPreview, type PresetCardOption } from './controls'
 
 interface Marked {
   /** The detail level needed to show it. Absent: Basic (always shown). */

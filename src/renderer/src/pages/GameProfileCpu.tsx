@@ -29,8 +29,9 @@ import { useI18n, useT } from '../i18n'
 import { Level } from '../levels'
 import { useApp } from '../state'
 import { useSnapshot } from './Boost2'
-import { HelpLine, SectionHeader } from '../components/ds' // pplay: HelpLine
-import { AsyncButton, Button, Field, Notice } from '../components/ui'
+import { Cpu } from 'lucide-react'
+import { SettingRow } from '../components/ds' // planc: rows
+import { AsyncButton, Button, Notice } from '../components/ui'
 
 const KEEP = ''
 
@@ -41,10 +42,12 @@ export function CpuField({ id, profile, disabled, save }: { id: string; profile:
   const t = useT()
   const cpu = profile.cpu ?? null
   return (
-    <Field label={t('profiles.kind.cpu')} htmlFor={id} hint={<HelpLine text={t('corepark.ui.hint')} />} searchId="games.profile.cpu">
+    // planc: a row of "When I play this game" (in its fold)
+    <SettingRow icon={Cpu} tint="performance" title={t('profiles.kind.cpu')} help={t('corepark.ui.hint')} searchId="games.profile.cpu">
       <select
         id={id}
         className="input"
+        aria-label={t('profiles.kind.cpu')}
         value={cpu?.preset ?? KEEP}
         disabled={disabled}
         onChange={(e) => {
@@ -61,7 +64,7 @@ export function CpuField({ id, profile, disabled, save }: { id: string; profile:
         ))}
         {cpu?.preset === 'custom' && <option value="custom">{t('corepark.ui.customOption')}</option>}
       </select>
-    </Field>
+    </SettingRow>
   )
 }
 
@@ -109,7 +112,7 @@ export function CpuDetails({ gameId, profile, disabled, save }: { gameId: string
 
   return (
     <div className="gp-cpu" data-search-id="games.profile.cpuValues">
-      <SectionHeader title={t('corepark.ui.advTitle')} sub={t('corepark.ui.advSub')} />
+      {/* planc: the title and line are the row's (GameProfilePanel) */}
       {snap.error && <Notice tone="warn">{snap.error}</Notice>}
       {state?.problem && <Notice tone="warn">{state.problem}</Notice>}
       {state?.safeMode && <p className="small muted gp-note">{t('corepark.ui.safeMode')}</p>}

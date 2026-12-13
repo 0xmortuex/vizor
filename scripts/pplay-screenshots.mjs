@@ -68,14 +68,21 @@ try {
     else await win.locator('.netq-tabs .segmented button').nth(NET_TABS.indexOf(id)).click()
     await sleep(1500)
   }
+  // planc step 3: a game opens as its own page (Open in the list); the crumb goes back to the list
   const openFirstGame = async () => {
-    const row = win.locator('.game-row-select').first()
-    if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click()
+    const row = win.locator('.game-row-open').first()
+    if ((await row.count()) > 0) await row.click()
     await sleep(1500)
+  }
+  const toList = async () => {
+    const back = win.locator('.lyt-crumbs button').first()
+    if ((await back.count()) > 0) await back.click()
+    await sleep(800)
   }
 
   const run = async (suffix, advanced) => {
     await open('games')
+    await toList()
     await shot(`games-${suffix}`)
     await openFirstGame()
     await shot(`games-open-${suffix}`, await fullHeight())

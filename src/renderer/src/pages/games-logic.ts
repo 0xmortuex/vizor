@@ -47,3 +47,16 @@ export function checkNewGame(name: string, exe: string, games: readonly Pick<Gam
   const ok = n !== '' && e !== '' && nameProblem === null && exeProblem === null && listProblem === null
   return { ok, nameProblem, exeProblem, listProblem }
 }
+
+// planc step 3: begin (the Games page shows its list or one game's page, `games/<id>`)
+/** The Games page's views, kept in search/tabs.ts. A search entry with `tab: GAME_PAGE` opens a game's page. */
+export const GAMES_VIEWS = ['list', 'options'] as const
+export type GamesView = (typeof GAMES_VIEWS)[number]
+export const GAME_PAGE: GamesView = 'options'
+
+/** The game whose page is open: the one asked for if it is still in the list, else the first game; null = the list (also with no games). */
+export function openGamePage(view: GamesView, openId: string | null, games: readonly Pick<GameProfile, 'id'>[]): string | null {
+  if (view !== GAME_PAGE) return null
+  return games.some((g) => g.id === openId) ? openId : (games[0]?.id ?? null)
+}
+// planc step 3: end

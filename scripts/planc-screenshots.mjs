@@ -6,7 +6,8 @@
 // Step 1: the live bar (full and compact) and the tinted sidebar, plus the chip-fit check: it fails (exit 1) when any
 // chip's text is cut off or the bar overflows, in EN and TR, at 980x640 and 1100x700, in full and compact.
 // Step 2: Home as rows, the readiness ring (before and after a Doctor scan) and the fold at Advanced.
-// Run: node scripts/planc-screenshots.mjs [--step 0|1|2] [--out <dir>]   (default step 1, out/planc-screenshots)
+// Step 3: the Games list as rows, a game's own page at Basic, its fold at Advanced, Turkish at 980x640, a light theme.
+// Run: node scripts/planc-screenshots.mjs [--step 0|1|2|3] [--out <dir>]   (default step 1, out/planc-screenshots)
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -18,7 +19,7 @@ const i = process.argv.indexOf('--out')
 const outDir = i >= 0 ? process.argv[i + 1] : path.join(root, 'out', 'planc-screenshots')
 const si = process.argv.indexOf('--step')
 const step = si >= 0 ? process.argv[si + 1] : '1'
-if (step !== '0' && step !== '1' && step !== '2') throw new Error(`--step must be 0, 1 or 2, got ${step}`)
+if (!['0', '1', '2', '3'].includes(step)) throw new Error(`--step must be 0, 1, 2 or 3, got ${step}`)
 const misfits = []
 fs.mkdirSync(outDir, { recursive: true })
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-planc-'))
@@ -156,6 +157,51 @@ try {
     await set({ theme: 'warm-stone' })
   }
 
+  // step 3: the Games list as rows, a game's own page (Basic), its "More options" fold (Advanced), Turkish small, light
+  if (step === '3') {
+    const top = async () => win.evaluate(() => globalThis.document.getElementById('main')?.scrollTo(0, 0))
+    const scrollTo = async (sel) => win.evaluate((s) => globalThis.document.querySelector(s)?.scrollIntoView({ block: 'start' }), sel)
+    // the Games page remembers an open game; its "Games" crumb goes back to the list
+    const toList = async () => {
+      const back = win.locator('.lyt-crumbs button').first()
+      if ((await back.count()) > 0) {
+        await back.click()
+        await sleep(800)
+      }
+    }
+    const openFirst = async () => {
+      await win.locator('.game-row-open').first().click()
+      await win.locator('.lyt-crumbs [aria-current="page"]').waitFor({ timeout: 15000 })
+      await sleep(1500)
+      await top()
+    }
+    // the demo data has two games (scripts/demo-data.json); safe mode adds none
+    await set({ uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', language: 'en', theme: 'warm-stone', liveBar: 'full' })
+    await open('games')
+    await toList()
+    await shot('games-en-list')
+    await openFirst()
+    await shot('game-en-basic')
+    await scrollTo('[data-search-id="games.profile"]')
+    await shot('game-en-basic-profile')
+    console.log('fold rows at Basic:', await win.locator('.lyt-fold .ds-setting-row').count())
+    await set({ uiLevel: 'advanced' })
+    await scrollTo('.lyt-fold')
+    if ((await win.locator('.lyt-fold').first().getAttribute('open')) === null) await win.locator('.lyt-fold > summary').first().click()
+    await sleep(600)
+    await shot('game-en-advanced-fold')
+    console.log('fold rows at Advanced:', await win.locator('.lyt-fold .ds-setting-row').count())
+    await set({ uiLevel: 'basic', language: 'tr' })
+    await top()
+    await shot('game-tr-small', 980, 640)
+    await toList()
+    await shot('games-tr-list-small', 980, 640)
+    await set({ language: 'en', theme: 'light-blue' })
+    await openFirst()
+    await shot('game-en-lightblue')
+    await set({ theme: 'warm-stone' })
+  }
+
   if (step === '0') {
   await set({ uiLevel: 'advanced', uiDebug: false, navLayout: 'grouped', language: 'en', theme: 'warm-stone' })
   for (const page of ['overlay', 'gamma', 'crosshair']) {
@@ -192,4 +238,4 @@ if (misfits.length > 0) {
   console.error('chip-fit check FAILED:\n' + misfits.join('\n'))
   process.exit(1)
 }
-console.log('chip-fit check passed' + (step === '1' ? '' : ' (not run in step 0)'))
+console.log('chip-fit check passed' + (step === '1' ? '' : ' (not run in this step)'))

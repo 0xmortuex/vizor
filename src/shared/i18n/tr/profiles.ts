@@ -88,13 +88,14 @@ export const profiles = {
   'ui.retry': 'Yeniden deneyin',
   'ui.safeMode': 'Güvenli mod: ekran, renkler, hızlandırma ve çıkış aygıtı yalnızca bellekte değiştirilir, ses değiştirici yerine bir taklit kullanılır ve uygulama ses düzeyleri değiştirilmez.', // profaudio: the sound steps
   'ui.resolutionHint': 'Ekranınızdan dar bir boyut, ekranı dolduracak şekilde gerilir.',
+  'ui.stretchPreview': 'Önizleme: {size}, ekranınızı dolduracak şekilde gerilmiş', // planc step 3
   'ui.filterHint': 'Ekran sayfasındaki stillerin aynısı.',
   'ui.looks': 'Stiller',
   'ui.savedFilters': 'Kayıtlı görüntü profilleriniz',
   'ui.deletedFilter': '{name} (silindi)',
   'ui.eyeOn': 'Açık',
   'ui.eyeLevel': 'Göz koruması gücü: {level}',
-  'ui.crosshairHint': 'Oyun çalışırken gösterilir, oyun kapanınca gizlenir. Diğer seçenekler › Nişangâh altındaki seçimin aynısıdır.',
+  'ui.crosshairHint': 'Oyun çalışırken gösterilir, oyun kapanınca gizlenir. Bu oyun › Nişangah altındaki seçimin aynısıdır.',
   'ui.showCrosshair': 'Bu nişangâhı göster',
   'ui.boostHint': 'Yukarıdaki hızlandırma ön ayarını kullanır (seçilmemişse Güvenli).',
   'ui.micHint': 'Oyundan önceki mikrofon ayarları, oyun kapanınca geri gelir.',

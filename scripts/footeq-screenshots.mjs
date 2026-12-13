@@ -90,12 +90,15 @@ await withApp({}, async (win) => {
   await win.locator('.nav-item', { hasText: 'Games' }).first().click()
   await sleep(900)
   const row = win.locator('.game-row', { hasText: 'Roblox' }).first()
-  if ((await row.getAttribute('data-expanded')) !== 'true') await row.locator('.game-row-select').click()
+  // planc step 3: back to the list if a game page is open, then that game's Open button
+  if (await win.locator('.lyt-crumbs button').count()) await win.locator('.lyt-crumbs button').first().click()
+  await row.locator('.game-row-open').click()
   await sleep(1500)
+  await win.evaluate(() => { for (const d of globalThis.document.querySelectorAll('details.lyt-fold')) d.open = true }) // planc step 3: the profile's other rows are in its fold
   const field = win.locator('[data-search-id="games.profile.eq"]')
   await field.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   await sleep(700)
-  await win.locator('.gp').first().screenshot({ path: path.join(outDir, 'footeq-profile.png') })
+  await win.locator('[data-search-id="games.profile"]').first().screenshot({ path: path.join(outDir, 'footeq-profile.png') })
   console.log('saved profile')
 })
 

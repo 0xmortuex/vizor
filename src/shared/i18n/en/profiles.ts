@@ -87,13 +87,14 @@ export const profiles = {
   'ui.retry': 'Try again',
   'ui.safeMode': 'Safe mode: the screen, colours, boost and output device are only changed in memory, the voice changer uses a stand-in, and app volumes are not changed.', // profaudio: the sound steps
   'ui.resolutionHint': 'A size narrower than your screen is stretched to fill it.',
+  'ui.stretchPreview': 'Preview: {size} stretched to fill your screen', // planc step 3
   'ui.filterHint': 'The same looks as on the Screen page.',
   'ui.looks': 'Looks',
   'ui.savedFilters': 'Your saved picture profiles',
   'ui.deletedFilter': '{name} (deleted)',
   'ui.eyeOn': 'On',
   'ui.eyeLevel': 'Eye protection strength: {level}',
-  'ui.crosshairHint': 'Shown while the game runs and hidden when it closes. The same choice as under More options › Crosshair.',
+  'ui.crosshairHint': 'Shown while the game runs and hidden when it closes. The same choice as under This game › Crosshair.',
   'ui.showCrosshair': 'Show this crosshair',
   'ui.boostHint': "Uses this game's boost preset above (Safe when none is chosen).",
   'ui.micHint': 'The microphone settings from before the game come back when it closes.',

@@ -863,3 +863,92 @@ input[type='range'].slider:disabled {
   font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---- preset cards (controls.tsx PresetCards): a radio group of cards, the chosen one in the accent */
+.preset-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3);
+}
+
+.preset-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-4);
+  text-align: left;
+  color: var(--text);
+  background: var(--surface-card, var(--panel));
+  border: 1px solid var(--edge-card, var(--panel-border));
+  border-radius: var(--card-radius);
+  cursor: pointer;
+  transition: border-color 160ms var(--ease), background 160ms var(--ease);
+}
+
+.preset-card:hover:not(:disabled) {
+  border-color: var(--edge-control, var(--panel-border));
+}
+
+.preset-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.preset-card strong {
+  font-size: 14px;
+}
+
+.preset-card span {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.preset-card[aria-checked='true'] {
+  border-color: var(--accent-strong);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-card, var(--panel)));
+}
+
+.preset-card:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+[data-ui-style='hud'] .preset-card {
+  corner-shape: bevel;
+}
+
+/* ---- stretch preview (controls.tsx StretchPreview): the screen's shape, the chosen size's shape dashed inside */
+.stretch-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 72px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 22%, var(--input));
+  box-shadow: inset 0 0 0 1px var(--edge-control, var(--panel-border));
+}
+
+.stretch-preview-src {
+  position: absolute;
+  inset: 3px auto 3px 50%;
+  width: calc(var(--share, 100%) - 6px);
+  transform: translateX(-50%);
+  border: 1px dashed var(--text-muted);
+  border-radius: 2px;
+}
+
+.stretch-preview b {
+  position: relative;
+  font-size: 9px;
+  font-weight: 650;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preset-card {
+    transition: none;
+  }
+}

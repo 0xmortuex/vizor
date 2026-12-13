@@ -1,5 +1,6 @@
 /**
- * "When I play this game": one game's profile inside its row on the Games page. Basic shows the
+ * "When I play this game": one game's profile, a section of its game page (planc step 3: the everyday rows in a
+ * card, the rest in one "More options (n)" fold at the end; the page adds its boost rows to the fold). Basic shows the
  * everyday choices, Advanced adds eye protection strength, the microphone preset, saved picture
  * profiles and what is on right now, Debug adds the log of what was applied and put back.
  * Every choice starts as "Don't change". What failed to apply or to be put back is shown here.
@@ -29,15 +30,14 @@ import { useI18n, useT } from '../i18n'
 import { Level, useLevel } from '../levels'
 import { useApp } from '../state'
 import { useSnapshot } from './Boost2'
-import { HelpLine, StatusChip } from '../components/ds' // pplay: HelpLine
-import { GameBlockHead } from './pplay/GameBlockHead' // pplay
+import { Cpu, Crosshair as CrosshairIcon, Eye, Mic, Monitor, Palette, Rocket, SunMedium, Volume2 } from 'lucide-react'
+import { Fold, HelpLine, Rows, Section, SettingRow, Slider, StatusChip, StretchPreview } from '../components/ds' // pplay: HelpLine; planc: the section, rows, fold, stretch preview
 import { GameVolumesRule, OutputField, VoiceField } from './GameProfileSound' // profaudio; volmerge: GameVolumesRule
-import { AsyncButton, Button, Field, Notice } from '../components/ui'
+import { AsyncButton, Button, Card, Notice } from '../components/ui'
 import './game-profile.css'
 import { ObsGameFields } from './obs/ObsGameFields' // obs
 import { CpuDetails, CpuField } from './GameProfileCpu' // corepark
 import { GameEqField } from './footeq/FootEqCard' // footeq
-import { Slider } from '../components/controls'
 
 const KEEP = ''
 
@@ -60,7 +60,8 @@ function filterFrom(v: string): ProfileSettings['filter'] {
   return { kind: 'profile', name: v.slice(8) }
 }
 
-export function GameProfilePanel({ game, running }: { game: GameProfile; running: boolean }): ReactNode {
+/** `foldRows`: the page's own rows for the fold (SettingRows only), after the profile's Basic ones. */
+export function GameProfilePanel({ game, running, foldRows }: { game: GameProfile; running: boolean; foldRows?: ReactNode }): ReactNode {
   const t = useT()
   const { fmt } = useI18n()
   const { run, data } = useApp()
@@ -142,134 +143,147 @@ export function GameProfilePanel({ game, running }: { game: GameProfile; running
     void run(t('crosshair.game.saveAction'), () => invoke('games:save', { ...game, crosshair: v === KEEP ? null : { presetId: v, show: true } }))
   }
 
-  return (
-    <section className="gp pplay-block" aria-labelledby={id('title')} data-search-id="games.profile">
-      <GameBlockHead id={id('title')} title={t('profiles.ui.title')} sub={<HelpLine text={t('profiles.ui.sub')} title={t('profiles.ui.title')} />} actions={<StatusChip tone={chip.tone}>{chip.text}</StatusChip>} />
-      {state?.loadError && (
-        <Notice tone="danger" title={t('profiles.ui.brokenTitle')}>
-          <p>{state.loadError}</p>
-          <AsyncButton size="small" onRun={() => run(t('profiles.ui.resetAction'), () => invoke('profiles:resetBroken')).then((r) => r && snap.set(r))}>{t('profiles.ui.reset')}</AsyncButton>
-        </Notice>
-      )}
-      {snap.error && <Notice tone="warn">{snap.error}</Notice>}
-      {readProblem && <Notice tone="warn">{t('profiles.ui.readProblem', { error: readProblem })}</Notice>}
-      {busyLine && <Notice tone="warn" title={t('profiles.ui.busyTitle')}>{t('profiles.ui.busyBody', { other: busyLine.detail ?? '' })}</Notice>}
-      {applyFailures.length > 0 && (
-        <Notice tone="warn" title={t('profiles.ui.applyFailedTitle')}>
-          <ul className="gp-problems">
-            {applyFailures.map((e, i) => <li key={i}>{t('profiles.ui.stepError', { step: e.kind ? t(`profiles.kind.${e.kind}`) : '', error: e.detail ?? '' })}</li>)}
-          </ul>
-        </Notice>
-      )}
-      {stuck && active && (
-        <Notice tone="danger" title={t('profiles.ui.stuckTitle')}>
-          <ul className="gp-problems">
-            {active.steps.map((s) => <li key={s.kind}>{t('profiles.ui.stuckLine', { step: t(`profiles.kind.${s.kind}`), before: s.before })}</li>)}
-          </ul>
-          <AsyncButton size="small" onRun={() => run(t('profiles.ui.retryAction'), () => invoke('profiles:retry')).then((r) => r && snap.set(r))}>{t('profiles.ui.retry')}</AsyncButton>
-        </Notice>
-      )}
-      {screen?.safeMode && <div className="small muted gp-note"><HelpLine text={t('profiles.ui.safeMode')} /></div>}
+  // planc: the stretch preview, only while the chosen size is a stretched one and the screen's own size is known
+  const chosenRow = screen?.rows.find((r) => `${r.width}x${r.height}` === resolutionValue(profile))
+  const native = screen?.native ?? null
+  const stretch = chosenRow && chosenRow.stretched && native ? { size: { width: chosenRow.width, height: chosenRow.height }, screen: native } : null
 
-      <div className="gp-grid pplay-fields">
-        <Field label={t('profiles.kind.resolution')} htmlFor={id('res')} hint={<HelpLine text={t('profiles.ui.resolutionHint')} />} searchId="games.profile.resolution">
-          <select id={id('res')} className="input" value={resolutionValue(profile)} disabled={!state} onChange={(e) => void save({ resolution: resolutions.find((r) => r.value === e.target.value)?.data ?? null })}>
-            <option value={KEEP}>{t('profiles.ui.keep')}</option>
-            {resolutions.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-          </select>
-        </Field>
-        <Field label={t('profiles.kind.filter')} htmlFor={id('filter')} hint={<HelpLine text={t('profiles.ui.filterHint')} />} searchId="games.profile.filter">
-          <select id={id('filter')} className="input" value={filterValue(profile)} disabled={!state} onChange={(e) => void save({ filter: filterFrom(e.target.value) })}>
-            <option value={KEEP}>{t('profiles.ui.keep')}</option>
-            <option value="off">{t('profiles.value.filterOff')}</option>
-            <optgroup label={t('profiles.ui.looks')}>
-              {PROFILE_LOOKS.map((l) => <option key={l} value={`look:${l}`}>{t(`screen.look.${l}.name`)}</option>)}
-            </optgroup>
-            {showSaved && (savedFilters.length > 0 || filterChosen !== null) && (
-              <optgroup label={t('profiles.ui.savedFilters')}>
-                {savedFilters.map((n) => <option key={n} value={`profile:${n}`}>{n}</option>)}
-                {filterChosen !== null && !savedFilters.includes(filterChosen) && <option value={`profile:${filterChosen}`}>{t('profiles.ui.deletedFilter', { name: filterChosen })}</option>}
+  return (
+    // planc: a section of the game page; everyday rows in a card, the rest in one fold at the end
+    <Section title={t('profiles.ui.title')} sub={t('profiles.ui.sub')} actions={<StatusChip tone={chip.tone}>{chip.text}</StatusChip>} searchId="games.profile">
+      <div className="lyt-stack gp-notices">
+        {state?.loadError && (
+          <Notice tone="danger" title={t('profiles.ui.brokenTitle')}>
+            <p>{state.loadError}</p>
+            <AsyncButton size="small" onRun={() => run(t('profiles.ui.resetAction'), () => invoke('profiles:resetBroken')).then((r) => r && snap.set(r))}>{t('profiles.ui.reset')}</AsyncButton>
+          </Notice>
+        )}
+        {snap.error && <Notice tone="warn">{snap.error}</Notice>}
+        {readProblem && <Notice tone="warn">{t('profiles.ui.readProblem', { error: readProblem })}</Notice>}
+        {busyLine && <Notice tone="warn" title={t('profiles.ui.busyTitle')}>{t('profiles.ui.busyBody', { other: busyLine.detail ?? '' })}</Notice>}
+        {applyFailures.length > 0 && (
+          <Notice tone="warn" title={t('profiles.ui.applyFailedTitle')}>
+            <ul className="gp-problems">
+              {applyFailures.map((e, i) => <li key={i}>{t('profiles.ui.stepError', { step: e.kind ? t(`profiles.kind.${e.kind}`) : '', error: e.detail ?? '' })}</li>)}
+            </ul>
+          </Notice>
+        )}
+        {stuck && active && (
+          <Notice tone="danger" title={t('profiles.ui.stuckTitle')}>
+            <ul className="gp-problems">
+              {active.steps.map((s) => <li key={s.kind}>{t('profiles.ui.stuckLine', { step: t(`profiles.kind.${s.kind}`), before: s.before })}</li>)}
+            </ul>
+            <AsyncButton size="small" onRun={() => run(t('profiles.ui.retryAction'), () => invoke('profiles:retry')).then((r) => r && snap.set(r))}>{t('profiles.ui.retry')}</AsyncButton>
+          </Notice>
+        )}
+        {screen?.safeMode && <div className="small muted gp-note"><HelpLine text={t('profiles.ui.safeMode')} /></div>}
+      </div>
+
+      <Card>
+        <Rows>
+          <SettingRow icon={Monitor} tint="display" title={t('profiles.kind.resolution')} help={t('profiles.ui.resolutionHint')} searchId="games.profile.resolution">
+            {stretch && <StretchPreview size={stretch.size} screen={stretch.screen} label={t('profiles.ui.stretchPreview', { size: `${stretch.size.width} x ${stretch.size.height}` })} />}
+            <select id={id('res')} className="input" aria-label={t('profiles.kind.resolution')} value={resolutionValue(profile)} disabled={!state} onChange={(e) => void save({ resolution: resolutions.find((r) => r.value === e.target.value)?.data ?? null })}>
+              <option value={KEEP}>{t('profiles.ui.keep')}</option>
+              {resolutions.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+            </select>
+          </SettingRow>
+          <SettingRow icon={Palette} tint="display" title={t('profiles.kind.filter')} help={t('profiles.ui.filterHint')} searchId="games.profile.filter">
+            <select id={id('filter')} className="input" aria-label={t('profiles.kind.filter')} value={filterValue(profile)} disabled={!state} onChange={(e) => void save({ filter: filterFrom(e.target.value) })}>
+              <option value={KEEP}>{t('profiles.ui.keep')}</option>
+              <option value="off">{t('profiles.value.filterOff')}</option>
+              <optgroup label={t('profiles.ui.looks')}>
+                {PROFILE_LOOKS.map((l) => <option key={l} value={`look:${l}`}>{t(`screen.look.${l}.name`)}</option>)}
               </optgroup>
-            )}
-          </select>
-        </Field>
-        <Field label={t('profiles.kind.eye')} htmlFor={id('eye')} searchId="games.profile.eye">
-          <select id={id('eye')} className="input" value={profile.eye ? (profile.eye.on ? 'on' : 'off') : KEEP} disabled={!state} onChange={(e) => void save({ eye: e.target.value === KEEP ? null : e.target.value === 'on' ? { on: true, level: profile.eye?.on ? profile.eye.level : 50 } : { on: false } })}>
+              {showSaved && (savedFilters.length > 0 || filterChosen !== null) && (
+                <optgroup label={t('profiles.ui.savedFilters')}>
+                  {savedFilters.map((n) => <option key={n} value={`profile:${n}`}>{n}</option>)}
+                  {filterChosen !== null && !savedFilters.includes(filterChosen) && <option value={`profile:${filterChosen}`}>{t('profiles.ui.deletedFilter', { name: filterChosen })}</option>}
+                </optgroup>
+              )}
+            </select>
+          </SettingRow>
+          <SettingRow icon={CrosshairIcon} tint="play" title={t('profiles.kind.crosshair')} help={xhMissing ? t('crosshair.game.deleted') : t('profiles.ui.crosshairHint')} searchId="games.profile.crosshair">
+            <select id={id('xh')} className="input" aria-label={t('profiles.kind.crosshair')} value={xhChosen ?? KEEP} onChange={(e) => saveCrosshair(e.target.value)}>
+              <option value={KEEP}>{t('profiles.ui.keep')}</option>
+              <optgroup label={t('profiles.ui.showCrosshair')}>
+                {crosshairs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {xhMissing && <option value={xhChosen}>{t('crosshair.deletedCrosshair')}</option>}
+              </optgroup>
+            </select>
+          </SettingRow>
+          {/* profaudio */}
+          <OutputField id={id('output')} profile={profile} disabled={!state} save={save} />
+        </Rows>
+        <div className="gp-after">
+          <div className="small muted gp-note"><HelpLine text={t('profiles.ui.rule')} /></div>
+
+          {active && (
+            <Level min="advanced">
+              <div className="gp-now">
+                <span className="label">{t('profiles.ui.nowOn')}</span>
+                {active.steps.length === 0 ? (
+                  <p className="small muted">{t('profiles.ui.nothingChanged')}</p>
+                ) : (
+                  <ul className="gp-steps">
+                    {active.steps.map((s) => (
+                      <li key={s.kind}>
+                        <strong>{t(`profiles.kind.${s.kind}`)}</strong>
+                        <span className="small muted">{t('profiles.ui.wasNow', { before: s.before, after: s.after })}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </Level>
+          )}
+
+          <Level min="debug">
+            <ProfileLog log={(state?.log ?? []).filter((e) => e.gameId === game.id).slice(0, 60)} fmtTime={(at) => `${fmt.date(new Date(at), { dateStyle: 'short' })} ${fmt.time(new Date(at), { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`} onClear={async () => {
+              const r = await run(t('profiles.ui.clearLogAction'), () => invoke('profiles:clearLog'))
+              if (r) snap.set(r)
+            }} />
+          </Level>
+        </div>
+      </Card>
+
+      {/* planc: "More options (n)": only SettingRows in here (the fold counts them); Advanced adds its rows */}
+      <Fold id="game.profile">
+        <SettingRow icon={Eye} tint="display" title={t('profiles.kind.eye')} searchId="games.profile.eye">
+          <select id={id('eye')} className="input" aria-label={t('profiles.kind.eye')} value={profile.eye ? (profile.eye.on ? 'on' : 'off') : KEEP} disabled={!state} onChange={(e) => void save({ eye: e.target.value === KEEP ? null : e.target.value === 'on' ? { on: true, level: profile.eye?.on ? profile.eye.level : 50 } : { on: false } })}>
             <option value={KEEP}>{t('profiles.ui.keep')}</option>
             <option value="on">{t('profiles.ui.eyeOn')}</option>
             <option value="off">{t('profiles.value.eyeOff')}</option>
           </select>
-        </Field>
-        <Field label={t('profiles.kind.crosshair')} htmlFor={id('xh')} hint={<HelpLine text={xhMissing ? t('crosshair.game.deleted') : t('profiles.ui.crosshairHint')} />} searchId="games.profile.crosshair">
-          <select id={id('xh')} className="input" value={xhChosen ?? KEEP} onChange={(e) => saveCrosshair(e.target.value)}>
-            <option value={KEEP}>{t('profiles.ui.keep')}</option>
-            <optgroup label={t('profiles.ui.showCrosshair')}>
-              {crosshairs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              {xhMissing && <option value={xhChosen}>{t('crosshair.deletedCrosshair')}</option>}
-            </optgroup>
-          </select>
-        </Field>
-        <Field label={t('profiles.kind.boost')} htmlFor={id('boost')} hint={<HelpLine text={t('profiles.ui.boostHint')} />} searchId="games.profile.boost">
-          <select id={id('boost')} className="input" value={profile.boost ?? KEEP} disabled={!state} onChange={(e) => void save({ boost: e.target.value === 'on' ? 'on' : null })}>
+        </SettingRow>
+        <SettingRow icon={Rocket} tint="performance" title={t('profiles.kind.boost')} help={t('profiles.ui.boostHint')} searchId="games.profile.boost">
+          <select id={id('boost')} className="input" aria-label={t('profiles.kind.boost')} value={profile.boost ?? KEEP} disabled={!state} onChange={(e) => void save({ boost: e.target.value === 'on' ? 'on' : null })}>
             <option value={KEEP}>{t('profiles.ui.keep')}</option>
             <option value="on">{t('profiles.value.boostOn')}</option>
           </select>
-        </Field>
+        </SettingRow>
         <CpuField id={id('cpu')} profile={profile} disabled={!state} save={save} /> {/* corepark */}
-        {/* profaudio: begin */}
-        <OutputField id={id('output')} profile={profile} disabled={!state} save={save} />
-        <VoiceField id={id('voice')} profile={profile} disabled={!state} save={save} />
-        {/* profaudio: end */}
+        <VoiceField id={id('voice')} profile={profile} disabled={!state} save={save} /> {/* profaudio */}
         <GameEqField id={id('eq')} preset={profile.eq?.preset ?? null} disabled={!state} save={(preset) => void save({ eq: preset === null ? null : { preset } })} /> {/* footeq */}
-        <Level min="advanced">
-          <Field label={t('profiles.kind.mic')} htmlFor={id('mic')} hint={<HelpLine text={t('profiles.ui.micHint')} />} searchId="games.profile.mic">
-            <select id={id('mic')} className="input" value={profile.mic ?? KEEP} disabled={!state} onChange={(e) => void save({ mic: e.target.value === KEEP ? null : (e.target.value as MicPresetName) })}>
-              <option value={KEEP}>{t('profiles.ui.keep')}</option>
-              {MIC_PRESET_NAMES.map((n) => <option key={n} value={n}>{t(`mic.preset.${n}`)}</option>)}
-            </select>
-          </Field>
-        </Level>
+        {foldRows}
+        <SettingRow min="advanced" icon={Mic} tint="sound" title={t('profiles.kind.mic')} help={t('profiles.ui.micHint')} searchId="games.profile.mic">
+          <select id={id('mic')} className="input" aria-label={t('profiles.kind.mic')} value={profile.mic ?? KEEP} disabled={!state} onChange={(e) => void save({ mic: e.target.value === KEEP ? null : (e.target.value as MicPresetName) })}>
+            <option value={KEEP}>{t('profiles.ui.keep')}</option>
+            {MIC_PRESET_NAMES.map((n) => <option key={n} value={n}>{t(`mic.preset.${n}`)}</option>)}
+          </select>
+        </SettingRow>
         <Level min="advanced"><ObsGameFields profile={profile} disabled={!state} idOf={id} save={save} /></Level> {/* obs */}
-        {profile.eye?.on && (
-          <Level min="advanced">
-            <EyeLevel id={id('eyelevel')} level={profile.eye.level} onCommit={(level) => void save({ eye: { on: true, level } })} />
-          </Level>
-        )}
-      </div>
-      <Level min="advanced"><CpuDetails gameId={game.id} profile={profile} disabled={!state} save={save} /></Level> {/* corepark */}
-      {/* volmerge: the mixer's rule for this game (Audio › App volumes), not a profile step */}
-      <Level min="advanced">
-        <GameVolumesRule gameId={game.id} gameName={game.name} onRule={setHasVolumeRule} />
-      </Level>
-      <div className="small muted gp-note"><HelpLine text={t('profiles.ui.rule')} /></div>
-
-      {active && (
-        <Level min="advanced">
-          <div className="gp-now">
-            <span className="label">{t('profiles.ui.nowOn')}</span>
-            {active.steps.length === 0 ? (
-              <p className="small muted">{t('profiles.ui.nothingChanged')}</p>
-            ) : (
-              <ul className="gp-steps">
-                {active.steps.map((s) => (
-                  <li key={s.kind}>
-                    <strong>{t(`profiles.kind.${s.kind}`)}</strong>
-                    <span className="small muted">{t('profiles.ui.wasNow', { before: s.before, after: s.after })}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </Level>
-      )}
-
-      <Level min="debug">
-        <ProfileLog log={(state?.log ?? []).filter((e) => e.gameId === game.id).slice(0, 60)} fmtTime={(at) => `${fmt.date(new Date(at), { dateStyle: 'short' })} ${fmt.time(new Date(at), { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`} onClear={async () => {
-          const r = await run(t('profiles.ui.clearLogAction'), () => invoke('profiles:clearLog'))
-          if (r) snap.set(r)
-        }} />
-      </Level>
-    </section>
+        {profile.eye?.on && <EyeLevel id={id('eyelevel')} level={profile.eye.level} onCommit={(level) => void save({ eye: { on: true, level } })} />}
+        {/* corepark: the values per side, under its row */}
+        <SettingRow min="advanced" icon={Cpu} tint="performance" title={t('corepark.ui.advTitle')} desc={t('corepark.ui.advSub')} extra={<CpuDetails gameId={game.id} profile={profile} disabled={!state} save={save} />}>
+          {null}
+        </SettingRow>
+        {/* volmerge: the mixer's rule for this game (Audio › App volumes), not a profile step */}
+        <SettingRow min="advanced" icon={Volume2} tint="sound" title={t('profiles.ui.volumesTitle')} help={t('profiles.ui.volumesHint')} extra={<GameVolumesRule gameId={game.id} gameName={game.name} onRule={setHasVolumeRule} />}>
+          {null}
+        </SettingRow>
+      </Fold>
+    </Section>
   )
 }
 
@@ -282,9 +296,10 @@ function EyeLevel({ id, level, onCommit }: { id: string; level: number; onCommit
     if (value !== level) onCommit(value)
   }
   return (
-    <Field label={t('profiles.ui.eyeLevel', { level: value })} htmlFor={id}>
-      <Slider id={id} className="gp-range" min={0} max={100} step={5} value={value} onChange={(e) => setValue(Number(e.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
-    </Field>
+    // planc: a row of the fold, Advanced
+    <SettingRow min="advanced" icon={SunMedium} tint="display" title={t('profiles.ui.eyeLevel', { level: value })}>
+      <Slider id={id} className="gp-range" aria-label={t('profiles.ui.eyeLevel', { level: value })} min={0} max={100} step={5} value={value} onChange={(e) => setValue(Number(e.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
+    </SettingRow>
   )
 }
 

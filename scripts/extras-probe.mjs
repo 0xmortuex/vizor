@@ -216,9 +216,8 @@ try {
 
   // ---- Games: refresh rate ----------------------------------------------------------------------
   await gotoPage(page, 'Games')
-  // the Games page lists collapsed rows: open the game, then More, then the refresh rate (Advanced)
+  // planc step 3: open the game's own page, then the refresh rate (Advanced)
   const gameRow = await openGameRow(page, 'Probe Shooter')
-  await openDetails(gameRow, 'More')
   await openDetails(gameRow, 'Display refresh rate')
   const select = page.locator('#gd-extras-one')
   await select.waitFor({ timeout: 10000 })
