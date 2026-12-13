@@ -539,7 +539,7 @@ function StartupStep(): ReactNode {
       if (live) setWithWindows(on)
     })
     void run(t('ui.wizard.startup.mic'), async () => {
-      const snap = await invoke('mic:subscribe', false)
+      const snap = await invoke('mic:snapshot')
       if (live) setMic(snap.app.startProcessing)
     })
     return () => {

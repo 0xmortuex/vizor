@@ -86,7 +86,7 @@ function service(flags: string[], over: Partial<MicServiceDeps> = {}) {
   })
   s.saveApp({ enginePath: FAKE_ENGINE, startProcessing: true })
   services.push(s)
-  s.subscribe(true) // only to collect the meters the test looks at
+  s.subscribe(true, 1) // only to collect the meters the test looks at
   return { s, logs, meters, clock }
 }
 
