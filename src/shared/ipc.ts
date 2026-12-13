@@ -1320,6 +1320,27 @@ export interface EventMap {
 }
 // micdoc: end (types)
 
+// dashwarn: begin (types; the bypass starts while Roblox or Discord runs, src/shared/bypass-auto.ts)
+import type { BypassAutoPatch, BypassAutoState } from './bypass-auto'
+
+export interface InvokeMap {
+  /** The two switches, what runs now and whether the start-at-sign-in task is registered (read again). */
+  'bypassauto:get': { args: []; result: BypassAutoState }
+  /** Turn one target on or off, or choose its profile. */
+  'bypassauto:update': { args: [BypassAutoPatch]; result: BypassAutoState }
+  /** bypass-auto.json could not be read: move it aside (never deleted) and use the defaults. */
+  'bypassauto:resetBroken': { args: []; result: BypassAutoState }
+}
+
+export const BYPASSAUTO_INVOKE_CHANNELS = ['bypassauto:get', 'bypassauto:update', 'bypassauto:resetBroken'] as const satisfies readonly (keyof InvokeMap)[]
+export type BypassAutoChannel = (typeof BYPASSAUTO_INVOKE_CHANNELS)[number]
+
+export interface EventMap {
+  /** Roblox or Discord opened or closed, or the bypass was started or stopped for them. */
+  'bypassauto:state': BypassAutoState
+}
+// dashwarn: end (types)
+
 export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMap, IspInvokeMap, ExtrasInvokeMap, RestoreInvokeMap, AcgateInvokeMap, SetupInvokeMap, ConductorInvokeMap, BlackboxInvokeMap, NlInvokeMap, SaferunInvokeMap, BatteryInvokeMap, DepsInvokeMap, ScreenInvokeMap, VoiceFxInvokeMap, RecapInvokeMap, DevwatchInvokeMap, SboInvokeMap, QpInvokeMap /* quickpanel */, QpPadInvokeMap /* pad */, NetfixInvokeMap /* netfix */, ProfilesInvokeMap, OldappInvokeMap /* oldapp */, DriverInvokeMap /* driver */, OptimizeInvokeMap /* optimize */, BackupInvokeMap, LaunchInvokeMap /* launch */, NotifprefsInvokeMap /* notifprefs */, AutoBackupInvokeMap /* autobackup */, ObsInvokeMap /* obs */, Cs2ClipsInvokeMap /* cs2clips */ { // all feature maps
   'hotkeys:overview': { args: []; result: HotkeyOverview } // hotkeys: every Vizor hotkey with its conflicts
   'hotkeys:set': { args: [string, string | null]; result: HotkeyOverview } // hotkeyedit: new keys for one row (null = off), through the feature's own setter
@@ -1840,6 +1861,7 @@ export const INVOKE_CHANNELS = [
   ...TEAMMATES_INVOKE_CHANNELS, // mate: registered here
   ...DRIFT_INVOKE_CHANNELS, // drift: registered here
   ...MICDOC_INVOKE_CHANNELS, // micdoc: registered here
+  ...BYPASSAUTO_INVOKE_CHANNELS, // dashwarn: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',
@@ -2101,6 +2123,7 @@ export const EVENT_CHANNELS = [
   'teammates:state', // mate: event
   'micdoc:state', // micdoc: event
   'pivotlook:shown', // pivotlook: event
+  'bypassauto:state', // dashwarn: event
 ] as const satisfies readonly EventChannel[]
 
 /** What the preload puts on window.vizor. */

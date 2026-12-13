@@ -108,6 +108,19 @@
   margin: 4px 0 0;
   color: var(--text-muted);
 }
+/* dashwarn: begin (the next step and "Got it"; the one line left after "Got it") */
+.ready-card .ready-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.ready-folded {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+/* dashwarn: end */
 
 /* Plain error details */
 .toast .plain-what {

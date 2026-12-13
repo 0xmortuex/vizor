@@ -74,6 +74,7 @@ import { hpeq } from './hpeq' // hpeq
 import { drift } from './drift' // drift
 import { micdoc } from './micdoc' // micdoc
 import { pivotlook } from './pivotlook' // pivotlook
+import { dashwarn } from './dashwarn' // dashwarn
 
 export const en = {
   common,
@@ -150,5 +151,6 @@ export const en = {
   footeq, // footeq
   hpeq, // hpeq
   drift, // drift
-  pivotlook // pivotlook
+  pivotlook, // pivotlook
+  dashwarn, // dashwarn
 } as const

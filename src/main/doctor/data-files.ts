@@ -38,6 +38,7 @@ import { DLPAUSE_FILE, DLPAUSE_FILE_VERSION, dlPauseFileSchema } from '../../sha
 import { CS2CLIPS_FILE, CS2CLIPS_FILE_VERSION, cs2ClipsFileSchema } from '../../shared/cs2clips' // cs2clips
 import { isInEffect as msiInEffect, MSIMODE_FILE, MSIMODE_FILE_VERSION, msiModeFileSchema } from '../../shared/msimode' // msimode
 import { APPOUT_FILE, APPOUT_FILE_VERSION, appOutFileSchema } from '../../shared/appout' // appout
+import { BYPASS_AUTO_FILE, BYPASS_AUTO_FILE_VERSION, bypassAutoFileSchema } from '../../shared/bypass-auto' // dashwarn
 import { PTT_FILE, PTT_FILE_VERSION, pttFileSchema } from '../../shared/ptt' // ptt
 import { COREPARK_FILE, COREPARK_FILE_VERSION, coreParkFileSchema } from '../../shared/corepark' // corepark
 import { CPULIMIT_FILE, CPULIMIT_FILE_VERSION, cpuLimitFileSchema } from '../../shared/cpulimit' // cpulimit
@@ -726,6 +727,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // appout: end
+  // dashwarn: begin
+  {
+    name: BYPASS_AUTO_FILE,
+    get label(): string {
+      return t('dashwarn.files.label')
+    },
+    required: false,
+    currentVersion: BYPASS_AUTO_FILE_VERSION,
+    describe(_v, raw) {
+      const d = bypassAutoFileSchema.parse(raw)
+      return [t(d.roblox.enabled ? 'dashwarn.files.robloxOn' : 'dashwarn.files.robloxOff'), t(d.discord.enabled ? 'dashwarn.files.discordOn' : 'dashwarn.files.discordOff')]
+    }
+  },
+  // dashwarn: end
   // ptt: begin
   {
     name: PTT_FILE,

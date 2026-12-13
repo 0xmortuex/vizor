@@ -58,6 +58,8 @@ export const notifprefs = {
   'kind.kill-clip.desc': 'OBS, CS2’de kendi öldürmenizin klibini kaydetti (Ayarlar › CS2 öldürme klipleri).', // cs2clips
   'kind.drift.title': 'Windows bir ayarı geri aldı', // drift
   'kind.drift.desc': 'Windows (çoğu zaman bir güncelleme) veya başka bir uygulama, Vizor’un yaptığı bir ayarı geri aldı ya da Vizor onu sizin için yeniden uyguladı.', // drift
+  'kind.bypass-auto.title': 'Roblox veya Discord için bypass başlatıldı ya da durduruldu', // dashwarn
+  'kind.bypass-auto.desc': 'Roblox (veya Discord) açıldığı için bypass başlatıldı ya da kapandıktan sonra durduruldu (Bypass › Otomatik başlat).', // dashwarn
   'ex.boost-ready.title': 'Örnek oyun başladı: hızlandırma hazır',
   'ex.boost-ready.body': 'Bu bir örnektir. Oyunu hızlandırmak için Vizor\'u açıp Uygula\'ya basın.',
   'ex.profile.title': 'Örnek oyun: profil uygulandı',
@@ -90,6 +92,8 @@ export const notifprefs = {
   'ex.kill-clip.body': 'Bu bir örnektir. OBS, de_mirage haritasında tekrar oynatma arabelleğini kaydetti.', // cs2clips
   'ex.drift.title': 'Windows, Vizor’un 2 ayarını geri aldı', // drift
   'ex.drift.body': 'Bu bir örnektir. Bunları yeniden uygulamak veya olduğu gibi bırakmak için Doktor’u açın.', // drift
+  'ex.bypass-auto.title': 'Roblox açıldığı için bypass başlatıldı', // dashwarn
+  'ex.bypass-auto.body': 'Bu bir örnektir. Roblox kapandıktan sonra kendiliğinden durur.', // dashwarn
   'search.title': 'Bildirimler',
   'search.kw': 'bildirimler, bildirim, uyarılar, açılır pencere, sessiz, bildirimleri kapat, zil'
 } satisfies AreaTranslation<typeof en>

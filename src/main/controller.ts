@@ -293,6 +293,8 @@ export interface ControllerDeps {
   profiles?: ProfilesHooks // profiles: per-game resolution, picture, crosshair, microphone and boost
   conductor?: ConductorHooks // conductor: run sheet choice and last run
   launch?: LaunchHooks // launch: Play from Vizor
+  /** dashwarn: every process snapshot, also for the bypass auto start (Roblox / Discord). */
+  onSnapshot?: (processes: ProcessInfo[]) => void // dashwarn
   /** What the FPS target choice reads from Windows (the window in front, parent PIDs, visible windows); absent = list order. */
   fpsTarget?: TargetProbe
   listPowerPlans: () => Promise<PowerPlan[]>
@@ -381,7 +383,10 @@ export class AppController {
       intervalMs: d.watchIntervalMs ?? 2000,
       scheduler: d.scheduler,
       onEvent: (e) => void this.onWatchEvent(e),
-      onSnapshot: (p) => d.bypass.onSnapshot(p),
+      onSnapshot: (p) => {
+        d.bypass.onSnapshot(p)
+        d.onSnapshot?.(p) // dashwarn
+      },
       onError: (e) => this.reportError(t('main.ctrl.processWatcher', { error: e.message }))
     })
     d.bypass.on('status', () => d.ui.statusChanged())

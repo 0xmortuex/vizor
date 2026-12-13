@@ -12,15 +12,17 @@ import { invoke } from '../api'
 import { useApp } from '../state'
 import { useT } from '../i18n'
 import { Button } from './ui'
-import { ForecastSummary, useForecast } from './ForecastPanel' // forecast
+import { ForecastSummary, type ForecastState } from './ForecastPanel' // forecast
+import { ReadyFolded, ReadyGotIt, useForecasts, useReadyHide } from './ReadyHide' // dashwarn
 import './friendly.css'
 
 let doctorCache: { at: number; report: DoctorReport } | null = null
 const DOCTOR_TTL_MS = 60_000
 
 /** The Doctor's counts, read once a minute at most. `null` while unread or when the read failed. */
-function useDoctorCounts(): ReadyInput['doctor'] {
+function useDoctorCounts(): { counts: ReadyInput['doctor']; settled: boolean } { // dashwarn: settled = read or failed ("Got it" waits for it)
   const [report, setReport] = useState<DoctorReport | null>(doctorCache?.report ?? null)
+  const [failed, setFailed] = useState(false) // dashwarn
   useEffect(() => {
     if (doctorCache && Date.now() - doctorCache.at < DOCTOR_TTL_MS) return
     let alive = true
@@ -29,27 +31,26 @@ function useDoctorCounts(): ReadyInput['doctor'] {
         doctorCache = { at: Date.now(), report: r }
         if (alive) setReport(r)
       },
-      () => undefined // the Doctor page shows why a check could not run; the Ready check just leaves it out
+      () => alive && setFailed(true) // the Doctor page shows why a check could not run; the Ready check just leaves it out
     )
     return () => {
       alive = false
     }
   }, [])
-  if (!report) return null
+  if (!report) return { counts: null, settled: failed }
   const audio = report.checks.filter((c) => c.group === 'audio')
-  return {
+  return { settled: true, counts: {
     fail: report.counts.fail,
     warn: report.counts.warn,
     audioFail: audio.filter((c) => c.status === 'fail').length,
     audioWarn: audio.filter((c) => c.status === 'warn').length
-  }
+  } }
 }
 
 // forecast: begin (one line per game under the Ready check; the details are on the game's card)
-function ForecastLine({ gameId, name }: { gameId: string; name: string }): ReactNode {
+function ForecastLine({ gameId, name, state }: { gameId: string; name: string; state: ForecastState }): ReactNode { // dashwarn: state read once for the card
   const { go } = useApp()
   const t = useT()
-  const state = useForecast(gameId)
   return (
     <li className="ready-forecast" data-testid={`ready-forecast-${gameId}`}>
       <span>{t('dashboard.readyCard.forecastGame', { name })}</span>
@@ -65,7 +66,7 @@ function ForecastLine({ gameId, name }: { gameId: string; name: string }): React
 export function ReadyCard(): ReactNode {
   const { data, status, go, info } = useApp()
   const t = useT()
-  const doctor = useDoctorCounts()
+  const { counts: doctor, settled: doctorSettled } = useDoctorCounts() // dashwarn
   const hotkeyProblem = status.hotkeys.overlay ?? status.hotkeys.gamma ?? status.hotkeys.crosshair
   // Safe mode reports the helper as "safe-mode" and every hotkey as off: nothing there needs fixing.
   const r = deriveReadyCheck({
@@ -77,6 +78,13 @@ export function ReadyCard(): ReactNode {
     lastError: status.lastError,
     safeMode: info.safeMode
   }, t)
+  // dashwarn: begin ("Got it" folds the card to one line until something new or worse appears)
+  const shownGames = data.games.slice(0, 3)
+  const forecasts = useForecasts(shownGames.map((g) => g.id))
+  const hide = useReadyHide(r, doctor, forecasts, doctorSettled)
+  if (hide.kind === 'loading') return null
+  if (hide.kind === 'folded') return <ReadyFolded total={hide.total} onShow={hide.show} />
+  // dashwarn: end
   const Icon = r.state === 'ready' ? CircleCheck : r.state === 'almost' ? TriangleAlert : CircleAlert
   return (
     <section className="ready-card" data-state={r.state} aria-label={t('dashboard.readyCard.aria')}>
@@ -97,18 +105,21 @@ export function ReadyCard(): ReactNode {
         {/* forecast: begin */}
         {data.games.length > 0 && (
           <ul className="ready-forecasts" aria-label={t('dashboard.readyCard.beforePlay')}>
-            {data.games.slice(0, 3).map((g) => (
-              <ForecastLine key={g.id} gameId={g.id} name={g.name} />
+            {shownGames.map((g) => (
+              <ForecastLine key={g.id} gameId={g.id} name={g.name} state={forecasts[g.id] ?? { kind: 'loading' }} />
             ))}
           </ul>
         )}
         {/* forecast: end */}
       </div>
-      {r.next && r.next.target.kind === 'page' && (
-        <Button variant="primary" onClick={() => r.next && r.next.target.kind === 'page' && go(r.next.target.page)}>
-          {r.next.label}
-        </Button>
-      )}
+      <div className="ready-actions">{/* dashwarn: the next step and "Got it" */}
+        {r.next && r.next.target.kind === 'page' && (
+          <Button variant="primary" onClick={() => r.next && r.next.target.kind === 'page' && go(r.next.target.page)}>
+            {r.next.label}
+          </Button>
+        )}
+        {hide.kind === 'shown' && <ReadyGotIt onHide={hide.hide} ready={hide.complete} />}
+      </div>
     </section>
   )
 }

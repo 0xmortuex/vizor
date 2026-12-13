@@ -356,6 +356,11 @@ import { MicDocService, FIXTURE_REPORT, fakeRestartServices } from './micdoc/ser
 import { createMicDocHandlers } from './micdoc/handlers'
 import { ENDPOINT_SCAN_SCRIPT, fixtureScan, parseEndpointScan } from './micdoc/endpoint'
 // micdoc: end (imports)
+// dashwarn: begin (imports)
+import { BypassAutoService } from './bypass-auto/service'
+import { createBypassAutoHandlers } from './bypass-auto/handlers'
+import { BYPASS_AUTO_FILE } from '../shared/bypass-auto'
+// dashwarn: end (imports)
 import { GuideService } from './guide/service' // guide: import
 import { HEARTBEAT_MS, SessionsService } from './sessions/service'
 import { readSessionContext } from './sessions/context' // regress
@@ -1652,6 +1657,7 @@ export async function startApp(): Promise<void> {
     processes: () => targetRead('tree', () => snapshotProcesses()),
     createdAt: (pid) => processCreationTime(pid)
   }
+  let bypassAuto: BypassAutoService | null = null // dashwarn: set below, after the Zapret service it reads the sign-in task from
   const controller: AppController = new AppController({
     store,
     dataDir,
@@ -1672,6 +1678,7 @@ export async function startApp(): Promise<void> {
     display, // extras: display refresh rate
     restore: { recorder: journal, gameStarted: (g) => restoreService.gameStarted(g), gameExited: (g) => restoreService.gameExited(g) }, // restore: restore points
     notices: recordNotice, // extras: notification centre
+    onSnapshot: (p) => void bypassAuto?.onSnapshot(p).catch((err: unknown) => controller.reportError(`Bypass auto start: ${(err as Error).message}`)), // dashwarn
     acgate, // acgate: anti-cheat gate
     conductor: conductorService, // conductor: run sheet choice and last run
     // audio: begin (a microphone preset per game; the hub exists once the microphone and the sounds are up)
@@ -2045,6 +2052,37 @@ export async function startApp(): Promise<void> {
     log: (line) => helperLog.info(line)
   })
   // zapret: end
+  // dashwarn: begin (the bypass starts while Roblox runs, or Discord when switched on; fed by the controller's process watcher.
+  // Safe mode: the control below refuses to start or stop anything, and the service does not try.)
+  const bypassAutoService = new BypassAutoService({
+    filePath: path.join(dataDir, BYPASS_AUTO_FILE),
+    safeMode,
+    bypass: safeMode
+      ? {
+          status: () => bypass.status,
+          start: () => Promise.reject(new Error('safe mode: the bypass is not started')),
+          stop: () => Promise.reject(new Error('safe mode: the bypass is not stopped'))
+        }
+      : { status: () => bypass.status, start: (profileId, startedFor) => bypass.start(profileId, startedFor), stop: () => bypass.stop() },
+    profileIds: () => store.get().bypassProfiles.map((p) => p.id),
+    helperState: () => helper.status.state,
+    processPaths: getProcessPaths,
+    atSignIn: async () => (await zapret.autostartStatus()).registered,
+    notify: (kind, title, body) => {
+      const about = kind === 'failed' ? 'bypass-failed' : 'bypass-auto'
+      recordNotice(kind === 'failed' ? 'problem' : 'info', title, body)
+      if (safeMode) {
+        console.log(`[safe mode] notification: ${title} - ${body}`)
+        return
+      }
+      toasts.show(about, title, body, () => openNotice(about)) // notifprefs: kind
+    },
+    log: (line) => helperLog.info(line),
+    changed: (s) => send(mainWindow, 'bypassauto:state', s)
+  })
+  bypassAuto = bypassAutoService
+  bypass.on('status', () => send(mainWindow, 'bypassauto:state', bypassAutoService.state()))
+  // dashwarn: end
   // deps: begin
   // Windows' own list of audio endpoints; read only (the Doctor's cable check and the VB-Cable card).
   const audioEndpointNames = async (): Promise<string[]> =>
@@ -3703,6 +3741,7 @@ export async function startApp(): Promise<void> {
       await shell.openExternal('ms-settings:sound')
     }),
     // micdoc: end
+    ...createBypassAutoHandlers(bypassAutoService), // dashwarn: handlers
     ...createBackupHandlers(settingsBackup), // backup: handlers
     ...createAutoBackupHandlers(autoBackup), // autobackup: handlers
     ...createLaunchHandlers(launchService, pickLaunchExe), // launch: handlers

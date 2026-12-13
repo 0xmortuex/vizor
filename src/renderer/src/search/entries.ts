@@ -55,6 +55,7 @@ import './entries-mate' // mate: Clean up teammates (noise suppression on what y
 import './entries-drift' // drift: tweaks Windows undid (Doctor)
 import './entries-appout' // appout: each app's own output and input device
 import './entries-pivotlook' // pivotlook: winter themes, snow, About
+import './entries-dashwarn' // dashwarn: readiness card "Got it"; bypass auto start for Roblox / Discord
 
 // ---- Settings page
 registerSearch([

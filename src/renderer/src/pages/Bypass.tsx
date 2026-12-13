@@ -15,6 +15,7 @@ import type { ZapretOverview } from '../../../shared/zapret'
 import { BypassExtra } from './bypass-extra/BypassExtra'
 // zapret: end
 import { DependencyCard } from '../components/DependencyCard' // deps
+import { BypassAutoCard } from './bypass-auto/BypassAutoCard' // dashwarn
 
 function useBypassLog(): LogLine[] {
   const [lines, setLines] = useState<LogLine[]>([])
@@ -158,6 +159,8 @@ export function BypassPage(): ReactNode {
           </Notice>
         )}
       </div>
+
+      <div style={{ marginBottom: 16 }}><BypassAutoCard /></div>{/* dashwarn: start with Roblox / Discord */}
 
       <div className="grid sidebar-layout">
         <Card searchId="p.perf.bypass.bypass.page.profiles" title={t('bypass.page.profiles')} icon={ShieldCheck} actions={<Button size="small" icon={Plus} onClick={() => void newProfile()}>{t('bypass.page.new')}</Button>}>
