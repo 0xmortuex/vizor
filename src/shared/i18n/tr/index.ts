@@ -53,6 +53,7 @@ import { datamove } from './datamove' // rename
 import { notifprefs } from './notifprefs' // notifprefs
 import { autobackup } from './autobackup' // autobackup
 import { nevertouch } from './nevertouch' // nevertouch
+import { boostui } from './boostui' // boostui
 import { startopts } from './startopts' // startopts
 import { vexlink } from './vexlink' // bridge
 import { dnd } from './dnd' // dnd
@@ -129,6 +130,7 @@ export const tr = {
   notifprefs, // notifprefs
   autobackup, // autobackup
   nevertouch, // nevertouch
+  boostui, // boostui
   startopts, // startopts
   dnd, // dnd
   obs, // obs

@@ -12,6 +12,7 @@ import { UI_LEVELS } from './levels'
 import { NAV_LAYOUTS } from './nav'
 import { noticePrefsSchema } from './notice-prefs' // notifprefs
 import { neverTouchListSchema } from './never-touch' // nevertouch
+import { autoBoostSettingsSchema } from './autoboost' // boostui
 
 export * from './crosshair-schema'
 
@@ -175,6 +176,8 @@ export const settingsSchema = z.object({
   crosshair: crosshairSettingsSchema,
   /** nevertouch: programs Optimize never suggests and the boost never closes or pauses (src/shared/never-touch.ts). Absent: none. */
   neverTouch: neverTouchListSchema.optional(),
+  /** boostui: "Auto boost when a game opens" for every game, with per-game opt-outs (src/shared/autoboost.ts). Absent: off. */
+  autoBoost: autoBoostSettingsSchema.optional(), // boostui
 })
 export type Settings = z.infer<typeof settingsSchema>
 

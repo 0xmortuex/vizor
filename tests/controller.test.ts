@@ -358,6 +358,48 @@ describe('AppController game start/exit', () => {
     expect(t.ctl.getStatus().boost.active?.gameName).toBe('Roblox')
   })
 
+  // boostui: begin ("Auto boost when a game opens", the global switch)
+  it('with "Auto boost when a game opens" on, a game without its own auto switch is boosted at start and put back at exit', async () => {
+    const t = setup()
+    t.store.update((d) => ({ ...d, settings: { ...d.settings, autoBoost: { on: true, skip: [] } } }))
+    await t.ctl.init()
+    t.setProcesses([{ name: 'Discord.exe', pid: 200 }, { name: 'RobloxPlayerBeta.exe', pid: 100 }])
+    await t.ctl.watcher.tick()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(t.log).toEqual(['close 200'])
+    expect(t.ctl.getStatus().boost).toMatchObject({ active: { gameId: 'roblox' }, pendingGameId: null })
+    expect(t.ui.notes.some((n) => /boost/i.test(n) && /ready/i.test(n))).toBe(false)
+
+    t.setProcesses([{ name: 'Discord.exe', pid: 201 }])
+    await t.ctl.watcher.tick()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(t.ctl.getStatus().boost.active).toBeNull()
+    expect(t.log).toEqual(['close 200', 'launch C:\\Discord\\Discord.exe'])
+  })
+
+  it('a game left out of "Auto boost when a game opens" is only offered, as before', async () => {
+    const t = setup()
+    t.store.update((d) => ({ ...d, settings: { ...d.settings, autoBoost: { on: true, skip: ['roblox'] } } }))
+    await t.ctl.init()
+    t.setProcesses([{ name: 'Discord.exe', pid: 200 }, { name: 'RobloxPlayerBeta.exe', pid: 100 }])
+    await t.ctl.watcher.tick()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(t.log).toEqual([])
+    expect(t.ctl.getStatus().boost).toMatchObject({ active: null, pendingGameId: 'roblox' })
+  })
+
+  it('with the global switch off (the default) nothing is applied without the owner', async () => {
+    const t = setup()
+    expect(t.store.get().settings.autoBoost).toBeUndefined()
+    await t.ctl.init()
+    t.setProcesses([{ name: 'Discord.exe', pid: 200 }, { name: 'RobloxPlayerBeta.exe', pid: 100 }])
+    await t.ctl.watcher.tick()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(t.log).toEqual([])
+    expect(t.ctl.getStatus().boost.pendingGameId).toBe('roblox')
+  })
+  // boostui: end
+
   it('restores a boost and gamma left over from a crash at startup', async () => {
     const leftover: BoostSession = {
       gameId: 'roblox',

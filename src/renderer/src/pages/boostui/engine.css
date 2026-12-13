@@ -1,0 +1,260 @@
+/* boostui: the engine-start button (EngineButton.tsx). Theme variables only; the timings match engine-logic.ts. */
+.engine-btn {
+  --engine-size: 184px;
+  --engine-glow: color-mix(in srgb, var(--accent) 60%, transparent);
+  --engine-ring: var(--accent);
+  position: relative;
+  flex: none;
+  width: var(--engine-size);
+  height: var(--engine-size);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--text);
+  /* the brushed-metal bezel */
+  background:
+    radial-gradient(circle at 50% 50%, transparent 58%, color-mix(in srgb, var(--bg) 55%, transparent) 59%, transparent 61%),
+    conic-gradient(
+      from 200deg,
+      color-mix(in srgb, var(--text) 42%, var(--surface-card)),
+      color-mix(in srgb, var(--text) 8%, var(--surface-card)) 18%,
+      color-mix(in srgb, var(--text) 30%, var(--surface-card)) 36%,
+      color-mix(in srgb, var(--text) 6%, var(--surface-card)) 55%,
+      color-mix(in srgb, var(--text) 38%, var(--surface-card)) 74%,
+      color-mix(in srgb, var(--text) 10%, var(--surface-card)) 90%,
+      color-mix(in srgb, var(--text) 42%, var(--surface-card))
+    );
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 color-mix(in srgb, var(--text) 30%, transparent),
+    0 0 0 1px var(--edge-card);
+  transition: box-shadow 400ms ease;
+}
+.engine-btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 5px;
+}
+.engine-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.engine-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  overflow: visible;
+  pointer-events: none;
+}
+.engine-track,
+.engine-ring,
+.engine-ticks {
+  fill: none;
+}
+.engine-track {
+  stroke: color-mix(in srgb, var(--bg) 70%, var(--edge-control));
+  stroke-width: 7;
+}
+.engine-ticks {
+  stroke: var(--text-faint);
+  stroke-width: 3;
+  stroke-dasharray: 0.35 2.15;
+  opacity: 0.45;
+}
+.engine-ring {
+  stroke: var(--engine-ring);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  filter: drop-shadow(0 0 5px var(--engine-glow));
+  transition: stroke 200ms ease;
+}
+
+/* the cap: the part that is pushed */
+.engine-cap {
+  position: absolute;
+  inset: 22px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background:
+    radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--text) 14%, var(--surface-card)), var(--surface-card) 62%, color-mix(in srgb, var(--bg) 55%, var(--surface-card)) 100%);
+  box-shadow:
+    inset 0 2px 1px color-mix(in srgb, var(--text) 22%, transparent),
+    inset 0 -6px 14px color-mix(in srgb, var(--bg) 55%, transparent),
+    0 3px 8px color-mix(in srgb, var(--bg) 60%, transparent);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+.engine-glyph {
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  transition: stroke 300ms ease, filter 300ms ease;
+}
+.engine-word {
+  font-family: var(--font-display, inherit);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  margin-left: 0.2em; /* the letter spacing after the last letter */
+  color: var(--text);
+  line-height: 1.1;
+}
+.engine-sub {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  margin-left: 0.14em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+/* pushed in: smaller and shadowed inside */
+.engine-btn:not(:disabled):active .engine-cap,
+.engine-btn[data-phase='starting'] .engine-cap,
+.engine-btn[data-phase='stopping'] .engine-cap {
+  transform: scale(0.94);
+  box-shadow:
+    inset 0 6px 16px color-mix(in srgb, var(--bg) 75%, transparent),
+    inset 0 -1px 1px color-mix(in srgb, var(--text) 18%, transparent);
+}
+
+/* starting: the ignition sweep (the progress while the boost is applied), then a slow breath until it is done */
+.engine-btn[data-phase='starting'] .engine-ring {
+  opacity: 1;
+  animation:
+    engine-sweep 800ms cubic-bezier(0.35, 0.7, 0.3, 1) forwards,
+    engine-wait 900ms ease-in-out 800ms infinite alternate;
+}
+.engine-btn[data-phase='starting'] .engine-glyph {
+  stroke: var(--accent);
+}
+
+/* igniting: the ring closes and the glow does an "engine idle" pulse */
+.engine-btn[data-phase='igniting'] .engine-ring,
+.engine-btn[data-phase='on'] .engine-ring {
+  opacity: 1;
+  stroke-dashoffset: 0;
+}
+.engine-btn[data-phase='igniting'] .engine-ring {
+  transition: stroke-dashoffset 220ms ease-out;
+}
+.engine-btn[data-phase='igniting'] {
+  animation: engine-idle 450ms ease-in-out 2;
+}
+.engine-btn[data-phase='igniting'],
+.engine-btn[data-phase='on'] {
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 color-mix(in srgb, var(--text) 30%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--accent) 55%, var(--edge-card)),
+    0 0 28px 2px var(--engine-glow);
+}
+.engine-btn[data-phase='igniting'] .engine-glyph,
+.engine-btn[data-phase='on'] .engine-glyph {
+  stroke: var(--accent);
+  filter: drop-shadow(0 0 6px var(--engine-glow));
+}
+
+/* stopping: the glow fades out counter-clockwise */
+.engine-btn[data-phase='stopping'] .engine-ring {
+  animation: engine-fade 600ms ease-in forwards;
+}
+
+/* error: the ring flashes the theme's error colour, then stays dim until the next press */
+.engine-btn[data-phase='error'] {
+  --engine-ring: var(--danger);
+  --engine-glow: color-mix(in srgb, var(--danger) 55%, transparent);
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 color-mix(in srgb, var(--text) 30%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--danger) 60%, var(--edge-card));
+}
+.engine-btn[data-phase='error'] .engine-ring {
+  stroke-dashoffset: 0;
+  opacity: 0.9;
+  animation: engine-flash 260ms ease-in-out 3;
+}
+.engine-btn[data-phase='error'] .engine-glyph {
+  stroke: var(--danger);
+}
+
+@keyframes engine-sweep {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 12;
+  }
+}
+@keyframes engine-wait {
+  from {
+    stroke-dashoffset: 12;
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 6;
+    opacity: 0.6;
+  }
+}
+@keyframes engine-idle {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.025);
+    box-shadow:
+      var(--shadow),
+      0 0 0 1px var(--accent),
+      0 0 44px 8px var(--engine-glow);
+  }
+}
+@keyframes engine-fade {
+  from {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 100;
+    opacity: 0.2;
+  }
+}
+@keyframes engine-flash {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* No sweep, pulse or fade: only the state change. */
+@media (prefers-reduced-motion: reduce) {
+  .engine-btn,
+  .engine-btn *,
+  .engine-btn[data-phase] .engine-ring {
+    animation: none !important;
+    transition: none !important;
+  }
+  .engine-btn[data-phase='starting'] .engine-ring {
+    stroke-dashoffset: 50;
+    opacity: 0.6;
+  }
+  .engine-btn[data-phase='stopping'] .engine-ring {
+    opacity: 0;
+  }
+}

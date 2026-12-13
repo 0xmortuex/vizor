@@ -1,0 +1,68 @@
+/** Turkish texts of the "boostui" area: exactly the keys of ../en/boostui.ts. Style guide and glossary: docs/I18N.md. */
+import type { AreaTranslation } from '../types'
+import type { boostui as en } from '../en/boostui'
+
+export const boostui = {
+  // the engine-start button
+  'btn.word': 'TURBO',
+  'btn.sub': 'Başlat · Durdur',
+  'btn.ariaOff': 'Hızlandırmayı başlat',
+  'btn.ariaOn': 'Hızlandırmayı durdur',
+  'btn.starting': 'Hızlandırma başlatılıyor',
+  'btn.stopping': 'Hızlandırma durduruluyor',
+  'btn.hintOn': 'Şimdi hızlandırmak için basın',
+  'btn.hintOff': 'Her şeyi geri almak için basın',
+  'chip.off': 'Kapalı',
+  'chip.on': 'Hızlandırma açık',
+  'chip.starting': 'Başlatılıyor',
+  'chip.stopping': 'Durduruluyor',
+  'chip.error': 'Başlamadı',
+  // the hero next to the button
+  'hero.aria': '{game} için hızlandırma',
+  'hero.running': 'Oyun çalışıyor',
+  'hero.notRunning': 'Oyun çalışmıyor',
+  'status.on': '{game} için hızlandırma açık. Oyun kapanınca her şey geri alınır.',
+  'status.other': 'Hızlandırma {game} için açık. Önce orada durdurun.',
+  'status.waiting': '{game} çalışıyor ve hızlandırması sizi bekliyor.',
+  'status.notSetUp': '{game} için henüz hızlandırılacak bir şey ayarlanmadı. Önerilen kurulumla başlayın.',
+  'status.ready': '{game} çalışıyor. Hızlandırmak için düğmeye basın.',
+  'status.notRunning': '{game} çalışmıyor. Düğme şu an değişebilecek olanı uygular; ince ayarlar için oyunun çalışması gerekir.',
+  'pendingText': 'Hemen hızlandırmak için düğmeye basın veya önce aşağıdaki önizlemeye bakın.',
+  'err.title': 'Hızlandırma başlamadı',
+  'err.nothingSetUp': '{game} için henüz hızlandırılacak bir şey ayarlanmadı. Önerilen kurulumu kullanın veya aşağıda "Bu oyunu hızlandır" seçeneğini açın.',
+  'err.startGameFirst': 'Önce {game} oyununu başlatın: ince ayarlar çalışan oyunu değiştirir ve temel hızlandırmanın şu an değiştirecek bir şeyi yok.',
+  'err.nothingToChange': 'Şu an hızlandırma {game} için hiçbir şeyi değiştirmez: listelerindeki uygulamaların hiçbiri çalışmıyor ve başka bir şey ayarlı değil. Aşağıdaki önizlemeye bakın.',
+  'err.partly': 'Hızlandırmanın bir kısmı açık, ancak ince ayarlar başarısız oldu: {error}',
+  'err.restore': 'Her şey geri alınamadı: {errors}',
+  // Auto boost when a game opens
+  'auto.title': 'Oyun açılınca otomatik hızlandır',
+  'auto.desc': 'Vizor bir oyunu başladığında kendiliğinden hızlandırır ve oyun kapanınca her şeyi geri alır. Siz açmadıkça kapalıdır.',
+  'auto.saveRun': 'Otomatik hızlandırmayı kaydet',
+  'auto.thisGame': '{game} otomatik hızlandırılsın',
+  'auto.thisGameOn': 'Başladığında kendiliğinden hızlandırılır.',
+  'auto.thisGameOff': 'Dışarıda bırakıldı: Vizor eskisi gibi önce sorar.',
+  'auto.ownSwitch': '{game}, kendi "Sormadan uygula" anahtarı sayesinde hızlandırmasını yine kendiliğinden başlatır.',
+  'auto.nothingYet': '{game} için henüz hızlandırılacak bir şey ayarlanmadı, bu yüzden otomatik hızlandırmanın onun için yapacağı bir şey yok.',
+  // sections
+  'sec.does': 'Hızlandırma şu an ne yapıyor',
+  'sec.doesSub': '{game} için, aşağıdaki ayarlara göre.',
+  'does.title': 'Değişiklikler',
+  'does.classic': 'Temel hızlandırma',
+  'does.classicOff': '"Bu oyunu hızlandır" kapalı.',
+  'does.tweaks': 'İnce ayarlar',
+  'does.noTweaks': 'İşaretli ince ayar yok.',
+  'sec.options': 'Bu oyunun seçenekleri',
+  'sec.optionsSub': 'Hızlandırmanın neyi kapattığı, duraklattığı ve değiştirdiği.',
+  'sec.background': 'Arka plan uygulamaları',
+  'sec.backgroundSub': 'Oynarken diğer programları hafif tutun.',
+  'sec.scheduling': 'Zamanlama',
+  'sec.schedulingSub': 'Windows\'un işlemciyi oyun ile diğerleri arasında nasıl paylaştırdığı.',
+  'sec.tuning': 'İnce ayar',
+  'sec.tuningSub': '{game} için ince ayarlar, testler ve denetimler.',
+  // search
+  'search.engine': 'Hızlandırmayı başlatın veya durdurun',
+  'search.engineKw': 'hızlandırma, başlat, durdur, motor, aç, kapat, güç düğmesi, bas başlat, turbo, oyun modu',
+  'search.auto': 'Oyun açılınca otomatik hızlandır',
+  'search.autoKw': 'otomatik hızlandırma, otomatik, oyun başlayınca, oyun açılınca, başlatma, kendiliğinden',
+  'search.autoGame': 'Bir oyunu otomatik hızlandırmanın dışında bırakın'
+} as const satisfies AreaTranslation<typeof en>

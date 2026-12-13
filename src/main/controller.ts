@@ -16,6 +16,7 @@ import { findGameChildren, TREE_CACHE_MS, type GameChild } from './processes/gam
 import type { BypassManager } from './bypass/manager'
 import { boostSessionSchema, executeBoost, restoreBoost, type BoostOps, type BoostSession } from './boost/executor'
 import { buildBoostPlan, isEmptyPlan, PROTECTED_EXES } from './boost/plan'
+import { classicStartAction } from '../shared/autoboost' // boostui
 import { neverTouchOf } from '../shared/never-touch' // nevertouch
 import type { GammaController } from './gamma/controller'
 import type { HelperConnection } from './helper/connection'
@@ -761,7 +762,7 @@ export class AppController {
       },
       boost: async () => {
         if (game.boost.enabled && !this.boost.active && !off.has('boost')) {
-          if (game.boost.auto) {
+          if (classicStartAction(game, this.data.settings) === 'apply') { // boostui: the game's own auto switch or "Auto boost when a game opens"
             // acgate: begin (when the gate left nothing to do, that is not an error)
             let nothingLeft = false
             if (skip.has('boost-priority') || skip.has('boost-suspend')) {
@@ -1065,7 +1066,7 @@ export class AppController {
       crosshair: game.crosshair?.show === true,
       boost: {
         enabled: game.boost.enabled,
-        auto: game.boost.auto,
+        auto: classicStartAction(game, this.data.settings) === 'apply', // boostui
         closeApps: game.boost.closeApps.length,
         suspendApps: game.boost.suspendApps.length,
         raisePriority: game.boost.raisePriority,
@@ -1333,7 +1334,7 @@ export class AppController {
       if (this.boostSession?.gameId === game.id) {
         await run('boost', async () => {
           await this.restoreBoostNow()
-          if (game.boost.enabled && game.boost.auto && !isEmptyPlan(await this.previewBoost(game.id))) await this.applyBoost(game.id)
+          if (classicStartAction(game, this.data.settings) === 'apply' && !isEmptyPlan(await this.previewBoost(game.id))) await this.applyBoost(game.id) // boostui
         })
       }
       if (wants.has('boost-priority')) {
