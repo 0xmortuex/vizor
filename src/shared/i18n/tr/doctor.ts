@@ -308,6 +308,7 @@ export const doctor = {
   'files.label.displayRefreshRatePerGame': 'Oyun başına ekran yenileme hızı',
   'files.label.notificationCentre': 'Bildirim merkezi',
   'files.label.playDiaryNotesAndWhatChanged': 'Oyun günlüğü (notlar ve değişenler)',
+  'files.label.doctorCheckups': 'Doktor denetimleri (geçmiş taramalar)', // planc
   'files.label.safeRunRunsOfFilesTriedInWindowsSandbox': 'Güvenli Çalıştır (Windows Sandbox\'ta denenen dosyaların denemeleri)',
   'files.label.runCardsCardsYouImported': 'Performans kartları (içe aktardığınız kartlar)',
   'files.label.localAICoachTheModelYouChose': 'Yerel yapay zekâ koçu (seçtiğiniz model)',
@@ -345,6 +346,7 @@ export const doctor = {
   'files.n.gameWithARefreshRate': '{count} yenileme hızı ayarlı oyun',
   'files.n.notice': '{count} bildirim',
   'files.n.note': '{count} not',
+  'files.n.checkup': '{count} denetim', // planc
   'files.n.diaryEntry': '{count} günlük kaydı',
   'files.n.keptRun': '{count} saklanan deneme',
   'files.n.importedCard': '{count} içe aktarılan kart',
@@ -630,5 +632,9 @@ export const doctor = {
   'restoreMain.noAdapter': 'Kaydın bağdaştırıcı numarası eksik.',
   'restoreMain.noChange': 'Kaydın değişiklik numarası eksik.',
   'restoreMain.noVolume': 'Bu kayıt hangi uygulama ses düzeyini değiştirdiğini belirtmiyor.',
-  'restoreMain.putBackFailed': 'eski haline getirme başarısız oldu'
+  'restoreMain.putBackFailed': 'eski haline getirme başarısız oldu',
+  'checkups.title': 'Denetimler',
+  'checkups.empty': 'Henüz denetim yok. Biten her Doktor taraması burada saklanır.',
+  'checkups.gone': 'Bu denetim artık saklanmıyor.',
+  'checkups.nothing': 'Bakılacak bir şey bulunmadı.'
 } satisfies AreaTranslation<typeof en>

@@ -64,6 +64,7 @@ registerSearch([
   { kind: 'setting', id: 'settings.helper', page: 'settings', anchor: 'settings.helper', title: 'settings.helper.title', crumbs: [], keywords: 'ui.kw.helper', min: 'basic' },
   { kind: 'setting', id: 'settings.theme', page: 'settings', anchor: 'settings.theme', title: 'settings.look.theme', crumbs: ['settings.look.title'], keywords: 'ui.kw.theme', min: 'basic' },
   { kind: 'setting', id: 'settings.layout', page: 'settings', anchor: 'settings.layout', title: 'ui.nav.layout', crumbs: ['settings.look.title'], keywords: 'ui.kw.layout', min: 'basic' },
+  { kind: 'setting', id: 'settings.liveBar', page: 'settings', anchor: 'settings.liveBar', title: 'layout.live.setting', crumbs: ['settings.look.title'], keywords: 'layout.live.kw', min: 'basic' }, // planc
   { kind: 'setting', id: 'settings.font', page: 'settings', anchor: 'settings.font', title: 'settings.look.font', crumbs: ['settings.look.title'], keywords: 'ui.kw.font', min: 'advanced' },
   { kind: 'setting', id: 'settings.size', page: 'settings', anchor: 'settings.size', title: 'settings.look.size', crumbs: ['settings.look.title'], keywords: 'ui.kw.size', min: 'basic' },
   { kind: 'setting', id: 'settings.style', page: 'settings', anchor: 'settings.style', title: 'settings.look.style', crumbs: ['settings.look.title'], keywords: 'ui.kw.style', min: 'advanced' },

@@ -66,6 +66,7 @@ export const main = {
   'err.target.windows':
     'Hangi programların penceresi olduğu okunamadı, bu yüzden oyun içi göstergenin oyunu liste sırasına göre seçiliyor ve bir başlatıcının açtığı programlar izlenmiyor: {error}',
   'err.overlay': 'Oyun içi gösterge: {error}',
+  'err.doctorLast': 'Doktor sonucu canlı çubuk için kaydedilemedi: {error}',
   'err.overlaySensors': 'Oyun içi gösterge algılayıcıları: {error}',
   'err.sessionHistory': 'Oturum geçmişi: {error}',
   'err.voice': 'Sesli komutlar: {error}',

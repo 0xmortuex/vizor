@@ -105,7 +105,8 @@ export class MicService {
   /** The service error is about a conflict (directly or from a background start), so a cleared conflict clears it. */
   private serviceErrorIsConflict = false
   private clamped: EngineClamp[] = []
-  private subscribed = false
+  /** The windows (webContents ids) that want meters; meters are sent while there is any. */
+  private readonly subscribers = new Set<number>()
   private conflictCheckedOnce = false
   private hashWarning: { path: string; text: string | null } | null = null
   private hashing: string | null = null
@@ -154,7 +155,7 @@ export class MicService {
     this.manager.on('meters', (m) => {
       this.noteLevels(m)
       this.watchInput(m)
-      if (this.subscribed) deps.pushMeters(m)
+      if (this.subscribers.size > 0) deps.pushMeters(m)
     })
   }
 
@@ -218,10 +219,17 @@ export class MicService {
     this.deps.trayChanged?.()
   }
 
-  subscribe(on: boolean): MicSnapshot {
-    this.subscribed = on
-    if (on) void this.warmUp()
+  subscribe(on: boolean, id: number): MicSnapshot {
+    if (on) {
+      this.subscribers.add(id)
+      void this.warmUp()
+    } else this.subscribers.delete(id)
     return this.snapshot()
+  }
+
+  /** A subscribed window went away (closed, crashed, reloaded): it no longer wants meters. */
+  dropSubscriber(id: number): void {
+    this.subscribers.delete(id)
   }
 
   /** Compare the engine exe with the build this page was tested with. Warns; never blocks. Script engines are skipped. */

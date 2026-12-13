@@ -69,6 +69,7 @@ export const main = {
   'err.target.windows':
     "Could not read which programs have a window, so the overlay's game is chosen by list order and a launcher's child programs are not followed: {error}",
   'err.overlay': 'Overlay: {error}',
+  'err.doctorLast': 'The Doctor result could not be saved for the live bar: {error}',
   'err.overlaySensors': 'Overlay sensors: {error}',
   'err.sessionHistory': 'Session history: {error}',
   'err.voice': 'Voice commands: {error}',

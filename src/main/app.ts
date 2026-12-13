@@ -146,6 +146,7 @@ import { createDoctorHandlers } from './doctor/handlers'
 import { HealthService } from './health/service' // health
 import { fixtureReaders, realReaders } from './health/readers' // health
 import { DoctorService } from './doctor/service'
+import { DOCTOR_HISTORY_FILE, DoctorHistoryStore } from './doctor/history-store'
 // runcard: begin
 import { createRedactor } from './doctor/redact'
 import { PRESETS, TWEAKS, matchingPreset } from '../shared/boost2'
@@ -2470,6 +2471,8 @@ export async function startApp(): Promise<void> {
     const r = mainWindow && !mainWindow.isDestroyed() ? await dialog.showOpenDialog(mainWindow, options) : await dialog.showOpenDialog(options)
     return r.canceled || !r.filePaths[0] ? null : r.filePaths[0]
   }
+  // Every finished scan (the Doctor page, its History tab, the Dashboard and the live bar read it); a broken file is kept as a copy and logged.
+  const doctorHistory = new DoctorHistoryStore(path.join(dataDir, DOCTOR_HISTORY_FILE), (last) => send(mainWindow, 'doctor:last', last), (line) => helperLog.error(line))
   const doctor = new DoctorService({
     safeMode,
     dataDir,
@@ -2572,7 +2575,17 @@ export async function startApp(): Promise<void> {
     blackboxLines: () => blackBoxDiagnosticsLines(blackbox.facts(), queryEvents(blackbox.dir, { limit: 20, newestFirst: true }).events),
     // blackbox: end
     pickSavePath: saveDialog,
-    log: (line) => helperLog.info(line)
+    log: (line) => helperLog.info(line),
+    // planc: a failed save of the live bar's copy is logged and shown, and does not throw away the finished report
+    recordLast: (report) => {
+      try {
+        doctorHistory.record(report)
+      } catch (err) {
+        const why = err instanceof Error ? err.message : String(err)
+        helperLog.error(`${DOCTOR_HISTORY_FILE} could not be saved: ${why}`)
+        controller.reportError(t('main.err.doctorLast', { error: why }))
+      }
+    }
   })
   // doctor: end
   // backup: begin (back up and restore Vizor's own data; Settings and Doctor pages)
@@ -3718,6 +3731,7 @@ export async function startApp(): Promise<void> {
   // optimize: end
 
   const toolsHandlers = createToolsHandlers(tools) // tools: handlers (wrapped below to tell the notification centre)
+  const micWatched = new Set<number>() // mic: webContents ids whose close/crash/reload already drops their meters subscription
   const handlers: IpcHandlers = {
     ...toolsHandlers, // tools: handlers
     // extras: begin
@@ -3744,7 +3758,7 @@ export async function startApp(): Promise<void> {
       }
     }), // acgate: handlers
     ...createConductorHandlers({ service: conductorService, sheet: (id) => controller.runSheet(id) }), // conductor: handlers
-    ...createDoctorHandlers(doctor, health), // doctor: handlers
+    ...createDoctorHandlers(doctor, health, doctorHistory), // doctor: handlers
     ...createSetupHandlers(setupChecks), // setup: handlers
     ...createRestoreHandlers(restoreService, journal, doctor), // restore: handlers
     ...createDriftHandlers(driftService), // drift: handlers
@@ -3996,7 +4010,23 @@ export async function startApp(): Promise<void> {
       await shell.openExternal(uri)
     },
     // mic: begin
-    'mic:subscribe': (on) => mic.subscribe(on),
+    'mic:subscribe': (sender, on) => {
+      const id = sender.id
+      if (on && !micWatched.has(id)) {
+        // A window that closes, crashes or reloads never says "false": drop it here.
+        micWatched.add(id)
+        sender.once('destroyed', () => {
+          micWatched.delete(id)
+          mic.dropSubscriber(id)
+        })
+        sender.on('render-process-gone', () => mic.dropSubscriber(id))
+        sender.on('did-start-navigation', (details) => {
+          if (details.isMainFrame && !details.isSameDocument) mic.dropSubscriber(id)
+        })
+      }
+      return mic.subscribe(on, id)
+    },
+    'mic:snapshot': () => mic.snapshot(),
     'mic:start': () => mic.start(),
     'mic:stop': () => mic.stop(),
     'mic:preset': (name) => mic.setPreset(name),

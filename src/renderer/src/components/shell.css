@@ -12,13 +12,14 @@
 .shell {
   display: grid;
   height: 100%;
-  grid-template-rows: var(--header-h) minmax(0, 1fr);
+  grid-template-rows: var(--header-h) auto minmax(0, 1fr); /* planc: the live bar's row (empty while hidden) */
 }
 
 .shell[data-layout='grouped'] {
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
   grid-template-areas:
     'side head'
+    'side bar'
     'side main';
 }
 
@@ -26,6 +27,7 @@
   grid-template-columns: var(--rail-w) var(--section-w) minmax(0, 1fr);
   grid-template-areas:
     'head head head'
+    'rail panel bar'
     'rail panel main';
 }
 
@@ -203,6 +205,11 @@
   color: var(--accent);
 }
 
+/* planc: each group's page icons in the group's tint; the current page keeps the accent */
+.nav-group[data-tint] .nav-item:not([aria-current='page']) svg {
+  color: var(--tint);
+}
+
 .nav-label {
   flex: 1;
   min-width: 0;
@@ -218,6 +225,16 @@
   border-radius: 50%;
   background: var(--accent-strong);
   box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* planc: the Doctor badge's dot when its last result needs a look */
+.nav-dot[data-tone='warn'] {
+  background: var(--warn);
+  box-shadow: 0 0 0 3px var(--warn-soft);
+}
+.nav-dot[data-tone='danger'] {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-soft);
 }
 
 .sidebar-foot {

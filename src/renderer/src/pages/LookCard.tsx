@@ -9,6 +9,7 @@ import { Check } from 'lucide-react'
 import { isWinterTheme, THEME_IDS, themeSwatch, UI_FONT_IDS, UI_FONTS, UI_SIZE_IDS, UI_STYLES, type ThemeContrast, type ThemeId } from '../../../shared/themes'
 import type { SettingsPatch } from '../../../shared/schemas'
 import { effectiveNavLayout, NAV_LAYOUTS, type NavLayout } from '../../../shared/nav'
+import { effectiveLiveBar, LIVE_BAR_MODES } from '../../../shared/livebar' // planc
 import { invoke } from '../api'
 import { useT } from '../i18n'
 import { useApp } from '../state'
@@ -181,6 +182,19 @@ export function LookViews(): ReactNode {
       <Section title={t('ui.nav.layout')} sub={t('layout.appearance.layoutSub')} searchId="settings.layout">
         <Card>
           <LayoutPicker />
+        </Card>
+        {/* planc: the live bar above every page */}
+        <Card>
+          <Rows>
+            <SettingRow title={t('layout.live.setting')} desc={t('layout.live.settingDesc')} searchId="settings.liveBar">
+              <Segmented
+                label={t('layout.live.setting')}
+                value={effectiveLiveBar(s)}
+                onChange={(liveBar) => save(t('layout.live.setting'), { liveBar })}
+                options={LIVE_BAR_MODES.map((value) => ({ value, label: t(`layout.live.${value}`) }))}
+              />
+            </SettingRow>
+          </Rows>
         </Card>
       </Section>
 

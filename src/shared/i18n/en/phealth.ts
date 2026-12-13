@@ -21,7 +21,7 @@ export const phealth = {
   'doc.view.backup': 'Backup',
   'doc.view.backupSub': 'One file with your Vizor settings, games and sounds.',
   'doc.view.history': 'History',
-  'doc.view.historySub': 'Restore points Vizor made before a change.',
+  'doc.view.historySub': 'Past check-ups, and the restore points Vizor made before a change.',
   'doc.allGood': 'Nothing to fix. Advanced lists every check.',
 
   // Battery

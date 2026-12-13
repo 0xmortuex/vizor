@@ -6,6 +6,9 @@ const none = z.tuple([])
 
 export const doctorIpcArgSchemas: { [C in DoctorChannel]: z.ZodType<InvokeMap[C]['args']> } = {
   'doctor:run': none,
+  'doctor:last': none,
+  'doctor:history': none,
+  'doctor:report': z.tuple([z.string().max(64).nullable()]),
   'doctor:backupCancel': none,
   'doctor:diagnostics': none,
   'doctor:fpsDiag': none,

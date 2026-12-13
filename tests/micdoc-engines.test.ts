@@ -157,7 +157,7 @@ describe('the microphone engine', () => {
 
   it('a dead input that the first restart did not bring back is handed to the check once; sound coming back clears it', async () => {
     const { s, logs, troubles, clock } = mic(['--input-silent'])
-    s.subscribe(true)
+    s.subscribe(true, 1)
     await s.start()
     expect(troubles).toEqual([null]) // the mic opened
     await new Promise((r) => setTimeout(r, 150))

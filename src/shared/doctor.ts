@@ -46,6 +46,13 @@ export interface DoctorReport {
   restoreStaged: boolean
 }
 
+/** A kept Doctor scan's time and counts (doctor-history.json): the live bar and the History tab's list. */
+export interface DoctorLast {
+  /** DoctorReport.at: ISO time the checks ran. */
+  at: string
+  counts: Record<CheckStatus, number>
+}
+
 // ---- backup / restore --------------------------------------------------------
 
 export type RestoreChange = 'added' | 'replaced' | 'identical'

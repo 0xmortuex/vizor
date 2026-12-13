@@ -30,7 +30,7 @@ import type {
 } from './zapret'
 // zapret: end
 // doctor: begin (imports)
-import type { DiagnosticsResult, DoctorReport } from './doctor'
+import type { DiagnosticsResult, DoctorLast, DoctorReport } from './doctor'
 import type { HealthReport } from './health' // health
 import type { FpsDiagState, FpsTestResult } from './fps-diag'
 // doctor: end (imports)
@@ -248,6 +248,12 @@ export type ToolsChannel = (typeof TOOLS_INVOKE_CHANNELS)[number]
 export interface DoctorInvokeMap {
   /** Read-only health checks: PASS / WARN / FAIL with what to do. Nothing is fixed. */
   'doctor:run': { args: []; result: DoctorReport }
+  /** The last saved Doctor result (time and counts), or null before the first run. Never runs the Doctor. */
+  'doctor:last': { args: []; result: DoctorLast | null }
+  /** Every kept scan's time and counts, newest first. */
+  'doctor:history': { args: []; result: DoctorLast[] }
+  /** One kept scan in full, by its time; null = the newest. Null when there is none. */
+  'doctor:report': { args: [at: string | null]; result: DoctorReport | null }
   /** Remove a staged restore that has not been applied yet. */
   'doctor:backupCancel': { args: []; result: void }
   /** Ask where to save and write a masked text report; null when cancelled. Never uploaded. */
@@ -266,6 +272,9 @@ export interface DoctorInvokeMap {
 
 export const DOCTOR_INVOKE_CHANNELS = [
   'doctor:run',
+  'doctor:last',
+  'doctor:history',
+  'doctor:report',
   'doctor:backupCancel',
   'doctor:diagnostics',
   'doctor:fpsDiag',
@@ -1463,8 +1472,10 @@ export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMa
   /** Open a source link a preset cites, in the default browser (https only). */
   'library:openSource': { args: [string]; result: void }
   // mic: begin
-  /** Page opened (true) or closed (false). Meters are only sent while subscribed. Returns the state. */
+  /** This window wants meters (true) or no longer does (false). Meters are sent while any window wants them. Returns the state. */
   'mic:subscribe': { args: [boolean]; result: MicSnapshot }
+  /** Read the state only: leaves the meters subscription alone. */
+  'mic:snapshot': { args: []; result: MicSnapshot }
   'mic:start': { args: []; result: void }
   'mic:stop': { args: []; result: void }
   'mic:preset': { args: [MicPresetName]; result: void }
@@ -1805,6 +1816,7 @@ export const INVOKE_CHANNELS = [
   'library:openSource',
   // mic: begin
   'mic:subscribe',
+  'mic:snapshot',
   'mic:start',
   'mic:stop',
   'mic:preset',
@@ -2058,6 +2070,8 @@ export interface EventMap {
   /** Something failed in the background (a hotkey press, the player window). */
   'sounds:error': { message: string }
   // sounds: end
+  /** To the main window after each Doctor run: the new last result. */
+  'doctor:last': DoctorLast, // doctor: event
   // sessions: begin
   'sessions:snapshot': SessionsSnapshot
   // sessions: end
@@ -2121,6 +2135,7 @@ export const EVENT_CHANNELS = [
   'sounds:snapshot',
   'sounds:error',
   // sounds: end
+  'doctor:last', // doctor: event
   // sessions: begin
   'sessions:snapshot',
   // sessions: end

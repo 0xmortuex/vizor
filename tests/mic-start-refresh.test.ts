@@ -71,7 +71,7 @@ async function waitForFrozen(meters: MicMeters[], n = 6): Promise<void> {
 /** Start, let Windows re-create the headset under the open stream, then Stop: the engine's list is now stale. */
 async function staleAfterReconnect(flags: string[] = []) {
   const ctx = service(['--input-dies-after', '200', ...flags])
-  ctx.s.subscribe(true)
+  ctx.s.subscribe(true, 1)
   await ctx.s.start()
   await waitForFrozen(ctx.meters)
   await ctx.s.stop()
