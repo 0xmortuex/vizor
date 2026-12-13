@@ -19,7 +19,7 @@ export const phealth: AreaTranslation<typeof en> = {
   'doc.view.backup': 'Yedek',
   'doc.view.backupSub': 'Vizor ayarlarınız, oyunlarınız ve seslerinizle tek bir dosya.',
   'doc.view.history': 'Geçmiş',
-  'doc.view.historySub': 'Vizor’un bir değişiklikten önce aldığı geri yükleme noktaları.',
+  'doc.view.historySub': 'Geçmiş denetimler ve Vizor’un bir değişiklikten önce aldığı geri yükleme noktaları.',
   'doc.allGood': 'Düzeltilecek bir şey yok. Gelişmiş düzey tüm denetimleri listeler.',
 
   // Battery

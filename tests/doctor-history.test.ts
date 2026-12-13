@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { DoctorLast, DoctorReport } from '../src/shared/doctor'
-import { DOCTOR_LAST_FILE, DoctorLastStore } from '../src/main/doctor/last-store'
+import { DOCTOR_HISTORY_FILE, DOCTOR_HISTORY_MAX, DoctorHistoryStore } from '../src/main/doctor/history-store'
 import { DoctorService, type DoctorReaders } from '../src/main/doctor/service'
 import { defaultMicFile } from '../src/shared/mic'
 import { legacyDefaultData } from './legacy-data'
@@ -12,25 +12,25 @@ let dataDir: string
 let file: string
 
 beforeEach(() => {
-  dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-doctor-last-'))
-  file = path.join(dataDir, DOCTOR_LAST_FILE)
+  dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-doctor-history-'))
+  file = path.join(dataDir, DOCTOR_HISTORY_FILE)
 })
 afterEach(() => {
   fs.rmSync(dataDir, { recursive: true, force: true })
 })
 
-function report(counts: DoctorReport['counts']): DoctorReport {
-  return { at: '2026-12-13T10:00:00.000Z', appVersion: '9.9.9', safeMode: false, checks: [], counts, restoreStaged: false }
+function report(counts: DoctorReport['counts'], at = '2026-12-13T10:00:00.000Z'): DoctorReport {
+  return { at, appVersion: '9.9.9', safeMode: false, checks: [{ id: 'cable', group: 'audio', title: 'Cable', status: 'warn', detail: 'd', todo: null }], counts, restoreStaged: false }
 }
 
-function open(): { store: DoctorLastStore; pushed: DoctorLast[]; errors: string[] } {
+function open(): { store: DoctorHistoryStore; pushed: DoctorLast[]; errors: string[] } {
   const pushed: DoctorLast[] = []
   const errors: string[] = []
-  const store = new DoctorLastStore(file, (l) => pushed.push(l), (l) => errors.push(l))
+  const store = new DoctorHistoryStore(file, (l) => pushed.push(l), (l) => errors.push(l))
   return { store, pushed, errors }
 }
 
-describe('DoctorLastStore', () => {
+describe('DoctorHistoryStore', () => {
   it('no file -> null, and nothing is written', () => {
     expect(open().store.get()).toBeNull()
     expect(fs.existsSync(file)).toBe(false)
@@ -47,12 +47,27 @@ describe('DoctorLastStore', () => {
     expect(b.pushed).toEqual([]) // loading pushes nothing
   })
 
+  it('keeps every scan newest first, finds one by its time, and drops the oldest past the maximum', () => {
+    const a = open()
+    const at = (i: number): string => new Date(Date.UTC(2026, 11, 1, 0, i)).toISOString()
+    for (let i = 0; i < DOCTOR_HISTORY_MAX + 2; i++) a.store.record(report({ pass: i, warn: 0, fail: 0 }, at(i)))
+    const b = open()
+    const list = b.store.list()
+    expect(list).toHaveLength(DOCTOR_HISTORY_MAX)
+    expect(list[0]?.at).toBe(at(DOCTOR_HISTORY_MAX + 1)) // newest first
+    expect(list.at(-1)?.at).toBe(at(2)) // the two oldest dropped
+    expect(b.store.report(at(5))?.counts.pass).toBe(5)
+    expect(b.store.report(null)?.at).toBe(at(DOCTOR_HISTORY_MAX + 1))
+    expect(b.store.report(at(0))).toBeNull()
+    expect(b.store.report(null)?.checks[0]?.status).toBe('warn') // the full report is kept
+  })
+
   it('a broken file is kept as a .broken copy, logged, and the store starts empty', () => {
     fs.writeFileSync(file, '{ nope')
     const s = open()
     expect(s.store.get()).toBeNull()
     expect(fs.existsSync(file)).toBe(false)
-    const copies = fs.readdirSync(dataDir).filter((n) => n.startsWith(`${DOCTOR_LAST_FILE}.broken-`))
+    const copies = fs.readdirSync(dataDir).filter((n) => n.startsWith(`${DOCTOR_HISTORY_FILE}.broken-`))
     const [copy] = copies
     if (copies.length !== 1 || copy === undefined) throw new Error(`expected one .broken copy, got ${copies.length}`)
     expect(fs.readFileSync(path.join(dataDir, copy), 'utf8')).toBe('{ nope')
@@ -61,7 +76,7 @@ describe('DoctorLastStore', () => {
   })
 
   it('a file with the wrong shape is handled the same way', () => {
-    fs.writeFileSync(file, JSON.stringify({ at: 1, counts: { pass: -1 } }))
+    fs.writeFileSync(file, JSON.stringify({ reports: [{ at: 1, counts: { pass: -1 } }] }))
     const s = open()
     expect(s.store.get()).toBeNull()
     expect(s.errors).toHaveLength(1)
@@ -112,5 +127,6 @@ describe('a Doctor run', () => {
     expect(s.store.get()).toEqual(expected)
     expect(s.pushed).toEqual([expected])
     expect(open().store.get()).toEqual(expected)
+    expect(open().store.report(null)).toEqual(r) // the whole report, as the page shows it
   })
 })

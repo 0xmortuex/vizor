@@ -85,3 +85,39 @@
 .lyt-hero .doctor-summary {
   margin-top: 8px;
 }
+
+/* planc: the History tab's past scans (CheckupHistory.tsx) */
+.checkup-list {
+  display: grid;
+}
+.checkup + .checkup {
+  border-top: 1px solid var(--panel-border);
+}
+.checkup > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 2px;
+  cursor: pointer;
+}
+.checkup-when {
+  min-width: 120px;
+  font-weight: 600;
+}
+.checkup-findings {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.checkup-findings li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.checkup-text {
+  display: grid;
+  gap: 2px;
+}

@@ -250,6 +250,10 @@ export interface DoctorInvokeMap {
   'doctor:run': { args: []; result: DoctorReport }
   /** The last saved Doctor result (time and counts), or null before the first run. Never runs the Doctor. */
   'doctor:last': { args: []; result: DoctorLast | null }
+  /** Every kept scan's time and counts, newest first. */
+  'doctor:history': { args: []; result: DoctorLast[] }
+  /** One kept scan in full, by its time; null = the newest. Null when there is none. */
+  'doctor:report': { args: [at: string | null]; result: DoctorReport | null }
   /** Remove a staged restore that has not been applied yet. */
   'doctor:backupCancel': { args: []; result: void }
   /** Ask where to save and write a masked text report; null when cancelled. Never uploaded. */
@@ -269,6 +273,8 @@ export interface DoctorInvokeMap {
 export const DOCTOR_INVOKE_CHANNELS = [
   'doctor:run',
   'doctor:last',
+  'doctor:history',
+  'doctor:report',
   'doctor:backupCancel',
   'doctor:diagnostics',
   'doctor:fpsDiag',

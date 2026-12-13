@@ -146,7 +146,7 @@ import { createDoctorHandlers } from './doctor/handlers'
 import { HealthService } from './health/service' // health
 import { fixtureReaders, realReaders } from './health/readers' // health
 import { DoctorService } from './doctor/service'
-import { DOCTOR_LAST_FILE, DoctorLastStore } from './doctor/last-store'
+import { DOCTOR_HISTORY_FILE, DoctorHistoryStore } from './doctor/history-store'
 // runcard: begin
 import { createRedactor } from './doctor/redact'
 import { PRESETS, TWEAKS, matchingPreset } from '../shared/boost2'
@@ -2471,8 +2471,8 @@ export async function startApp(): Promise<void> {
     const r = mainWindow && !mainWindow.isDestroyed() ? await dialog.showOpenDialog(mainWindow, options) : await dialog.showOpenDialog(options)
     return r.canceled || !r.filePaths[0] ? null : r.filePaths[0]
   }
-  // The last result for the live bar; a broken doctor-last.json is kept as a copy and logged.
-  const doctorLast = new DoctorLastStore(path.join(dataDir, DOCTOR_LAST_FILE), (last) => send(mainWindow, 'doctor:last', last), (line) => helperLog.error(line))
+  // Every finished scan (the Doctor page, its History tab, the Dashboard and the live bar read it); a broken file is kept as a copy and logged.
+  const doctorHistory = new DoctorHistoryStore(path.join(dataDir, DOCTOR_HISTORY_FILE), (last) => send(mainWindow, 'doctor:last', last), (line) => helperLog.error(line))
   const doctor = new DoctorService({
     safeMode,
     dataDir,
@@ -2579,10 +2579,10 @@ export async function startApp(): Promise<void> {
     // planc: a failed save of the live bar's copy is logged and shown, and does not throw away the finished report
     recordLast: (report) => {
       try {
-        doctorLast.record(report)
+        doctorHistory.record(report)
       } catch (err) {
         const why = err instanceof Error ? err.message : String(err)
-        helperLog.error(`${DOCTOR_LAST_FILE} could not be saved: ${why}`)
+        helperLog.error(`${DOCTOR_HISTORY_FILE} could not be saved: ${why}`)
         controller.reportError(t('main.err.doctorLast', { error: why }))
       }
     }
@@ -3758,7 +3758,7 @@ export async function startApp(): Promise<void> {
       }
     }), // acgate: handlers
     ...createConductorHandlers({ service: conductorService, sheet: (id) => controller.runSheet(id) }), // conductor: handlers
-    ...createDoctorHandlers(doctor, health, doctorLast), // doctor: handlers
+    ...createDoctorHandlers(doctor, health, doctorHistory), // doctor: handlers
     ...createSetupHandlers(setupChecks), // setup: handlers
     ...createRestoreHandlers(restoreService, journal, doctor), // restore: handlers
     ...createDriftHandlers(driftService), // drift: handlers

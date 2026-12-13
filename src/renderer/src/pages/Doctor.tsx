@@ -6,7 +6,7 @@ import { Page, PageHeader, PageHero, SubNavViews, type HeroTone, type SubView } 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Activity, Archive, Cpu, Headphones, History, RefreshCw, ScrollText, ShieldAlert, ShieldCheck, Stethoscope, TriangleAlert } from 'lucide-react' // phealth: group icons
 import { type CheckGroup, type CheckStatus, type DiagnosticsResult, type DoctorCheck, type DoctorReport } from '../../../shared/doctor'
-import { errorMessage, invoke } from '../api'
+import { errorMessage, invoke, on } from '../api'
 import { useApp } from '../state'
 import { useI18n, useT } from '../i18n'
 import { AsyncButton, Badge, Button, Card, Notice } from '../components/ui'
@@ -14,6 +14,7 @@ import { FpsDiagPanel } from '../components/FpsDiagPanel'
 import { CoachExplain } from '../components/CoachExplain' // coach
 import { doctorFindingSubject } from '../../../shared/coach-subjects' // coach
 import { RestoreHistory } from '../components/RestoreHistory' // restore
+import { CheckupHistory } from './doctor/CheckupHistory' // planc: past scans
 import { HealthPanel } from '../components/HealthPanel' // health
 import { takeDoctorTabRequest } from '../restore-nav' // restore
 import { DependencyCard } from '../components/DependencyCard' // deps
@@ -100,6 +101,7 @@ export function DoctorPage(): ReactNode {
   const { run, info } = useApp()
   const { t, fmt } = useI18n()
   const [report, setReport] = useState<DoctorReport | null>(null)
+  const [loaded, setLoaded] = useState(false) // planc: the newest saved scan was read (report stays null when there is none)
   const [error, setError] = useState<string | null>(null)
   const [diag, setDiag] = useState<DiagnosticsResult | null>(null)
   const busy = useRef(false)
@@ -120,9 +122,32 @@ export function DoctorPage(): ReactNode {
     }
   }, [])
 
+  // planc: opening the page shows the newest saved scan and runs nothing; a scan finished anywhere (this page's
+  // Check again, the Audio guide, a diagnostics report) is saved by main and announced with doctor:last
   useEffect(() => {
-    void check()
-  }, [check])
+    let alive = true
+    const load = (): void => {
+      invoke('doctor:report', null).then(
+        (r) => {
+          if (!alive) return
+          setReport(r)
+          setError(null)
+          setLoaded(true)
+        },
+        (e: unknown) => {
+          if (!alive) return
+          setError(errorMessage(e))
+          setLoaded(true)
+        }
+      )
+    }
+    load()
+    const off = on('doctor:last', load)
+    return () => {
+      alive = false
+      off()
+    }
+  }, [])
 
   const { allows } = useLevel()
   const groups = GROUP_ORDER.map((g) => ({ group: g, checks: report?.checks.filter((c) => c.group === g && (allows('advanced') || c.status !== 'pass')) ?? [] })).filter((g) => g.checks.length > 0)
@@ -224,7 +249,12 @@ export function DoctorPage(): ReactNode {
       icon: Archive,
       content: <BackupCard where="doctor" onRestored={() => void check()} /> // backup: the one backup, shared with Settings
     },
-    { id: 'history', label: t('phealth.doc.view.history'), sub: t('phealth.doc.view.historySub'), icon: History, content: <RestoreHistory /> } // restore
+    { id: 'history', label: t('phealth.doc.view.history'), sub: t('phealth.doc.view.historySub'), icon: History, content: (
+        <div className="lyt-stack">
+          <CheckupHistory /> {/* planc: every finished scan */}
+          <RestoreHistory />
+        </div>
+      ) } // restore
   ]
 
   return (
@@ -236,7 +266,7 @@ export function DoctorPage(): ReactNode {
         icon={heroIcon}
         eyebrow={t('phealth.doc.eyebrow')}
         searchId="p.devices.doctor.doctor.page.result"
-        title={error ? t('doctor.page.couldNotRun') : report ? t(`doctor.verdict.${doctorVerdict(report.counts)}`) : t('doctor.page.running')}
+        title={error ? t('doctor.page.couldNotRun') : report ? t(`doctor.verdict.${doctorVerdict(report.counts)}`) : loaded ? t('layout.live.doctorNever') : t('doctor.page.running')}
         actions={
           <AsyncButton icon={RefreshCw} variant="primary" onRun={check}>
             {t('doctor.page.checkAgain')}
@@ -249,7 +279,7 @@ export function DoctorPage(): ReactNode {
             <Badge tone="ok">{t('doctor.page.passed', { count: report.counts.pass })}</Badge>
             <Badge tone="warn">{t('doctor.page.toLook', { count: report.counts.warn })}</Badge>
             <Badge tone="danger">{t('doctor.page.failed', { count: report.counts.fail })}</Badge>
-            <span className="small muted">{t('doctor.page.checkedAt', { time: fmt.time(new Date(report.at), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) })}</span>
+            <span className="small muted">{t('doctor.page.checkedAt', { time: fmt.date(new Date(report.at), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })}</span>
           </div>
         )}
         {info.safeMode && <p className="small muted doctor-hero-line">{t('doctor.page.safeMode')}</p>}

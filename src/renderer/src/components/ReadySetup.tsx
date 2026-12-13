@@ -8,7 +8,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react'
 import { deriveReadyCheck, type ReadyInput } from '../../../shared/friendly'
 import type { DoctorReport } from '../../../shared/doctor'
-import { invoke } from '../api'
+import { invoke, on } from '../api'
 import { useApp } from '../state'
 import { useT } from '../i18n'
 import { Button } from './ui'
@@ -17,28 +17,33 @@ import { ForecastSummary, type ForecastState } from './ForecastPanel' // forecas
 import { ReadyFolded, ReadyGotIt, useForecasts, useReadyHide } from './ReadyHide' // dashwarn
 import './friendly.css'
 
-let doctorCache: { at: number; report: DoctorReport } | null = null
-const DOCTOR_TTL_MS = 60_000
-
-/** The Doctor's counts, read once a minute at most. `null` while unread or when the read failed. */
+/**
+ * The newest saved Doctor scan's counts (planc: read, never run: the Dashboard no longer scans on open). `null` while
+ * unread, when the Doctor never ran, or when the read failed; a newly finished scan is read again.
+ */
 function useDoctorCounts(): { counts: ReadyInput['doctor']; settled: boolean } { // dashwarn: settled = read or failed ("Got it" waits for it)
-  const [report, setReport] = useState<DoctorReport | null>(doctorCache?.report ?? null)
-  const [failed, setFailed] = useState(false) // dashwarn
+  const [report, setReport] = useState<DoctorReport | null>(null)
+  const [settled, setSettled] = useState(false) // dashwarn
   useEffect(() => {
-    if (doctorCache && Date.now() - doctorCache.at < DOCTOR_TTL_MS) return
     let alive = true
-    invoke('doctor:run').then(
-      (r) => {
-        doctorCache = { at: Date.now(), report: r }
-        if (alive) setReport(r)
-      },
-      () => alive && setFailed(true) // the Doctor page shows why a check could not run; the Ready check just leaves it out
-    )
+    const load = (): void => {
+      invoke('doctor:report', null).then(
+        (r) => {
+          if (!alive) return
+          setReport(r)
+          setSettled(true)
+        },
+        () => alive && setSettled(true) // the Doctor page shows why it could not be read; the Ready check just leaves it out
+      )
+    }
+    load()
+    const off = on('doctor:last', load)
     return () => {
       alive = false
+      off()
     }
   }, [])
-  if (!report) return { counts: null, settled: failed }
+  if (!report) return { counts: null, settled }
   const audio = report.checks.filter((c) => c.group === 'audio')
   return { settled: true, counts: {
     fail: report.counts.fail,

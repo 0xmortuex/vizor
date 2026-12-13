@@ -103,6 +103,23 @@ try {
     await set({ liveBar: 'hidden' })
     await shot('home-tr-hidden')
     await set({ language: 'en', liveBar: 'full' })
+    // the Doctor opens on the newest saved scan and runs nothing; Check again saves one to the History tab
+    await set({ language: 'en' })
+    await open('doctor')
+    await shot('doctor-en-never-run')
+    await win.locator('.lyt-hero button.btn.primary, .lyt-hero button').first().click()
+    await win.waitForSelector('.doctor-summary', { timeout: 60000 })
+    await sleep(1500)
+    await shot('doctor-en-after-check')
+    await win.locator('.subnav-item[data-view="history"]').click()
+    await sleep(800)
+    await win.locator('details.checkup > summary').first().click()
+    await sleep(1200)
+    await shot('doctor-en-history-open')
+    await open('doctor') // reopened: the saved scan, no new one
+    const count = await win.locator('details.checkup').count()
+    await shot('doctor-en-reopened')
+    console.log('check-ups kept after reopening:', count)
   }
 
   if (step === '0') {

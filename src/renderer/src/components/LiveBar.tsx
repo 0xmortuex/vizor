@@ -131,7 +131,7 @@ export function LiveBar(): ReactNode {
         tone={bypassTone(bypass.state)}
         mode={mode}
         name={t('layout.live.bypass', { state: bypassState })}
-        label={bypassState}
+        label={t('layout.live.bypass', { state: bypassState })}
         sub={profile && bypass.state !== 'stopped' ? profile.name : undefined}
         onClick={() => go('bypass')}
       />

@@ -630,5 +630,9 @@ export const doctor = {
   'restoreMain.noAdapter': 'Kaydın bağdaştırıcı numarası eksik.',
   'restoreMain.noChange': 'Kaydın değişiklik numarası eksik.',
   'restoreMain.noVolume': 'Bu kayıt hangi uygulama ses düzeyini değiştirdiğini belirtmiyor.',
-  'restoreMain.putBackFailed': 'eski haline getirme başarısız oldu'
+  'restoreMain.putBackFailed': 'eski haline getirme başarısız oldu',
+  'checkups.title': 'Denetimler',
+  'checkups.empty': 'Henüz denetim yok. Biten her Doktor taraması burada saklanır.',
+  'checkups.gone': 'Bu denetim artık saklanmıyor.',
+  'checkups.nothing': 'Bakılacak bir şey bulunmadı.'
 } satisfies AreaTranslation<typeof en>

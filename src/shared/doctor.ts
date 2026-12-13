@@ -46,7 +46,7 @@ export interface DoctorReport {
   restoreStaged: boolean
 }
 
-/** The last Doctor result, kept in doctor-last.json for the live bar. */
+/** A kept Doctor scan's time and counts (doctor-history.json): the live bar and the History tab's list. */
 export interface DoctorLast {
   /** DoctorReport.at: ISO time the checks ran. */
   at: string

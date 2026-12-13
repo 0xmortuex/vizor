@@ -647,5 +647,10 @@ export const doctor = {
   'restoreMain.noAdapter': "The entry's adapter number is missing.",
   'restoreMain.noChange': "The entry's change number is missing.",
   'restoreMain.noVolume': 'This entry does not say which app volume it changed.',
-  'restoreMain.putBackFailed': 'put back failed'
+  'restoreMain.putBackFailed': 'put back failed',
+  // planc: the History tab's past scans
+  'checkups.title': 'Check-ups',
+  'checkups.empty': 'No check-ups yet. Every finished Doctor scan is kept here.',
+  'checkups.gone': 'This check-up is no longer kept.',
+  'checkups.nothing': 'Nothing to look at was found.'
 } as const satisfies AreaCatalog
