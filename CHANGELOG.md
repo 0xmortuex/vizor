@@ -5,9 +5,16 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
-## 2.4.42 - 2026-12-08
+## 2.4.43 - 2026-12-13
 
-Find what makes your game stutter, see what limits your FPS, and route each app's sound where you want it.
+A cleaner look on every page, a push-to-start boost button, and tools that find what makes your game stutter.
+
+### New look
+- Every page has a new, tidier layout: a status card at the top, settings lined up in one column, one short line per setting with details under More, and side menus on long pages.
+- Settings is split into groups (General, Appearance, Notifications, Startup & tray, Hotkeys, Integrations, Data & backup, Updates, About). Search still finds every setting and opens its group.
+- Game boost: a round push-to-start button that lights up when the boost is on.
+- New themes: Winter, Christmas and Ice, with snow falling inside the Vizor window (never over games; it stops while you play). Choose the amount under Settings › Appearance.
+- The Dashboard's readiness card has a Got it button: it stays hidden until something new or worse is found.
 
 ### Faster
 - Find what causes stutter (Doctor page): records 30 or 60 seconds while you play and names the driver that blocks your processor, for example your Wi-Fi or graphics driver, with a fix for that kind of driver. Needs the admin helper.
@@ -22,8 +29,16 @@ Find what makes your game stutter, see what limits your FPS, and route each app'
 - When Windows can't open your microphone for apps, Vizor now says so on the Audio page, names the audio effect plugins on it (such as Voice Clarity or Sonar), and offers to open its sound settings or restart Windows audio.
 - The voice changer no longer starts with the virtual cable's own recording end as its microphone (that made a loop and an error). Microphone errors are now in plain words instead of error codes.
 
+### Games and display
+- Auto boost (Game boost page): boosts a game by itself when it starts and puts everything back when it closes. Off unless you turn it on.
+- Bypass starts by itself while Roblox (or Bloxstrap, Fishstrap, Voidstrap, Corestrap) runs and stops after it closes. The same for Discord is available but off. You can turn both off on the Bypass page.
+- Resolution changes now ask you to keep them within 15 seconds; otherwise the old resolution comes back, also after a crash. One-click stretched sizes: 4:3, 5:4 and 16:10.
+- Vizor's hotkeys switch off while VALORANT runs and come back when it closes. You can turn this off under Settings › Hotkeys.
+- An eye protection hotkey (Screen, Advanced), and a This PC card (Doctor page and setup) that shows your graphics card, monitors and microphones and which features work on your PC.
+- Some features are inspired by Pivot by aligorgu10. Thanks!
+
 ### Install or upgrade
-If you have 2.4.37 or newer, Vizor offers this update by itself: click Restart to install. Otherwise download **Vizor-Setup-2.4.42.exe** below (64-bit Windows 11). Not code-signed yet, so SmartScreen may warn: More info › Run anyway.
+If you have 2.4.37 or newer, Vizor offers this update by itself: click Restart to install. Otherwise download **Vizor-Setup-2.4.43.exe** below (64-bit Windows 11). Not code-signed yet, so SmartScreen may warn: More info › Run anyway.
 
 ## 2.4.41 - 2026-12-07
 

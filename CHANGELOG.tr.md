@@ -4,9 +4,16 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
-## 2.4.42 - 2026-12-08
+## 2.4.43 - 2026-12-13
 
-Oyununuzu neyin takılttığını bulun, FPS'inizi neyin sınırladığını görün ve her uygulamanın sesini istediğiniz yere gönderin.
+Her sayfada daha düzenli bir görünüm, bas-başlat hızlandırma düğmesi ve oyununuzu neyin takılttığını bulan araçlar.
+
+### Yeni görünüm
+- Her sayfanın yeni, daha düzenli bir yerleşimi var: üstte bir durum kartı, tek sütunda hizalanmış ayarlar, ayar başına tek kısa satır (ayrıntılar Daha fazla altında) ve uzun sayfalarda yan menüler.
+- Ayarlar gruplara ayrıldı (Genel, Görünüm, Bildirimler, Başlangıç ve tepsi, Kısayol tuşları, Entegrasyonlar, Veri ve yedek, Güncellemeler, Hakkında). Arama yine her ayarı bulur ve grubunu açar.
+- Oyun hızlandırma: hızlandırma açıkken yanan yuvarlak bir bas-başlat düğmesi.
+- Yeni temalar: Kış, Yılbaşı ve Buz; Vizor penceresinin içine kar yağar (oyunların üstüne asla yağmaz, oynarken durur). Miktarını Ayarlar › Görünüm'den seçin.
+- Genel bakış'taki hazırlık kartında Anladım düğmesi var: yeni veya daha kötü bir şey bulunana kadar gizli kalır.
 
 ### Daha hızlı
 - Takılmaya neyin yol açtığını bul (Doktor sayfası): siz oynarken 30 veya 60 saniye kayıt alır ve işlemcinizi bekleten sürücüyü, örneğin Wi-Fi veya ekran kartı sürücünüzü, o tür sürücüye uygun bir çözümle birlikte adıyla gösterir. Yönetici yardımcısı gerekir.
@@ -21,8 +28,16 @@ Oyununuzu neyin takılttığını bulun, FPS'inizi neyin sınırladığını gö
 - Windows mikrofonunuzu uygulamalar için açamadığında Vizor artık bunu Ses sayfasında söyler, üzerindeki ses efekti eklentilerini (Voice Clarity veya Sonar gibi) adıyla gösterir ve ses ayarlarını açmayı ya da Windows sesini yeniden başlatmayı önerir.
 - Ses değiştirici artık sanal kablonun kendi kayıt ucunu mikrofon olarak kullanarak başlamaz (bu bir döngü ve hata oluşturuyordu). Mikrofon hataları artık hata kodları yerine açık bir dille yazılır.
 
+### Oyunlar ve ekran
+- Otomatik hızlandırma (Oyun hızlandırma sayfası): bir oyun başladığında onu kendiliğinden hızlandırır, kapanınca her şeyi eski haline getirir. Siz açmadıkça kapalıdır.
+- Bypass, Roblox (veya Bloxstrap, Fishstrap, Voidstrap, Corestrap) çalışırken kendiliğinden başlar ve kapandıktan sonra durur. Discord için de aynısı vardır ama kapalıdır. İkisini de Bypass sayfasından kapatabilirsiniz.
+- Çözünürlük değişiklikleri artık 15 saniye içinde onaylamanızı ister; onaylamazsanız eski çözünürlük geri gelir, çökmeden sonra da. Tek tıkla gerdirilmiş boyutlar: 4:3, 5:4 ve 16:10.
+- Vizor'un kısayol tuşları VALORANT çalışırken kapanır ve oyun kapanınca geri gelir. Bunu Ayarlar › Kısayol tuşları'ndan kapatabilirsiniz.
+- Göz koruma kısayol tuşu (Ekran, Gelişmiş) ve ekran kartınızı, monitörlerinizi ve mikrofonlarınızı, hangi özelliklerin bilgisayarınızda çalıştığını gösteren Bu bilgisayar kartı (Doktor sayfası ve kurulum).
+- Bazı özellikler aligorgu10'un Pivot uygulamasından esinlenmiştir. Teşekkürler!
+
 ### Kurulum veya yükseltme
-2.4.37 veya daha yenisine sahipseniz Vizor bu güncellemeyi kendisi önerir: kurmak için Yeniden başlat'a tıklayın. Aksi halde aşağıdan **Vizor-Setup-2.4.42.exe** dosyasını indirin (64 bit Windows 11). Henüz kod imzalı değildir, bu yüzden SmartScreen uyarabilir: Ek bilgi › Yine de çalıştır.
+2.4.37 veya daha yenisine sahipseniz Vizor bu güncellemeyi kendisi önerir: kurmak için Yeniden başlat'a tıklayın. Aksi halde aşağıdan **Vizor-Setup-2.4.43.exe** dosyasını indirin (64 bit Windows 11). Henüz kod imzalı değildir, bu yüzden SmartScreen uyarabilir: Ek bilgi › Yine de çalıştır.
 
 ## 2.4.41 - 2026-12-07
 
