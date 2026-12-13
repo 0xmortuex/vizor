@@ -16,6 +16,12 @@ export const pplay = {
   'games.opt.boostSub': 'How far Vizor tunes this PC while the game runs.',
   'games.opt.start': 'When the game starts',
   'games.opt.startSub': 'Bypass and overlay, from the next start.',
+  // planc step 3: the game page
+  'games.openAria': 'Open {name}',
+  'games.opt.this': 'This game',
+  'games.opt.thisSub': 'Anti-cheat, crosshair and the rest, for this game only.',
+  'games.opt.tweaksShow': 'Show switches',
+  'games.opt.tweaksHide': 'Hide switches',
 
   // Network
   'net.sub': 'Fix a connection, check your ping and see your DNS.',

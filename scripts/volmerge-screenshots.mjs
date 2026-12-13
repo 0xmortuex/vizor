@@ -70,8 +70,11 @@ try {
     await win.locator('.nav-item', { hasText: games }).first().click()
     await sleep(900)
     const row = win.locator('.game-row', { hasText: name }).first()
-    if ((await row.getAttribute('data-expanded')) !== 'true') await row.locator('.game-row-select').click()
+    // planc step 3: back to the list if a game page is open, then that game's Open button
+    if (await win.locator('.lyt-crumbs button').count()) await win.locator('.lyt-crumbs button').first().click()
+    await row.locator('.game-row-open').click()
     await sleep(1500)
+    await win.evaluate(() => { for (const d of globalThis.document.querySelectorAll('details.lyt-fold')) d.open = true }) // planc step 3: the profile's other rows are in its fold
   }
   const shot = async (name, selector) => {
     await win.locator(selector).first().scrollIntoViewIfNeeded()

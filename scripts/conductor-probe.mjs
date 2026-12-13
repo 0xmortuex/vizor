@@ -131,9 +131,8 @@ try {
 
   await page.locator('nav .nav-item', { hasText: 'Games' }).first().click()
   await sleep(500)
-  // the Games page lists collapsed rows: open the game, then More, then Run sheet (an Advanced part)
+  // planc step 3: open the game's own page, then Run sheet (an Advanced part)
   const row = await openGameRow(page, 'Conductor Probe')
-  await openDetails(row, 'More')
   await openDetails(row, 'Run sheet')
   const sheet = page.getByTestId('runsheet')
   await sheet.waitFor({ timeout: 10000 })

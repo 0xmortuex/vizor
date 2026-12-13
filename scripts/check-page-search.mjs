@@ -39,7 +39,9 @@ try {
     await win.locator('.nav-item').filter({ hasText: new RegExp(`^${titles[def.page]}$`) }).click()
     const tab = def.audioTab ?? def.tab
     if (tab && def.page === 'games') {
-      await win.locator('.game-row-select').first().click()
+      // planc step 3: a game's page (the list's Open button); the page may already be open from an earlier group
+      const open = win.locator('.game-row-open').first()
+      if (await open.count()) await open.click()
     } else if (tab) {
       let label
       if (def.page === 'screen') label = tabs.screen[tab === 'resolution' ? 'res.title' : 'filter.title']

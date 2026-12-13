@@ -76,8 +76,11 @@ try {
     await win.locator('.nav-item', { hasText: 'Games' }).first().click()
     await sleep(900)
     const row = win.locator('.game-row', { hasText: 'Roblox' }).first()
-    if ((await row.getAttribute('data-expanded')) !== 'true') await row.locator('.game-row-select').click()
+    // planc step 3: back to the list if a game page is open, then that game's Open button
+    if (await win.locator('.lyt-crumbs button').count()) await win.locator('.lyt-crumbs button').first().click()
+    await row.locator('.game-row-open').click()
     await sleep(1500)
+    await win.evaluate(() => { for (const d of globalThis.document.querySelectorAll('details.lyt-fold')) d.open = true }) // planc step 3: the profile's other rows are in its fold
   }
   const shot = async (name, selector) => {
     await win.locator(selector).first().scrollIntoViewIfNeeded()
@@ -95,19 +98,19 @@ try {
 
   await set({ theme: 'warm-stone', uiStyle: 'soft', uiSize: 'normal', uiLevel: 'basic', uiDebug: false, navLayout: 'grouped' })
   await openRoblox()
-  await shot('basic', '.gp')
+  await shot('basic', '[data-search-id="games.profile"]')
 
   await set({ uiLevel: 'advanced', uiDebug: false })
-  await shot('advanced', '.gp')
+  await shot('advanced', '[data-search-id="games.profile"]')
 
   await set({ uiDebug: true })
   await shot('debug-log', '.gp-log')
 
   await set({ theme: 'light-blue', uiDebug: false })
-  await shot('light', '.gp')
+  await shot('light', '[data-search-id="games.profile"]')
 
   await set({ theme: 'nvidia', uiStyle: 'hud', uiSize: 'large', uiLevel: 'basic' })
-  await shot('hud-large', '.gp')
+  await shot('hud-large', '[data-search-id="games.profile"]')
 } finally {
   await app.close().catch(() => undefined)
   try {

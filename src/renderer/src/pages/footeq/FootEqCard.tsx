@@ -19,7 +19,7 @@ import {
 import type { OutputDevicesState } from '../../../../shared/profiles'
 import { errorMessage, invoke, on } from '../../api'
 import { AsyncButton, Button, Card, Field, Notice } from '../../components/ui'
-import { HelpLine, StatusChip } from '../../components/ds' // psound: HelpLine
+import { HelpLine, SettingRow, StatusChip } from '../../components/ds' // psound: HelpLine; planc: SettingRow
 import { useI18n } from '../../i18n'
 import { Level } from '../../levels'
 import { useApp } from '../../state'
@@ -289,10 +289,12 @@ export function GameEqField({ id, preset, disabled, save }: { id: string; preset
   const { t } = useI18n()
   const { state } = useFootEq()
   const ready = state !== null && state.file.connected && state.includePresent === true
-  const hint = preset !== null && state !== null && !ready ? t('footeq.profile.notConnected') : t('footeq.profile.hint')
+  const notConnected = preset !== null && state !== null && !ready
+  const hint = notConnected ? t('footeq.profile.notConnected') : t('footeq.profile.hint')
   return (
-    <Field label={t('profiles.kind.eq')} htmlFor={id} hint={<HelpLine text={hint} />} searchId="games.profile.eq"> {/* pplay: HelpLine */}
-      <select id={id} className="input" value={preset ?? ''} disabled={disabled} onChange={(e) => save(e.target.value === '' ? null : (e.target.value as EqPresetId))}>
+    // planc: a row of "When I play this game" (in its fold; a chosen EQ that is not connected opens the fold)
+    <SettingRow icon={SlidersHorizontal} tint="sound" title={t('profiles.kind.eq')} help={hint} tone={notConnected ? 'warn' : undefined} searchId="games.profile.eq">
+      <select id={id} className="input" aria-label={t('profiles.kind.eq')} value={preset ?? ''} disabled={disabled} onChange={(e) => save(e.target.value === '' ? null : (e.target.value as EqPresetId))}>
         <option value="">{t('profiles.ui.keep')}</option>
         {EQ_PRESET_IDS.map((p) => (
           <option key={p} value={p}>
@@ -300,6 +302,6 @@ export function GameEqField({ id, preset, disabled, save }: { id: string; preset
           </option>
         ))}
       </select>
-    </Field>
+    </SettingRow>
   )
 }

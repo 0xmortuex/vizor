@@ -8,7 +8,9 @@ import { requestSearchTab } from '../../search/tabs' // layout
 import { obsChoiceIsEmpty, type ObsStartAction, type ProfileObs } from '../../../../shared/obs'
 import type { ProfileSettings } from '../../../../shared/profiles'
 import { invoke } from '../../api'
-import { Button, Field } from '../../components/ui'
+import { Video } from 'lucide-react'
+import { Button } from '../../components/ui'
+import { SettingRow } from '../../components/ds' // planc: rows
 import { useI18n } from '../../i18n'
 import { useApp } from '../../state'
 import { useObs } from './use-obs'
@@ -29,10 +31,12 @@ export function ObsGameFields({ profile, disabled, idOf, save }: { profile: Prof
   const sceneMissing = current?.scene != null && !scenes.includes(current.scene)
   return (
     <>
-      <Field label={t('obs.profile.start')} htmlFor={idOf('obsstart')} searchId="games.profile.obs">
+      {/* planc: two rows of "When I play this game" (in its fold, Advanced) */}
+      <SettingRow min="advanced" icon={Video} tint="play" title={t('obs.profile.start')} searchId="games.profile.obs">
         <select
           id={idOf('obsstart')}
           className="input"
+          aria-label={t('obs.profile.start')}
           value={startValue}
           disabled={disabled}
           onChange={(e) => choose({ start: e.target.value === KEEP ? 'none' : (e.target.value as ObsStartAction), scene: current?.scene ?? null })}
@@ -41,12 +45,13 @@ export function ObsGameFields({ profile, disabled, idOf, save }: { profile: Prof
           <option value="record">{t('obs.profile.startRecord')}</option>
           <option value="replay">{t('obs.profile.startReplay')}</option>
         </select>
-      </Field>
-      <Field label={t('obs.profile.scene')} htmlFor={idOf('obsscene')} hint={connected ? t('obs.profile.hint') : t('obs.profile.notConnected')}>
+      </SettingRow>
+      <SettingRow min="advanced" icon={Video} tint="play" title={t('obs.profile.scene')} help={connected ? t('obs.profile.hint') : t('obs.profile.notConnected')}>
         <div className="obs-scene">
           <select
             id={idOf('obsscene')}
             className="input"
+            aria-label={t('obs.profile.scene')}
             value={current?.scene ?? KEEP}
             disabled={disabled || (!connected && current?.scene == null)}
             onChange={(e) => choose({ start: current?.start ?? 'none', scene: e.target.value === KEEP ? null : e.target.value })}
@@ -84,7 +89,7 @@ export function ObsGameFields({ profile, disabled, idOf, save }: { profile: Prof
             </Button>
           )}
         </div>
-      </Field>
+      </SettingRow>
     </>
   )
 }

@@ -1,6 +1,6 @@
 /* global document -- used inside page.waitForFunction callbacks, which run in the app page */
 // Small helpers the probe scripts share to move around the redesigned app (docs/DESIGN.md): the
-// navigation model (src/shared/nav.ts), the detail levels and the Games page's collapsed rows.
+// navigation model (src/shared/nav.ts), the detail levels and the Games page's game pages (planc step 3).
 // Everything here clicks inside the page, the way a person would; nothing calls IPC directly.
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -45,17 +45,19 @@ export async function goPage(page, id) {
 }
 
 /**
- * Games page: expand one game's row (its options) by the game's name.
+ * Games page: open one game's own page by the game's name (planc step 3: the list row's Open button; a game page
+ * that is open already is left through its "Games" crumb first). Returns the page content, which holds its sections.
  * @param {import('playwright-core').Page} page
  * @param {string} name
  */
 export async function openGameRow(page, name) {
+  const back = page.locator('.lyt-crumbs button').first()
+  if ((await back.count()) > 0) await back.click()
   const row = page.locator('section.game-row', { has: page.locator('.game-row-name strong', { hasText: name }) }).first()
   await row.waitFor({ timeout: 15000 })
-  const select = row.locator('.game-row-select')
-  if ((await select.getAttribute('aria-expanded')) !== 'true') await select.click()
-  await row.locator('.game-disclosure').first().waitFor({ timeout: 15000 })
-  return row
+  await row.locator('.game-row-open').click()
+  await page.locator('.lyt-crumbs [aria-current="page"]', { hasText: name }).waitFor({ timeout: 15000 })
+  return page.locator('main.content')
 }
 
 /**

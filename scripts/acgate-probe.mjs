@@ -137,9 +137,8 @@ try {
 
   // ---- Games: the game's Anti-cheat section ------------------------------------------------------
   await gotoPage(page, 'Games')
-  // the Games page lists collapsed rows: open the game, then More, then Anti-cheat
+  // planc step 3: open the game's own page, then Anti-cheat
   const row = await openGameRow(page, 'Probe Raiders')
-  await openDetails(row, 'More')
   await openDetails(row, 'Anti-cheat')
   const panel = page.locator('[data-testid="ac-panel"]').first()
   await panel.waitFor({ timeout: 15000 })

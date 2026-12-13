@@ -9,8 +9,9 @@ import type { OutputDevicesState, ProfileSettings } from '../../../shared/profil
 import { VOICEFX_PRESET_IDS, type VoiceFxPresetId } from '../../../shared/voicefx-effects'
 import { errorMessage, invoke } from '../api'
 import { useT } from '../i18n'
-import { Field, Notice } from '../components/ui'
-import { HelpLine } from '../components/ds' // pplay
+import { AudioLines, Volume2 } from 'lucide-react'
+import { Notice } from '../components/ui'
+import { SettingRow } from '../components/ds' // planc: rows
 import { useApp } from '../state' // volmerge
 import { RuleEditor } from './Audio/MixerRuleEditor' // volmerge: the same editor as Audio › App volumes
 
@@ -38,10 +39,12 @@ export function OutputField({ id, profile, disabled, save }: { id: string; profi
   const missing = chosen !== null && list !== null && !devices.some((d) => d.id === chosen.id)
   const problem = readError ?? list?.problem ?? null
   return (
-    <Field label={t('profiles.kind.output')} htmlFor={id} hint={problem !== null ? t('profiles.ui.outputProblem', { error: problem }) : <HelpLine text={t('profiles.ui.outputHint')} />} searchId="games.profile.output">
+    // planc: a row of "When I play this game"
+    <SettingRow icon={Volume2} tint="sound" title={t('profiles.kind.output')} help={problem !== null ? t('profiles.ui.outputProblem', { error: problem }) : t('profiles.ui.outputHint')} searchId="games.profile.output">
       <select
         id={id}
         className="input"
+        aria-label={t('profiles.kind.output')}
         value={chosen?.id ?? KEEP}
         disabled={disabled}
         onChange={(e) => {
@@ -58,7 +61,7 @@ export function OutputField({ id, profile, disabled, save }: { id: string; profi
         ))}
         {chosen !== null && (missing || list === null) && <option value={chosen.id}>{missing ? t('profiles.ui.outputMissing', { name: chosen.name }) : chosen.name}</option>}
       </select>
-    </Field>
+    </SettingRow>
   )
 }
 
@@ -79,8 +82,9 @@ function voiceFrom(v: string): ProfileSettings['voice'] {
 export function VoiceField({ id, profile, disabled, save }: { id: string; profile: ProfileSettings; disabled: boolean; save: Save }): ReactNode {
   const t = useT()
   return (
-    <Field label={t('profiles.kind.voice')} htmlFor={id} hint={<HelpLine text={t('profiles.ui.voiceHint')} />} searchId="games.profile.voice">
-      <select id={id} className="input" value={voiceValue(profile)} disabled={disabled} onChange={(e) => void save({ voice: voiceFrom(e.target.value) })}>
+    // planc: a row of "When I play this game" (in its fold)
+    <SettingRow icon={AudioLines} tint="sound" title={t('profiles.kind.voice')} help={t('profiles.ui.voiceHint')} searchId="games.profile.voice">
+      <select id={id} className="input" aria-label={t('profiles.kind.voice')} value={voiceValue(profile)} disabled={disabled} onChange={(e) => void save({ voice: voiceFrom(e.target.value) })}>
         <option value={KEEP}>{t('profiles.ui.keep')}</option>
         <option value="off">{t('profiles.value.voiceOff')}</option>
         <option value="on">{t('profiles.ui.voiceOnNow')}</option>
@@ -92,7 +96,7 @@ export function VoiceField({ id, profile, disabled, save }: { id: string; profil
           ))}
         </optgroup>
       </select>
-    </Field>
+    </SettingRow>
   )
 }
 
@@ -122,11 +126,8 @@ export function GameVolumesRule({ gameId, gameName, onRule }: { gameId: string; 
   }, [])
   const problem = readError ?? snap?.problem ?? null
   return (
-    <div className="gp-vol" data-search-id="games.profile.volumes" role="group" aria-labelledby={`gp-vol-title-${gameId}`}>
-      <span className="label" id={`gp-vol-title-${gameId}`}>
-        {t('profiles.ui.volumesTitle')}
-      </span>
-      <p className="small muted gp-vol-hint">{t('profiles.ui.volumesHint')}</p>
+    // planc: the title and hint are the row's (GameProfilePanel)
+    <div className="gp-vol" data-search-id="games.profile.volumes" role="group" aria-label={t('profiles.ui.volumesTitle')}>
       {problem !== null && <Notice tone="warn">{t('profiles.ui.volumesProblem', { error: problem })}</Notice>}
       {snap !== null && (
         <RuleEditor

@@ -78,7 +78,7 @@ try {
   await shot('debug')
 
   await set({ theme: 'light-blue', uiLevel: 'basic', uiDebug: false })
-  await win.evaluate(() => globalThis.document.querySelector('.games-list')?.scrollIntoView({ block: 'start' }))
+  await win.evaluate(() => globalThis.document.querySelector('.game-row')?.scrollIntoView({ block: 'start' }))
   await sleep(500)
   await shot('slow-light')
 

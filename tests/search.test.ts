@@ -8,6 +8,7 @@ import path from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { flattenResults, normalize, scoreSearchItem, searchChoice, searchListed, searchResults, searchTag, assertUniqueIds, type SearchItem } from '../src/shared/search'
 import { allKeys } from '../src/shared/i18n'
+import { GAME_PAGE, openGamePage } from '../src/renderer/src/pages/games-logic'
 
 const item = (over: Partial<SearchItem> & Pick<SearchItem, 'id' | 'title'>): SearchItem => ({ kind: 'setting', where: '', keywords: [], min: 'basic', ...over })
 
@@ -156,6 +157,43 @@ describe('the registry', () => {
         if (d.kind !== 'setting' || !d.anchor) continue
         expect(text.includes(`searchId="${d.anchor}"`) || text.includes(`data-search-id="${d.anchor}"`), d.anchor).toBe(true)
       }
+    })
+  })
+
+  // planc step 3: a game's settings live on its own page (`games/<id>`), no longer in an expanded card of the list
+  describe('per-game entries open the game page', () => {
+    let defs: readonly import('../src/renderer/src/search/registry').SearchDef[] = []
+    beforeAll(async () => {
+      await Promise.all([
+        import('../src/renderer/src/search/entries-play'),
+        import('../src/renderer/src/search/entries-f-profiles'),
+        import('../src/renderer/src/search/entries-launch'),
+        import('../src/renderer/src/search/entries-nvprofile'),
+        import('../src/renderer/src/search/entries-profaudio'),
+        import('../src/renderer/src/search/entries-corepark'),
+        import('../src/renderer/src/search/entries-footeq'),
+        import('../src/renderer/src/search/entries-obs')
+      ])
+      defs = (await import('../src/renderer/src/search/registry')).registeredSearch()
+    })
+
+    it('every setting on the Games page routes to the game page view', () => {
+      const games = defs.filter((d) => d.kind === 'setting' && d.page === 'games')
+      // the plan's list: games.play, the profile, resolution, CPU, Game EQ, NVIDIA, output, voice, OBS, bypass, gamma, boost preset
+      for (const id of ['games.play', 'games.profile', 'games.profile.resolution', 'games.profile.cpu', 'games.profile.eq', 'games.nvprofile', 'games.profile.output', 'games.profile.voice', 'games.profile.obs', 'p.play.games.games.bypassWhenStarts', 'p.play.games.games.gammaWhilePlaying', 'games.boostPreset']) {
+        expect(games.map((d) => d.id), id).toContain(id)
+      }
+      for (const d of games) expect(d.kind === 'setting' ? d.tab : null, d.id).toBe(GAME_PAGE)
+    })
+
+    it('opens the game asked for, else the first game; with no games the list', () => {
+      const games = [{ id: 'roblox' }, { id: 'cs2' }]
+      expect(openGamePage(GAME_PAGE, 'cs2', games)).toBe('cs2')
+      expect(openGamePage(GAME_PAGE, null, games)).toBe('roblox')
+      expect(openGamePage(GAME_PAGE, 'deleted-game', games)).toBe('roblox')
+      expect(openGamePage(GAME_PAGE, null, [])).toBeNull()
+      expect(openGamePage(GAME_PAGE, 'cs2', [])).toBeNull()
+      expect(openGamePage('list', 'cs2', games)).toBeNull()
     })
   })
 })

@@ -40,7 +40,7 @@ export const footeq = {
   'lineGone.body': 'Bir şey Equalizer APO’nun config.txt dosyasından “Include: vizor.txt” satırını kaldırdı, bu yüzden ön ayar duyulmuyor. Geri eklemek için yeniden bağlanın.',
   configProblem: 'config.txt okunamadı: {error}',
 
-  preset: 'Ön ayar',
+  preset: 'Hazır ayar',
   presetRun: 'Oyun EQ ön ayarı değiştiriliyor',
   presetHintOff: 'Bağlı değil: ön ayar kaydedilir ve bağlandığınızda kullanılır.',
   preamp: 'Yükseltilen sesler bozulmasın diye ses {db} dB kısıldı.',
