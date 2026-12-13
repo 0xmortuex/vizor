@@ -20,8 +20,8 @@ import {
 } from '../../../../shared/limiter'
 import type { Translate } from '../../../../shared/i18n'
 import { errorMessage, invoke } from '../../api'
-import { AsyncButton, Card, CheckRow, Notice, Segmented, Spinner, SwitchRow } from '../../components/ui'
-import { StatusChip } from '../../components/ds'
+import { AsyncButton, Card, CheckRow, Notice, Segmented, Spinner, Switch, SwitchRow } from '../../components/ui'
+import { Rows, SettingRow, StatusChip } from '../../components/ds' // psound: Rows, SettingRow
 import { Level } from '../../levels'
 import { useI18n } from '../../i18n'
 import './limiter.css'
@@ -136,7 +136,12 @@ export function LimiterCard({ run }: { run: Run }): ReactNode {
         )}
         {snap && s && (
           <>
-            <SwitchRow searchId="limiter.switch" title={t('limiter.card.switch')} desc={t('limiter.card.desc')} checked={s.enabled} onChange={(v) => save({ enabled: v })} />
+            {/* psound: the text diet: one line, the rest behind More */}
+            <Rows>
+              <SettingRow searchId="limiter.switch" title={t('limiter.card.switch')} help={t('limiter.card.desc')}>
+                <Switch label={t('limiter.card.switch')} checked={s.enabled} onChange={(v) => save({ enabled: v })} />
+              </SettingRow>
+            </Rows>
             <div className="limiter-state" role="status">
               <StatusChip tone={stateLine(t, snap).tone}>{s.enabled ? t('ui.ds.on') : t('ui.ds.off')}</StatusChip>
               <span className="small">{stateLine(t, snap).text}</span>

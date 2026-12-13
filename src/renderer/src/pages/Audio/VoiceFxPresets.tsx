@@ -11,7 +11,8 @@ import { Activity, Bot, ChevronsDown, ChevronsUp, Headphones, Mountain, Radio, R
 import type { VoiceFxSnapshot } from '../../../../shared/voicefx'
 import { estimatedDelayMs, liveDelayMs, noiseDelayMs, presetFor, VOICEFX_EFFECT_RANGES, VOICEFX_PRESET_IDS, type VoiceFxDebug, type VoiceFxEffectKey, type VoiceFxPresetId } from '../../../../shared/voicefx-effects'
 import { errorMessage, invoke } from '../../api'
-import { SectionHeader, StatusChip, TileGrid } from '../../components/ds'
+import { More, Section, StatusChip, TileGrid } from '../../components/ds' // psound: Section
+import { splitHelp } from '../../../../shared/layout' // psound
 import { Button, Card, Field, Notice } from '../../components/ui'
 import { NoiseSuppressorDebug } from './VoiceFxNoise' // dfn
 import { useI18n } from '../../i18n'
@@ -37,14 +38,16 @@ export function VoicePresets({ snap, take, disabled }: { snap: VoiceFxSnapshot; 
   const oldEngine = known && !snap.engineFeatures.includes('effects')
   const canPreview = !disabled && !snap.speaking && !(known && !snap.engineFeatures.includes('preview'))
   const name = (id: VoiceFxPresetId): string => t(`audio.vfx.preset.${id}`)
+  const help = splitHelp(t('audio.vfx.preset.sub')) // psound: the text diet
   return (
-    <section className="stack vfx-presets" aria-label={t('audio.vfx.preset.title')}>
-      <SectionHeader
-        searchId="audio.vfx.presets"
-        title={t('audio.vfx.preset.title')}
-        sub={t('audio.vfx.preset.sub')}
-        actions={chosen === 'custom' ? <StatusChip tone="info">{t('audio.vfx.preset.custom')}</StatusChip> : undefined}
-      />
+    <Section
+      searchId="audio.vfx.presets"
+      title={t('audio.vfx.preset.title')}
+      sub={help.line}
+      actions={chosen === 'custom' ? <StatusChip tone="info">{t('audio.vfx.preset.custom')}</StatusChip> : undefined}
+    >
+    <div className="stack vfx-presets">
+      {help.more && <More title={t('audio.vfx.preset.title')}>{help.more}</More>}
       {oldEngine && <Notice tone="warn">{t('audio.vfx.preset.oldEngine', { version: snap.engineVersion ?? '?' })}</Notice>}
       {chosen === 'custom' && <p className="small muted" style={{ margin: 0 }}>{t('audio.vfx.preset.customHint')}</p>}
       <TileGrid columns={3}>
@@ -87,7 +90,8 @@ export function VoicePresets({ snap, take, disabled }: { snap: VoiceFxSnapshot; 
       <p className="sr-only" aria-live="polite" role="status">
         {snap.previewing ? t('audio.vfx.preset.playing', { preset: name(snap.previewing) }) : ''}
       </p>
-    </section>
+    </div>
+    </Section>
   )
 }
 

@@ -12,7 +12,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react'
 import { ExternalLink, Headphones, RefreshCw } from 'lucide-react'
 import type { TeammatesPatch, TeammatesSnapshot, TeammatesSuppressor } from '../../../../shared/teammates'
 import { errorMessage, invoke, on } from '../../api'
-import { SettingRow } from '../../components/ds'
+import { HelpLine, SettingRow } from '../../components/ds' // psound: HelpLine
 import { AsyncButton, Badge, Button, Card, Field, Notice, Segmented, Spinner, SwitchRow } from '../../components/ui'
 import { useI18n } from '../../i18n'
 import { Level } from '../../levels'
@@ -72,9 +72,9 @@ function TeammatesBody({ snap, setSnap, run }: { snap: TeammatesSnapshot; setSna
 
   return (
     <div className="stack">
-      <p className="small muted" style={{ margin: 0 }}>
-        {t('audio.mate.desc')}
-      </p>
+      <div className="small muted stack tight">
+        <HelpLine text={t('audio.mate.desc')} /> {/* psound: text diet */}
+      </div>
       {snap.loadError && (
         <Notice tone="danger" title={t('audio.mate.loadErrorTitle')}>
           {snap.loadError}

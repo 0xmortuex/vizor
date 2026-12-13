@@ -1,27 +1,28 @@
 /* Audio page: the strip, the tabs, the routing picture. Tokens only, so both themes and the contrast check apply. */
-.audio-strip {
+/* psound: the strip is a compact PageHero (components/layout.tsx); it stays sticky so Stop all sounds is always in reach */
+.audio-strip.lyt-hero {
   position: sticky;
   top: 0;
   z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 18px;
-  padding: 10px 14px;
-  margin-bottom: 16px;
-  border-radius: var(--radius);
-  border: 1px solid var(--panel-border-strong);
-  /* solid: page content scrolls under it */
-  background-color: var(--bg);
-  background-image: linear-gradient(var(--panel-raised), var(--panel-raised));
+  margin-bottom: var(--space-4);
+  /* solid: page content scrolls under it (the panel colour is see-through) */
+  background:
+    radial-gradient(circle at 44px 50%, color-mix(in srgb, var(--hero-tone) 18%, transparent), transparent 220px),
+    linear-gradient(var(--surface-card, var(--panel)), var(--surface-card, var(--panel))),
+    var(--bg);
   box-shadow: var(--shadow);
 }
 
-.audio-strip-group {
-  display: flex;
+.audio-strip .lyt-hero-main {
+  flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  min-width: 0;
+  gap: var(--space-2) var(--space-5);
+}
+
+.audio-strip .lyt-hero-title {
+  font-size: 18px;
+  white-space: nowrap;
 }
 
 .audio-strip-meter {
@@ -45,7 +46,22 @@
 }
 
 .audio-tabs {
-  margin-bottom: 16px;
+  margin: var(--space-5) 0 var(--space-4);
+}
+
+/* psound: the notice stack spaces its notices itself */
+.audio-notices > .devwatch-notices,
+.audio-notices > .audio-help {
+  margin-block: 0;
+}
+
+.audio-notices > .audio-help > summary {
+  padding-block: 0;
+}
+
+/* the hero already has its gap below */
+.audio-strip + .audio-notices {
+  margin-top: 0;
 }
 
 .audio-flow {

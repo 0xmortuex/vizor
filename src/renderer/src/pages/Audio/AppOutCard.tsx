@@ -8,6 +8,7 @@ import { Headphones, RotateCcw } from 'lucide-react'
 import type { AppOutApp, AppOutDevice, AppOutFlow, AppOutState } from '../../../../shared/appout'
 import { errorMessage, invoke } from '../../api'
 import { Badge, Button, Card, Notice, Spinner } from '../../components/ui'
+import { HelpLine } from '../../components/ds' // psound
 import { Level } from '../../levels'
 import { useT } from '../../i18n'
 import './appout.css'
@@ -151,9 +152,9 @@ export function AppOutCard({ run }: { run: Run }): ReactNode {
       }
     >
       <div className="stack" style={{ gap: 12 }}>
-        <p className="small muted" style={{ margin: 0 }}>
-          {t('appout.intro')}
-        </p>
+        <div className="small muted stack tight">
+          <HelpLine text={t('appout.intro')} /> {/* psound: text diet */}
+        </div>
         {state.safeMode && (
           <Notice tone="info" title={t('appout.safeMode')}>
             {t('appout.safeModeBody')}

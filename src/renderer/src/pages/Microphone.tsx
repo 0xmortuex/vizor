@@ -21,7 +21,8 @@ import {
 import { plainMicEngineError } from '../../../shared/friendly'
 import { errorMessage, invoke, on } from '../api'
 import { DependencyCard } from '../components/DependencyCard' // deps
-import { AsyncButton, Badge, Button, Card, Field, Notice, Segmented, SwitchRow } from '../components/ui'
+import { AsyncButton, Badge, Button, Card, Field, Notice, Segmented, Switch, SwitchRow } from '../components/ui'
+import { CardGrid, Rows, Section, SettingRow } from '../components/ds' // psound
 import type { Formatter } from '../../../shared/i18n'
 import { useI18n, useT } from '../i18n'
 import { keep, rich } from './Audio/rich'
@@ -237,15 +238,10 @@ export function useMicSnapshot(): { snap: MicSnapshot | null; loadError: string 
 
 /** The microphone tab of the Audio page: sound, live levels, devices, startup, import. Start and Stop live in the Audio page's top strip. */
 export function MicPanel({ snap, run }: { snap: MicSnapshot; run: <T>(label: string, action: () => Promise<T>, okText?: string) => Promise<T | undefined> }): ReactNode {
-  const { status, app } = snap
-  const { t, fmt } = useI18n()
+  const { status } = snap
+  const t = useT()
   const send = useCallback((patch: MicSettingsPatch) => run(t('mic.run.microphone'), () => invoke('mic:set', patch)).then(() => undefined), [run, t])
   const { settings: s, change } = usePendingSettings(snap, send)
-  const [importPath, setImportPath] = useState(app.importPath ?? '')
-  const [importResult, setImportResult] = useState<MicImportResult | null>(null)
-  const [enginePath, setEnginePath] = useState(app.enginePath ?? '')
-  const importId = useId()
-  const engineId = useId()
 
   const slider = (k: MicNumericKey, v: number): void => change({ [k]: v } as MicSettingsPatch)
   const devices = status.devices
@@ -258,8 +254,8 @@ export function MicPanel({ snap, run }: { snap: MicSnapshot; run: <T>(label: str
   const customPending = preset === 'Custom'
 
   return (
-    <div>
-      <div className="stack mic-notices" style={{ marginBottom: 16 }}>
+    <>
+      <div className="lyt-stack mic-notices">
         {status.phase === 'starting' && (
           <Notice tone="info" title={t('mic.notice.startingTitle')}>
             {t('mic.notice.starting')}
@@ -328,7 +324,8 @@ export function MicPanel({ snap, run }: { snap: MicSnapshot; run: <T>(label: str
         {cableMissing && <DependencyCard id="vbcable" /> /* deps */}
       </div>
 
-      <div className="grid cols-2">
+      <Section title={t('psound.mic.sec.voice')} sub={t('psound.mic.sec.voiceSub')}>
+      <CardGrid columns={2}>
         <Card searchId="p.sound.microphone.mic.sound.title" title={t('mic.sound.title')} icon={SlidersHorizontal} actions={<Badge tone={customPending ? 'accent' : 'default'}>{micPresetLabel(preset, t)}</Badge>}>
           <div className="stack">
             <div className="field">
@@ -351,10 +348,16 @@ export function MicPanel({ snap, run }: { snap: MicSnapshot; run: <T>(label: str
             <MicSlider k="drive" label={t('mic.sound.drive')} hint={t('mic.sound.driveHint')} value={s.drive} onChange={slider} />
             <MicSlider k="clarity" label={t('mic.sound.clarity')} value={s.clarity} onChange={slider} />
             <MicSlider k="denoise" label={t('mic.sound.denoise')} value={s.denoise} onChange={slider} />
-            <SwitchRow searchId="p.sound.microphone.mic.sound.steady" title={t('mic.sound.steady')} desc={t('mic.sound.steadyDesc')} checked={s.auto_level} onChange={(v) => change({ auto_level: v })} />
-            <SwitchRow searchId="p.sound.microphone.mic.sound.gate" title={t('mic.sound.gate')} desc={t('mic.sound.gateDesc')} checked={s.gate} onChange={(v) => change({ gate: v })} />
+            <Rows>
+              <SwitchRow searchId="p.sound.microphone.mic.sound.steady" title={t('mic.sound.steady')} desc={t('mic.sound.steadyDesc')} checked={s.auto_level} onChange={(v) => change({ auto_level: v })} />
+              <SwitchRow searchId="p.sound.microphone.mic.sound.gate" title={t('mic.sound.gate')} desc={t('mic.sound.gateDesc')} checked={s.gate} onChange={(v) => change({ gate: v })} />
+            </Rows>
             {s.gate && <MicSlider k="gate_threshold" label={t('mic.sound.gateThreshold')} value={s.gate_threshold} onChange={slider} />}
-            <SwitchRow searchId="p.sound.microphone.mic.sound.callSafe" title={t('mic.sound.callSafe')} desc={t('mic.sound.callSafeDesc')} checked={s.call_safe} onChange={(v) => change({ call_safe: v })} />
+            <Rows>
+              <SettingRow searchId="p.sound.microphone.mic.sound.callSafe" title={t('mic.sound.callSafe')} help={t('mic.sound.callSafeDesc')}>
+                <Switch label={t('mic.sound.callSafe')} checked={s.call_safe} onChange={(v) => change({ call_safe: v })} />
+              </SettingRow>
+            </Rows>
             <Level min="advanced"><details className="mic-advanced">
               <summary>{t('mic.sound.advanced')}</summary>
               <div className="stack" style={{ marginTop: 12 }}>
@@ -395,13 +398,11 @@ export function MicPanel({ snap, run }: { snap: MicSnapshot; run: <T>(label: str
                 onChange={(v) => change({ output_name: v })}
                 hint={t('mic.devices.sendToHint')}
               />
-              <SwitchRow searchId="p.sound.microphone.mic.devices.hear"
-                title={t('mic.devices.hear')}
-                desc={t('mic.devices.hearDesc')}
-                checked={status.monitoring}
-                disabled={!status.running}
-                onChange={(v) => void run(t('mic.run.hearYourself'), () => invoke('mic:monitor', v))}
-              />
+              <Rows>
+                <SettingRow searchId="p.sound.microphone.mic.devices.hear" title={t('mic.devices.hear')} help={t('mic.devices.hearDesc')}>
+                  <Switch label={t('mic.devices.hear')} checked={status.monitoring} disabled={!status.running} onChange={(v) => void run(t('mic.run.hearYourself'), () => invoke('mic:monitor', v))} />
+                </SettingRow>
+              </Rows>
               <DevicePicker label={t('mic.devices.headphones')} value={s.monitor_name} options={devices?.outputs ?? []} onChange={(v) => change({ monitor_name: v })} />
               <p className="faint small" style={{ margin: 0 }}>
                 {t('mic.devices.nextStart')}
@@ -409,9 +410,27 @@ export function MicPanel({ snap, run }: { snap: MicSnapshot; run: <T>(label: str
             </div>
           </Card>
         </div>
-      </div>
+      </CardGrid>
+      </Section>
+      <p className="sr-only" aria-live="polite" role="status">
+        {status.running ? t('mic.status.on') : t('mic.status.off')}
+      </p>
+    </>
+  )
+}
 
-      <div className="grid cols-2" style={{ marginTop: 16 }}>
+/** psound: the Microphone tab's Advanced section: startup, import from Mic Boost and the engine file. */
+export function MicEngineSection({ snap, run }: { snap: MicSnapshot; run: <T>(label: string, action: () => Promise<T>, okText?: string) => Promise<T | undefined> }): ReactNode {
+  const { status, app } = snap
+  const { t, fmt } = useI18n()
+  const [importPath, setImportPath] = useState(app.importPath ?? '')
+  const [importResult, setImportResult] = useState<MicImportResult | null>(null)
+  const [enginePath, setEnginePath] = useState(app.enginePath ?? '')
+  const importId = useId()
+  const engineId = useId()
+  return (
+    <Section min="advanced" title={t('psound.mic.sec.engine')} sub={t('psound.mic.sec.engineSub')}>
+      <CardGrid columns={2}>
         <Card searchId="p.sound.microphone.mic.startup.title" min="advanced" title={t('mic.startup.title')} icon={Power}>
           <div className="stack tight">
             <SwitchRow searchId="p.sound.microphone.mic.startup.processing"
@@ -480,10 +499,7 @@ export function MicPanel({ snap, run }: { snap: MicSnapshot; run: <T>(label: str
             </p>
           </div>
         </Card>
-      </div>
-      <p className="sr-only" aria-live="polite" role="status">
-        {status.running ? t('mic.status.on') : t('mic.status.off')}
-      </p>
-    </div>
+      </CardGrid>
+    </Section>
   )
 }

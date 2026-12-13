@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Play, Square } from 'lucide-react'
+import { Mic, MicOff, Play, Square } from 'lucide-react'
 import { dbToFraction, EMPTY_METERS, type MicSnapshot } from '../../../../shared/mic'
 import type { SoundsSnapshot } from '../../../../shared/sounds'
 import { invoke, on } from '../../api'
 import { AsyncButton, Badge } from '../../components/ui'
+import { PageHero, type HeroTone } from '../../components/ds' // psound
 import { useI18n, useT } from '../../i18n'
 import type { Translate } from '../../../../shared/i18n'
 
@@ -57,41 +58,52 @@ export function AudioStrip({ mic, sounds, run }: { mic: MicSnapshot; sounds: Sou
   const noEngine = status.engine.path === null
   const b = engineBadge(status, t)
   const playing = sounds?.playing.length ?? 0
+  // psound: the strip is the page's hero now: compact (one line) and still sticky, so Stop all sounds stays in reach
+  const tone: HeroTone = b.tone === 'default' ? 'accent' : b.tone
   return (
-    <div className="audio-strip" role="region" aria-label={t('audio.strip.region')}>
-      <div className="audio-strip-group">
-        <Badge tone={b.tone} live={b.live}>
-          {b.text}
-        </Badge>
-        {status.running ? (
-          <AsyncButton size="small" variant="danger" icon={Square} onRun={() => run(t('audio.strip.stopRun'), () => invoke('mic:stop'))} disabled={busy}>
-            {t('audio.strip.stop')}
+    <PageHero
+      compact
+      className="audio-strip"
+      label={t('audio.strip.region')}
+      tone={tone}
+      state={status.phase}
+      icon={status.running ? Mic : MicOff}
+      title={b.text}
+      status={
+        <>
+          {playing > 0 && (
+            <Badge tone="ok" live>
+              {t('audio.strip.playing', { count: playing })}
+            </Badge>
+          )}
+          {sounds?.ducked && <Badge tone="accent">{t('audio.strip.micLowered')}</Badge>}
+        </>
+      }
+      actions={
+        <>
+          {status.running ? (
+            <AsyncButton size="small" variant="danger" icon={Square} onRun={() => run(t('audio.strip.stopRun'), () => invoke('mic:stop'))} disabled={busy}>
+              {t('audio.strip.stop')}
+            </AsyncButton>
+          ) : (
+            <AsyncButton
+              size="small"
+              variant="primary"
+              icon={Play}
+              onRun={() => run(t('audio.strip.startRun'), () => invoke('mic:start'))}
+              disabled={busy || blocked || noEngine}
+              title={noEngine ? t('audio.strip.noEngine') : blocked ? t('audio.strip.blocked') : undefined}
+            >
+              {t('audio.strip.start')}
+            </AsyncButton>
+          )}
+          <AsyncButton size="small" icon={Square} onRun={() => run(t('audio.strip.stopAll'), () => invoke('sounds:stop', null))}>
+            {t('audio.strip.stopAll')}
           </AsyncButton>
-        ) : (
-          <AsyncButton
-            size="small"
-            variant="primary"
-            icon={Play}
-            onRun={() => run(t('audio.strip.startRun'), () => invoke('mic:start'))}
-            disabled={busy || blocked || noEngine}
-            title={noEngine ? t('audio.strip.noEngine') : blocked ? t('audio.strip.blocked') : undefined}
-          >
-            {t('audio.strip.start')}
-          </AsyncButton>
-        )}
-      </div>
+        </>
+      }
+    >
       <StripMeter running={status.running} />
-      <div className="audio-strip-group">
-        {playing > 0 && (
-          <Badge tone="ok" live>
-            {t('audio.strip.playing', { count: playing })}
-          </Badge>
-        )}
-        {sounds?.ducked && <Badge tone="accent">{t('audio.strip.micLowered')}</Badge>}
-        <AsyncButton size="small" icon={Square} onRun={() => run(t('audio.strip.stopAll'), () => invoke('sounds:stop', null))}>
-          {t('audio.strip.stopAll')}
-        </AsyncButton>
-      </div>
       {status.error && !busy && status.phase !== 'ready' && <p className="audio-strip-error">{status.error}</p>}
       <p className="sr-only" role="status" aria-live="polite">
         {playing > 0
@@ -102,6 +114,6 @@ export function AudioStrip({ mic, sounds, run }: { mic: MicSnapshot; sounds: Sou
             ? t('audio.strip.srOn')
             : t('audio.strip.srOff')}
       </p>
-    </div>
+    </PageHero>
   )
 }

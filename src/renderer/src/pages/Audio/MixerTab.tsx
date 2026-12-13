@@ -6,6 +6,7 @@ import { errorMessage, invoke } from '../../api'
 import { Badge, Button, Card, Notice, Spinner } from '../../components/ui'
 import { useApp } from '../../state'
 import { useI18n, useT } from '../../i18n'
+import { HelpLine } from '../../components/ds' // psound
 
 // mixer: begin
 type Run = <T>(label: string, action: () => Promise<T>, okText?: string) => Promise<T | undefined>
@@ -116,10 +117,10 @@ export function MixerTab({ run }: { run: Run }): ReactNode {
   }
 
   return (
-    <div className="stack" style={{ gap: 16 }}>
-      <p className="small muted" style={{ margin: 0 }}>
-        {t('audio.mixer.intro')}
-      </p>
+    <div className="lyt-stack">
+      <div className="small muted stack tight">
+        <HelpLine text={t('audio.mixer.intro')} /> {/* psound: the text diet, the rest behind More */}
+      </div>
       {snap.safeMode && (
         <Notice tone="info" title={t('audio.mixer.safeMode')}>
           {t('audio.mixer.safeModeBody')}
@@ -191,9 +192,9 @@ export function MixerTab({ run }: { run: Run }): ReactNode {
       )}
 
       <Card searchId="p.sound.audio.mixertab.audio.mixer.ruleTitle" title={t('audio.mixer.ruleTitle')} icon={Gamepad2}>
-        <p className="small muted" style={{ marginTop: 0 }}>
-          {t('audio.mixer.ruleIntro')}
-        </p>
+        <div className="small muted stack tight" style={{ marginBottom: 12 }}>
+          <HelpLine text={t('audio.mixer.ruleIntro')} title={t('audio.mixer.ruleTitle')} /> {/* psound */}
+        </div>
         {data.games.length === 0 ? (
           <p className="small muted" style={{ margin: 0 }}>
             {t('audio.mixer.noGames')}
