@@ -844,3 +844,22 @@ input[type='range'].slider:disabled {
     transition: none;
   }
 }
+
+/* ---- the readiness ring on Home (controls.tsx ReadyRing), in the hero's tone; still, no animation */
+.ready-ring {
+  --p: 0;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--surface-card, var(--panel)) 78%, transparent 80% 100%),
+    conic-gradient(var(--hero-tone, var(--accent)) calc(var(--p) * 1%), var(--input) 0);
+}
+
+.ready-ring b {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}

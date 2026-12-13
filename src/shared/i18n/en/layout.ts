@@ -118,7 +118,15 @@ export const layout = {
   'dash.sec.recap': 'Last game',
   'dash.sec.recapSub': 'How your last match ran.',
   'dash.sec.activity': 'Activity',
-  'dash.sec.activitySub': 'Network, running games and recent sessions.',
+  'dash.sec.activitySub': 'Network and recent sessions.',
   'dash.sec.shortcuts': 'Shortcuts',
-  'dash.sec.shortcutsSub': 'Quick strip and scenes.'
+  'dash.sec.shortcutsSub': 'Quick strip and scenes.',
+  // planc step 2: Home
+  'dash.sec.games': 'Your games',
+  'dash.sec.gamesSub': 'Open a game to set it up, boost it or play.',
+  'dash.game.open': 'Open',
+  'dash.game.notRunning': 'Not running',
+  'dash.game.boosted': 'Running, boosted',
+  'dash.game.all': 'All games ({count})',
+  'ring.label': '{passed} of {total} checks passed in the last Doctor scan'
 } as const satisfies AreaCatalog

@@ -32,7 +32,7 @@ vi.mock('../src/renderer/src/search/tabs', () => ({
 // The renderer's .tsx is not part of this tsconfig (no JSX there): load it by a path tsc does not follow.
 type Comp = FunctionComponent<Record<string, unknown>>
 const dsPath = '../src/renderer/src/components/ds'
-const { CardGrid, Fold, More, PageHeader, PageHero, Rows, Section, SettingRow, Slider, SubNavViews, Tile } = (await import(/* @vite-ignore */ dsPath)) as Record<'CardGrid' | 'Fold' | 'More' | 'PageHeader' | 'PageHero' | 'Rows' | 'Section' | 'SettingRow' | 'Slider' | 'SubNavViews' | 'Tile', Comp>
+const { CardGrid, Fold, More, PageHeader, PageHero, ReadyRing, Rows, Section, SettingRow, Slider, SubNavViews, Tile } = (await import(/* @vite-ignore */ dsPath)) as Record<'CardGrid' | 'Fold' | 'More' | 'PageHeader' | 'PageHero' | 'ReadyRing' | 'Rows' | 'Section' | 'SettingRow' | 'Slider' | 'SubNavViews' | 'Tile', Comp>
 const controlsPath = '../src/renderer/src/components/controls'
 const { sliderFill } = (await import(/* @vite-ignore */ controlsPath)) as { sliderFill: (value: number, min: number, max: number) => number }
 
@@ -205,6 +205,17 @@ describe('the layout components', () => {
     expect(out).toContain('--fill:25%')
     expect(out).toContain('aria-label="Volume"')
     expect(out).toContain('step="5"')
+  })
+
+  it('ReadyRing: passed of total as a labelled image; an empty ring before the first scan', () => {
+    const out = html(h(ReadyRing, { passed: 80, total: 100, label: '80 of 100 checks passed' }))
+    expect(out).toContain('role="img"')
+    expect(out).toContain('aria-label="80 of 100 checks passed"')
+    expect(out).toContain('--p:80')
+    expect(out).toContain('80/100')
+    const none = html(h(ReadyRing, { passed: null, total: null, label: 'Doctor not run yet' }))
+    expect(none).toContain('--p:0')
+    expect(none).toContain('>-<')
   })
 
   it('More: a native disclosure with its own label', () => {

@@ -12,7 +12,7 @@ import { compareVersions, NVIDIA_PRODUCTS_URL, type DriverError, type DriverSnap
 import type { Translate } from '../../../../shared/i18n'
 import { errorMessage, invoke } from '../../api'
 import { AsyncButton, Button, Card, Notice, Segmented, Spinner } from '../../components/ui'
-import { StatusChip, Tile } from '../../components/ds'
+import { SettingRow, StatusChip } from '../../components/ds'
 import { Level } from '../../levels'
 import { useI18n, useT } from '../../i18n'
 import { useApp } from '../../state'
@@ -326,7 +326,8 @@ export function DriverCard(): ReactNode {
 }
 
 /** Dashboard: one tile, only while a newer driver exists for the main card. */
-export function DriverTile(): ReactNode {
+/** planc step 2: a row on Home, only while a newer graphics driver exists; opens the Doctor, where the driver card is. */
+export function DriverRow(): ReactNode {
   const { go } = useApp()
   const t = useT()
   const { snap } = useDriver()
@@ -334,13 +335,10 @@ export function DriverTile(): ReactNode {
   const s = snap.statuses[snap.primary] as GpuDriverStatus
   if (s.state !== 'update' || !s.latest) return null
   return (
-    <Tile
-      label={t('driver.tile.label')}
-      value={t('driver.tile.value', { latest: s.latest.version })}
-      hint={t('driver.tile.hint', { version: installed(s) })}
-      icon={MonitorCog}
-      ariaLabel={t('driver.tile.aria', { version: installed(s), latest: s.latest.version })}
-      onClick={() => go('doctor')}
-    />
+    <SettingRow icon={MonitorCog} tint="display" title={t('driver.tile.label')} desc={`${t('driver.tile.value', { latest: s.latest.version })} · ${t('driver.tile.hint', { version: installed(s) })}`}>
+      <Button aria-label={t('driver.tile.aria', { version: installed(s), latest: s.latest.version })} onClick={() => go('doctor')}>
+        {t('layout.dash.game.open')}
+      </Button>
+    </SettingRow>
   )
 }

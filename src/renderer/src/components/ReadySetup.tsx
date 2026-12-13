@@ -5,14 +5,14 @@
  * src/shared/friendly.ts and are unit tested.
  */
 import { useEffect, useState, type ReactNode } from 'react'
-import { CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { deriveReadyCheck, type ReadyInput } from '../../../shared/friendly'
 import type { DoctorReport } from '../../../shared/doctor'
 import { invoke, on } from '../api'
 import { useApp } from '../state'
 import { useT } from '../i18n'
 import { Button } from './ui'
-import { PageHero } from './ds' // layout
+import { PageHero, ReadyRing } from './ds' // layout; planc: ReadyRing
 import { ForecastSummary, type ForecastState } from './ForecastPanel' // forecast
 import { ReadyFolded, ReadyGotIt, useForecasts, useReadyHide } from './ReadyHide' // dashwarn
 import './friendly.css'
@@ -21,7 +21,7 @@ import './friendly.css'
  * The newest saved Doctor scan's counts (planc: read, never run: the Dashboard no longer scans on open). `null` while
  * unread, when the Doctor never ran, or when the read failed; a newly finished scan is read again.
  */
-function useDoctorCounts(): { counts: ReadyInput['doctor']; settled: boolean } { // dashwarn: settled = read or failed ("Got it" waits for it)
+function useDoctorCounts(): { counts: ReadyInput['doctor']; settled: boolean; passed: number | null; total: number | null } { // dashwarn: settled = read or failed ("Got it" waits for it)
   const [report, setReport] = useState<DoctorReport | null>(null)
   const [settled, setSettled] = useState(false) // dashwarn
   useEffect(() => {
@@ -43,9 +43,9 @@ function useDoctorCounts(): { counts: ReadyInput['doctor']; settled: boolean } {
       off()
     }
   }, [])
-  if (!report) return { counts: null, settled }
+  if (!report) return { counts: null, settled, passed: null, total: null }
   const audio = report.checks.filter((c) => c.group === 'audio')
-  return { settled: true, counts: {
+  return { settled: true, passed: report.counts.pass, total: report.counts.pass + report.counts.warn + report.counts.fail, counts: {
     fail: report.counts.fail,
     warn: report.counts.warn,
     audioFail: audio.filter((c) => c.status === 'fail').length,
@@ -72,7 +72,7 @@ function ForecastLine({ gameId, name, state }: { gameId: string; name: string; s
 export function ReadyCard(): ReactNode {
   const { data, status, go, info } = useApp()
   const t = useT()
-  const { counts: doctor, settled: doctorSettled } = useDoctorCounts() // dashwarn
+  const { counts: doctor, settled: doctorSettled, passed, total } = useDoctorCounts() // dashwarn; planc: passed/total for the ring
   const hotkeyProblem = status.hotkeys.overlay ?? status.hotkeys.gamma ?? status.hotkeys.crosshair
   // Safe mode reports the helper as "safe-mode" and every hotkey as off: nothing there needs fixing.
   const r = deriveReadyCheck({
@@ -96,14 +96,13 @@ export function ReadyCard(): ReactNode {
     </PageHero>
   )
   // dashwarn: end
-  const Icon = r.state === 'ready' ? CircleCheck : r.state === 'almost' ? TriangleAlert : CircleAlert
   // layout: the Dashboard's hero: readiness, the reasons, the per-game forecasts, the next step and "Got it"
   return (
     <PageHero
       className="ready-hero"
       label={t('dashboard.readyCard.aria')}
       tone={r.state === 'ready' ? 'ok' : r.state === 'almost' ? 'warn' : 'danger'}
-      icon={Icon}
+      visual={<ReadyRing passed={passed} total={total} label={passed !== null && total !== null ? t('layout.ring.label', { passed, total }) : t('layout.live.doctorNever')} />} // planc: the last Doctor scan's passed checks
       eyebrow={t('layout.dash.eyebrow')}
       title={r.headline}
       state={r.state}

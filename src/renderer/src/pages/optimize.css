@@ -1,6 +1,7 @@
 /* "Optimize my PC" card on the Dashboard (pages/OptimizeCard.tsx). Theme variables only. */
 .optimize-card {
-  margin-bottom: 16px;
+  /* planc: under the Optimize row on Home (no card of its own) */
+  margin-bottom: 0;
 }
 
 .optimize-p {

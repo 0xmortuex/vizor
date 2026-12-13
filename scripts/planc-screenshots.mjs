@@ -5,7 +5,8 @@
 //  - Closes the app it started, by its PID.
 // Step 1: the live bar (full and compact) and the tinted sidebar, plus the chip-fit check: it fails (exit 1) when any
 // chip's text is cut off or the bar overflows, in EN and TR, at 980x640 and 1100x700, in full and compact.
-// Run: node scripts/planc-screenshots.mjs [--step 0|1] [--out <dir>]   (default step 1, out/planc-screenshots)
+// Step 2: Home as rows, the readiness ring (before and after a Doctor scan) and the fold at Advanced.
+// Run: node scripts/planc-screenshots.mjs [--step 0|1|2] [--out <dir>]   (default step 1, out/planc-screenshots)
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -17,7 +18,7 @@ const i = process.argv.indexOf('--out')
 const outDir = i >= 0 ? process.argv[i + 1] : path.join(root, 'out', 'planc-screenshots')
 const si = process.argv.indexOf('--step')
 const step = si >= 0 ? process.argv[si + 1] : '1'
-if (step !== '0' && step !== '1') throw new Error(`--step must be 0 or 1, got ${step}`)
+if (step !== '0' && step !== '1' && step !== '2') throw new Error(`--step must be 0, 1 or 2, got ${step}`)
 const misfits = []
 fs.mkdirSync(outDir, { recursive: true })
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-planc-'))
@@ -120,6 +121,39 @@ try {
     const count = await win.locator('details.checkup').count()
     await shot('doctor-en-reopened')
     console.log('check-ups kept after reopening:', count)
+  }
+
+  // step 2: Home as rows, the readiness ring (empty, then after a Doctor scan), the fold at Advanced
+  if (step === '2') {
+    const top = async () => win.evaluate(() => globalThis.document.getElementById('main')?.scrollTo(0, 0))
+    const scrollTo = async (sel) => win.evaluate((s) => globalThis.document.querySelector(s)?.scrollIntoView({ block: 'start' }), sel)
+    await set({ uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', language: 'en', theme: 'warm-stone', liveBar: 'full' })
+    await open('dashboard')
+    await shot('home-en-basic-never-run')
+    await open('doctor')
+    await win.locator('.lyt-hero button').first().click()
+    await win.waitForSelector('.doctor-summary', { timeout: 60000 })
+    await open('dashboard')
+    await shot('home-en-basic-ring')
+    await scrollTo('[data-search-id="p.play.dashboard.dashboard.games.title"]')
+    await shot('home-en-basic-rows')
+    await set({ uiLevel: 'advanced' })
+    await scrollTo('.lyt-fold')
+    await win.locator('.lyt-fold > summary').first().click()
+    await sleep(600)
+    await shot('home-en-advanced-fold')
+    console.log('fold rows at Advanced:', await win.locator('.lyt-fold .ds-setting-row').count())
+    await set({ uiLevel: 'basic', language: 'tr' })
+    await top()
+    await shot('home-tr-basic')
+    await scrollTo('[data-search-id="p.play.dashboard.dashboard.games.title"]')
+    await shot('home-tr-basic-rows')
+    await top()
+    await shot('home-tr-small', 980, 640)
+    await set({ language: 'en', theme: 'light-blue' })
+    await top()
+    await shot('home-en-lightblue')
+    await set({ theme: 'warm-stone' })
   }
 
   if (step === '0') {

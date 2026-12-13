@@ -18,8 +18,8 @@ import { useApp } from '../state'
 import { requestSearchTab } from '../search/tabs'
 import { revealAnchor } from '../search/highlight'
 import { requestDoctorHistory } from '../restore-nav'
-import { HelpLine, StatusChip } from '../components/ds' // layout: HelpLine
-import { AsyncButton, Badge, Button, Card, CheckRow, Notice } from '../components/ui'
+import { SettingRow, StatusChip } from '../components/ds' // planc: the row
+import { AsyncButton, Badge, Button, CheckRow, Notice } from '../components/ui'
 import './optimize.css'
 import { entryForStartup } from '../../../shared/never-touch' // nevertouch
 import { NeverTouchLink, useNeverTouch } from './NeverTouchCard' // nevertouch
@@ -334,7 +334,8 @@ function RunView({ runRec, helperConnected, onClose, onChanged }: { runRec: Opti
   )
 }
 
-export function OptimizeCard(): ReactNode {
+/** planc step 2: "Optimize my PC" as a row on Home; the plan, the result and their notices open under it, full width. */
+export function OptimizeRow(): ReactNode {
   const { t } = useI18n()
   const { run, status } = useApp()
   const [state, setState] = useState<OptimizeState | null>(null)
@@ -363,8 +364,8 @@ export function OptimizeCard(): ReactNode {
   const lastRun = state?.lastRun ?? null
   const undoable = lastRun ? undoQueue(lastRun).length : 0
 
-  return (
-    <Card searchId="optimize.card" title={t('optimize.title')} icon={Sparkles} className="optimize-card">
+  const flow = (
+    <>
       {error && <Notice tone="danger">{error}</Notice>}
       {state?.loadError && (
         <Notice tone="danger" title={t('optimize.broken', { error: state.loadError })}>
@@ -388,14 +389,8 @@ export function OptimizeCard(): ReactNode {
       ) : showRun && lastRun ? (
         <RunView runRec={lastRun} helperConnected={status.helper.state === 'connected'} onClose={() => setShowRun(false)} onChanged={setState} />
       ) : (
-        <div className="optimize-idle stack">
-          <div className="optimize-p muted"><HelpLine text={t('optimize.intro')} /></div> {/* layout: the text diet */}
-          <div className="btn-row">
-            <AsyncButton variant="primary" icon={Sparkles} className="optimize-go" onRun={makePlan} disabled={state === null || state.busy}>
-              {t('optimize.button')}
-            </AsyncButton>
-            <NeverTouchLink /> {/* nevertouch */}
-          </div>
+        <>
+          <NeverTouchLink /> {/* nevertouch */}
           {lastRun && undoable > 0 && (
             <p className="optimize-p small">
               {t('optimize.lastLine', { count: undoable })}{' '}
@@ -404,8 +399,18 @@ export function OptimizeCard(): ReactNode {
               </Button>
             </p>
           )}
-        </div>
+        </>
       )}
-    </Card>
+    </>
+  )
+  const idle = !plan && !(showRun && lastRun)
+  return (
+    <SettingRow searchId="optimize.card" icon={Sparkles} tint="performance" title={t('optimize.title')} help={t('optimize.intro')} extra={<div className="optimize-card stack">{flow}</div>}>
+      {idle && (
+        <AsyncButton variant="primary" icon={Sparkles} className="optimize-go" onRun={makePlan} disabled={state === null || state.busy}>
+          {t('optimize.button')}
+        </AsyncButton>
+      )}
+    </SettingRow>
   )
 }
