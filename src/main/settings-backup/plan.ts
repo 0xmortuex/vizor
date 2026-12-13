@@ -71,6 +71,7 @@ import { HPEQ_FILE } from '../../shared/hpeq' // hpeq
 import { TEAMMATES_FILE } from '../../shared/teammates' // mate
 import { DRIFT_FILE } from '../../shared/drift' // drift
 import { BYPASS_AUTO_FILE } from '../../shared/bypass-auto' // dashwarn
+import { DOCTOR_HISTORY_FILE } from '../doctor/history-store' // planc
 
 /** An i18n key under `backup.why.*`: the reason shown in the Debug list. */
 export type ExclusionReason = 'devices' | 'undo' | 'measured' | 'log' | 'journal' | 'zapret' | 'localModel' | 'display' | 'setup' | 'token' | 'cache' | 'self' | 'paths' | 'schedule' /* autobackup */ | 'live' /* bridge */
@@ -152,6 +153,7 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   [SESSIONS_FILE]: area('history', [{ path: ['active'], empty: [], why: 'play sessions running on this PC right now' }]),
   [DIARY_FILE]: area('history'),
   [RUNCARDS_FILE]: area('history'),
+  [DOCTOR_HISTORY_FILE]: area('history'), // planc: the Doctor's past scans
 
   // never backed up
   [BATTERY_FILE]: excluded('devices'), // the device ids and battery levels of devices connected to this PC

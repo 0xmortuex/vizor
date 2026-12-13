@@ -10,6 +10,8 @@ import { InvalidDataFileError, readJsonFile, writeJsonFile } from '../json-file'
 
 export const DOCTOR_HISTORY_FILE = 'doctor-history.json'
 export const DOCTOR_HISTORY_MAX = 50
+/** The file's format version (it is in the backup: doctor/data-files.ts). */
+export const DOCTOR_HISTORY_VERSION = 1
 
 const status = z.enum(['pass', 'warn', 'fail'])
 const group = z.enum(Object.keys(CHECK_GROUP_LABELS) as [CheckGroup, ...CheckGroup[]])
@@ -33,7 +35,7 @@ const reportSchema = z.object({
   counts: z.object({ pass: count, warn: count, fail: count }),
   restoreStaged: z.boolean()
 })
-const fileSchema = z.object({ reports: z.array(reportSchema) })
+export const doctorHistoryFileSchema = z.object({ version: z.literal(DOCTOR_HISTORY_VERSION), reports: z.array(reportSchema) })
 
 const summary = (r: DoctorReport): DoctorLast => ({ at: r.at, counts: { pass: r.counts.pass, warn: r.counts.warn, fail: r.counts.fail } })
 
@@ -47,7 +49,7 @@ export class DoctorHistoryStore {
     logError: (line: string) => void
   ) {
     try {
-      this.reports = readJsonFile(file, fileSchema)?.reports ?? []
+      this.reports = readJsonFile(file, doctorHistoryFileSchema)?.reports ?? []
     } catch (err) {
       if (!(err instanceof InvalidDataFileError)) throw err
       const copy = `${file}.broken-${Date.now()}`
@@ -79,7 +81,7 @@ export class DoctorHistoryStore {
    */
   record(report: DoctorReport): void {
     const next = [report, ...this.reports.filter((r) => r.at !== report.at)].slice(0, DOCTOR_HISTORY_MAX)
-    writeJsonFile(this.file, { reports: next })
+    writeJsonFile(this.file, { version: DOCTOR_HISTORY_VERSION, reports: next })
     this.reports = next
     this.push(summary(report))
   }

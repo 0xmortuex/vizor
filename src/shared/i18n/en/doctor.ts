@@ -316,6 +316,7 @@ export const doctor = {
   'files.label.displayRefreshRatePerGame': 'Display refresh rate per game',
   'files.label.notificationCentre': 'Notification centre',
   'files.label.playDiaryNotesAndWhatChanged': 'Play diary (notes and what changed)',
+  'files.label.doctorCheckups': 'Doctor check-ups (past scans)', // planc
   'files.label.safeRunRunsOfFilesTriedInWindowsSandbox': 'Safe Run (runs of files tried in Windows Sandbox)',
   'files.label.runCardsCardsYouImported': 'Run Cards (cards you imported)',
   'files.label.localAICoachTheModelYouChose': 'Local AI coach (the model you chose)',
@@ -353,6 +354,7 @@ export const doctor = {
   'files.n.gameWithARefreshRate': { one: '{count} game with a refresh rate', other: '{count} games with a refresh rate' },
   'files.n.notice': { one: '{count} notice', other: '{count} notices' },
   'files.n.note': { one: '{count} note', other: '{count} notes' },
+  'files.n.checkup': { one: '{count} check-up', other: '{count} check-ups' }, // planc
   'files.n.diaryEntry': { one: '{count} diary entry', other: '{count} diary entries' },
   'files.n.keptRun': { one: '{count} kept run', other: '{count} kept runs' },
   'files.n.importedCard': { one: '{count} imported card', other: '{count} imported cards' },

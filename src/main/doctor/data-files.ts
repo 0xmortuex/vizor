@@ -27,6 +27,7 @@ import { ISP_FILE, ISP_FILE_VERSION, ispFileSchema } from '../../shared/isp'
 // isp: end
 import { SESSIONS_MIGRATIONS } from '../sessions/service'
 import { DIARY_FILE, DIARY_FILE_VERSION, diaryFileSchema } from '../../shared/diary' // diary
+import { DOCTOR_HISTORY_FILE, DOCTOR_HISTORY_VERSION, doctorHistoryFileSchema } from './history-store' // planc
 import { UPDATES_FILE, UPDATES_FILE_VERSION, updatesFileSchema } from '../../shared/updates' // whatsnew
 import { RUNCARDS_FILE, RUNCARDS_FILE_VERSION, runcardsFileSchema } from '../../shared/runcard' // runcard
 import { COACH_FILE, COACH_FILE_VERSION, coachFileSchema } from '../../shared/coach' // coach
@@ -485,6 +486,19 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // diary: end
+  // planc: begin (the Doctor's past scans)
+  {
+    name: DOCTOR_HISTORY_FILE,
+    get label(): string {
+      return t('doctor.files.label.doctorCheckups')
+    },
+    required: false,
+    currentVersion: DOCTOR_HISTORY_VERSION,
+    describe(_v, raw) {
+      return [t('doctor.files.n.checkup', { count: doctorHistoryFileSchema.parse(raw).reports.length })]
+    }
+  },
+  // planc: end
   // whatsnew: begin
   {
     name: UPDATES_FILE,

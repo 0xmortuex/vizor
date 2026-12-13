@@ -84,7 +84,7 @@ describe('DoctorHistoryStore', () => {
   })
 
   it('a file with the wrong shape is handled the same way', () => {
-    fs.writeFileSync(file, JSON.stringify({ reports: [{ at: 1, counts: { pass: -1 } }] }))
+    fs.writeFileSync(file, JSON.stringify({ version: 1, reports: [{ at: 1, counts: { pass: -1 } }] }))
     const s = open()
     expect(s.store.get()).toBeNull()
     expect(s.errors).toHaveLength(1)
