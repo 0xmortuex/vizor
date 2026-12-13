@@ -176,6 +176,11 @@ Filter shaders, `ref_frames.npz` and `ses_motor.py` must never enter this public
 
 Read [docs/DESIGN.md](docs/DESIGN.md) for levels, navigation, search registration and components. Application text belongs in both language catalogs with identical keys; Turkish uses formal address.
 
+## Contributors
+
+- [@aligorgu10](https://github.com/aligorgu10): author of [Pivot](https://github.com/aligorgu10/Pivot); several of Vizor's features are inspired by Pivot, with permission.
+- [@herakx51](https://github.com/herakx51)
+
 ## License and third-party software
 
 Vizor's repository is licensed under [GNU GPL version 3](LICENSE).
