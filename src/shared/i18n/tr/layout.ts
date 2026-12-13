@@ -24,6 +24,7 @@ export const layout = {
   'live.bypass': 'Bypass: {state}',
   'live.doctor': 'Doktor: {state}',
   'live.error': 'Canlı çubuk Doktor sonucunu okuyamadı: {error}',
+  'live.micMeters': 'Mikrofon göstergeleri',
   'live.kw': 'canlı çubuk, durum çubuğu, üst çubuk, fps, mikrofon göstergesi, gizle',
 
   'settings.sub': 'Soldan bir grup seçin. Arama her ayarı bulur.',

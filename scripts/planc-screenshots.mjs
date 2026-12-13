@@ -3,7 +3,9 @@
 //  - Runs the BUILT app (out/, `pnpm build:app` first) with VIZOR_SAFE_MODE=1 and a throwaway data folder
 //    (scripts/demo-data.json). Nothing on this PC is changed.
 //  - Closes the app it started, by its PID.
-// Run: node scripts/planc-screenshots.mjs [--out <dir>]   (default out/planc-screenshots)
+// Step 1: the live bar (full and compact) and the tinted sidebar, plus the chip-fit check: it fails (exit 1) when any
+// chip's text is cut off or the bar overflows, in EN and TR, at 980x640 and 1100x700, in full and compact.
+// Run: node scripts/planc-screenshots.mjs [--step 0|1] [--out <dir>]   (default step 1, out/planc-screenshots)
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -13,6 +15,10 @@ import { _electron as electron } from 'playwright-core'
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const i = process.argv.indexOf('--out')
 const outDir = i >= 0 ? process.argv[i + 1] : path.join(root, 'out', 'planc-screenshots')
+const si = process.argv.indexOf('--step')
+const step = si >= 0 ? process.argv[si + 1] : '1'
+if (step !== '0' && step !== '1') throw new Error(`--step must be 0 or 1, got ${step}`)
+const misfits = []
 fs.mkdirSync(outDir, { recursive: true })
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-planc-'))
 const demo = JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'demo-data.json'), 'utf8'))
@@ -51,7 +57,7 @@ try {
   const shot = async (name, w = 1440, hgt = 900) => {
     await win.setViewportSize({ width: w, height: hgt })
     await sleep(700)
-    await win.screenshot({ path: path.join(outDir, `step0-${name}.png`) })
+    await win.screenshot({ path: path.join(outDir, `step${step}-${name}.png`) })
     console.log('saved', name)
   }
   // the first slider on the page in view, so the shot shows it
@@ -61,6 +67,45 @@ try {
   }
   const sliders = async () => win.evaluate(() => globalThis.document.querySelectorAll('input.slider').length)
 
+  // every chip text cut off (ellipsis) and a bar wider than its box, as readable lines
+  const fit = async () =>
+    win.evaluate(() => {
+      const bad = []
+      const bar = globalThis.document.querySelector('.live-bar')
+      if (!bar) return ['no .live-bar on the page']
+      if (bar.scrollWidth > bar.clientWidth) bad.push(`bar overflows: ${bar.scrollWidth} > ${bar.clientWidth}`)
+      for (const el of bar.querySelectorAll('.live-chip-label, .live-chip-sub')) {
+        if (el.offsetParent !== null && el.scrollWidth > el.clientWidth) bad.push(`cut off: "${el.textContent}" ${el.scrollWidth} > ${el.clientWidth}`)
+      }
+      return bad
+    })
+
+  if (step === '1') {
+    await set({ uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', language: 'en', theme: 'warm-stone', liveBar: 'full' })
+    await open('dashboard')
+    await shot('home-en-warmstone-full')
+    await set({ theme: 'light-blue' })
+    await shot('home-en-lightblue-full')
+    await set({ theme: 'warm-stone' })
+    await open('settings')
+    await win.evaluate(() => globalThis.document.querySelector('[data-search-id="settings.liveBar"]')?.scrollIntoView({ block: 'center' }))
+    await shot('settings-en-livebar-setting')
+    await open('dashboard')
+    for (const language of ['en', 'tr']) {
+      for (const liveBar of ['full', 'compact']) {
+        await set({ language, liveBar })
+        for (const [w, hgt] of [[980, 640], [1100, 700]]) {
+          await shot(`fit-${language}-${liveBar}-${w}`, w, hgt)
+          for (const m of await fit()) misfits.push(`${language} ${liveBar} ${w}x${hgt}: ${m}`)
+        }
+      }
+    }
+    await set({ liveBar: 'hidden' })
+    await shot('home-tr-hidden')
+    await set({ language: 'en', liveBar: 'full' })
+  }
+
+  if (step === '0') {
   await set({ uiLevel: 'advanced', uiDebug: false, navLayout: 'grouped', language: 'en', theme: 'warm-stone' })
   for (const page of ['overlay', 'gamma', 'crosshair']) {
     await open(page)
@@ -82,6 +127,7 @@ try {
   await toSlider()
   await shot('crosshair-tr-small', 980, 640)
   await set({ language: 'en' })
+  }
 } finally {
   await app.close().catch((e) => console.error('close failed:', e.message))
   await sleep(1500)
@@ -91,3 +137,8 @@ try {
   }
   fs.rmSync(dataDir, { recursive: true, force: true })
 }
+if (misfits.length > 0) {
+  console.error('chip-fit check FAILED:\n' + misfits.join('\n'))
+  process.exit(1)
+}
+console.log('chip-fit check passed' + (step === '1' ? '' : ' (not run in step 0)'))

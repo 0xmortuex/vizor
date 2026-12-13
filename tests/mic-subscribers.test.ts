@@ -8,7 +8,7 @@ import { FAKE_ENGINE, FAST, tempDir, waitFor } from './fixtures/mic-helpers'
 // The renderer's files are not part of this tsconfig: load the module by a path tsc does not follow.
 const metersPath = '../src/renderer/src/mic-meters'
 const { MicMeterUsers } = (await import(/* @vite-ignore */ metersPath)) as {
-  MicMeterUsers: new (setSubscribed: (on: boolean) => void) => { hold(): () => void }
+  MicMeterUsers: new <R>(setSubscribed: (on: boolean) => R) => { hold(): { change: R | undefined; release: () => R | undefined } }
 }
 
 const services: MicService[] = []
@@ -93,24 +93,29 @@ describe('mic meters subscribers (one per window)', () => {
 describe('MicMeterUsers (renderer: one count per window)', () => {
   it('sends exactly one true and one false for nested and overlapping users', () => {
     const sent: boolean[] = []
-    const users = new MicMeterUsers((on) => sent.push(on))
+    const users = new MicMeterUsers((on) => {
+      sent.push(on)
+      return on ? 'sub' : 'unsub'
+    })
     const a = users.hold()
+    expect(a.change).toBe('sub') // the first user's hold made the call
     const b = users.hold() // nested in a
-    b()
+    expect(b.change).toBeUndefined()
+    expect(b.release()).toBeUndefined()
     const c = users.hold() // overlaps a's end
-    a()
-    c()
+    a.release()
+    expect(c.release()).toBe('unsub') // the last user out made the call
     expect(sent).toEqual([true, false])
     // a later user subscribes again
     const d = users.hold()
-    d()
+    d.release()
     expect(sent).toEqual([true, false, true, false])
   })
 
   it('refuses a second release of the same hold', () => {
     const users = new MicMeterUsers(() => undefined)
     const a = users.hold()
-    a()
-    expect(() => a()).toThrow('released twice')
+    a.release()
+    expect(() => a.release()).toThrow('released twice')
   })
 })

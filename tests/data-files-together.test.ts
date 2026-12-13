@@ -124,7 +124,8 @@ describe('the backup covers every file the app writes', () => {
       'done.json', // saferun: the recorder's finish note inside one run's results folder
       'state.json', // deps: when the VB-Cable installer last finished, kept in the downloads folder for the restart check
       'moved-to-vizor.json', // rename: written into the OLD data folder after it was copied to %APPDATA%\vizor
-      'obswebsocket.json' // obs: the obs-websocket subprotocol name, not a file
+      'obswebsocket.json', // obs: the obs-websocket subprotocol name, not a file
+      'doctor-last.json' // planc: the live bar's copy of the last Doctor counts; the next Doctor run writes it again
     ])
     const root = path.join(__dirname, '..', 'src')
     const found = new Set<string>()

@@ -25,6 +25,7 @@ export const layout = {
   'live.bypass': 'Bypass: {state}',
   'live.doctor': 'Doctor: {state}',
   'live.error': 'The live bar could not read the Doctor result: {error}',
+  'live.micMeters': 'Microphone meters',
   'live.kw': 'live bar, status bar, top bar, fps, microphone meter, hide',
 
   // Settings: the sub-navigation

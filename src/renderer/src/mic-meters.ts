@@ -6,42 +6,56 @@
 import { useEffect, useRef } from 'react'
 import type { MicMeters } from '../../shared/mic'
 import { invoke, on } from './api'
+import { useT } from './i18n'
+import { useApp } from './state'
 
-/** Counts the users in this window; tells `setSubscribed` only on 0 -> 1 (true) and 1 -> 0 (false). */
-export class MicMeterUsers {
+/**
+ * Counts the users in this window; tells `setSubscribed` only on 0 -> 1 (true) and 1 -> 0 (false). `change` and
+ * `release()` give back what `setSubscribed` returned when they called it (undefined when they did not), so the
+ * caller can show its failure.
+ */
+export class MicMeterUsers<R> {
   private count = 0
 
-  constructor(private readonly setSubscribed: (on: boolean) => void) {}
+  constructor(private readonly setSubscribed: (on: boolean) => R) {}
 
-  /** Count one user in. Returns the function that counts it out again (call it once). */
-  hold(): () => void {
+  /** Count one user in. `release` counts it out again (call it once). */
+  hold(): { change: R | undefined; release: () => R | undefined } {
     this.count += 1
-    if (this.count === 1) this.setSubscribed(true)
+    const change = this.count === 1 ? this.setSubscribed(true) : undefined
     let held = true
-    return () => {
+    const release = (): R | undefined => {
       if (!held) throw new Error('mic meters: released twice')
       held = false
       this.count -= 1
-      if (this.count === 0) this.setSubscribed(false)
+      return this.count === 0 ? this.setSubscribed(false) : undefined
     }
+    return { change, release }
   }
 }
 
-const users = new MicMeterUsers((subscribed) => void invoke('mic:subscribe', subscribed))
+const users = new MicMeterUsers((subscribed) => invoke('mic:subscribe', subscribed))
 
 /** Call `listener` with every meters update while `enabled`; keeps this window subscribed meanwhile. */
 export function useMicMeters(listener: (m: MicMeters) => void, enabled = true): void {
-  const latest = useRef(listener)
+  const { run } = useApp()
+  const t = useT()
+  const latest = useRef({ listener, run, label: t('layout.live.micMeters') })
   useEffect(() => {
-    latest.current = listener
+    latest.current = { listener, run, label: t('layout.live.micMeters') }
   })
   useEffect(() => {
     if (!enabled) return undefined
-    const off = on('mic:meters', (m) => latest.current(m))
-    const release = users.hold()
+    // a failed mic:subscribe becomes an error toast (run never hides it)
+    const report = (p: Promise<unknown> | undefined): void => {
+      if (p) void latest.current.run(latest.current.label, () => p)
+    }
+    const off = on('mic:meters', (m) => latest.current.listener(m))
+    const hold = users.hold()
+    report(hold.change)
     return () => {
       off()
-      release()
+      report(hold.release())
     }
   }, [enabled])
 }

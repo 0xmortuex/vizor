@@ -2576,7 +2576,16 @@ export async function startApp(): Promise<void> {
     // blackbox: end
     pickSavePath: saveDialog,
     log: (line) => helperLog.info(line),
-    recordLast: (report) => doctorLast.record(report)
+    // planc: a failed save of the live bar's copy is logged and shown, and does not throw away the finished report
+    recordLast: (report) => {
+      try {
+        doctorLast.record(report)
+      } catch (err) {
+        const why = err instanceof Error ? err.message : String(err)
+        helperLog.error(`${DOCTOR_LAST_FILE} could not be saved: ${why}`)
+        controller.reportError(t('main.err.doctorLast', { error: why }))
+      }
+    }
   })
   // doctor: end
   // backup: begin (back up and restore Vizor's own data; Settings and Doctor pages)
