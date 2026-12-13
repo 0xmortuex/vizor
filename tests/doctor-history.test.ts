@@ -62,6 +62,14 @@ describe('DoctorHistoryStore', () => {
     expect(b.store.report(null)?.checks[0]?.status).toBe('warn') // the full report is kept
   })
 
+  it('a scan started in the same millisecond as a kept one replaces it (one row, one lookup)', () => {
+    const a = open()
+    a.store.record(report({ pass: 1, warn: 0, fail: 0 }))
+    a.store.record(report({ pass: 2, warn: 0, fail: 0 })) // same at
+    expect(a.store.list()).toHaveLength(1)
+    expect(a.store.report(null)?.counts.pass).toBe(2)
+  })
+
   it('a broken file is kept as a .broken copy, logged, and the store starts empty', () => {
     fs.writeFileSync(file, '{ nope')
     const s = open()

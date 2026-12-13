@@ -97,6 +97,13 @@ function CheckRow({ check, onRecheck }: { check: DoctorCheck; onRecheck: () => P
   )
 }
 
+/** planc: of two reports, the later scan (ISO times compare as text); null only when both are. */
+function newer(a: DoctorReport | null, b: DoctorReport | null): DoctorReport | null {
+  if (!a) return b
+  if (!b) return a
+  return b.at >= a.at ? b : a
+}
+
 export function DoctorPage(): ReactNode {
   const { run, info } = useApp()
   const { t, fmt } = useI18n()
@@ -113,7 +120,8 @@ export function DoctorPage(): ReactNode {
     if (busy.current) return
     busy.current = true
     try {
-      setReport(await invoke('doctor:run'))
+      const r = await invoke('doctor:run')
+      setReport((cur) => newer(cur, r)) // planc: a scan that finished meanwhile elsewhere is not overwritten
       setError(null)
     } catch (e) {
       setError(errorMessage(e))
@@ -130,7 +138,7 @@ export function DoctorPage(): ReactNode {
       invoke('doctor:report', null).then(
         (r) => {
           if (!alive) return
-          setReport(r)
+          setReport((cur) => newer(cur, r))
           setError(null)
           setLoaded(true)
         },

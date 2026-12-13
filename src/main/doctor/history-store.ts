@@ -73,9 +73,12 @@ export class DoctorHistoryStore {
     return (at === null ? this.reports[0] : this.reports.find((r) => r.at === at)) ?? null
   }
 
-  /** Keep the scan (dropping the oldest past DOCTOR_HISTORY_MAX), save, then push its counts to the window. */
+  /**
+   * Keep the scan (dropping the oldest past DOCTOR_HISTORY_MAX), save, then push its counts to the window. `at` is the
+   * scan's id: a scan started in the same millisecond as a kept one replaces it, so lookups and list keys stay unique.
+   */
   record(report: DoctorReport): void {
-    const next = [report, ...this.reports].slice(0, DOCTOR_HISTORY_MAX)
+    const next = [report, ...this.reports.filter((r) => r.at !== report.at)].slice(0, DOCTOR_HISTORY_MAX)
     writeJsonFile(this.file, { reports: next })
     this.reports = next
     this.push(summary(report))
