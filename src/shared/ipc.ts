@@ -30,7 +30,7 @@ import type {
 } from './zapret'
 // zapret: end
 // doctor: begin (imports)
-import type { DiagnosticsResult, DoctorReport } from './doctor'
+import type { DiagnosticsResult, DoctorLast, DoctorReport } from './doctor'
 import type { HealthReport } from './health' // health
 import type { FpsDiagState, FpsTestResult } from './fps-diag'
 // doctor: end (imports)
@@ -248,6 +248,8 @@ export type ToolsChannel = (typeof TOOLS_INVOKE_CHANNELS)[number]
 export interface DoctorInvokeMap {
   /** Read-only health checks: PASS / WARN / FAIL with what to do. Nothing is fixed. */
   'doctor:run': { args: []; result: DoctorReport }
+  /** The last saved Doctor result (time and counts), or null before the first run. Never runs the Doctor. */
+  'doctor:last': { args: []; result: DoctorLast | null }
   /** Remove a staged restore that has not been applied yet. */
   'doctor:backupCancel': { args: []; result: void }
   /** Ask where to save and write a masked text report; null when cancelled. Never uploaded. */
@@ -266,6 +268,7 @@ export interface DoctorInvokeMap {
 
 export const DOCTOR_INVOKE_CHANNELS = [
   'doctor:run',
+  'doctor:last',
   'doctor:backupCancel',
   'doctor:diagnostics',
   'doctor:fpsDiag',
@@ -2058,6 +2061,8 @@ export interface EventMap {
   /** Something failed in the background (a hotkey press, the player window). */
   'sounds:error': { message: string }
   // sounds: end
+  /** To the main window after each Doctor run: the new last result. */
+  'doctor:last': DoctorLast, // doctor: event
   // sessions: begin
   'sessions:snapshot': SessionsSnapshot
   // sessions: end
@@ -2121,6 +2126,7 @@ export const EVENT_CHANNELS = [
   'sounds:snapshot',
   'sounds:error',
   // sounds: end
+  'doctor:last', // doctor: event
   // sessions: begin
   'sessions:snapshot',
   // sessions: end
