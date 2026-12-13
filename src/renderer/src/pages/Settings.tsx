@@ -30,6 +30,7 @@ import { ObsCard } from './obs/ObsCard' // obs
 import { Cs2ClipsCard } from './cs2clips/Cs2ClipsCard' // cs2clips
 import { SelfUsageLine } from './SelfUsageLine' // light
 import { VexLinkCard } from './vexlink/VexLinkCard' // bridge
+import { AboutCard } from './pivotlook/AboutCard' // pivotlook
 import { helperBasicActions, helperSummaryKey, hotkeyConflict, normalizeZapretDir, zapretDirProblem, type HotkeyOwner } from './settings-logic'
 
 export function SettingsPage(): ReactNode {
@@ -266,6 +267,7 @@ export function SettingsPage(): ReactNode {
             )}
           </div>
         </Card>
+        <AboutCard /> {/* pivotlook */}
       </div>
     </div>
   )

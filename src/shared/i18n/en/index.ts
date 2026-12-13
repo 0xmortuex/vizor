@@ -73,6 +73,7 @@ import { footeq } from './footeq' // footeq
 import { hpeq } from './hpeq' // hpeq
 import { drift } from './drift' // drift
 import { micdoc } from './micdoc' // micdoc
+import { pivotlook } from './pivotlook' // pivotlook
 
 export const en = {
   common,
@@ -148,5 +149,6 @@ export const en = {
   micdoc, // micdoc
   footeq, // footeq
   hpeq, // hpeq
-  drift // drift
+  drift, // drift
+  pivotlook // pivotlook
 } as const

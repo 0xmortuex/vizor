@@ -81,6 +81,9 @@ export const settings = {
   'look.theme.light-green': 'Light green',
   'look.theme.light-blue': 'Light blue',
   'look.theme.light-purple': 'Lavender',
+  'look.theme.winter': 'Winter', // pivotlook
+  'look.theme.christmas': 'Christmas', // pivotlook
+  'look.theme.light-ice': 'Ice (light)', // pivotlook
   'look.font': 'Font',
   'look.fontDesc': 'Fonts that come with Windows 11.',
   'look.fontNote.segoe-var': 'Windows 11',

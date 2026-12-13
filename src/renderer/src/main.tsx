@@ -26,6 +26,7 @@ import { SessionsPage } from './pages/Sessions'
 // sessions: end
 import { BatteryPage } from './pages/Battery' // battery: import
 import { ScreenPage } from './pages/Screen' // screen: import
+import { SnowLayer } from './snow/SnowLayer' // pivotlook: snow in the main window
 
 function Page(): ReactNode {
   const { page } = useApp()
@@ -87,6 +88,7 @@ function App(): ReactNode {
           <Page />
         </main>
         <Toasts />
+        <SnowLayer /> {/* pivotlook */}
       </ShellFrame>
     </WizardProvider>
   )

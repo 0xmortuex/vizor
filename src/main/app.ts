@@ -863,6 +863,14 @@ export async function startApp(): Promise<void> {
     win.on('hide', () => overlayKeeper?.nudge('app window hide'))
     win.on('restore', () => overlayKeeper?.nudge('app window restore'))
     win.on('minimize', () => overlayKeeper?.nudge('app window minimize'))
+    // pivotlook: begin (the window's snow stops while it is minimized or in the tray)
+    const shown = (): void => send(win, 'pivotlook:shown', win.isVisible() && !win.isMinimized())
+    win.on('show', shown)
+    win.on('hide', shown)
+    win.on('minimize', shown)
+    win.on('restore', shown)
+    win.webContents.on('did-finish-load', shown)
+    // pivotlook: end
   }
   hookMainWindow(mainWindow)
 

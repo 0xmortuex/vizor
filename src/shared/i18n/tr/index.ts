@@ -75,6 +75,7 @@ import { footeq } from './footeq' // footeq
 import { hpeq } from './hpeq' // hpeq
 import { drift } from './drift' // drift
 import { micdoc } from './micdoc' // micdoc
+import { pivotlook } from './pivotlook' // pivotlook
 
 export const tr = {
   common,
@@ -150,5 +151,6 @@ export const tr = {
   micdoc, // micdoc
   footeq, // footeq
   hpeq, // hpeq
-  drift // drift
+  drift, // drift
+  pivotlook // pivotlook
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

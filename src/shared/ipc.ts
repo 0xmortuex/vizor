@@ -2038,6 +2038,13 @@ export interface EventMap {
 
 export type EventChannel = keyof EventMap
 
+// pivotlook: begin
+export interface EventMap {
+  /** To the main window: whether it can be seen (false while minimized or hidden in the tray). Its snow stops while false. */
+  'pivotlook:shown': boolean
+}
+// pivotlook: end
+
 export const EVENT_CHANNELS = [
   'status',
   'i18n:language',
@@ -2093,6 +2100,7 @@ export const EVENT_CHANNELS = [
   'hpeq:state', // hpeq: event
   'teammates:state', // mate: event
   'micdoc:state', // micdoc: event
+  'pivotlook:shown', // pivotlook: event
 ] as const satisfies readonly EventChannel[]
 
 /** What the preload puts on window.vizor. */

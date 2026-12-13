@@ -12,7 +12,7 @@
  * (readable()); tests/themes.test.ts checks every Vizor theme again.
  */
 
-export const THEME_IDS = ['warm-stone', 'dark', 'light', 'nvidia', 'ocean', 'purple', 'red', 'amber', 'oled', 'teal', 'pink', 'gold', 'light-green', 'light-blue', 'light-purple'] as const
+export const THEME_IDS = ['warm-stone', 'dark', 'light', 'nvidia', 'ocean', 'purple', 'red', 'amber', 'oled', 'teal', 'pink', 'gold', 'light-green', 'light-blue', 'light-purple', 'winter', 'christmas', 'light-ice'] as const // pivotlook: the three winter themes
 export type ThemeId = (typeof THEME_IDS)[number]
 
 /** Vizor's colour roles that Vizor uses. BG: page, PANEL: card, PANEL2: wells and inputs, RAISE: raised surface. */
@@ -68,7 +68,27 @@ const VIZOR: Record<Exclude<ThemeId, 'dark' | 'light'>, VizorTheme> = {
   gold: { dark: true, acc: '#e8b923', accHi: '#f2ca4a', accTxt: '#1f1700', tint: 0.04 },
   'light-green': { dark: false, acc: '#3f7d00', accHi: '#4a8f05', accTxt: '#ffffff', tint: 0.02 },
   'light-blue': { dark: false, acc: '#1f6fd1', accHi: '#2e7fe0', accTxt: '#ffffff', tint: 0.035 },
-  'light-purple': { dark: false, acc: '#7447d6', accHi: '#8257e3', accTxt: '#ffffff', tint: 0.035 }
+  'light-purple': { dark: false, acc: '#7447d6', accHi: '#8257e3', accTxt: '#ffffff', tint: 0.035 },
+  // pivotlook: begin (winter themes, inspired by Pivot; snow falls by default with these, src/shared/snow.ts)
+  winter: {
+    dark: true, acc: '#8fd3ff', accHi: '#b3e2ff', accTxt: '#04131f', tint: 0,
+    over: { BG: '#111b27', PANEL: '#182434', PANEL2: '#131d2a', RAISE: '#22324a', BORDER: '#26374d', TRACK: '#3d5069', FG: '#e7f1fb', MUTED: '#a8b9cb', DIM: '#7588a0' }
+  },
+  christmas: {
+    dark: true, acc: '#ff6b78', accHi: '#ff8a94', accTxt: '#1a0306', tint: 0,
+    over: { BG: '#0f1d16', PANEL: '#16291f', PANEL2: '#112219', RAISE: '#1f3529', BORDER: '#2a4434', TRACK: '#4d6b58', FG: '#eef5ef', MUTED: '#adc4b3', DIM: '#7d9786' }
+  },
+  'light-ice': {
+    dark: false, acc: '#1c6fae', accHi: '#2a7dbd', accTxt: '#ffffff', tint: 0,
+    over: { BG: '#e9f1f8', PANEL: '#ffffff', PANEL2: '#eff5fa', RAISE: '#ffffff', BORDER: '#d2e0ec', TRACK: '#8a9cb0', FG: '#0f1b28', MUTED: '#4a5b6e', DIM: '#7a8ba0' }
+  }
+  // pivotlook: end
+}
+
+/** pivotlook: the winter themes, shown in their own group in Settings; snow falls by default with them. */
+export const WINTER_THEME_IDS = ['winter', 'christmas', 'light-ice'] as const satisfies readonly ThemeId[]
+export function isWinterTheme(id: ThemeId): boolean {
+  return (WINTER_THEME_IDS as readonly ThemeId[]).includes(id)
 }
 
 export function isDarkTheme(id: ThemeId): boolean {

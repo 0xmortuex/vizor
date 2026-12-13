@@ -82,6 +82,9 @@ export const settings = {
   'look.theme.light-green': 'Açık yeşil',
   'look.theme.light-blue': 'Açık mavi',
   'look.theme.light-purple': 'Lavanta',
+  'look.theme.winter': 'Kış', // pivotlook
+  'look.theme.christmas': 'Yılbaşı', // pivotlook
+  'look.theme.light-ice': 'Buz (açık)', // pivotlook
   'look.font': 'Yazı tipi',
   'look.fontDesc': 'Windows 11 ile gelen yazı tipleri.',
   'look.fontNote.segoe-var': 'Windows 11',
