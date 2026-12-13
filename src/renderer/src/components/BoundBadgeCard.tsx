@@ -8,8 +8,8 @@ import type { OverlayMetrics } from '../../../shared/types'
 import { boundBadgeOn, type BoundState } from '../../../shared/bound'
 import { useI18n } from '../i18n'
 import { Level, useLevel } from '../levels'
-import { Card, SwitchRow } from './ui'
-import { StatusChip, type ChipTone } from './ds'
+import { Card, Switch } from './ui'
+import { SettingRow, StatusChip, type ChipTone } from './ds'
 import { nodeMark, withNodes } from '../overlay-view'
 
 const CHIP: Record<BoundState, ChipTone> = { cpu: 'warn', gpu: 'info', balanced: 'ok', cap: 'info' }
@@ -23,7 +23,12 @@ export function useBoundBadgeOn(choice: boolean | undefined): boolean {
 export function BoundBadgeSwitch({ choice, onChange, searchId }: { choice: boolean | undefined; onChange: (v: boolean) => void; searchId: string }): ReactNode {
   const { t } = useI18n()
   const on = useBoundBadgeOn(choice)
-  return <SwitchRow searchId={searchId} title={t('bound.page.switch')} desc={t('bound.page.switchDesc')} checked={on} onChange={onChange} />
+  // pdisplay: a setting row with the first sentence shown and the rest behind "More"
+  return (
+    <SettingRow searchId={searchId} title={t('bound.page.switch')} help={t('bound.page.switchDesc')}>
+      <Switch checked={on} onChange={onChange} label={t('bound.page.switch')} />
+    </SettingRow>
+  )
 }
 
 export function BoundBadgeCard({ choice, metrics, searchId }: { choice: boolean | undefined; metrics: OverlayMetrics | null; searchId: string }): ReactNode {

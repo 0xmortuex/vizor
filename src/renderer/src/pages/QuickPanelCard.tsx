@@ -8,8 +8,9 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, Bug, Eye, EyeOff, Keyboard, LayoutGrid, ListOrdered } from 'lucide-react'
 import { invoke, on, errorMessage } from '../api'
-import { BigToggleCard, StatusChip } from '../components/ds'
-import { AsyncButton, Button, Card, CheckRow, Field, HotkeyInput, Notice, Spinner } from '../components/ui'
+import { BigToggleCard, Rows, SettingRow, StatusChip } from '../components/ds'
+import { splitHelp } from '../../../shared/layout' // pdisplay
+import { AsyncButton, Button, Card, CheckRow, HotkeyInput, Notice, Spinner } from '../components/ui'
 import { pretty } from '../format'
 import { useT } from '../i18n'
 import { Level } from '../levels'
@@ -64,6 +65,7 @@ export function QuickPanelCard(): ReactNode {
   if (!snap) return <Spinner label={t('quickpanel.card.title')} />
   const f = snap.file
   const save = (patch: QpPatch): Promise<boolean> => take(t('quickpanel.run.save'), () => invoke('quickpanel:set', patch))
+  const keyHint = splitHelp(t('quickpanel.card.keyHint')) // pdisplay: one line, the rest behind More
 
   return (
     <div className="stack qp-card" style={{ gap: 16 }}>
@@ -95,37 +97,46 @@ export function QuickPanelCard(): ReactNode {
       )}
       {f.enabled && snap.hotkeyWarning && <Notice tone="warn">{snap.hotkeyWarning}</Notice>}
 
-      <div className="grid cols-2">
-        <Card searchId="quickpanel.key" title={t('quickpanel.card.key')} icon={Keyboard}>
-          <div className="stack">
-            <Field label={t('quickpanel.card.keyInput')} hint={t('quickpanel.card.keyHint')}>
-              <div className="row" style={{ gap: 8 }}>
-                <div style={{ flex: 1 }}>
-                  <HotkeyInput
-                    label={t('quickpanel.card.keyInput')}
-                    value={f.hotkey ?? ''}
-                    emptyText={t('quickpanel.card.keyEmpty')}
-                    onChange={(a) => void take(t('quickpanel.run.hotkey'), () => invoke('quickpanel:setHotkey', a))}
-                  />
+      {/* pdisplay: the key as a setting row, "Show the panel" in the card head, the long notes behind More */}
+      <Card
+        searchId="quickpanel.key"
+        title={t('quickpanel.card.key')}
+        icon={Keyboard}
+        actions={
+          <AsyncButton size="small" icon={snap.visible ? EyeOff : Eye} onRun={() => take(t('quickpanel.run.open'), () => invoke('quickpanel:open', !snap.visible))}>
+            {snap.visible ? t('quickpanel.card.close') : t('quickpanel.card.open')}
+          </AsyncButton>
+        }
+      >
+        <div className="stack">
+          <Rows>
+            <SettingRow
+              title={t('quickpanel.card.keyInput')}
+              desc={keyHint.line}
+              more={
+                <div className="stack tight">
+                  {keyHint.more && <span>{keyHint.more}</span>}
+                  <span>{t('quickpanel.card.openHint')}</span>
+                  <span>
+                    {t('quickpanel.card.fullscreen')} {t('quickpanel.card.focus')}
+                  </span>
                 </div>
-                <Button size="small" variant="ghost" disabled={f.hotkey === null} onClick={() => void take(t('quickpanel.run.hotkey'), () => invoke('quickpanel:setHotkey', null))}>
-                  {t('quickpanel.card.clearKey')}
-                </Button>
-              </div>
-            </Field>
-            <div className="btn-row">
-              <AsyncButton icon={snap.visible ? EyeOff : Eye} onRun={() => take(t('quickpanel.run.open'), () => invoke('quickpanel:open', !snap.visible))}>
-                {snap.visible ? t('quickpanel.card.close') : t('quickpanel.card.open')}
-              </AsyncButton>
-              <span className="small muted">{t('quickpanel.card.openHint')}</span>
-            </div>
-            <Notice tone="info">
-              {t('quickpanel.card.fullscreen')} {t('quickpanel.card.focus')}
-            </Notice>
-          </div>
-        </Card>
-        <TilesCard snap={snap} save={save} />
-      </div>
+              }
+            >
+              <Button size="small" variant="ghost" disabled={f.hotkey === null} onClick={() => void take(t('quickpanel.run.hotkey'), () => invoke('quickpanel:setHotkey', null))}>
+                {t('quickpanel.card.clearKey')}
+              </Button>
+              <HotkeyInput
+                label={t('quickpanel.card.keyInput')}
+                value={f.hotkey ?? ''}
+                emptyText={t('quickpanel.card.keyEmpty')}
+                onChange={(a) => void take(t('quickpanel.run.hotkey'), () => invoke('quickpanel:setHotkey', a))}
+              />
+            </SettingRow>
+          </Rows>
+        </div>
+      </Card>
+      <TilesCard snap={snap} save={save} />
 
       <QuickPanelPadCard />
 

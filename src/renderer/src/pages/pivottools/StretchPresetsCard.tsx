@@ -8,7 +8,7 @@ import { invoke } from '../../api'
 import { useT } from '../../i18n'
 import { useApp } from '../../state'
 import { AsyncButton, Card, Notice } from '../../components/ui'
-import { StatusChip } from '../../components/ds'
+import { HelpLine, StatusChip } from '../../components/ds'
 
 export function StretchPresetsCard({ state, setState }: { state: ScreenState; setState: (s: ScreenState) => void }): ReactNode {
   const t = useT()
@@ -17,7 +17,9 @@ export function StretchPresetsCard({ state, setState }: { state: ScreenState; se
   return (
     <Card searchId="pivottools.stretch" title={t('pivottools.stretch.title')} icon={Maximize2}>
       <div className="stack">
-        <p className="small muted">{t('pivottools.stretch.sub')}</p>
+        <div className="pd-help">
+          <HelpLine text={t('pivottools.stretch.sub')} title={t('pivottools.stretch.title')} /> {/* pdisplay: one line, the rest behind More */}
+        </div>
         {presets.length === 0 && <Notice>{t('pivottools.stretch.none')}</Notice>}
         <div className="row wrap">
           {presets.map((p) => {

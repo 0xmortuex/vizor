@@ -430,6 +430,22 @@ export const crosshair = {
   'basic.more': 'Dış çizgi, opaklık, döndürme ve kendi piksel ızgaranız Gelişmiş düzeydeki tasarımcıdadır. Burada yaptığınız bir nişangah orada diğerleri gibi açılır.',
   'basic.libNone': 'Henüz yok. Yukarıdaki "Kendinizinkini yapın" ile bir tane yapıp "Nişangahlarıma kaydet"e basın ya da aşağıya bir paylaşım kodu yapıştırın.',
   'basic.searchTitle': 'Kendi nişangahınızı yapın',
-  'basic.kw': 'yap, oluştur, özel, kendi nişangahım, tasarla, şekil, boyut, kalınlık, renk, nokta, daire'
+  'basic.kw': 'yap, oluştur, özel, kendi nişangahım, tasarla, şekil, boyut, kalınlık, renk, nokta, daire',
   // xhairbasic: end
+  // pdisplay: begin (page layout texts)
+  'lyt.sub': 'Nişangah tasarlayın, bir kitaplık tutun ve her oyuna kendi nişangahını verin.',
+  'lyt.heroAria': 'Nişangah durumu',
+  'lyt.eyebrow': 'Nişangah katmanı',
+  'lyt.shown': 'Nişangah ekranda',
+  'lyt.hidden': 'Nişangah gizli',
+  'lyt.hiddenLine': 'Aşağıdaki kitaplıktan birini seçin veya varsayılanı gösterin.',
+  'lyt.sec.design': 'Tasarım',
+  'lyt.sec.designSub': 'Kendinizinkini yapın veya kitaplıktan birini düzenleyin.',
+  'lyt.sec.library': 'Kitaplık',
+  'lyt.sec.librarySub': 'Hazır nişangahlar, sizinkiler ve paylaşım kodları.',
+  'lyt.sec.games': 'Oyunlar',
+  'lyt.sec.gamesSub': 'Her oyuna bir nişangah ve oyunların kendi nişangahları.',
+  'lyt.sec.options': 'Seçenekler',
+  'lyt.sec.optionsSub': 'Nişan alırken gizleme, kısayollar ve daha fazlası.',
+  // pdisplay: end
 } satisfies AreaTranslation<typeof en>

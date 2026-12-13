@@ -8,8 +8,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Bug, Gamepad2 } from 'lucide-react'
 import { invoke, on, errorMessage } from '../api'
-import { StatusChip } from '../components/ds'
-import { Button, Card, Field, Notice, Segmented, Spinner, SwitchRow } from '../components/ui'
+import { Rows, SettingRow, StatusChip } from '../components/ds'
+import { Button, Card, Notice, Segmented, Spinner, Switch } from '../components/ui'
 import { useT } from '../i18n'
 import { Level } from '../levels'
 import { useApp } from '../state'
@@ -71,10 +71,15 @@ export function QuickPanelPadCard(): ReactNode {
               </div>
             </Notice>
           )}
-          <SwitchRow title={t('quickpanel.pad.use')} desc={t('quickpanel.pad.useDesc', { chord: chordName })} checked={f.enabled} onChange={(v) => save({ enabled: v })} />
-          <Field label={t('quickpanel.pad.chord')} hint={t('quickpanel.pad.chordHint')} searchId="quickpanel.padChord">
-            <Segmented label={t('quickpanel.pad.chord')} value={f.chord} options={QP_PAD_CHORD_IDS.map((id) => ({ value: id, label: t(`quickpanel.pad.chord.${id}`) }))} onChange={(chord) => save({ chord })} />
-          </Field>
+          {/* pdisplay: setting rows, the first sentence shown and the rest behind More */}
+          <Rows>
+            <SettingRow title={t('quickpanel.pad.use')} help={t('quickpanel.pad.useDesc', { chord: chordName })}>
+              <Switch checked={f.enabled} label={t('quickpanel.pad.use')} onChange={(v) => save({ enabled: v })} />
+            </SettingRow>
+            <SettingRow title={t('quickpanel.pad.chord')} help={t('quickpanel.pad.chordHint')} searchId="quickpanel.padChord">
+              <Segmented label={t('quickpanel.pad.chord')} value={f.chord} options={QP_PAD_CHORD_IDS.map((id) => ({ value: id, label: t(`quickpanel.pad.chord.${id}`) }))} onChange={(chord) => save({ chord })} />
+            </SettingRow>
+          </Rows>
           {f.enabled && snap.panelOff && <Notice tone="warn">{t('quickpanel.pad.panelOff')}</Notice>}
           {snap.error && (
             <Notice tone="danger" title={t('quickpanel.pad.status.error')}>

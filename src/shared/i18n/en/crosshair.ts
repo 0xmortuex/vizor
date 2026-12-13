@@ -429,6 +429,22 @@ export const crosshair = {
   'basic.more': 'Outline, opacity, rotation and your own pixel grid are in the designer, in Advanced. A crosshair made here opens there like any other.',
   'basic.libNone': 'None yet. Make one above with "Make your own" and press "Save to my crosshairs", or paste a share code below.',
   'basic.searchTitle': 'Make your own crosshair',
-  'basic.kw': 'make, create, custom, own crosshair, design, shape, size, thickness, colour, color, dot, circle'
+  'basic.kw': 'make, create, custom, own crosshair, design, shape, size, thickness, colour, color, dot, circle',
   // xhairbasic: end
+  // pdisplay: begin (page layout texts)
+  'lyt.sub': 'Design crosshairs, keep a library and give each game its own.',
+  'lyt.heroAria': 'Crosshair state',
+  'lyt.eyebrow': 'Crosshair overlay',
+  'lyt.shown': 'Crosshair is on screen',
+  'lyt.hidden': 'Crosshair is hidden',
+  'lyt.hiddenLine': 'Pick one from the library below, or show the default.',
+  'lyt.sec.design': 'Design',
+  'lyt.sec.designSub': 'Make your own, or edit one from the library.',
+  'lyt.sec.library': 'Library',
+  'lyt.sec.librarySub': 'Ready-made crosshairs, your own, and share codes.',
+  'lyt.sec.games': 'Games',
+  'lyt.sec.gamesSub': 'A crosshair per game, and the games’ own crosshairs.',
+  'lyt.sec.options': 'Options',
+  'lyt.sec.optionsSub': 'Hide while aiming, keys and more.',
+  // pdisplay: end
 } as const satisfies AreaCatalog

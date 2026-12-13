@@ -1,7 +1,7 @@
-import { Level } from '../levels'
+import { Level, useLevel } from '../levels'
 // screen: the Screen page's eye protection and picture filter cards (from Vizor)
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Eye, Power, RotateCcw, Save, SlidersHorizontal, Sparkles, Trash2, Upload } from 'lucide-react'
+import { RotateCcw, Save, SlidersHorizontal, Trash2, Upload } from 'lucide-react'
 import {
   currentLook,
   EYE_PRESETS,
@@ -21,7 +21,8 @@ import { invoke } from '../api'
 import { errorMessage } from '../errors'
 import { useT } from '../i18n'
 import { useApp } from '../state'
-import { AsyncButton, Badge, Button, Card, Field, HotkeyInput, Notice, Segmented } from '../components/ui'
+import { AsyncButton, Button, Card, Field, HotkeyInput, Notice, Segmented } from '../components/ui'
+import { Rows, SettingRow, StatusChip } from '../components/ds' // pdisplay
 import './screen-color.css'
 
 type SetState = (s: ScreenColorState) => void
@@ -29,8 +30,9 @@ const png = (p: FilterPreview): string => `data:image/png;base64,${p.png}`
 
 // ---- eye protection ----------------------------------------------------------------------------------------------
 
-export function EyeCard({ state, setState }: { state: ScreenColorState; setState: SetState }): ReactNode {
+export function EyeCard({ state, setState, extraRows }: { state: ScreenColorState; setState: SetState; extraRows?: ReactNode }): ReactNode {
   const t = useT()
+  const { allows } = useLevel() // pdisplay
   const { run } = useApp()
   const eye = state.file.eye
   const [level, setLevel] = useState(eye.level)
@@ -51,42 +53,37 @@ export function EyeCard({ state, setState }: { state: ScreenColorState; setState
   const tint = `rgb(${Math.round(246 * r)}, ${Math.round(246 * g)}, ${Math.round(246 * b)})`
 
   return (
-    <Card searchId="p.display.screencolor.screen.eye.title"
-      title={t('screen.eye.title')}
-      icon={Eye}
-      actions={
-        <AsyncButton size="small" variant={eye.on ? 'default' : 'primary'} onRun={() => send({ on: !eye.on }, t('screen.eye.run.toggle'))}>
-          {eye.on ? t('screen.eye.turnOff') : t('screen.eye.turnOn')}
-        </AsyncButton>
-      }
-    >
+    // pdisplay: rows with the controls on the right; the on/off key (pivottools) comes in as extraRows
+    <Card searchId="p.display.screencolor.screen.eye.title">
       <div className="stack">
-        <p className="small muted">{t('screen.eye.sub')}</p>
-        <div className="row">
-          <Badge tone={eye.on ? 'ok' : 'default'}>{eye.on ? t('screen.eye.stateOn', { level: eye.level }) : t('screen.eye.stateOff')}</Badge>
-        </div>
-        <Level min="advanced"><p className="small muted">{t('screen.eye.about')}</p></Level>
         {state.matrixProblem && <Notice tone="warn">{state.matrixProblem}</Notice>}
-        <strong>{t('screen.eye.howStrong')}</strong>
-        <Segmented<EyePreset | 'custom'>
-          label={t('screen.eye.howStrong')}
-          value={preset}
-          options={[
-            { value: 'light', label: t('screen.eye.preset.light') },
-            { value: 'mid', label: t('screen.eye.preset.mid') },
-            { value: 'strong', label: t('screen.eye.preset.strong') },
-            { value: 'custom', label: t('screen.eye.preset.custom') }
-          ]}
-          onChange={(v) => {
-            if (v !== 'custom') slide(EYE_PRESETS[v])
-          }}
-        />
-        <div className="field">
-          <label htmlFor="eye-level">
-            {t('screen.eye.strength')}: <strong>{level}</strong> <span className="small muted">({t('screen.eye.strengthHint')})</span>
-          </label>
-          <input id="eye-level" type="range" min={0} max={100} step={1} value={level} onChange={(e) => slide(Number(e.target.value))} />
-        </div>
+        <Rows>
+          <SettingRow title={t('screen.eye.title')} help={t('screen.eye.sub')} more={allows('advanced') ? t('screen.eye.about') : undefined}>
+            <StatusChip tone={eye.on ? 'on' : 'off'}>{eye.on ? t('screen.eye.stateOn', { level: eye.level }) : t('screen.eye.stateOff')}</StatusChip>
+            <AsyncButton size="small" variant={eye.on ? 'default' : 'primary'} onRun={() => send({ on: !eye.on }, t('screen.eye.run.toggle'))}>
+              {eye.on ? t('screen.eye.turnOff') : t('screen.eye.turnOn')}
+            </AsyncButton>
+          </SettingRow>
+          <SettingRow title={t('screen.eye.howStrong')}>
+            <Segmented<EyePreset | 'custom'>
+              label={t('screen.eye.howStrong')}
+              value={preset}
+              options={[
+                { value: 'light', label: t('screen.eye.preset.light') },
+                { value: 'mid', label: t('screen.eye.preset.mid') },
+                { value: 'strong', label: t('screen.eye.preset.strong') },
+                { value: 'custom', label: t('screen.eye.preset.custom') }
+              ]}
+              onChange={(v) => {
+                if (v !== 'custom') slide(EYE_PRESETS[v])
+              }}
+            />
+          </SettingRow>
+          <SettingRow title={`${t('screen.eye.strength')}: ${level}`} desc={t('screen.eye.strengthHint')}>
+            <input id="eye-level" className="sc-range" type="range" min={0} max={100} step={1} value={level} aria-label={t('screen.eye.strength')} onChange={(e) => slide(Number(e.target.value))} />
+          </SettingRow>
+          {extraRows}
+        </Rows>
         <div className="sc-eye-preview" aria-hidden="true">
           <div>
             <div className="sc-eye-swatch" style={{ background: '#f6f6f6' }}>
@@ -163,27 +160,9 @@ export function FilterCard({ state, setState }: { state: ScreenColorState; setSt
     if (next) setState(next)
   }
   return (
-    <Card searchId="p.display.screencolor.screen.filter.title"
-      title={t('screen.filter.title')}
-      icon={Power}
-      actions={
-        <AsyncButton
-          size="small"
-          variant={state.filterOn ? 'default' : 'primary'}
-          disabled={state.engine.path === null && !state.filterOn}
-          onRun={() => act(t('screen.filter.run.toggle'), () => invoke('screen:filterSet', !state.filterOn))}
-        >
-          {state.filterOn ? t('screen.filter.turnOff') : t('screen.filter.turnOn')}
-        </AsyncButton>
-      }
-    >
+    // pdisplay: on/off, mode and key as rows; the safe-mode and anti-cheat notes under the row they belong to
+    <Card searchId="p.display.screencolor.screen.filter.title">
       <div className="stack">
-        <p className="small muted">{t('screen.filter.sub')}</p>
-        <div className="row wrap">
-          <Badge tone={state.filterOn ? 'ok' : 'default'}>{state.filterOn ? t('screen.filter.on') : t('screen.filter.off')}</Badge>
-          {state.filterOn && <span className="small muted">{mode === 'performance' ? t('screen.filter.modePerf') : t('screen.filter.modeFull')}</span>}
-          {state.fitting && <span className="small muted">{t('screen.filter.fitting')}</span>}
-        </div>
         {state.safeMode && <Notice>{t('screen.filter.safeMode')}</Notice>}
         {state.notes.map((n) => (
           <Notice key={n} tone="warn">
@@ -191,39 +170,62 @@ export function FilterCard({ state, setState }: { state: ScreenColorState; setSt
           </Notice>
         ))}
         {state.matrixProblem && <Notice tone="warn">{state.matrixProblem}</Notice>}
-        <div className="stack tight">
-          <strong>{t('screen.filter.mode')}</strong>
-          <Segmented<FilterMode>
-            label={t('screen.filter.mode')}
-            value={mode}
-            options={[
-              { value: 'performance', label: t('screen.filter.mode.performance') },
-              { value: 'full', label: t('screen.filter.mode.full') }
-            ]}
-            onChange={(m) => void act(t('screen.filter.run.mode'), () => invoke('screen:filterMode', m))}
-          />
-          <p className="small muted">{mode === 'performance' ? t('screen.filter.modeInfo.performance') : t('screen.filter.modeInfo.full')}</p>
-        </div>
-        {mode === 'full' && <Notice tone="warn" title={t('screen.filter.antiCheatTitle')}>
-          {t('screen.filter.antiCheat')}
-        </Notice>}
-        <div className="stack tight">
-          <Field searchId="p.display.screencolor.screen.filter.hotkey" label={t('screen.filter.hotkey')} hint={state.hotkeyProblem ?? undefined}>
-            <div className="row">
-              <HotkeyInput
-                value={state.file.hotkey ?? ''}
-                emptyText={t('screen.filter.hotkeyNone')}
-                label={t('screen.filter.hotkey')}
-                onChange={(accel) => void act(t('screen.filter.run.hotkey'), () => invoke('screen:filterHotkey', accel))}
-              />
-              {state.file.hotkey !== null && (
-                <Button size="small" variant="ghost" onClick={() => void act(t('screen.filter.run.hotkey'), () => invoke('screen:filterHotkey', null))}>
-                  {t('screen.filter.hotkeyClear')}
-                </Button>
-              )}
-            </div>
-          </Field>
-        </div>
+        <Rows>
+          <SettingRow
+            title={t('screen.filter.title')}
+            help={t('screen.filter.sub')}
+            extra={state.fitting && <span className="small muted">{t('screen.filter.fitting')}</span>}
+          >
+            <StatusChip tone={state.filterOn ? 'on' : 'off'}>{state.filterOn ? (mode === 'performance' ? t('screen.filter.modePerf') : t('screen.filter.modeFull')) : t('screen.filter.off')}</StatusChip>
+            <AsyncButton
+              size="small"
+              variant={state.filterOn ? 'default' : 'primary'}
+              disabled={state.engine.path === null && !state.filterOn}
+              onRun={() => act(t('screen.filter.run.toggle'), () => invoke('screen:filterSet', !state.filterOn))}
+            >
+              {state.filterOn ? t('screen.filter.turnOff') : t('screen.filter.turnOn')}
+            </AsyncButton>
+          </SettingRow>
+          <SettingRow
+            title={t('screen.filter.mode')}
+            help={mode === 'performance' ? t('screen.filter.modeInfo.performance') : t('screen.filter.modeInfo.full')}
+            extra={
+              mode === 'full' && (
+                <Notice tone="warn" title={t('screen.filter.antiCheatTitle')}>
+                  {t('screen.filter.antiCheat')}
+                </Notice>
+              )
+            }
+          >
+            <Segmented<FilterMode>
+              label={t('screen.filter.mode')}
+              value={mode}
+              options={[
+                { value: 'performance', label: t('screen.filter.mode.performance') },
+                { value: 'full', label: t('screen.filter.mode.full') }
+              ]}
+              onChange={(m) => void act(t('screen.filter.run.mode'), () => invoke('screen:filterMode', m))}
+            />
+          </SettingRow>
+          <SettingRow
+            searchId="p.display.screencolor.screen.filter.hotkey"
+            title={t('screen.filter.hotkey')}
+            desc={t('screen.lyt.hotkeyDesc')}
+            extra={state.hotkeyProblem && <span className="small muted">{state.hotkeyProblem}</span>}
+          >
+            {state.file.hotkey !== null && (
+              <Button size="small" variant="ghost" onClick={() => void act(t('screen.filter.run.hotkey'), () => invoke('screen:filterHotkey', null))}>
+                {t('screen.filter.hotkeyClear')}
+              </Button>
+            )}
+            <HotkeyInput
+              value={state.file.hotkey ?? ''}
+              emptyText={t('screen.filter.hotkeyNone')}
+              label={t('screen.filter.hotkey')}
+              onChange={(accel) => void act(t('screen.filter.run.hotkey'), () => invoke('screen:filterHotkey', accel))}
+            />
+          </SettingRow>
+        </Rows>
         <EngineMissing state={state} setState={setState} />
       </div>
     </Card>
@@ -285,9 +287,8 @@ export function LooksCard({ state, setState }: { state: ScreenColorState; setSta
   }, [previewKey, scene, engineThere])
 
   return (
-    <Card className="span-all" searchId="p.display.screencolor.screen.looks.title" title={t('screen.looks.title')} icon={Sparkles}>
+    <Card searchId="p.display.screencolor.screen.looks.title">
       <div className="stack">
-        <p className="small muted">{t('screen.looks.sub')}</p>
         {!engineThere && <p className="small muted">{t('screen.looks.noEngine')}</p>}
         {thumbError && <Notice tone="warn">{t('screen.preview.failed', { error: thumbError })}</Notice>}
         <div className="sc-looks" role="list">
@@ -311,19 +312,20 @@ export function LooksCard({ state, setState }: { state: ScreenColorState; setSta
             </button>
           ))}
         </div>
-        <div className="stack tight">
-          <div className="row between">
-            <strong>{t('screen.preview.title')}</strong>
-            <span className="small muted">{t('screen.preview.next')}</span>
-          </div>
-          {previewError && <Notice tone="warn">{t('screen.preview.failed', { error: previewError })}</Notice>}
+        {/* pdisplay: the before/after picture on the left, its title and notes beside it */}
+        <div className="sc-preview">
           <button type="button" className="sc-ba" disabled={!engineThere} aria-label={t('screen.preview.alt', { n: scene + 1 })} onClick={() => setScene((s) => (s + 1) % 3)}>
             {before ? <img src={before} alt="" width={384} height={216} /> : <span className="sc-ba-blank" />}
             <span className="sc-ba-line" />
             <span className="sc-ba-tag left">{t('screen.preview.before')}</span>
             <span className="sc-ba-tag right">{t('screen.preview.after')}</span>
           </button>
-          <p className="small muted">{mode === 'performance' ? t('screen.preview.notePerf') : t('screen.preview.noteFull')}</p>
+          <div className="stack tight">
+            <strong>{t('screen.preview.title')}</strong>
+            <span className="small muted">{t('screen.preview.next')}</span>
+            <p className="small muted">{mode === 'performance' ? t('screen.preview.notePerf') : t('screen.preview.noteFull')}</p>
+            {previewError && <Notice tone="warn">{t('screen.preview.failed', { error: previewError })}</Notice>}
+          </div>
         </div>
       </div>
     </Card>
@@ -428,7 +430,7 @@ export function ProfilesCard({ state, setState }: { state: ScreenColorState; set
   return (
     <Card searchId="p.display.screencolor.screen.profiles.title" min="advanced" title={t('screen.profiles.title')} icon={Save}>
       <div className="stack">
-        <p className="small muted">{t('screen.profiles.sub')}</p>
+        <p className="small muted" style={{ margin: 0 }}>{t('screen.profiles.sub')}</p>
         <div className="row">
           <input
             className="input"

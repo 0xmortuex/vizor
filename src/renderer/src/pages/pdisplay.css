@@ -1,0 +1,96 @@
+/* pdisplay: the Display pages (Screen, Overlay, Crosshair) in the page layout. Theme variables only. */
+
+/* the hero and page-wide notices sit one step above the groups below them */
+.pd-page > .lyt-hero {
+  margin-bottom: var(--space-5);
+}
+
+.pd-page > .notice {
+  margin-bottom: var(--space-4);
+}
+
+/* a HelpLine outside a setting row (a card's one-line explanation) */
+.pd-help {
+  display: grid;
+  gap: 2px;
+}
+
+.pd-help .desc {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* ---- Screen */
+.ds-setting-row-control .sc-range {
+  width: 240px;
+}
+
+.sc-res-text {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ds-setting-row-control .input.sc-res-num {
+  width: 96px;
+}
+
+.sc-res-add {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--panel-border);
+}
+
+.sc-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.sc-preview p {
+  margin: 0;
+}
+
+@container lyt-page (max-width: 760px) {
+  .sc-preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- Overlay */
+.ov-hero-preview {
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: repeating-linear-gradient(45deg, #2a2f45 0 12px, #20243a 12px 24px);
+}
+
+.ds-setting-row-control .ov-range {
+  width: 200px;
+}
+
+.ov-corner-row .corner-picker {
+  width: 220px;
+}
+
+/* ---- Crosshair */
+.ds-setting-row-control .input.xh-num {
+  width: 110px;
+}
+
+.ds-setting-row-control select.input {
+  width: 240px;
+}
+
+
+/* ---- Screen: the five looks in one row, a smaller before/after, slider groups from the top */
+.pd-page .sc-looks {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.pd-page .sc-groups > .stack {
+  align-content: start;
+}
+
+.sc-res-text .stack.tight {
+  gap: 2px;
+}
