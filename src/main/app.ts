@@ -146,6 +146,7 @@ import { createDoctorHandlers } from './doctor/handlers'
 import { HealthService } from './health/service' // health
 import { fixtureReaders, realReaders } from './health/readers' // health
 import { DoctorService } from './doctor/service'
+import { DOCTOR_LAST_FILE, DoctorLastStore } from './doctor/last-store'
 // runcard: begin
 import { createRedactor } from './doctor/redact'
 import { PRESETS, TWEAKS, matchingPreset } from '../shared/boost2'
@@ -2470,6 +2471,8 @@ export async function startApp(): Promise<void> {
     const r = mainWindow && !mainWindow.isDestroyed() ? await dialog.showOpenDialog(mainWindow, options) : await dialog.showOpenDialog(options)
     return r.canceled || !r.filePaths[0] ? null : r.filePaths[0]
   }
+  // The last result for the live bar; a broken doctor-last.json is kept as a copy and logged.
+  const doctorLast = new DoctorLastStore(path.join(dataDir, DOCTOR_LAST_FILE), (last) => send(mainWindow, 'doctor:last', last), (line) => helperLog.error(line))
   const doctor = new DoctorService({
     safeMode,
     dataDir,
@@ -2572,7 +2575,8 @@ export async function startApp(): Promise<void> {
     blackboxLines: () => blackBoxDiagnosticsLines(blackbox.facts(), queryEvents(blackbox.dir, { limit: 20, newestFirst: true }).events),
     // blackbox: end
     pickSavePath: saveDialog,
-    log: (line) => helperLog.info(line)
+    log: (line) => helperLog.info(line),
+    recordLast: (report) => doctorLast.record(report)
   })
   // doctor: end
   // backup: begin (back up and restore Vizor's own data; Settings and Doctor pages)
@@ -3744,7 +3748,7 @@ export async function startApp(): Promise<void> {
       }
     }), // acgate: handlers
     ...createConductorHandlers({ service: conductorService, sheet: (id) => controller.runSheet(id) }), // conductor: handlers
-    ...createDoctorHandlers(doctor, health), // doctor: handlers
+    ...createDoctorHandlers(doctor, health, doctorLast), // doctor: handlers
     ...createSetupHandlers(setupChecks), // setup: handlers
     ...createRestoreHandlers(restoreService, journal, doctor), // restore: handlers
     ...createDriftHandlers(driftService), // drift: handlers

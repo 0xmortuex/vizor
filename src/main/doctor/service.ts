@@ -3,6 +3,7 @@
  *
  * Reads only. The one thing it changes on this PC is a file the person chose in a save
  * dialog (diagnostics) and removing a staged restore (`restore-staged\`, see backup.ts).
+ * Its own last result (doctor-last.json) is saved through `recordLast`.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -79,6 +80,8 @@ export interface DoctorServiceDeps {
   /** The Save dialog; null = cancelled. Raises in safe mode (see app.ts). */
   pickSavePath: (opts: { title: string; defaultName: string; filterName: string; extensions: string[] }) => Promise<string | null>
   log: (line: string) => void
+  /** Keeps the finished report's time and counts (doctor-last.json); optional so a test without it still builds. */
+  recordLast?: (report: DoctorReport) => void
 }
 
 function dayStamp(d: Date): string {
@@ -214,7 +217,9 @@ export class DoctorService {
       report.counts[a.status] += 1
     }
     // autobackup: end
-    return { ...report, restoreStaged: stagedRestoreExists(this.deps.dataDir) }
+    const done = { ...report, restoreStaged: stagedRestoreExists(this.deps.dataDir) }
+    this.deps.recordLast?.(done)
+    return done
   }
 
   // ---- FPS capture -----------------------------------------------------------------

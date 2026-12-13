@@ -46,6 +46,13 @@ export interface DoctorReport {
   restoreStaged: boolean
 }
 
+/** The last Doctor result, kept in doctor-last.json for the live bar. */
+export interface DoctorLast {
+  /** DoctorReport.at: ISO time the checks ran. */
+  at: string
+  counts: Record<CheckStatus, number>
+}
+
 // ---- backup / restore --------------------------------------------------------
 
 export type RestoreChange = 'added' | 'replaced' | 'identical'
