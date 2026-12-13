@@ -1,4 +1,4 @@
-import { SectionHeader } from '../components/ds'
+import { HelpLine, Page, PageHeader, Section } from '../components/ds' // phealth
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Library, RefreshCw, Search } from 'lucide-react'
 import type { GamePreset } from '../../../shared/preset-schema'
@@ -8,7 +8,7 @@ import { buildWeakNameIndex, weakReason } from '../../../shared/weak-names'
 import { errorMessage, invoke } from '../api'
 import { useT } from '../i18n'
 import { useApp } from '../state'
-import { AsyncButton, Badge, Button, Card, Modal, Notice, PageHead, Spinner } from '../components/ui'
+import { AsyncButton, Badge, Button, Card, Modal, Notice, Spinner } from '../components/ui'
 import { LibraryDetail } from './LibraryDetail'
 import { PlayButton, PlayNotices, usePlay, type PlayModel } from '../components/PlayButton' // launch
 import type { GameProfile } from '../../../shared/schemas' // launch
@@ -151,16 +151,13 @@ function BasicProfileModal({ app, onClose }: { app: UnmatchedSteamApp; onClose: 
   )
 }
 
-function Section({ title, count, children, note }: { title: string; count: number; children: ReactNode; note?: string }): ReactNode {
+// phealth: a group of the catalog as a layout Section (title with its count, the note as its one line)
+function LibSection({ title, count, children, note }: { title: string; count: number; children: ReactNode; note?: string }): ReactNode {
   if (count === 0) return null
   return (
-    <section aria-label={title} className="lib-section">
-      <h2 className="lib-section-title">
-        {title} <span className="faint">({count})</span>
-      </h2>
-      {note && <p className="muted small lib-section-note">{note}</p>}
+    <Section title={`${title} (${count})`} sub={note}>
       <div className="lib-grid">{children}</div>
-    </section>
+    </Section>
   )
 }
 
@@ -246,17 +243,16 @@ export function LibraryPage(): ReactNode {
   }
 
   return (
-    <div className="page">
-      <PageHead
+    <Page>
+      <PageHeader
         title={t('library.title')}
-        sub={t('library.sub')}
+        description={t('phealth.lib.sub')}
         actions={
           <AsyncButton icon={RefreshCw} onRun={scan}>
             {t('library.scanAgain')}
           </AsyncButton>
         }
       />
-      <SectionHeader title={t('library.header')} sub={t('library.intro')} searchId="library.catalog" />
 
       {snapError && (
         <Notice tone="danger" title={t('library.presetsLoadFailed')}>
@@ -287,29 +283,32 @@ export function LibraryPage(): ReactNode {
       )}
       {detection && <DetectionNotices detection={detection} />}
 
-      <div className="lib-toolbar">
-        <div className="lib-search">
-          <Search size={16} aria-hidden="true" />
-          <input
-            className="input"
-            type="search"
-            aria-label={t('library.searchAria')}
-            placeholder={t('library.searchPlaceholder')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
-        <div className="lib-chips" role="group" aria-label={t('library.genreFilterAria')}>
-          <button type="button" className="chip-btn" aria-pressed={genres.size === 0} onClick={() => setGenres(new Set())}>
-            {t('library.allGenres')}
-          </button>
-          {presentGenres(presets).map((g) => (
-            <button key={g} type="button" className="chip-btn" aria-pressed={genres.has(g)} onClick={() => toggleGenre(g)}>
-              {genreLabel(g, t)}
+      <Section title={t('phealth.lib.sec.catalog')} sub={t('library.header')} searchId="library.catalog">
+        <HelpLine text={t('library.intro')} title={t('phealth.lib.sec.catalog')} />
+        <div className="lib-toolbar">
+          <div className="lib-search">
+            <Search size={16} aria-hidden="true" />
+            <input
+              className="input"
+              type="search"
+              aria-label={t('library.searchAria')}
+              placeholder={t('library.searchPlaceholder')}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          <div className="lib-chips" role="group" aria-label={t('library.genreFilterAria')}>
+            <button type="button" className="chip-btn" aria-pressed={genres.size === 0} onClick={() => setGenres(new Set())}>
+              {t('library.allGenres')}
             </button>
-          ))}
+            {presentGenres(presets).map((g) => (
+              <button key={g} type="button" className="chip-btn" aria-pressed={genres.has(g)} onClick={() => toggleGenre(g)}>
+                {genreLabel(g, t)}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      </Section>
 
       {!snap && !snapError ? (
         <div className="row">
@@ -322,7 +321,7 @@ export function LibraryPage(): ReactNode {
               ? t('library.scanning')
               : `${unmatched.length > 0 ? t('library.shownPlus', { count: shown, unmatched: unmatched.length }) : t('library.shown', { count: shown })}${presets.some((p) => p.confidence === 'high') ? '' : ` ${t('library.noHigh')}`}`}
           </div>
-          <Section title={t('library.section.installed')} count={sections.installed.length} note={t('library.section.installedNote')}>
+          <LibSection title={t('library.section.installed')} count={sections.installed.length} note={t('library.section.installedNote')}>
             {sections.installed.map((p) => {
               const game = data.games.find((g) => g.presetId === p.id) // launch
               return (
@@ -331,8 +330,8 @@ export function LibraryPage(): ReactNode {
                 </WithPlay>
               )
             })}
-          </Section>
-          <Section title={t('library.section.unmatched')} count={unmatched.length} note={t('library.section.unmatchedNote')}>
+          </LibSection>
+          <LibSection title={t('library.section.unmatched')} count={unmatched.length} note={t('library.section.unmatchedNote')}>
             {unmatched.map((a) => {
               const game = data.games.find((g) => g.presetId === 'generic-any-game' && g.name.toLowerCase() === a.name.toLowerCase()) // launch: linked by name, as basicProfileNames
               return (
@@ -341,17 +340,17 @@ export function LibraryPage(): ReactNode {
                 </WithPlay>
               )
             })}
-          </Section>
-          <Section title={t('library.section.others')} count={sections.others.length}>
+          </LibSection>
+          <LibSection title={t('library.section.others')} count={sections.others.length}>
             {sections.others.map((p) => (
               <PresetCard key={p.id} p={p} installed={false} hasProfile={profileIds.has(p.id)} confirmed={confirmed} onOpen={() => setOpenId(p.id)} />
             ))}
-          </Section>
-          <Section title={t('library.section.generic')} count={sections.generic.length} note={t('library.section.genericNote')}>
+          </LibSection>
+          <LibSection title={t('library.section.generic')} count={sections.generic.length} note={t('library.section.genericNote')}>
             {sections.generic.map((p) => (
               <PresetCard key={p.id} p={p} installed={false} hasProfile={profileIds.has(p.id)} confirmed={confirmed} onOpen={() => setOpenId(p.id)} />
             ))}
-          </Section>
+          </LibSection>
           {shown === 0 && unmatched.length === 0 && (
             <div className="empty">
               <Library size={22} aria-hidden="true" />
@@ -361,7 +360,7 @@ export function LibraryPage(): ReactNode {
         </>
       )}
       {basicFor && <BasicProfileModal app={basicFor} onClose={() => setBasicFor(null)} />}
-    </div>
+    </Page>
   )
 }
 

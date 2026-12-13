@@ -66,3 +66,11 @@
   color: var(--text-muted, var(--text));
 }
 /* health: end */
+
+/* phealth: lines under the hero's title */
+.doctor-hero-line {
+  margin: 8px 0 0;
+}
+.lyt-hero .doctor-summary {
+  margin-top: 8px;
+}

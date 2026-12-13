@@ -82,6 +82,7 @@ import { dashwarn } from './dashwarn' // dashwarn
 import { layout } from './layout' // layout
 import { psound } from './psound' // psound
 import { pplay } from './pplay' // pplay
+import { phealth } from './phealth' // phealth
 
 export const tr = {
   common,
@@ -165,4 +166,5 @@ export const tr = {
   layout, // layout
   psound, // psound
   pplay, // pplay
+  phealth, // phealth
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

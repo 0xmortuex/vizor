@@ -84,8 +84,8 @@ registerSearch([
   { kind: 'setting', id: 'gamma.curve', page: 'gamma', anchor: 'gamma.curve', title: 'gamma.customCurve', crumbs: [], keywords: 'ui.kw.gammaCurve', min: 'advanced' },
   { kind: 'setting', id: 'gamma.hotkey', page: 'gamma', anchor: 'gamma.hotkey', title: 'gamma.hotkeyCard', crumbs: [], keywords: 'ui.kw.gammaHotkey', min: 'advanced' },
   { kind: 'setting', id: 'crosshair.perGame', page: 'crosshair', anchor: 'crosshair.perGame', title: 'crosshair.perGame.title', crumbs: [], keywords: 'ui.kw.crosshairGame', min: 'advanced' },
-  { kind: 'setting', id: 'doctor.backup', page: 'doctor', anchor: 'doctor.backup', tab: 'checks', title: 'backup.search.title', crumbs: [], keywords: 'ui.kw.backup', min: 'advanced' }, // backup: the shared card
-  { kind: 'setting', id: 'doctor.diag', page: 'doctor', anchor: 'doctor.diag', tab: 'checks', title: 'doctor.diag.title', crumbs: [], keywords: 'ui.kw.diag', min: 'debug' },
+  { kind: 'setting', id: 'doctor.backup', page: 'doctor', anchor: 'doctor.backup', tab: 'backup', title: 'backup.search.title', crumbs: [], keywords: 'ui.kw.backup', min: 'advanced' }, // backup: the shared card; phealth: its own Doctor group
+  { kind: 'setting', id: 'doctor.diag', page: 'doctor', anchor: 'doctor.diag', tab: 'pc', title: 'doctor.diag.title', crumbs: [], keywords: 'ui.kw.diag', min: 'debug' }, // phealth: in the This PC group
   { kind: 'setting', id: 'network.addPing', page: 'network', anchor: 'network.addPing', tab: 'ping', title: 'network.ping.addTitle', crumbs: [], keywords: 'ui.kw.ping', min: 'advanced' },
   // the Audio page's tabs
   { kind: 'setting', id: 'audio.microphone', page: 'audio', audioTab: 'microphone', title: 'ui.search.tab.microphone', crumbs: [], keywords: 'ui.kw.mic', min: 'basic' },

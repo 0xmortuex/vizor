@@ -5,6 +5,7 @@ import { HEALTH_GROUPS, type HealthItem, type HealthReport, type HealthVerdict }
 import { errorMessage, invoke } from '../api'
 import { useI18n, useT } from '../i18n'
 import { AsyncButton, Badge, Card, Notice, Spinner } from './ui'
+import { HelpLine } from './ds' // phealth
 
 const TONE: Record<HealthVerdict, 'ok' | 'warn' | 'danger' | 'default'> = { ok: 'ok', watch: 'warn', act: 'danger', unavailable: 'default' }
 
@@ -61,7 +62,7 @@ export function HealthPanel(): ReactNode {
 
   return (
     <Card title={t('doctor.health.title')} icon={HeartPulse}>
-      <p className="small muted">{t('doctor.health.intro')}</p>
+      <div className="small muted"><HelpLine text={t('doctor.health.intro')} /></div> {/* phealth: text diet */}
       <div className="btn-row">
         <AsyncButton icon={RefreshCw} onRun={() => load('doctor:healthRefresh')}>
           {t('doctor.health.readAgain')}
