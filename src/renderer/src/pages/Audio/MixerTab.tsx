@@ -7,6 +7,7 @@ import { Badge, Button, Card, Notice, Spinner } from '../../components/ui'
 import { useApp } from '../../state'
 import { useI18n, useT } from '../../i18n'
 import { HelpLine } from '../../components/ds' // psound
+import { Slider } from '../../components/controls'
 
 // mixer: begin
 type Run = <T>(label: string, action: () => Promise<T>, okText?: string) => Promise<T | undefined>
@@ -44,9 +45,8 @@ function AppRow({ app, onSet }: { app: MixerApp; onSet: (exe: string, change: { 
         </p>
       ) : (
         <div className="mixer-controls">
-          <input
+          <Slider
             id={id}
-            type="range"
             min={0}
             max={100}
             step={1}

@@ -20,6 +20,7 @@ import type { DetailLevel } from '../../../../shared/levels'
 import { SettingRow } from '../../components/ds'
 import { Field, Notice, Segmented, SwitchRow } from '../../components/ui'
 import { useI18n } from '../../i18n'
+import { Slider } from '../../components/controls'
 
 type PercentSliderProps = { label: (v: string) => string; desc?: string; value: number; onSave: (v: number) => Promise<unknown>; searchId?: string; min?: DetailLevel }
 
@@ -107,9 +108,8 @@ function AttenLimitSlider({ value, onSave }: { value: number; onSave: (v: number
   const text = attenText(shown)
   return (
     <Field label={t('audio.vfx.dfn.atten', { value: text })} htmlFor={id} hint={t('audio.vfx.dfn.attenDesc')} searchId="audio.vfx.noiseAttenLimit" min="advanced">
-      <input
+      <Slider
         id={id}
-        type="range"
         min={VOICEFX_ATTEN_LIMIT.min}
         max={VOICEFX_ATTEN_LIMIT.max}
         step={1}

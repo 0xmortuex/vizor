@@ -6,6 +6,7 @@ import { errorMessage, invoke } from '../../api'
 import { useI18n } from '../../i18n'
 import { Button, Field, HotkeyInput, Modal, Notice, Spinner, SwitchRow } from '../../components/ui'
 import { Waveform } from './Waveform'
+import { Slider } from '../../components/controls'
 
 export function fmtMs(ms: number): string {
   const s = ms / 1000
@@ -128,7 +129,7 @@ export function SoundEditor({
             </select>
           </Field>
           <Field label={t('sounds.volume', { value: fmt.percent(volume) })} htmlFor="snd-vol" hint={t('sounds.editor.volumeHint')}>
-            <input id="snd-vol" type="range" min={0} max={200} step={1} value={volume} onChange={(e) => setVolume(Number(e.target.value))} />
+            <Slider id="snd-vol" min={0} max={200} step={1} value={volume} onChange={(e) => setVolume(Number(e.target.value))} />
             <div className="row" style={{ gap: 8, marginTop: 6 }}>
               <Button
                 size="small"

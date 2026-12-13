@@ -5,6 +5,9 @@ import type { layout as en } from '../en/layout'
 export const layout = {
   more: 'Daha fazla',
   moreAria: '{title} hakkında daha fazla',
+  'fold.more': 'Diğer seçenekler ({count})',
+  'fold.needsLook': 'Buradaki bir seçeneğe bakmanız gerekiyor',
+  'crumbs.label': 'Bulunduğunuz yer',
 
   'settings.sub': 'Soldan bir grup seçin. Arama her ayarı bulur.',
   'settings.nav': 'Ayar grupları',

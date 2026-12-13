@@ -28,6 +28,7 @@ import { useI18n, useT } from '../i18n'
 import { keep, rich } from './Audio/rich'
 import { MicLive } from './MicrophoneLive'
 import './Microphone.css'
+import { Slider } from '../components/controls'
 
 /** Slider values in the active language's digits ("12,5" in Turkish, "%50"); the units dB, Hz and ms are the same in both. */
 const NUMBER_FORMAT: Record<MicNumericKey, (v: number, fmt: Formatter) => string> = {
@@ -62,7 +63,7 @@ function MicSlider({ k, label, hint, value, onChange, disabled }: { k: MicNumeri
   const text = NUMBER_FORMAT[k](value, fmt)
   return (
     <Field label={t('mic.slider.label', { label, value: text })} htmlFor={id} hint={hint}>
-      <input id={id} type="range" min={lo} max={hi} step={STEP[k] ?? (hi - lo > 100 ? 1 : 0.5)} value={value} disabled={disabled} aria-valuetext={text} onChange={(e) => onChange(k, Number(e.target.value))} />
+      <Slider id={id} min={lo} max={hi} step={STEP[k] ?? (hi - lo > 100 ? 1 : 0.5)} value={value} disabled={disabled} aria-valuetext={text} onChange={(e) => onChange(k, Number(e.target.value))} />
     </Field>
   )
 }

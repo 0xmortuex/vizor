@@ -37,6 +37,7 @@ import './game-profile.css'
 import { ObsGameFields } from './obs/ObsGameFields' // obs
 import { CpuDetails, CpuField } from './GameProfileCpu' // corepark
 import { GameEqField } from './footeq/FootEqCard' // footeq
+import { Slider } from '../components/controls'
 
 const KEEP = ''
 
@@ -282,7 +283,7 @@ function EyeLevel({ id, level, onCommit }: { id: string; level: number; onCommit
   }
   return (
     <Field label={t('profiles.ui.eyeLevel', { level: value })} htmlFor={id}>
-      <input id={id} type="range" className="gp-range" min={0} max={100} step={5} value={value} onChange={(e) => setValue(Number(e.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
+      <Slider id={id} className="gp-range" min={0} max={100} step={5} value={value} onChange={(e) => setValue(Number(e.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
     </Field>
   )
 }

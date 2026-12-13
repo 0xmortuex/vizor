@@ -83,3 +83,24 @@ export function viewAfterKey(listed: readonly string[], current: string, key: st
 export const REVEAL_VIEW_EVENT = 'vizor:reveal-view'
 /** The attribute that marks a sub-view panel, with its id as the value. */
 export const REVEAL_VIEW_ATTR = 'data-reveal-view'
+
+// ---- the fold: "More options (n)" (components/layout.tsx Fold, docs/vizor-plan-c.md section 5)
+
+/** A row's state as the fold sees it: a row in a warning or danger state must not stay hidden. */
+export type FoldTone = 'warn' | 'danger' | null
+
+/**
+ * What a fold shows from the rows registered in it (only rows rendered at the current level register):
+ * the count on its label, whether to draw it at all, and whether a row needs a look (the fold then opens
+ * by itself and its label gets a warning chip).
+ */
+export function foldSummary(rows: Iterable<FoldTone>): { count: number; drawn: boolean; needsLook: boolean } {
+  let count = 0
+  let needsLook = false
+  for (const tone of rows) {
+    count++
+    if (tone !== null) needsLook = true
+  }
+  return { count, drawn: count > 0, needsLook }
+}
+

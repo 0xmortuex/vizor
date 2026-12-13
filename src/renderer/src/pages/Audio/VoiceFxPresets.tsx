@@ -18,6 +18,7 @@ import { NoiseSuppressorDebug } from './VoiceFxNoise' // dfn
 import { useI18n } from '../../i18n'
 import { Level } from '../../levels'
 import './VoiceFxPresets.css'
+import { Slider } from '../../components/controls'
 
 type Take = (label: string, action: () => Promise<VoiceFxSnapshot>) => Promise<boolean>
 
@@ -111,9 +112,8 @@ function EffectSlider({ k, label, desc, value, format, onSave }: { k: VoiceFxEff
   const text = format(shown)
   return (
     <Field label={label(text)} htmlFor={id} hint={desc}>
-      <input
+      <Slider
         id={id}
-        type="range"
         min={r.min}
         max={r.max}
         step={r.step}

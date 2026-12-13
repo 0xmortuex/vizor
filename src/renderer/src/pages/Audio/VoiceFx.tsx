@@ -13,6 +13,7 @@ import { NoiseSuppression } from './VoiceFxNoise' // noise
 import type { DetailLevel } from '../../../../shared/levels' // noise
 import { TeammatesCard } from './TeammatesCard' // mate
 import { loopInputs } from '../../../../shared/micdoc' // micdoc
+import { Slider } from '../../components/controls'
 
 type Run = <T>(label: string, action: () => Promise<T>, okText?: string) => Promise<T | undefined>
 
@@ -61,9 +62,8 @@ function PercentSlider({ label, desc, value, onSave, searchId, min }: { label: (
   const text = fmt.percent(shown)
   return (
     <Field label={label(text)} htmlFor={id} hint={desc} searchId={searchId} min={min}>
-      <input
+      <Slider
         id={id}
-        type="range"
         min={0}
         max={100}
         step={1}
@@ -348,7 +348,7 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
               </div>
             </Field>
             <Field label={t('audio.vfx.tts.rate', { value: fmt.number(f.ttsRate) })} htmlFor={rateId}>
-              <input id={rateId} type="range" min={-10} max={10} step={1} value={f.ttsRate} aria-valuetext={fmt.number(f.ttsRate)} onChange={(e) => void save({ ttsRate: Number(e.target.value) })} />
+              <Slider id={rateId} min={-10} max={10} step={1} value={f.ttsRate} aria-valuetext={fmt.number(f.ttsRate)} onChange={(e) => void save({ ttsRate: Number(e.target.value) })} />
             </Field>
           </div>
           {voices !== null && voiceLanguage !== 'all' && filteredVoices.length === 0 && (

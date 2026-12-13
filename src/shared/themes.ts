@@ -356,8 +356,30 @@ function edgeShade(from: string, to: string, backs: readonly string[], ratio: nu
 export const EDGE_CONTROL_RATIO = 3
 export const EDGE_CARD_RATIO = 1.5
 
+/**
+ * The row-icon tints (docs/vizor-plan-c.md): one colour per navigation group, plus Settings. Each theme gets a
+ * shade of these hues with at least TINT_RATIO against the card and against the icon's own badge, so a
+ * tinted icon stays visible on light and dark themes alike.
+ */
+export const TINT_GROUPS = ['play', 'performance', 'display', 'sound', 'health', 'settings'] as const
+export type TintGroup = (typeof TINT_GROUPS)[number]
+const TINT_HUES: Record<TintGroup, string> = { play: '#e1caa2', performance: '#e9b872', display: '#b9a2e6', sound: '#9be3a8', health: '#ff9a8a', settings: '#d2c8b7' }
+/** How much of the tint the badge behind the icon carries, over the card. */
+export const TINT_BADGE_MIX = 0.2
+export const TINT_RATIO = 3
+
 /** Every design-system variable applyAppearance sets for every theme (the 'dark' and 'light' themes too). */
-export const DESIGN_VAR_NAMES = ['--edge-card', '--edge-control', '--surface-card'] as const
+export const DESIGN_VAR_NAMES = ['--edge-card', '--edge-control', '--surface-card', ...TINT_GROUPS.flatMap((g) => [`--tint-${g}`, `--tint-${g}-bg`] as const)] as const
+
+/** The first shade of `hue` (5% steps towards `to`) with TINT_RATIO against the card and its badge, and that badge. */
+function tintPair(hue: string, panel: string, to: string): { fg: string; bg: string } {
+  for (let step = 0; step <= 20; step++) {
+    const fg = mix(hue, to, step / 20)
+    const bg = mix(panel, fg, TINT_BADGE_MIX)
+    if (contrast(fg, panel) >= TINT_RATIO && contrast(fg, bg) >= TINT_RATIO) return { fg, bg }
+  }
+  throw new Error(`no tint shade of ${hue} reaches ${TINT_RATIO}:1 on ${panel}`)
+}
 
 /**
  * The edges of the design system (src/renderer/src/components/ds.css):
@@ -365,14 +387,22 @@ export const DESIGN_VAR_NAMES = ['--edge-card', '--edge-control', '--surface-car
  *    tile), at least 3:1 against both the card and the page;
  *  - --edge-card: a card's outline, a visible step (1.5:1) against both, so cards stay apart from the page
  *    with the darker 'dark-cards' surfaces;
- *  - --surface-card: the card's solid colour (the app's own dark/light panels are translucent).
+ *  - --surface-card: the card's solid colour (the app's own dark/light panels are translucent);
+ *  - --tint-<group> / --tint-<group>-bg: a row icon's colour and its badge (TINT_GROUPS).
  */
 export function designVars(id: ThemeId, mode: ThemeContrast = 'dark-cards'): Record<(typeof DESIGN_VAR_NAMES)[number], string> {
   const s = solidSurfaces(id, mode)
   const backs = [s.PANEL, s.BG]
+  const tints: Record<string, string> = {}
+  for (const g of TINT_GROUPS) {
+    const { fg, bg } = tintPair(TINT_HUES[g], s.PANEL, isDarkTheme(id) ? '#ffffff' : '#000000')
+    tints[`--tint-${g}`] = fg
+    tints[`--tint-${g}-bg`] = bg
+  }
   return {
     '--edge-card': edgeShade(s.BORDER, s.FG, backs, EDGE_CARD_RATIO),
     '--edge-control': edgeShade(s.BORDER, s.FG, backs, EDGE_CONTROL_RATIO),
-    '--surface-card': s.PANEL
-  }
+    '--surface-card': s.PANEL,
+    ...tints
+  } as Record<(typeof DESIGN_VAR_NAMES)[number], string>
 }

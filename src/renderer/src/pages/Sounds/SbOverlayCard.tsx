@@ -15,6 +15,7 @@ import { useI18n, useT } from '../../i18n'
 import { Level } from '../../levels'
 import { SBO_MAX_PADS, SBO_OPACITY, SBO_PAD_MODES, SBO_POSITIONS, SBO_SIZES, type SboPatch, type SboSnapshot } from '../../../../shared/sboverlay'
 import type { SoundsSnapshot } from '../../../../shared/sounds'
+import { Slider } from '../../components/controls'
 
 type Run = <T>(label: string, action: () => Promise<T>, okText?: string) => Promise<T | undefined>
 
@@ -169,9 +170,8 @@ function LookCard({ snap, save }: { snap: SboSnapshot; save: (p: SboPatch) => Pr
           </select>
         </Field>
         <Field label={t('sboverlay.look.opacity', { value: fmt.percent(opacity) })} htmlFor={opacityId}>
-          <input
+          <Slider
             id={opacityId}
-            type="range"
             min={SBO_OPACITY.min * 100}
             max={SBO_OPACITY.max * 100}
             step={5}

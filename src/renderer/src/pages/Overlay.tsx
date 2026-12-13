@@ -21,6 +21,7 @@ import './pdisplay.css' // pdisplay
 import { QuickPanelCard } from './QuickPanelCard' // quickpanel
 import { LatencyBadgeCard, LatencyBadgeSwitch } from '../components/LatencyBadgeCard' // latbadge
 import { BoundBadgeCard, BoundBadgeSwitch } from '../components/BoundBadgeCard' // bound
+import { Slider } from '../components/controls'
 
 /** The corner buttons; each has a name `overlay.corner.<id>`. */
 const CORNERS: readonly OverlayPosition[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
@@ -162,7 +163,7 @@ export function OverlayPage(): ReactNode {
               </SettingRow>
               {/* ovtheme: end */}
               <SettingRow title={t('overlay.page.opacity', { value: fmt.percent(Math.round(o.opacity * 100)) })}>
-                <input id="ov-opacity" className="ov-range" type="range" min={30} max={100} step={5} aria-label={t('overlay.page.opacity', { value: fmt.percent(Math.round(o.opacity * 100)) })} value={Math.round(o.opacity * 100)} onChange={(e) => save({ opacity: Number(e.target.value) / 100 })} />
+                <Slider id="ov-opacity" className="ov-range" min={30} max={100} step={5} aria-label={t('overlay.page.opacity', { value: fmt.percent(Math.round(o.opacity * 100)) })} value={Math.round(o.opacity * 100)} onChange={(e) => save({ opacity: Number(e.target.value) / 100 })} />
               </SettingRow>
               <SettingRow
                 searchId="p.display.overlay.overlay.page.hotkey"

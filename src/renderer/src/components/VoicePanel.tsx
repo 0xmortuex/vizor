@@ -7,6 +7,7 @@ import { useI18n, useT } from '../i18n'
 import { useApp } from '../state'
 import { Badge, Button, Card, Field, HotkeyInput, Notice, Segmented, SwitchRow } from './ui'
 import { DependencyCard } from './DependencyCard' // deps
+import { Slider } from './controls'
 
 /** The shown-everywhere "microphone is open" mark (title bar). */
 export function VoiceListeningBadge(): ReactNode {
@@ -109,8 +110,7 @@ export function VoicePanel(): ReactNode {
               </Field>
             )}
             <Field label={t('assist.vp.sureness', { pct: fmt.percent(f.threshold * 100) })} hint={t('assist.vp.surenessHint')}>
-              <input
-                type="range"
+              <Slider
                 aria-label={t('assist.vp.surenessAria')}
                 min={MIN_THRESHOLD}
                 max={MAX_THRESHOLD}

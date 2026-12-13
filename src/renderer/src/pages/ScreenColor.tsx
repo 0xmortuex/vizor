@@ -24,6 +24,7 @@ import { useApp } from '../state'
 import { AsyncButton, Button, Card, Field, HotkeyInput, Notice, Segmented } from '../components/ui'
 import { Rows, SettingRow, StatusChip } from '../components/ds' // pdisplay
 import './screen-color.css'
+import { Slider } from '../components/controls'
 
 type SetState = (s: ScreenColorState) => void
 const png = (p: FilterPreview): string => `data:image/png;base64,${p.png}`
@@ -80,7 +81,7 @@ export function EyeCard({ state, setState, extraRows }: { state: ScreenColorStat
             />
           </SettingRow>
           <SettingRow title={`${t('screen.eye.strength')}: ${level}`} desc={t('screen.eye.strengthHint')}>
-            <input id="eye-level" className="sc-range" type="range" min={0} max={100} step={1} value={level} aria-label={t('screen.eye.strength')} onChange={(e) => slide(Number(e.target.value))} />
+            <Slider id="eye-level" className="sc-range" min={0} max={100} step={1} value={level} aria-label={t('screen.eye.strength')} onChange={(e) => slide(Number(e.target.value))} />
           </SettingRow>
           {extraRows}
         </Rows>
@@ -391,9 +392,8 @@ export function SlidersCard({ state, setState }: { state: ScreenColorState; setS
                 <label htmlFor={`sc-${s.key}`}>
                   {t(`screen.key.${s.key}`)}: <strong>{s.step < 1 ? local[s.key].toFixed(1) : local[s.key]}</strong>
                 </label>
-                <input
+                <Slider
                   id={`sc-${s.key}`}
-                  type="range"
                   min={s.min}
                   max={s.max}
                   step={s.step}

@@ -6,7 +6,8 @@ import { createElement as h, type FunctionComponent } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Gauge, Info, Settings2 } from 'lucide-react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { isShortLine, REVEAL_VIEW_ATTR, SHORT_LINE_MAX, shownView, splitHelp, viewAfterKey, visibleViews } from '../src/shared/layout'
+import { foldSummary, isShortLine, REVEAL_VIEW_ATTR, SHORT_LINE_MAX, shownView, splitHelp, viewAfterKey, visibleViews, type FoldTone } from '../src/shared/layout'
+import { levelAllows, type DetailLevel } from '../src/shared/levels'
 import { en } from '../src/shared/i18n/en'
 import { tr } from '../src/shared/i18n/tr'
 
@@ -31,7 +32,9 @@ vi.mock('../src/renderer/src/search/tabs', () => ({
 // The renderer's .tsx is not part of this tsconfig (no JSX there): load it by a path tsc does not follow.
 type Comp = FunctionComponent<Record<string, unknown>>
 const dsPath = '../src/renderer/src/components/ds'
-const { CardGrid, More, PageHeader, PageHero, Rows, Section, SettingRow, SubNavViews, Tile } = (await import(/* @vite-ignore */ dsPath)) as Record<'CardGrid' | 'More' | 'PageHeader' | 'PageHero' | 'Rows' | 'Section' | 'SettingRow' | 'SubNavViews' | 'Tile', Comp>
+const { CardGrid, Fold, More, PageHeader, PageHero, Rows, Section, SettingRow, Slider, SubNavViews, Tile } = (await import(/* @vite-ignore */ dsPath)) as Record<'CardGrid' | 'Fold' | 'More' | 'PageHeader' | 'PageHero' | 'Rows' | 'Section' | 'SettingRow' | 'Slider' | 'SubNavViews' | 'Tile', Comp>
+const controlsPath = '../src/renderer/src/components/controls'
+const { sliderFill } = (await import(/* @vite-ignore */ controlsPath)) as { sliderFill: (value: number, min: number, max: number) => number }
 
 beforeEach(() => {
   state.uiLevel = 'basic'
@@ -72,6 +75,32 @@ describe('the layout texts follow the text diet', () => {
   })
   it('has the same keys in English and Turkish', () => {
     expect(Object.keys(tr.layout).sort()).toEqual(Object.keys(en.layout).sort())
+  })
+})
+
+describe('the fold: More options (n)', () => {
+  // what SettingRow does inside a Fold: a row registers (with its tone) only while its level allows it
+  const rows: { min?: DetailLevel; tone?: FoldTone }[] = [{}, { min: 'advanced' }, { min: 'advanced', tone: 'warn' }, { min: 'debug' }, {}]
+  const at = (level: DetailLevel) => foldSummary(rows.filter((r) => levelAllows(level, r.min ?? 'basic')).map((r) => r.tone ?? null))
+  it('counts the rows rendered at each level', () => {
+    expect(at('basic')).toEqual({ count: 2, drawn: true, needsLook: false })
+    expect(at('advanced')).toEqual({ count: 4, drawn: true, needsLook: true })
+    expect(at('debug')).toEqual({ count: 5, drawn: true, needsLook: true })
+  })
+  it('is not drawn without rows, and a danger row needs a look too', () => {
+    expect(foldSummary([])).toEqual({ count: 0, drawn: false, needsLook: false })
+    expect(foldSummary([null, 'danger']).needsLook).toBe(true)
+  })
+})
+
+describe('the slider fill', () => {
+  it('is the share of the track, clamped, and empty for a track with no width', () => {
+    expect(sliderFill(50, 0, 100)).toBe(50)
+    expect(sliderFill(0, -10, 10)).toBe(50)
+    expect(sliderFill(1.5, 0.5, 2.5)).toBe(50)
+    expect(sliderFill(200, 0, 100)).toBe(100)
+    expect(sliderFill(-5, 0, 100)).toBe(0)
+    expect(sliderFill(3, 3, 3)).toBe(0)
   })
 })
 
@@ -145,6 +174,37 @@ describe('the layout components', () => {
     expect(plain).not.toContain('lyt-more')
     expect(html(h(SettingRow, { title: 'Debug', min: 'advanced' }, 'c'))).toBe('')
     expect(html(h(SettingRow, { title: 'T', extra: h('em', null, 'refused') }, 'c'))).toContain('<div class="ds-setting-row-extra"><em>refused</em></div>')
+  })
+
+  it('PageHeader: breadcrumbs only with more than one step, the last one marked as this page', () => {
+    const out = html(h(PageHeader, { title: 'Roblox', crumbs: [{ label: 'Games', onClick: () => undefined }, { label: 'Roblox' }] }))
+    expect(out).toContain('<nav class="lyt-crumbs" aria-label="You are here">')
+    expect(out).toContain('<button type="button">Games</button>')
+    expect(out).toContain('<span aria-current="page">Roblox</span>')
+    expect(html(h(PageHeader, { title: 'Doctor', crumbs: [{ label: 'Doctor' }] }))).not.toContain('lyt-crumbs')
+  })
+
+  it('SettingRow: a tinted icon in its own column, a tone, and the same row without them', () => {
+    const out = html(h(SettingRow, { title: 'Noise', icon: Gauge, tint: 'sound', tone: 'warn' }, 'c'))
+    expect(out).toContain('data-icon="true" data-tone="warn"')
+    expect(out).toContain('<span class="lyt-row-icon" data-tint="sound" aria-hidden="true"><svg')
+    expect(html(h(SettingRow, { title: 'Plain' }, 'c'))).not.toContain('data-icon')
+  })
+
+  it('Fold: a native disclosure labelled with its count, not drawn before a row registers', () => {
+    const out = html(h(Fold, { id: 'test.fold' }, h(SettingRow, { title: 'Rare' }, 'c')))
+    expect(out).toMatch(/^<details class="lyt-fold" hidden="">/)
+    expect(out).toContain('More options (0)')
+    expect(out).toContain('Rare')
+  })
+
+  it('Slider: a range input with its fill, keeping every prop it was given', () => {
+    const out = html(h(Slider, { id: 'v', min: 0, max: 200, step: 5, value: 50, 'aria-label': 'Volume', onChange: () => undefined }))
+    expect(out).toContain('type="range"')
+    expect(out).toContain('class="slider"')
+    expect(out).toContain('--fill:25%')
+    expect(out).toContain('aria-label="Volume"')
+    expect(out).toContain('step="5"')
   })
 
   it('More: a native disclosure with its own label', () => {

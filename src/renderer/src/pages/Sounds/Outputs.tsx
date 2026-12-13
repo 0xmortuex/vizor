@@ -5,6 +5,7 @@ import { DUCK_LIMITS, type OutputSettings, type SoundsOutputs, type SoundsSettin
 import { errorMessage, invoke } from '../../api'
 import { useI18n, useT } from '../../i18n'
 import { AsyncButton, Badge, Button, Card, Field, HotkeyInput, Notice, Segmented, SwitchRow } from '../../components/ui'
+import { Slider } from '../../components/controls'
 
 type Run = <T>(label: string, action: () => Promise<T>, okText?: string) => Promise<T | undefined>
 
@@ -99,7 +100,7 @@ function OutputCard({
           </div>
         )}
         <Field label={t('sounds.volume', { value: fmt.percent(Math.round(out.volume * 100)) })} htmlFor={`${id}-vol`}>
-          <input id={`${id}-vol`} type="range" min={0} max={100} step={1} value={Math.round(out.volume * 100)} disabled={!out.enabled} onChange={(e) => onChange({ ...out, volume: Number(e.target.value) / 100 })} />
+          <Slider id={`${id}-vol`} min={0} max={100} step={1} value={Math.round(out.volume * 100)} disabled={!out.enabled} onChange={(e) => onChange({ ...out, volume: Number(e.target.value) / 100 })} />
         </Field>
       </div>
     </Card>
@@ -136,7 +137,7 @@ export function MasterCard({
     >
       <div className="grid cols-2">
         <Field label={t('sounds.master.volume', { value: fmt.percent(master) })} htmlFor="snd-master" hint={t('sounds.master.volumeHint')}>
-          <input id="snd-master" type="range" min={0} max={100} step={1} value={master} onChange={(e) => setMaster(Number(e.target.value))} onPointerUp={() => save({ masterVolume: master / 100 })} onKeyUp={() => save({ masterVolume: master / 100 })} />
+          <Slider id="snd-master" min={0} max={100} step={1} value={master} onChange={(e) => setMaster(Number(e.target.value))} onPointerUp={() => save({ masterVolume: master / 100 })} onKeyUp={() => save({ masterVolume: master / 100 })} />
         </Field>
         <div className="field">
           <span className="label">{t('sounds.master.overlapLabel')}</span>
@@ -225,14 +226,14 @@ export function DuckingCard({ snap, save, micRunning }: { snap: SoundsSnapshot; 
       />
       <div className="stack" style={{ opacity: s.duckVoice ? 1 : 0.55, marginTop: 8 }}>
         <Field label={t('sounds.duck.amount', { db: fmt.number(amount) })} htmlFor="duck-amount" hint={t('sounds.duck.amountHint')}>
-          <input id="duck-amount" type="range" min={L.amountDb.min} max={L.amountDb.max} step={1} value={amount} disabled={!s.duckVoice} onChange={(e) => setAmount(Number(e.target.value))} onPointerUp={() => save({ duckAmountDb: amount })} onKeyUp={() => save({ duckAmountDb: amount })} />
+          <Slider id="duck-amount" min={L.amountDb.min} max={L.amountDb.max} step={1} value={amount} disabled={!s.duckVoice} onChange={(e) => setAmount(Number(e.target.value))} onPointerUp={() => save({ duckAmountDb: amount })} onKeyUp={() => save({ duckAmountDb: amount })} />
         </Field>
         <div className="grid cols-2">
           <Field label={t('sounds.duck.attack', { ms: fmt.number(attack) })} htmlFor="duck-attack">
-            <input id="duck-attack" type="range" min={L.attackMs.min} max={500} step={10} value={Math.min(attack, 500)} disabled={!s.duckVoice} onChange={(e) => setAttack(Number(e.target.value))} onPointerUp={() => save({ duckAttackMs: attack })} onKeyUp={() => save({ duckAttackMs: attack })} />
+            <Slider id="duck-attack" min={L.attackMs.min} max={500} step={10} value={Math.min(attack, 500)} disabled={!s.duckVoice} onChange={(e) => setAttack(Number(e.target.value))} onPointerUp={() => save({ duckAttackMs: attack })} onKeyUp={() => save({ duckAttackMs: attack })} />
           </Field>
           <Field label={t('sounds.duck.release', { ms: fmt.number(release) })} htmlFor="duck-release">
-            <input id="duck-release" type="range" min={L.releaseMs.min} max={2000} step={50} value={Math.min(release, 2000)} disabled={!s.duckVoice} onChange={(e) => setRelease(Number(e.target.value))} onPointerUp={() => save({ duckReleaseMs: release })} onKeyUp={() => save({ duckReleaseMs: release })} />
+            <Slider id="duck-release" min={L.releaseMs.min} max={2000} step={50} value={Math.min(release, 2000)} disabled={!s.duckVoice} onChange={(e) => setRelease(Number(e.target.value))} onPointerUp={() => save({ duckReleaseMs: release })} onKeyUp={() => save({ duckReleaseMs: release })} />
           </Field>
         </div>
         {s.duckVoice && !micRunning && (

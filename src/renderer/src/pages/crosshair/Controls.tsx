@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { COLOR_PALETTE } from '../../../../shared/crosshair-presets'
 import { useI18n } from '../../i18n'
+import { Slider } from '../../components/controls'
 
 /** The unit a NumberField shows its value in. */
 export type FieldUnit = 'px' | 'degrees' | 'cells' | 'percent' | 'scale'
@@ -49,7 +50,7 @@ export function NumberField({
         {label}: <strong>{shown}</strong>
       </label>
       <div className="row xh-num">
-        <input id={id} type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(clamp(Number(e.target.value)))} />
+        <Slider id={id} min={min} max={max} step={step} value={value} onChange={(e) => onChange(clamp(Number(e.target.value)))} />
         <input
           className="input xh-number"
           type="number"

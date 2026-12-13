@@ -5,6 +5,9 @@ export const layout = {
   // components/layout.tsx
   more: 'More',
   moreAria: 'More about {title}',
+  'fold.more': 'More options ({count})',
+  'fold.needsLook': 'Something here needs a look',
+  'crumbs.label': 'You are here',
 
   // Settings: the sub-navigation
   'settings.sub': 'Pick a group on the left. The search finds every setting.',
