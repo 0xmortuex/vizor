@@ -4,6 +4,7 @@
  * The renderer imports these with `import type` only, so zod never ships there.
  */
 import { z } from 'zod'
+import { LIVE_BAR_MODES } from './livebar' // planc: the live bar
 import { crosshairSettingsSchema, gameCrosshairSchema, userCrosshairSchema } from './crosshair-schema'
 import { LANGUAGES } from './i18n/types'
 import { THEME_CONTRASTS, THEME_IDS, UI_FONT_IDS, UI_SIZE_IDS, UI_STYLES } from './themes'
@@ -136,6 +137,8 @@ export const settingsSchema = z.object({
   uiDebug: z.boolean().optional(),
   /** The navigation layout: 'grouped' sidebar (absent, the default) or 'rail' (icon rail + section panel). */
   navLayout: z.enum(NAV_LAYOUTS).optional(),
+  /** The live bar above every page (src/shared/livebar.ts): 'full' (absent), 'compact' or 'hidden'. */
+  liveBar: z.enum(LIVE_BAR_MODES).optional(),
   /**
    * The starred sidebar pages of the older Advanced mode. No longer used (the sidebar is grouped now); still
    * read so files that have it load.

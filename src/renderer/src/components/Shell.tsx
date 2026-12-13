@@ -20,6 +20,9 @@ import { HelperBadge } from './status'
 import { NotificationBell } from './NotificationBell' // extras: notification centre
 import { VoiceListeningBadge } from './VoicePanel' // voice: the microphone-open mark
 import { SearchBar } from './SearchBar'
+import { LiveBar } from './LiveBar' // planc
+import { useDoctorLast } from '../hooks' // planc
+import { doctorTone } from '../../../shared/livebar' // planc
 import { Switch } from './ui'
 import './shell.css'
 
@@ -101,6 +104,7 @@ function NavItem({ p, compact }: { p: NavPage; compact?: boolean }): ReactNode {
     <button type="button" className="nav-item" data-nav={p.id} aria-current={current ? 'page' : undefined} onClick={() => go(p.id)}>
       {!compact && <Icon size={18} aria-hidden="true" />}
       <span className="nav-label">{t(`shell.nav.${p.id}`)}</span>
+      {p.id === 'doctor' && <DoctorBadge /> /* planc */}
       {active[p.id] && (
         <>
           <span className="nav-dot" title={t('shell.active')} aria-hidden="true" />
@@ -108,6 +112,21 @@ function NavItem({ p, compact }: { p: NavPage; compact?: boolean }): ReactNode {
         </>
       )}
     </button>
+  )
+}
+
+/** planc: a warning or danger dot on Doctor when its last result needs a look. Nothing when it passed or never ran. */
+function DoctorBadge(): ReactNode {
+  const t = useT()
+  const { last } = useDoctorLast()
+  const tone = doctorTone(last)
+  if (!last || (tone !== 'warn' && tone !== 'danger')) return null
+  const text = tone === 'danger' ? t('doctor.page.failed', { count: last.counts.fail }) : t('doctor.page.toLook', { count: last.counts.warn })
+  return (
+    <>
+      <span className="nav-dot" data-tone={tone} title={text} aria-hidden="true" />
+      <span className="sr-only">{text}</span>
+    </>
   )
 }
 
@@ -201,7 +220,7 @@ function GroupedSidebar(): ReactNode {
       <RunningGameCard />
       <div className="nav-groups">
         {groups.map((g) => (
-          <div key={g.id} className="nav-group" role="group" aria-labelledby={`nav-h-${g.id}`}>
+          <div key={g.id} className="nav-group" role="group" aria-labelledby={`nav-h-${g.id}`} data-tint={g.id}>
             <div className="nav-heading" id={`nav-h-${g.id}`}>
               {t(`ui.nav.group.${g.id}`)}
             </div>
@@ -293,6 +312,7 @@ export function ShellFrame({ children }: { children: ReactNode }): ReactNode {
           <RailNav />
         </>
       )}
+      <LiveBar /> {/* planc */}
       {children}
     </div>
   )

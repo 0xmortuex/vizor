@@ -26,7 +26,7 @@ on('pivotlook:shown', (v) => {
   windowShown = v
   for (const l of shownListeners) l()
 })
-function useWindowShown(): boolean {
+export function useWindowShown(): boolean {
   return useSyncExternalStore(
     (cb) => {
       shownListeners.add(cb)
@@ -36,7 +36,7 @@ function useWindowShown(): boolean {
   )
 }
 
-function usePageVisible(): boolean {
+export function usePageVisible(): boolean {
   const [visible, setVisible] = useState(() => document.visibilityState === 'visible')
   useEffect(() => {
     const on = (): void => setVisible(document.visibilityState === 'visible')

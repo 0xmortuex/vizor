@@ -9,6 +9,24 @@ export const layout = {
   'fold.needsLook': 'Something here needs a look',
   'crumbs.label': 'You are here',
 
+  // planc: the live bar (components/LiveBar.tsx) and its setting
+  'live.label': 'Live status',
+  'live.game': 'Current game: {game}',
+  'live.fpsUnavailable': 'FPS unavailable',
+  'live.micLevel': 'Microphone level',
+  'live.doctorNever': 'Doctor not run yet',
+  'live.doctorAt': 'Last check-up: {time}',
+  'live.setting': 'Live status bar',
+  'live.settingDesc': 'Shows the game, FPS, microphone, bypass and Doctor above every page.',
+  'live.full': 'Full',
+  'live.compact': 'Compact',
+  'live.hidden': 'Hidden',
+  'live.fps': 'FPS: {fps}',
+  'live.bypass': 'Bypass: {state}',
+  'live.doctor': 'Doctor: {state}',
+  'live.error': 'The live bar could not read the Doctor result: {error}',
+  'live.kw': 'live bar, status bar, top bar, fps, microphone meter, hide',
+
   // Settings: the sub-navigation
   'settings.sub': 'Pick a group on the left. The search finds every setting.',
   'settings.nav': 'Settings groups',

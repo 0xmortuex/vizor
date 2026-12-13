@@ -5,7 +5,7 @@
  * Every row-icon tint has 3:1 on the card and on its own badge.
  */
 import { describe, expect, it } from 'vitest'
-import { contrast, designVars, EDGE_CARD_RATIO, EDGE_CONTROL_RATIO, THEME_CONTRASTS, THEME_IDS, themeSwatch, TINT_GROUPS, TINT_RATIO } from '../src/shared/themes'
+import { contrast, designVars, mix, EDGE_CARD_RATIO, EDGE_CONTROL_RATIO, THEME_CONTRASTS, THEME_IDS, themeSwatch, TINT_GROUPS, TINT_RATIO } from '../src/shared/themes'
 
 describe('design edges', () => {
   for (const mode of THEME_CONTRASTS) {
@@ -22,6 +22,8 @@ describe('design edges', () => {
         for (const g of TINT_GROUPS) {
           expect(contrast(v[`--tint-${g}`], v['--surface-card']), g).toBeGreaterThanOrEqual(TINT_RATIO)
           expect(contrast(v[`--tint-${g}`], v[`--tint-${g}-bg`]), g).toBeGreaterThanOrEqual(TINT_RATIO)
+          // planc: the sidebar's group icons (shell.css: card 55% over bg)
+          expect(contrast(v[`--tint-${g}`], mix(sw.bg, v['--surface-card'], 0.55)), `${g} sidebar`).toBeGreaterThanOrEqual(TINT_RATIO)
         }
       })
     }

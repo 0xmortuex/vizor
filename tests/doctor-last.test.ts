@@ -53,10 +53,11 @@ describe('DoctorLastStore', () => {
     expect(s.store.get()).toBeNull()
     expect(fs.existsSync(file)).toBe(false)
     const copies = fs.readdirSync(dataDir).filter((n) => n.startsWith(`${DOCTOR_LAST_FILE}.broken-`))
-    expect(copies).toHaveLength(1)
-    expect(fs.readFileSync(path.join(dataDir, copies[0]!), 'utf8')).toBe('{ nope')
+    const [copy] = copies
+    if (copies.length !== 1 || copy === undefined) throw new Error(`expected one .broken copy, got ${copies.length}`)
+    expect(fs.readFileSync(path.join(dataDir, copy), 'utf8')).toBe('{ nope')
     expect(s.errors).toHaveLength(1)
-    expect(s.errors[0]).toContain(copies[0])
+    expect(s.errors[0]).toContain(copy)
   })
 
   it('a file with the wrong shape is handled the same way', () => {

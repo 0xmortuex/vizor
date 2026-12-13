@@ -5,6 +5,7 @@ import type { VoiceState } from '../../shared/voice' // voice: types
 import type { SessionsSnapshot } from '../../shared/sessions' // sessions: types
 import type { LagLive } from '../../shared/lag' // lag: types
 import type { BatterySnapshot } from '../../shared/battery' // battery: types
+import type { DoctorLast } from '../../shared/doctor' // planc: types
 import type { NetworkTargetData } from '../../shared/types'
 import { errorMessage, invoke, on } from './api'
 
@@ -175,3 +176,24 @@ export function useBattery(): { snapshot: BatterySnapshot | null; error: string 
   return { snapshot, error, setSnapshot }
 }
 // battery: end
+
+// planc: begin
+/** The last Doctor result (null: never ran), kept by main in doctor-last.json and pushed after every run. */
+export function useDoctorLast(): { last: DoctorLast | null; error: string | null } {
+  const [last, setLast] = useState<DoctorLast | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    let alive = true
+    invoke('doctor:last').then(
+      (l) => alive && setLast((cur) => cur ?? l),
+      (e: unknown) => alive && setError(errorMessage(e))
+    )
+    const off = on('doctor:last', setLast)
+    return () => {
+      alive = false
+      off()
+    }
+  }, [])
+  return { last, error }
+}
+// planc: end
