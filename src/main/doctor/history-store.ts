@@ -49,7 +49,7 @@ export class DoctorHistoryStore {
     logError: (line: string) => void
   ) {
     try {
-      this.reports = readJsonFile(file, doctorHistoryFileSchema)?.reports ?? []
+      this.reports = (readJsonFile(file, doctorHistoryFileSchema)?.reports ?? []).slice(0, DOCTOR_HISTORY_MAX) // a longer (edited) file is trimmed, not rejected
     } catch (err) {
       if (!(err instanceof InvalidDataFileError)) throw err
       const copy = `${file}.broken-${Date.now()}`
