@@ -25,7 +25,7 @@ import type { AppData } from '../../../../shared/schemas'
 import type { AppStatus } from '../../../../shared/types'
 import { invoke } from '../../api'
 import { AsyncButton, Button, Card, Notice, Spinner } from '../../components/ui'
-import { StatusChip } from '../../components/ds'
+import { HelpLine, PageHero, StatusChip } from '../../components/ds' // pplay: HelpLine, PageHero
 import { DependencyCard } from '../../components/DependencyCard'
 import { Level } from '../../levels'
 import { useI18n } from '../../i18n'
@@ -216,20 +216,25 @@ export function NetFixCard(): ReactNode {
 
   return (
     <div ref={cardRef} className="netfix">
-      <Card searchId="netfix" title={t('netfix.card.title')} icon={LifeBuoy}>
-        <div className="stack">
-          <p className="muted small" style={{ margin: 0 }}>
-            {t('netfix.card.intro')}
-          </p>
-          {info.safeMode && <Notice tone="info">{t('netfix.card.safe')}</Notice>}
-
-          {!asking && checking === null && checked === null && (
-            <div className="btn-row">
-              <Button variant="primary" icon={LifeBuoy} onClick={openQuestion}>
-                {t('netfix.card.start')}
-              </Button>
-            </div>
-          )}
+      {/* pplay: the Network page's hero; the start button on the right, the question and the results under the line */}
+      <PageHero
+        searchId="netfix"
+        label={t('netfix.card.title')}
+        icon={LifeBuoy}
+        title={t('netfix.card.title')}
+        actions={
+          !asking && checking === null && checked === null ? (
+            <Button variant="primary" icon={LifeBuoy} onClick={openQuestion}>
+              {t('netfix.card.start')}
+            </Button>
+          ) : undefined
+        }
+      >
+        <div className="stack netfix-body">
+          <div className="netfix-intro">
+            <HelpLine text={t('netfix.card.intro')} title={t('netfix.card.title')} />
+          </div>
+          {info.safeMode && <p className="small netfix-safe">{t('netfix.card.safe')}</p>}
 
           {asking && checking === null && (
             <fieldset className="netfix-question">
@@ -295,7 +300,7 @@ export function NetFixCard(): ReactNode {
             </div>
           )}
         </div>
-      </Card>
+      </PageHero>
       {checked !== null && checking === null && checked.diag.fix.kind === 'install-zapret' && (
         <div className="stack netfix-zapret">
           <Notice tone="warn">{t('netfix.fix.installZapret')}</Notice>

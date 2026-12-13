@@ -1,37 +1,72 @@
-.games-toolbar { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:8px 0 14px; }
-.games-filter { max-width:280px; }
-.games-list { border-top:1px solid var(--panel-border-strong); }
-.game-row { border-bottom:1px solid var(--panel-border-strong); }
-.game-row-main { display:flex; align-items:center; gap:20px; padding:20px 4px; }
-.game-row-select { display:flex; align-items:center; gap:16px; flex:1; min-width:0; padding:4px; color:var(--text); background:none; border:0; border-radius:8px; text-align:left; cursor:pointer; }
+/* The Games page. pplay: on the page layout (components/layout.css): every game is a card, an open game
+   shows its options in blocks with the same head, rows and right-hand control column. Theme variables only. */
+.games-filter { width:240px; max-width:100%; }
+.games-list { display:flex; flex-direction:column; gap:var(--space-3); }
+.game-row { border:1px solid var(--edge-card); border-radius:var(--card-radius); background:var(--surface-card, var(--panel)); transition:border-color .16s, box-shadow .16s; }
+.game-row[data-expanded="true"] { border-color:color-mix(in srgb, var(--accent-strong) 55%, var(--edge-card)); box-shadow:0 0 28px -12px color-mix(in srgb, var(--accent) 55%, transparent); }
+.game-row-main { display:flex; align-items:center; gap:var(--space-5); padding:var(--space-4) var(--space-5) var(--space-4) var(--space-4); }
+.game-row-select { display:flex; align-items:center; gap:var(--space-4); flex:1; min-width:0; padding:var(--space-1); color:var(--text); background:none; border:0; border-radius:10px; text-align:left; cursor:pointer; }
 .game-row-select:hover { background:var(--panel-raised); }
 .game-row-select:focus-visible,.game-preset:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
-.game-row-icon { display:grid; place-items:center; width:46px; height:46px; flex-shrink:0; border-radius:12px; background:color-mix(in srgb,var(--accent) 12%,transparent); color:var(--accent); }
-.game-row-name { display:flex; flex-direction:column; gap:6px; min-width:0; flex:1; }
-.game-row-name strong { font-size:16px; overflow-wrap:anywhere; }
+.game-row-icon { display:grid; place-items:center; width:48px; height:48px; flex-shrink:0; border-radius:14px; background:color-mix(in srgb,var(--accent) 14%,transparent); color:var(--accent); box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent); }
+.game-row[data-expanded="true"] .game-row-icon { box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent), 0 0 18px color-mix(in srgb,var(--accent) 30%,transparent); }
+.game-row-name { display:flex; flex-direction:column; gap:4px; min-width:0; flex:1; }
+.game-row-name strong { font-family:var(--font-display); font-size:17px; overflow-wrap:anywhere; }
 .game-row-chevron { flex-shrink:0; color:var(--text-muted); transition:transform .16s; }
 .game-row[data-expanded="true"] .game-row-chevron { transform:rotate(180deg); }
-.game-row-action { display:flex; flex-direction:column; align-items:flex-end; gap:7px; flex:0 0 205px; }
-.game-row-action .btn { min-width:108px; }
-.game-row-reason { color:var(--text-muted); font-size:11px; text-align:right; line-height:1.45; }
-.game-options { padding:4px 24px 28px 70px; gap:22px; }
-.game-presets { display:flex; flex-direction:column; gap:12px; }
-.game-preset-choices { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-.game-preset { text-align:left; border:1px solid var(--panel-border-strong); border-radius:10px; padding:16px; background:transparent; color:var(--text); cursor:pointer; display:flex; flex-direction:column; gap:8px; }
-.game-preset strong { font-size:14px; }
-.game-preset span { font-size:12px; line-height:1.6; color:var(--text-muted); }
-.game-preset[aria-pressed="true"] { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 9%,transparent); }
-.game-preset:disabled { cursor:default; }
-.game-disclosure > summary { font-size:13px; cursor:pointer; padding:8px 0; color:var(--text); }
-.game-tweaks,.game-more { padding:14px 0 2px; }
-.game-start-choices { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:28px; border-top:1px solid var(--panel-border-strong); padding-top:20px; }
-.game-start-note { margin:-10px 0 0; line-height:1.6; }
+/* Play and Boost side by side, the reason under them */
+.game-row-action { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:flex-start; gap:var(--space-2); flex:0 0 auto; max-width:300px; }
+.game-row-action .btn { min-width:104px; }
+.game-row-reason { flex-basis:100%; color:var(--text-muted); font-size:11.5px; text-align:right; line-height:1.45; }
+.game-row .play-notices { padding:0 var(--space-5) var(--space-4); }
+
+/* the open game's options: blocks divided by a line */
+.game-options { display:flex; flex-direction:column; padding:0 var(--space-5) var(--space-5); }
+.game-options > .pplay-block { border-top:1px solid var(--panel-border); padding:var(--space-5) 0; }
+.game-options > :last-child { padding-bottom:0; }
 .game-options p { margin-top:0; margin-bottom:0; }
-@media (max-width:1000px) {
- .game-row-action { flex-basis:155px; }
- .game-options { padding-left:18px; padding-right:18px; }
- .game-preset-choices,.game-start-choices { grid-template-columns:1fr; gap:14px; }
- .games-toolbar { flex-wrap:wrap; }
- .games-filter { max-width:100%; }
+.pplay-block { display:flex; flex-direction:column; gap:var(--space-3); }
+
+/* a block's head (pages/pplay/GameBlockHead.tsx): the Section look, one step smaller */
+.pplay-head { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--space-3); }
+.pplay-head-text { min-width:0; }
+.pplay-head h3 { display:flex; align-items:center; gap:var(--space-2); margin:0; font-size:12px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--text); }
+.pplay-head h3::before { content:''; flex:none; width:12px; height:3px; border-radius:2px; background:var(--accent-strong); }
+.pplay-head-sub { margin-top:var(--space-1); font-size:13px; color:var(--text-muted); }
+
+/* the boost presets */
+.game-preset-choices { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-3); }
+.game-preset { text-align:left; border:1px solid var(--edge-card); border-radius:12px; padding:var(--space-4); background:transparent; color:var(--text); cursor:pointer; display:flex; flex-direction:column; gap:6px; transition:border-color .16s, background .16s; }
+.game-preset:hover:not(:disabled) { border-color:var(--edge-control); }
+.game-preset strong { font-size:14px; }
+.game-preset span { font-size:12.5px; line-height:1.5; color:var(--text-muted); }
+.game-preset[aria-pressed="true"] { border-color:var(--accent-strong); background:color-mix(in srgb,var(--accent) 10%,transparent); box-shadow:0 0 20px -10px color-mix(in srgb,var(--accent) 60%,transparent); }
+.game-preset:disabled { cursor:default; }
+.game-tweaks { display:flex; flex-direction:column; gap:var(--space-3); padding-top:var(--space-3); color:var(--text); font-size:14px; }
+
+/* "More options": a plain disclosure in the card */
+.game-disclosure.pplay-block > summary { width:fit-content; font-size:13px; font-weight:600; cursor:pointer; color:var(--accent); }
+.game-more { padding-top:var(--space-4); }
+
+/* Field (label, control, hint) as a setting row: name and line on the left, the control on the right */
+.pplay-fields { display:flex; flex-direction:column; }
+.pplay-fields .field { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:var(--space-5); row-gap:2px; align-items:center; margin:0; padding:var(--space-3) 0; border-top:1px solid var(--panel-border); }
+.pplay-fields > .field:first-child,.pplay-fields > :first-child .field { border-top:0; padding-top:0; }
+.pplay-fields .field > label { grid-column:1; grid-row:1; font-size:14px; font-weight:600; color:var(--text); }
+.pplay-fields .field > .hint { grid-column:1; grid-row:2; font-size:12.5px; color:var(--text-muted); }
+.pplay-fields .field > .hint .desc { display:block; }
+.pplay-fields .field > :not(label):not(.hint) { grid-column:2; grid-row:1 / span 2; justify-self:end; }
+.pplay-fields .field > select.input,.pplay-fields .field > input.input,.pplay-fields .field > div .input,.pplay-fields .field > input[type="range"] { width:280px; }
+.pplay-fields .field > div { display:flex; align-items:center; gap:var(--space-2); }
+.pplay-fields .field > div select { flex:none; }
+
+@container lyt-page (max-width:760px) {
+ .game-row-main { flex-wrap:wrap; }
+ .game-row-action { max-width:none; flex-basis:100%; justify-content:flex-start; }
+ .game-row-reason { text-align:left; }
+ .game-preset-choices { grid-template-columns:1fr; }
+ .pplay-fields .field { grid-template-columns:minmax(0,1fr); }
+ .pplay-fields .field > :not(label):not(.hint) { grid-column:1; grid-row:auto; justify-self:start; }
 }
-@media (prefers-reduced-motion:reduce) { .game-row-chevron { transition:none; } }
+@media (prefers-reduced-motion:reduce) { .game-row-chevron,.game-row,.game-preset { transition:none; } }
+.pplay-block > .desc,.pplay-block > .lyt-more { font-size:12.5px; color:var(--text-muted); }

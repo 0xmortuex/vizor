@@ -4,6 +4,7 @@ import { invoke } from '../../api'
 import { useApp } from '../../state'
 import { useT } from '../../i18n'
 import { Notice, Segmented } from '../../components/ui'
+import { More, Section as LytSection } from '../../components/ds' // pplay
 import { Term } from '../../components/Term'
 import { Autostart } from './Autostart'
 import { Hostlists } from './Hostlists'
@@ -44,11 +45,11 @@ export function BypassExtra({ onOverview }: { onOverview?: (o: ZapretOverview) =
   }, [reload])
 
   return (
-    <section aria-label={t('bypass.extra.title')} style={{ marginTop: 24 }}>
-      <h2 style={{ margin: '0 0 4px' }}>{t('bypass.extra.title')}</h2>
-      <p className="muted" style={{ marginTop: 0 }}>
-        {around(t('bypass.extra.intro', { hostlists: '\u0001' }), <Term id="hostlist">{t('bypass.extra.introHostlists')}</Term>)}
-      </p>
+    <LytSection title={t('bypass.extra.title')} sub={t('pplay.bypass.sec.zapretSub')}>
+      {/* pplay: the longer introduction behind More */}
+      <div className="pplay-intro">
+        <More title={t('bypass.extra.title')}>{around(t('bypass.extra.intro', { hostlists: '\u0001' }), <Term id="hostlist">{t('bypass.extra.introHostlists')}</Term>)}</More>
+      </div>
       <Notice tone="warn" title={t('bypass.extra.oneToolTitle')}>
         {around(t('bypass.extra.oneToolText', { windivert: '\u0001' }), <Term id="windivert" />)}
       </Notice>
@@ -69,6 +70,6 @@ export function BypassExtra({ onOverview }: { onOverview?: (o: ZapretOverview) =
       {section === 'hostlists' && <Hostlists />}
       {section === 'autostart' && <Autostart overview={overview} reload={reload} />}
       {section === 'others' && <OtherStarters overview={overview} />}
-    </section>
+    </LytSection>
   )
 }

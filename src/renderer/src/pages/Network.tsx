@@ -1,18 +1,20 @@
 import { useSearchTab } from '../search/tabs'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Activity, Globe, Plus, RefreshCw, Trash, Undo2 } from 'lucide-react'
+import { Activity, FileText, Gauge, Globe, Plus, RefreshCw, Stethoscope, Trash, Undo2, Wifi } from 'lucide-react' // pplay: the sub-navigation's icons
 import type { AdapterDns, DnsPresetId } from '../../../shared/types'
 import { invoke } from '../api'
 import { useI18n } from '../i18n'
 import { useApp } from '../state'
 import { useNetworkSamples } from '../hooks'
-import { AsyncButton, Badge, Button, Card, Field, LatencyGraph, Notice, PageHead, Segmented, Spinner } from '../components/ui'
+import { AsyncButton, Badge, Button, Card, Field, LatencyGraph, Notice, Spinner } from '../components/ui'
+import { CardGrid, Page, PageHeader, Section, SubNavViews, type SubView } from '../components/ds' // pplay
 import { Term } from '../components/Term'
 // netq: begin (imports)
 import { DnsBenchCard } from './netq/DnsBench'
 import { DoctorTab } from './netq/Doctor'
 import { QualityTab } from './netq/Quality'
 import './netq/netq.css'
+import './pplay/pplay.css' // pplay
 // netq: end (imports)
 // isp: begin (imports)
 import { IspReportTab } from './netq/IspReport'
@@ -171,7 +173,7 @@ function PingTab(): ReactNode {
   return (
     <>
       {error && <Notice tone="danger">{error}</Notice>}
-      <div className="grid cols-2">
+      <CardGrid columns={2}>{/* pplay */}
         {targets.map((target) => (
           <Card
             key={target.id}
@@ -269,7 +271,7 @@ function PingTab(): ReactNode {
             </div>
           </form>
         </Card>
-      </div>
+      </CardGrid>
       {/* netbasic: the raw statistics of each target */}
       <Level min="debug">
         <Card title={t('netbasic.debug.pingTitle')}>
@@ -289,6 +291,9 @@ function PingTab(): ReactNode {
 // netq: begin (page)
 type NetTab = 'ping' | 'quality' | 'dns' | 'doctor' | 'isp' | 'wifi'
 
+/** pplay: the sub-navigation's icon for each group. */
+const TAB_ICON = { ping: Activity, quality: Gauge, dns: Globe, doctor: Stethoscope, isp: FileText, wifi: Wifi } as const
+
 export function NetworkPage(): ReactNode {
   const [tab, setTab] = useSearchTab<NetTab>('network', ['ping', 'quality', 'dns', 'doctor', 'isp', 'wifi'], 'ping')
   const { t } = useI18n()
@@ -297,43 +302,61 @@ export function NetworkPage(): ReactNode {
   const { allows } = useLevel()
   if (!allows('advanced')) {
     return (
-      <div className="page">
-        <PageHead title={t('network.title')} sub={t('netbasic.sub')} />
+      <Page>
+        {/* pplay: header, "Fix my connection" as the hero, then the status and the downloads */}
+        <PageHeader title={t('network.title')} description={t('pplay.net.sub')} />
         <NetFixCard />
-        <div className="grid cols-2">
-          <NetStatusCard />
-          <DnsStatusCard />
-        </div>
-        <DlPauseCard /> {/* dlpause */}
-      </div>
+        <Section title={t('pplay.net.sec.status')} sub={t('pplay.net.sec.statusSub')}>
+          <CardGrid columns={2}>
+            <NetStatusCard />
+            <DnsStatusCard />
+          </CardGrid>
+        </Section>
+        <Section title={t('pplay.net.sec.play')} sub={t('pplay.net.sec.playSub')}>
+          <DlPauseCard /> {/* dlpause */}
+        </Section>
+      </Page>
     )
   }
   // netbasic: end
+  // pplay: one group at a time in a sub-navigation. Only the open group is mounted (as with the tabs before):
+  // the live ping and the quality monitor measure only while their group is on screen.
+  const content = (id: NetTab): ReactNode => {
+    if (id !== tab) return null
+    switch (id) {
+      case 'ping':
+        return (
+          <>
+            <PingTab />
+            <div className="pplay-gap"><DlPauseCard /></div> {/* dlpause */}
+          </>
+        )
+      case 'quality':
+        return <QualityTab />
+      case 'dns':
+        return (
+          <CardGrid columns={2}>
+            <DnsCard />
+            <DnsBenchCard />
+          </CardGrid>
+        )
+      case 'doctor':
+        return <DoctorTab onOpenDns={() => setTab('dns')} />
+      case 'isp':
+        return <IspReportTab onOpenQuality={() => setTab('quality')} />
+      case 'wifi':
+        return <div data-search-id="network.wifi"><WifiTab onOpenQuality={() => setTab('quality')} onOpenDoctor={() => setTab('doctor')} /></div> // wifi
+    }
+  }
+  const views: SubView[] = tabs.map((id) => ({ id, label: t(`network.tab.${id}`), sub: t(`pplay.net.view.${id}.sub`), icon: TAB_ICON[id], content: content(id) }))
   return (
-    <div className="page">
-      <PageHead title={t('network.title')} sub={t(`network.sub.${tab}`)} />
+    <Page>
+      <PageHeader title={t('network.title')} description={t('pplay.net.subAdv')} />
       <NetFixCard /> {/* netfix */}
-      <div className="netq-tabs">
-        <Segmented<NetTab>
-          label={t('network.viewAria')}
-          value={tab}
-          onChange={setTab}
-          options={tabs.map((value) => ({ value, label: t(`network.tab.${value}`) }))}
-        />
+      <div className="pplay-gap-lg">
+        <SubNavViews page="network" label={t('pplay.net.nav')} views={views} initial="ping" />
       </div>
-      {tab === 'ping' && <PingTab />}
-      {tab === 'ping' && <DlPauseCard />} {/* dlpause */}
-      {tab === 'quality' && <QualityTab />}
-      {tab === 'dns' && (
-        <div className="grid cols-2">
-          <DnsCard />
-          <DnsBenchCard />
-        </div>
-      )}
-      {tab === 'doctor' && <DoctorTab onOpenDns={() => setTab('dns')} />}
-      {tab === 'isp' && <IspReportTab onOpenQuality={() => setTab('quality')} />}
-      {tab === 'wifi' && <div data-search-id="network.wifi"><WifiTab onOpenQuality={() => setTab('quality')} onOpenDoctor={() => setTab('doctor')} /></div>} {/* wifi */}
-    </div>
+    </Page>
   )
 }
 // netq: end (page)

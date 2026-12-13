@@ -78,6 +78,7 @@ import { pivotlook } from './pivotlook' // pivotlook
 import { pivottools } from './pivottools' // pivottools
 import { dashwarn } from './dashwarn' // dashwarn
 import { layout } from './layout' // layout
+import { pplay } from './pplay' // pplay
 
 export const en = {
   common,
@@ -159,4 +160,5 @@ export const en = {
   pivottools, // pivottools
   dashwarn, // dashwarn
   layout, // layout
+  pplay, // pplay
 } as const

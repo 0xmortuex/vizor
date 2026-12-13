@@ -3,7 +3,16 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  margin-bottom: 16px;
+}
+
+/* pplay: the card is the Network page's hero (PageHero) */
+.netfix-intro {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.netfix-safe {
+  margin: 0;
+  color: var(--text-muted);
 }
 
 .netfix-question {
