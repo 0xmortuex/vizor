@@ -49,6 +49,7 @@ import { buildAdvancedPlan, exeBelongsToGame, playingExePath, powerValueText, ty
 import { fmt as numbers, t } from '../i18n'
 import type { GameChild } from '../processes/game-tree'
 import type { AdvancedReader } from './real-ops'
+import { advancedStartsByItself } from '../../shared/autoboost' // boostui
 
 export const BOOST2_CONFIG_SPEC: VersionedFileSpec<Boost2ConfigFile> = {
   label: 'boost2.json',
@@ -111,6 +112,8 @@ export interface AdvancedDeps {
   recorder?: ChangeRecorder // restore
   now?: () => Date
   newId?: () => string
+  /** boostui: true when "Auto boost when a game opens" covers this game (absent: only the game's own switch counts). */
+  globalAuto?: (gameId: string) => boolean
 }
 
 const msg = (err: unknown): string => (err instanceof Error ? err.message : String(err))
@@ -203,7 +206,7 @@ export class AdvancedBoostService {
   // conductor: begin
   autoInfo(game: { id: string }): { auto: boolean; tweaks: number; tuned: boolean } {
     const c = this.config(game.id)
-    return { auto: c.auto, tweaks: c.tweaks.length, tuned: false }
+    return { auto: c.auto || (c.tweaks.length > 0 && (this.d.globalAuto?.(game.id) ?? false)), tweaks: c.tweaks.length, tuned: false } // boostui
   }
 
   appliedFor(game: { id: string }): boolean {
@@ -508,7 +511,7 @@ export class AdvancedBoostService {
 
   async gameStarted(game: GameRef): Promise<void> {
     const c = this.config(game.id)
-    if (!c.auto || c.tweaks.length === 0 || this.activeNonPersistent()) return
+    if (!advancedStartsByItself(c, this.d.globalAuto?.(game.id) ?? false) || this.activeNonPersistent()) return // boostui: or "Auto boost when a game opens"
     // acgate: when the gate left every step out, there is nothing to apply and that is not an error
     if (this.gateSkip.has(game.id) && (await this.preview(game.id)).steps.length === 0) return
     await this.apply(game.id)

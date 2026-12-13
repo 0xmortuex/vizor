@@ -56,6 +56,7 @@ import './entries-drift' // drift: tweaks Windows undid (Doctor)
 import './entries-appout' // appout: each app's own output and input device
 import './entries-pivotlook' // pivotlook: winter themes, snow, About
 import './entries-dashwarn' // dashwarn: readiness card "Got it"; bypass auto start for Roblox / Discord
+import './entries-boostui' // boostui: the engine-start button and auto boost on the Game boost page
 
 // ---- Settings page
 registerSearch([

@@ -1,0 +1,107 @@
+/* boostui: the Game boost page layout (hero with the engine button, then grouped sections). Theme variables only. */
+.boost-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+  padding: 26px 30px;
+  margin-bottom: 8px;
+  border: 1px solid var(--edge-card);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 118px 50%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 260px),
+    var(--surface-card);
+}
+.boost-hero-engine {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 200px;
+}
+.boost-hero-hint {
+  max-width: 200px;
+  text-align: center;
+  color: var(--text-muted);
+}
+.boost-hero-main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.boost-hero-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.boost-hero-game {
+  margin: 0;
+  font-family: var(--font-display, inherit);
+  font-size: 30px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.boost-hero-state {
+  gap: 10px;
+}
+.boost-hero-auto {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--edge-card);
+}
+.boost-hero-auto .switch-row {
+  padding: 0;
+}
+.boost-hero-optout {
+  padding-left: 2px;
+}
+.boost-hero-note {
+  margin: 0;
+}
+
+.boostui-section {
+  margin-top: 26px;
+}
+.boostui-section > .section-header,
+.boostui-section > .ds-section-header {
+  margin-bottom: 12px;
+}
+.boostui-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.boostui-does h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.boostui-does ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+@media (max-width: 820px) {
+  .boost-hero {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+  .boost-hero-main {
+    align-items: stretch;
+    text-align: left;
+    width: 100%;
+  }
+}

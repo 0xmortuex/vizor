@@ -186,6 +186,7 @@ import { SAFE_MODE_POWER_PLANS } from './optimize/plan'
 import { OPTIMIZE_FILE } from '../shared/optimize'
 import { neverTouchOf } from '../shared/never-touch' // nevertouch
 // optimize: end (imports)
+import { globalAutoFor } from '../shared/autoboost' // boostui
 // backup: begin (imports)
 import { SettingsBackupService } from './settings-backup/service'
 import { createBackupHandlers } from './settings-backup/handlers'
@@ -1282,7 +1283,8 @@ export async function startApp(): Promise<void> {
     gameChildren: (gameId) => controller.gameChildren(gameId),
     helperConnected: () => helper.isConnected(),
     changed: () => controller.notifyChanged(),
-    recorder: journal // restore
+    recorder: journal, // restore
+    globalAuto: (gameId) => globalAutoFor(store.get().settings, gameId) // boostui
   })
   // boost2: end
 
