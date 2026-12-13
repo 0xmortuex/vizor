@@ -1,0 +1,102 @@
+/** English texts of the "pivottools" area: the Pivot-inspired tools (keep-or-revert resolution, stretched presets, eye protection key, VALORANT pause, This PC). */
+import type { AreaCatalog } from '../types'
+
+export const pivottools = {
+  // resolution keep-or-revert (src/main/pivottools/service.ts, ResConfirmDialog)
+  'res.confirmTitle': 'Keep this resolution?',
+  'res.confirmBody': 'The screen is now {mode}. If you do nothing, Vizor puts back {before} in {seconds} seconds.',
+  'res.keep': 'Keep',
+  'res.revertNow': 'Go back now',
+  'res.fileBroken': 'pivottools.json could not be read, so Vizor cannot guard a resolution change: {error}',
+  'res.nothingPending': 'No resolution change is waiting to be kept.',
+  'res.why.button': 'You chose to go back.',
+  'res.why.timeout': 'Nobody pressed Keep within 15 seconds.',
+  'res.why.quit': 'Vizor closed before the change was kept.',
+  'res.why.startup': 'Vizor stopped before the change was kept.',
+  'res.revertFailed': 'Vizor could not put back {mode}: {error}',
+  'res.revertedTitle': 'Resolution put back',
+  'res.revertedBody': 'The screen is back at {mode}. {why}',
+  'res.noBefore': 'This entry does not say which mode was in use before.',
+
+  // stretched presets
+  'stretch.title': 'Stretched presets',
+  'stretch.sub': 'Add the common stretched sizes to your list with one click. Apply one from the list above; it fills the whole screen.',
+  'stretch.add': 'Add {size} ({aspect})',
+  'stretch.inList': '{size} ({aspect}) is in your list',
+  'stretch.none': 'The display size is not known yet, so no preset can be offered.',
+  'stretch.adding': 'Adding the size',
+
+  // eye protection hotkey
+  'eye.title': 'Eye protection key',
+  'eye.sub': 'Turns eye protection on or off from anywhere, also in a game.',
+  'eye.hotkey': 'Key',
+  'eye.none': 'No key',
+  'eye.clear': 'Remove the key',
+  'eye.run': 'Saving the eye protection key',
+  'eye.hotkeyName': 'Eye protection on/off',
+  'eye.keyUsedBy': '{key} is already used by {name}.',
+  'eye.keyTaken': 'Windows refused {key}: another program already uses it.',
+  'eye.toggleFailed': 'Eye protection could not be switched: {error}',
+
+  // VALORANT pause
+  'val.title': 'Pause hotkeys for VALORANT',
+  'val.sub': 'While VALORANT runs, Vizor lets go of all its hotkeys, so those keys reach the game. They come back when the game closes.',
+  'val.toggle': 'Pause hotkeys while VALORANT runs',
+  'val.statusPaused': 'VALORANT is running: Vizor hotkeys are paused.',
+  'val.statusRunningOff': 'VALORANT is running, but the pause is off: Vizor hotkeys stay active.',
+  'val.statusIdle': 'VALORANT is not running.',
+  'val.run': 'Saving the VALORANT setting',
+  'val.pausedTitle': 'Hotkeys paused for VALORANT',
+  'val.pausedBody': 'Vizor let go of all its hotkeys while VALORANT runs. They come back when the game closes.',
+  'val.resumedTitle': 'Hotkeys back on',
+  'val.resumedBody': 'VALORANT closed, so Vizor took its hotkeys back.',
+  'val.resumedRefused': 'VALORANT closed, but Windows refused these keys now: {keys}. Another program may hold them.',
+
+  // This PC
+  'hw.title': 'This PC',
+  'hw.sub': 'What Vizor found on this PC and which features work with it.',
+  'hw.refresh': 'Check again',
+  'hw.loading': 'Looking at your hardware',
+  'hw.gpus': 'Graphics',
+  'hw.displays': 'Displays',
+  'hw.mics': 'Microphones',
+  'hw.none': 'None found',
+  'hw.readFailed': 'Could not be read: {error}',
+  'hw.display': '{width} x {height} at {hz} Hz (up to {maxHz} Hz)',
+  'hw.primary': 'main',
+  'hw.cable': 'VB-Cable',
+  'hw.cableYes': 'installed',
+  'hw.cableNo': 'not installed',
+  'hw.features': 'What works here',
+  'hw.verdict.yes': 'Works',
+  'hw.verdict.no': 'Not here',
+  'hw.verdict.unknown': 'Unknown',
+  'hw.feature.eye': 'Eye protection',
+  'hw.feature.filter': 'Picture filter (colour, vibrance, brightness)',
+  'hw.feature.stretch': 'Stretched resolutions',
+  'hw.feature.customRes': 'Custom resolutions Windows does not list',
+  'hw.feature.nvprofile': 'NVIDIA driver settings per game',
+  'hw.feature.refresh': 'Higher refresh rate per game',
+  'hw.feature.mic': 'Microphone tools (noise removal, push-to-talk)',
+  'hw.feature.voicefx': 'Voice changer and soundboard into games',
+  'hw.feature.crosshair': 'Crosshair',
+  'hw.why.readFailed': 'Vizor could not read this part of your PC.',
+  'hw.why.nvidiaOnly': 'Needs an NVIDIA graphics card.',
+  'hw.why.noDisplay': 'No display was found.',
+  'hw.why.only60': 'Your displays go up to 60 Hz only.',
+  'hw.why.noMic': 'No microphone was found.',
+  'hw.why.noCable': 'Needs VB-Cable (free); install it under Settings or in the setup wizard.',
+
+  // data file (Doctor)
+  'files.label': 'Pivot tools (eye protection key, VALORANT pause)',
+  'files.pending': 'A resolution change is waiting to be kept',
+  'files.valorantOn': 'Hotkeys pause while VALORANT runs',
+  'files.valorantOff': 'Hotkeys stay on while VALORANT runs',
+
+  // search
+  'kw.resConfirm': 'resolution, keep, revert, undo, 15 seconds, confirm, safe, black screen, go back',
+  'kw.stretch': 'stretched, stretch, 4:3, 5:4, 16:10, 1440x1080, 1280x960, 1024x768, black bars, preset, resolution',
+  'kw.eyeHotkey': 'eye protection, blue light, night light, warm, hotkey, shortcut, key, toggle',
+  'kw.valorant': 'valorant, vanguard, riot, hotkeys, pause, anti-cheat, vgc, keys',
+  'kw.hardware': 'hardware, gpu, graphics card, nvidia, amd, intel, monitor, display, microphone, what works, this pc, compatible'
+} as const satisfies AreaCatalog

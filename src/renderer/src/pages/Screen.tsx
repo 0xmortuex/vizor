@@ -13,6 +13,9 @@ import { AsyncButton, Badge, Button, Card, EmptyState, Field, Notice, PageHead, 
 import { EyeCard, FilterCard, LooksCard, ProfilesCard, SlidersCard } from './ScreenColor'
 import { CustomProblemNotice } from './ScreenCustomProblem' // refresh
 import { VisionCard } from './ScreenVision' // cbfilter
+import { ResConfirmDialog } from './pivottools/ResConfirmDialog' // pivottools
+import { StretchPresetsCard } from './pivottools/StretchPresetsCard' // pivottools
+import { EyeHotkeyCard } from './pivottools/EyeHotkeyCard' // pivottools
 
 const sizeText = (s: Size): string => `${s.width} x ${s.height}`
 
@@ -197,8 +200,10 @@ export function ScreenPage(): ReactNode {
             </Notice>
           )}
           <ResolutionCard state={state} setState={setState} />
+          <StretchPresetsCard state={state} setState={setState} /> {/* pivottools: 4:3 / 5:4 / 16:10 in one click */}
         </div>
       )}
+      <ResConfirmDialog onSettled={setState} /> {/* pivottools: keep the new resolution within 15 s or it goes back */}
       {colorError && <Notice tone="danger">{t('screen.color.loadFailed', { error: colorError })}</Notice>}
       {color && tab === 'picture' && (
         <div className="grid cols-2">
@@ -218,6 +223,7 @@ export function ScreenPage(): ReactNode {
             </Notice>
           )}
           <EyeCard state={color} setState={setColor} />
+          <EyeHotkeyCard /> {/* pivottools: eye protection on/off key */}
           <VisionCard state={color} setState={setColor} /> {/* cbfilter */}
           <FilterCard state={color} setState={setColor} />
           <LooksCard state={color} setState={setColor} />

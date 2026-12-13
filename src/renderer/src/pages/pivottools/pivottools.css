@@ -1,0 +1,61 @@
+/* pivottools: the keep-or-revert countdown and the This PC card. Theme variables only. */
+.pivot-countdown {
+  height: 6px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  overflow: hidden;
+  margin-top: 10px;
+}
+.pivot-countdown > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.25s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pivot-countdown > span {
+    transition: none;
+  }
+}
+
+.pivot-hw-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 14px;
+  margin: 0;
+}
+.pivot-hw-facts dt {
+  color: var(--text-muted);
+}
+.pivot-hw-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pivot-hw-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pivot-hw-features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pivot-hw-features > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--edge-card);
+}
+.pivot-hw-features > li:last-child {
+  border-bottom: 0;
+}
+.pivot-hw-features > li > .grow {
+  flex: 1;
+  min-width: 0;
+}

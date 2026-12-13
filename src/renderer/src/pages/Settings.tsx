@@ -12,6 +12,7 @@ import { useApp } from '../state'
 import { AsyncButton, Button, Card, Field, HotkeyInput, Notice, PageHead, Segmented, Switch } from '../components/ui'
 import { QuickHotkeys } from '../components/QuickHotkeys' // quick: hotkeys
 import { HotkeysCard } from './HotkeysCard' // hotkeys
+import { ValorantPauseCard } from './pivottools/ValorantPauseCard' // pivottools
 import { VoicePanel } from '../components/VoicePanel' // voice
 import { HelperBadge } from '../components/status'
 import { BlackBoxSettingsCard } from '../components/BlackBoxSettings' // blackbox
@@ -198,6 +199,7 @@ export function SettingsPage(): ReactNode {
         </Card>
 
         <HotkeysCard /> {/* hotkeys: every Vizor hotkey in one list, with its conflicts */}
+        <ValorantPauseCard /> {/* pivottools: hotkeys released while VALORANT runs */}
 
         <ObsCard /> {/* obs: Settings › OBS Studio (Basic: connect; Advanced: clip key, overlay, address) */}
 

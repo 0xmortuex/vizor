@@ -20,6 +20,7 @@ import { DependencyCard } from '../components/DependencyCard' // deps
 import { DevWatchCard } from './DevWatch/DevWatchPanel' // devwatch
 import { MicDocCard } from './micdoc/MicDocPanel' // micdoc
 import { DriverCard } from './driver/DriverCard' // driver
+import { HardwareCard } from './pivottools/HardwareCard' // pivottools
 import { MsiModeCard } from './msimode/MsiModeCard' // msimode
 import { BackupCard } from './backup/BackupCard' // backup
 import { DriftCard } from './drift/DriftCard' // drift
@@ -194,6 +195,7 @@ export function DoctorPage(): ReactNode {
         <div data-search-id="dpcdoc.stutter"><DpcDocCard focus="stutter" /></div> {/* dpcdoc: stutter driver finder */}
 
         <DriverCard /> {/* driver: graphics driver check */}
+        <HardwareCard /> {/* pivottools: This PC, and which features work on it */}
 
         <Level min="advanced"><MsiModeCard /></Level> {/* msimode: MSI mode viewer and switcher */}
 

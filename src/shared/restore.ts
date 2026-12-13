@@ -14,7 +14,7 @@ export const JOURNAL_FILE_VERSION = 1
 export const JOURNAL_MAX_ENTRIES = 2000
 export const JOURNAL_MAX_BYTES = 2 * 1024 * 1024
 
-export const JOURNAL_SOURCES = ['boost', 'boost2', 'startup', 'display', 'dns', 'gamma', 'mic', 'overlay', 'scene', 'mixer', 'usbpower', 'profile', 'optimize', 'dlpause', 'msimode', 'schedab', 'nvprofile', 'appout'] as const // devwatch: 'usbpower'; profiles: 'profile'; optimize: 'optimize'; dlpause: 'dlpause'; msimode: 'msimode'; schedab: 'schedab'; nvprofile: 'nvprofile'; appout: 'appout'
+export const JOURNAL_SOURCES = ['boost', 'boost2', 'startup', 'display', 'dns', 'gamma', 'mic', 'overlay', 'scene', 'mixer', 'usbpower', 'profile', 'optimize', 'dlpause', 'msimode', 'schedab', 'nvprofile', 'appout', 'resolution'] as const // devwatch: 'usbpower'; profiles: 'profile'; optimize: 'optimize'; dlpause: 'dlpause'; msimode: 'msimode'; schedab: 'schedab'; nvprofile: 'nvprofile'; appout: 'appout'; pivottools: 'resolution'
 export type JournalSource = (typeof JOURNAL_SOURCES)[number]
 
 export const JOURNAL_SOURCE_LABELS: Record<JournalSource, string> = {
@@ -36,6 +36,7 @@ export const JOURNAL_SOURCE_LABELS: Record<JournalSource, string> = {
   schedab: 'Foreground scheduling', // schedab
   nvprofile: 'NVIDIA driver settings', // nvprofile
   appout: 'App devices', // appout
+  resolution: 'Screen resolution', // pivottools
 }
 
 /** pending = written before the change; the app may have stopped before it knew how it went. */

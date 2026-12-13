@@ -48,21 +48,60 @@ export class RecordingShortcuts implements ShortcutBackend {
     private readonly now: () => number = Date.now
   ) {}
 
+  // pivottools: begin (every key a feature holds, so all of them can be released while VALORANT runs and taken back after)
+  private readonly held = new Map<string, { accelerator: string; callback: () => void }>()
+  private paused = false
+  // pivottools: end
+
   register(accelerator: string, callback: () => void): boolean {
+    this.held.set(normalizeHotkey(accelerator), { accelerator, callback }) // pivottools
+    // pivottools: while paused the key is only remembered; it is registered when the pause ends
+    if (this.paused) {
+      this.records.set(normalizeHotkey(accelerator), { accelerator, ok: true, at: this.now() })
+      return true
+    }
     const ok = this.base().register(accelerator, callback)
     this.records.set(normalizeHotkey(accelerator), { accelerator, ok, at: this.now() })
     return ok
   }
 
   unregister(accelerator: string): void {
-    this.base().unregister(accelerator)
+    this.held.delete(normalizeHotkey(accelerator)) // pivottools
+    if (!this.paused) this.base().unregister(accelerator) // pivottools: nothing is registered while paused
     this.records.delete(normalizeHotkey(accelerator))
   }
 
   unregisterAll(): void {
+    this.held.clear() // pivottools
     this.base().unregisterAll()
     this.records.clear()
   }
+
+  // pivottools: begin
+  /** Release every key with Windows (the features keep theirs; `resume` registers them again). */
+  pause(): void {
+    if (this.paused) return
+    this.paused = true
+    for (const h of this.held.values()) this.base().unregister(h.accelerator)
+  }
+
+  /** Register every held key again. Returns the keys Windows refused now. */
+  resume(): string[] {
+    if (!this.paused) return []
+    this.paused = false
+    const refused: string[] = []
+    for (const [key, h] of this.held) {
+      const ok = this.base().register(h.accelerator, h.callback)
+      this.records.set(key, { accelerator: h.accelerator, ok, at: this.now() })
+      if (!ok) refused.push(h.accelerator)
+    }
+    return refused
+  }
+
+  isPaused(): boolean {
+    return this.paused
+  }
+  // pivottools: end
 
   list(): RegistrationRecord[] {
     return [...this.records.values()]

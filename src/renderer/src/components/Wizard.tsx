@@ -24,6 +24,7 @@ import { useLevel } from '../levels'
 import { useApp } from '../state'
 import { LayoutPicker, ThemePicker } from '../pages/LookCard'
 import { DependencyCard } from './DependencyCard'
+import { HardwareCard } from '../pages/pivottools/HardwareCard' // pivottools
 import { StatusChip } from './ds'
 import { AsyncButton, Button, CheckRow, Spinner, SwitchRow } from './ui'
 import { SHOW_WIZARD_EVENT } from './wizard-events'
@@ -442,6 +443,7 @@ function RequirementsStep(): ReactNode {
       <HelperReq />
       <ZapretReq />
       <ReqRow title={t('ui.wizard.req.lhm')} why={t('ui.wizard.req.lhmWhy')} chip={<StatusChip tone="info">{t('ui.wizard.req.optional')}</StatusChip>} />
+      <HardwareCard compact /> {/* pivottools: what this PC has and which features work */}
     </div>
   )
 }

@@ -38,6 +38,7 @@ import { DLPAUSE_FILE, DLPAUSE_FILE_VERSION, dlPauseFileSchema } from '../../sha
 import { CS2CLIPS_FILE, CS2CLIPS_FILE_VERSION, cs2ClipsFileSchema } from '../../shared/cs2clips' // cs2clips
 import { isInEffect as msiInEffect, MSIMODE_FILE, MSIMODE_FILE_VERSION, msiModeFileSchema } from '../../shared/msimode' // msimode
 import { APPOUT_FILE, APPOUT_FILE_VERSION, appOutFileSchema } from '../../shared/appout' // appout
+import { PIVOT_FILE, PIVOT_FILE_VERSION, pivotFileSchema } from '../../shared/pivottools' // pivottools
 import { BYPASS_AUTO_FILE, BYPASS_AUTO_FILE_VERSION, bypassAutoFileSchema } from '../../shared/bypass-auto' // dashwarn
 import { PTT_FILE, PTT_FILE_VERSION, pttFileSchema } from '../../shared/ptt' // ptt
 import { COREPARK_FILE, COREPARK_FILE_VERSION, coreParkFileSchema } from '../../shared/corepark' // corepark
@@ -727,6 +728,22 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // appout: end
+  // pivottools: begin
+  {
+    name: PIVOT_FILE,
+    get label(): string {
+      return t('pivottools.files.label')
+    },
+    required: false,
+    currentVersion: PIVOT_FILE_VERSION,
+    describe(_v, raw) {
+      const d = pivotFileSchema.parse(raw)
+      const lines = [t(d.valorantPause ? 'pivottools.files.valorantOn' : 'pivottools.files.valorantOff')]
+      if (d.pendingRes !== null) lines.push(t('pivottools.files.pending'))
+      return lines
+    }
+  },
+  // pivottools: end
   // dashwarn: begin
   {
     name: BYPASS_AUTO_FILE,

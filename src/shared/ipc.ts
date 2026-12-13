@@ -1054,6 +1054,36 @@ export const APPOUT_INVOKE_CHANNELS = ['appout:state', 'appout:set', 'appout:res
 export type AppOutChannel = (typeof APPOUT_INVOKE_CHANNELS)[number]
 // appout: end (types)
 
+// pivottools: begin (types; merged into InvokeMap and EventMap by these interface declarations)
+import type { HardwareSummary, PivotState } from './pivottools'
+
+export interface InvokeMap {
+  /** The Pivot-inspired tools: eye protection key, VALORANT pause, a resolution change waiting for Keep. */
+  'pivottools:get': { args: []; result: PivotState }
+  /** Keep the resolution change that is waiting. */
+  'pivottools:resKeep': { args: []; result: PivotState }
+  /** Put back the mode before the waiting change now (raises with Windows' reason). */
+  'pivottools:resRevert': { args: []; result: PivotState }
+  /** The eye protection on/off key; null = none (raises when it clashes). */
+  'pivottools:eyeHotkey': { args: [string | null]; result: PivotState }
+  /** Release every Vizor hotkey while VALORANT runs. */
+  'pivottools:valorantPause': { args: [boolean]; result: PivotState }
+  /** pivottools.json could not be read: move it aside (never deleted) and start fresh. */
+  'pivottools:resetBroken': { args: []; result: PivotState }
+  /** This PC: graphics cards, displays, microphones and which features work (the last read, or a fresh one). */
+  'pivottools:hardware': { args: []; result: HardwareSummary }
+  /** Read the hardware again. */
+  'pivottools:hardwareRefresh': { args: []; result: HardwareSummary }
+}
+
+export interface EventMap {
+  'pivottools:state': PivotState
+}
+
+export const PIVOTTOOLS_INVOKE_CHANNELS = ['pivottools:get', 'pivottools:resKeep', 'pivottools:resRevert', 'pivottools:eyeHotkey', 'pivottools:valorantPause', 'pivottools:resetBroken', 'pivottools:hardware', 'pivottools:hardwareRefresh'] as const satisfies readonly (keyof InvokeMap)[]
+export type PivotToolsChannel = (typeof PIVOTTOOLS_INVOKE_CHANNELS)[number]
+// pivottools: end (types)
+
 // ptt: begin (types; merged into InvokeMap and EventMap by these interface declarations)
 import type { CaptureList, PttPatch, PttSnapshot } from './ptt'
 
@@ -1862,6 +1892,7 @@ export const INVOKE_CHANNELS = [
   ...DRIFT_INVOKE_CHANNELS, // drift: registered here
   ...MICDOC_INVOKE_CHANNELS, // micdoc: registered here
   ...BYPASSAUTO_INVOKE_CHANNELS, // dashwarn: registered here
+  ...PIVOTTOOLS_INVOKE_CHANNELS, // pivottools: registered here
   // sounds: begin
   'sounds:get',
   'sounds:pickFiles',
@@ -2123,6 +2154,7 @@ export const EVENT_CHANNELS = [
   'teammates:state', // mate: event
   'micdoc:state', // micdoc: event
   'pivotlook:shown', // pivotlook: event
+  'pivottools:state', // pivottools: event
   'bypassauto:state', // dashwarn: event
 ] as const satisfies readonly EventChannel[]
 
