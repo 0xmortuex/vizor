@@ -60,6 +60,8 @@ export const notifprefs = {
   'kind.kill-clip.desc': 'OBS saved a clip of your own CS2 kill (Settings › CS2 kill clips).', // cs2clips
   'kind.drift.title': 'Windows undid a tweak', // drift
   'kind.drift.desc': 'Windows (often an update) or another app changed back a tweak Vizor made, or Vizor re-applied it for you.', // drift
+  'kind.bypass-auto.title': 'Bypass started or stopped for Roblox or Discord', // dashwarn
+  'kind.bypass-auto.desc': 'The bypass started because Roblox (or Discord) opened, or stopped after it closed (Bypass › Start automatically).', // dashwarn
   // "Show an example" (a sample, not a real event)
   'ex.boost-ready.title': 'Example game started: boost ready',
   'ex.boost-ready.body': 'This is an example. Open Vizor and press Apply to boost the game.',
@@ -93,6 +95,8 @@ export const notifprefs = {
   'ex.kill-clip.body': 'This is an example. OBS saved the replay buffer on de_mirage.', // cs2clips
   'ex.drift.title': 'Windows undid 2 Vizor tweaks', // drift
   'ex.drift.body': 'This is an example. Open Doctor to re-apply them or keep them as they are.', // drift
+  'ex.bypass-auto.title': 'Bypass started because Roblox opened', // dashwarn
+  'ex.bypass-auto.body': 'This is an example. It stops by itself after Roblox closes.', // dashwarn
   // search
   'search.title': 'Notifications',
   'search.kw': 'notifications, toasts, windows notifications, alerts, popups, mute, quiet, turn off notifications, bell'

@@ -54,6 +54,7 @@ import './entries-hpeq' // hpeq: Headphone EQ by model (AutoEq)
 import './entries-mate' // mate: Clean up teammates (noise suppression on what you hear)
 import './entries-drift' // drift: tweaks Windows undid (Doctor)
 import './entries-appout' // appout: each app's own output and input device
+import './entries-dashwarn' // dashwarn: readiness card "Got it"; bypass auto start for Roblox / Discord
 
 // ---- Settings page
 registerSearch([

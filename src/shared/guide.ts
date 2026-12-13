@@ -10,6 +10,7 @@
  */
 import { z } from 'zod'
 import { WIZARD_MARKS } from './wizard'
+import { readyFingerprintSchema } from './ready-hide' // dashwarn
 
 export const GUIDE_FILE = 'guide.json'
 export const GUIDE_FILE_VERSION = 1
@@ -30,7 +31,9 @@ export const guideFileSchema = z
     /** The overlay was on at least once while the "Set up" card was showing. */
     overlayEverOn: z.boolean().optional(),
     /** The setup wizard: finished, skipped, or offered to an existing install by a banner. Absent: not yet. */
-    wizard: z.enum(WIZARD_MARKS).optional()
+    wizard: z.enum(WIZARD_MARKS).optional(),
+    /** dashwarn: the Dashboard readiness card was hidden with these findings (src/shared/ready-hide.ts). Absent: shown. */
+    readyHidden: readyFingerprintSchema.optional() // dashwarn
   })
   .strict()
 export type GuideFile = z.infer<typeof guideFileSchema>
@@ -46,7 +49,8 @@ export const guidePatchSchema = z
     setupSkipped: z.array(z.enum(['helper', 'game', 'overlay'])).max(3).optional(),
     setupClosed: z.boolean().optional(),
     overlayEverOn: z.boolean().optional(),
-    wizard: z.enum(WIZARD_MARKS).optional()
+    wizard: z.enum(WIZARD_MARKS).optional(),
+    readyHidden: readyFingerprintSchema.optional() // dashwarn
   })
   .strict()
 export type GuidePatch = z.infer<typeof guidePatchSchema>
@@ -68,5 +72,6 @@ export function applyGuidePatch(file: GuideFile, patch: GuidePatch): GuideFile {
   if (patch.setupClosed !== undefined) next.setupClosed = patch.setupClosed
   if (patch.overlayEverOn !== undefined) next.overlayEverOn = patch.overlayEverOn
   if (patch.wizard !== undefined) next.wizard = patch.wizard
+  if (patch.readyHidden !== undefined) next.readyHidden = patch.readyHidden // dashwarn
   return next
 }
