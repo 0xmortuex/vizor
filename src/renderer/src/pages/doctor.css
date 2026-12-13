@@ -41,6 +41,17 @@
   color: var(--text);
 }
 
+/* A fix button keeps its own width instead of stretching across the row, and "Explain this" lines up under the text. */
+.doctor-text > button,
+.doctor-text > .btn-row {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.doctor-coach {
+  grid-column: 2;
+}
+
 .doctor-todo em {
   font-style: normal;
   font-weight: 600;
