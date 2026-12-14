@@ -33,6 +33,8 @@ export type DoctorFix =
   | { kind: 'open'; page: NavPageId; label: FixLabel; anchor?: string; toolsTab?: ToolsTabId }
   /** uxfix: Windows Security's Core isolation page (opened, never changed), with a "Check again" next to it. */
   | { kind: 'core-isolation'; label: 'openCoreIsolation' }
+  /** planc step 5: done outside Vizor (a tool to close, a Windows or firmware setting); the page shows a disabled fix and why. */
+  | { kind: 'outside' }
 
 /** Where a check that did not pass is fixed; null for a passed check or one with no place in the app. */
 export function doctorFix(check: Pick<DoctorCheck, 'id' | 'group' | 'status'>): DoctorFix | null {
@@ -62,7 +64,7 @@ export function doctorFix(check: Pick<DoctorCheck, 'id' | 'group' | 'status'>): 
       return { kind: 'open', page: 'games', label: 'openGames' }
   }
   // the other anti-cheat rows are fixed outside Vizor (a tool to close, a Windows or firmware setting): the "What to do" says where
-  if (check.id.startsWith('acgate-')) return null
+  if (check.id.startsWith('acgate-')) return { kind: 'outside' }
   // uxfix: end
   switch (check.group) {
     case 'bypass':

@@ -111,8 +111,9 @@ describe('the other anti-cheat rows', () => {
     }
     // buttons only where one helps
     expect(doctorFix(by('windivert') ?? { id: '', group: 'game-ready', status: 'pass' })).toMatchObject({ page: 'games' })
-    expect(doctorFix(by('cheatengine') ?? { id: '', group: 'game-ready', status: 'pass' })).toBeNull()
-    expect(doctorFix(by('testsigning') ?? { id: '', group: 'game-ready', status: 'pass' })).toBeNull()
+    // planc step 5: the rest are done outside Vizor; the page shows a disabled fix with its reason
+    expect(doctorFix(by('cheatengine') ?? { id: '', group: 'game-ready', status: 'pass' })).toEqual({ kind: 'outside' })
+    expect(doctorFix(by('testsigning') ?? { id: '', group: 'game-ready', status: 'pass' })).toEqual({ kind: 'outside' })
   })
 
   it('no user-visible anti-cheat text says GCC or Game Control Center', () => {

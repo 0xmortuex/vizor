@@ -118,5 +118,9 @@ export const layout = {
   'dash.game.notRunning': 'Çalışmıyor',
   'dash.game.boosted': 'Çalışıyor, hızlandırıldı',
   'dash.game.all': 'Tüm oyunlar ({count})',
-  'ring.label': 'Son Doktor taramasında {total} denetimden {passed} tanesi geçti'
+  'ring.label': 'Son Doktor taramasında {total} denetimden {passed} tanesi geçti',
+  'doc.toFix': 'Düzeltilecekler ({count})',
+  'doc.passed': 'Geçen denetimler ({count})',
+  'doc.noFix': "Vizor'da düzeltme yok",
+  'doc.noFixWhy': 'Vizor bunu sizin yerinize yapamaz. "Ne yapmalı" adımlarını izleyin.'
 } satisfies AreaTranslation<typeof en>
