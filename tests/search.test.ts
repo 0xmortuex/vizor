@@ -9,6 +9,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { flattenResults, normalize, scoreSearchItem, searchChoice, searchListed, searchResults, searchTag, assertUniqueIds, type SearchItem } from '../src/shared/search'
 import { allKeys } from '../src/shared/i18n'
 import { GAME_PAGE, openGamePage } from '../src/renderer/src/pages/games-logic'
+import { AUDIO_VIEWS, audioView, resolveAudioPage, type AudioView } from '../src/shared/audio-hub'
 
 const item = (over: Partial<SearchItem> & Pick<SearchItem, 'id' | 'title'>): SearchItem => ({ kind: 'setting', where: '', keywords: [], min: 'basic', ...over })
 
@@ -194,6 +195,51 @@ describe('the registry', () => {
       expect(openGamePage(GAME_PAGE, null, [])).toBeNull()
       expect(openGamePage(GAME_PAGE, 'cs2', [])).toBeNull()
       expect(openGamePage('list', 'cs2', games)).toBeNull()
+    })
+  })
+
+  // planc step 4: the Audio page is one side list (AUDIO_VIEWS) and only its open view is mounted, so every Audio
+  // entry must name the view its anchor is in; the old tab ids still land on the right view
+  describe('Audio entries open the right side-list view', () => {
+    let defs: readonly import('../src/renderer/src/search/registry').SettingDef[] = []
+    beforeAll(async () => {
+      await Promise.all([import('../src/renderer/src/search/entries'), import('../src/renderer/src/search/entries-sound')])
+      defs = (await import('../src/renderer/src/search/registry')).registeredSearch().flatMap((d) => (d.kind === 'setting' && d.page === 'audio' ? [d] : []))
+    })
+
+    it('every Audio setting names a view of the side list, never the old App volumes tab', () => {
+      expect(defs.length).toBeGreaterThanOrEqual(20)
+      for (const d of defs) {
+        expect(d.audioTab, d.id).toBeDefined()
+        expect(d.audioTab, d.id).not.toBe('mixer')
+        if (d.audioTab) expect(AUDIO_VIEWS, d.id).toContain(audioView(d.audioTab))
+      }
+    })
+
+    it('the groups that were inside App volumes open their own view', () => {
+      const groups: [RegExp, AudioView][] = [
+        [/^audio\.mixer$/, 'volumes'],
+        [/^audio\.appout/, 'devices'],
+        [/^limiter\./, 'limiter'],
+        [/^audio\.(footeq|hpeq)/, 'eq'],
+        [/^dpcdoc\.audio$/, 'crackle']
+      ]
+      for (const [anchor, view] of groups) {
+        const hits = defs.filter((d) => d.anchor !== undefined && anchor.test(d.anchor))
+        expect(hits.length, String(anchor)).toBeGreaterThan(0)
+        for (const d of hits) expect(d.audioTab, d.id).toBe(view)
+      }
+    })
+
+    it('the old page ids and tab values land on the right view', () => {
+      expect(audioView('mixer')).toBe('volumes')
+      for (const v of AUDIO_VIEWS) expect(audioView(v)).toBe(v)
+      expect(resolveAudioPage('microphone')?.tab).toBe('microphone')
+      expect(resolveAudioPage('sounds')?.tab).toBe('soundboard')
+      expect(resolveAudioPage('audio:mixer')?.tab).toBe('volumes')
+      expect(resolveAudioPage('audio:limiter')?.tab).toBe('limiter')
+      expect(resolveAudioPage('audio:voicefx')?.tab).toBe('voicefx')
+      expect(resolveAudioPage('audio/routing')?.tab).toBe('routing')
     })
   })
 })

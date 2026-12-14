@@ -1,36 +1,19 @@
-/* limiter: the loudness limiter card on the App volumes tab (LimiterCard.tsx). Theme variables only. */
-.limiter-state {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
+/* limiter: the loudness limiter on the Audio page's Limiter view (LimiterCard.tsx). Theme variables only. */
 .limiter-p {
   margin: 0;
 }
-.limiter-slider {
+/* planc step 4: a slider with its end labels, in a setting row's control column */
+.limiter-range {
   display: grid;
   gap: 4px;
+  width: 240px;
 }
-.limiter-slider-label {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--text);
-}
-.limiter-slider-value {
-  color: var(--text-muted);
-}
-.limiter-slider input[type='range'] {
+.limiter-range input[type='range'] {
   width: 100%;
 }
 .limiter-slider-ends {
   display: flex;
   justify-content: space-between;
-}
-.limiter-adv {
-  border-top: 1px solid var(--edge-card);
-  padding-top: 12px;
 }
 .limiter-apps {
   margin: 8px 0 0;
@@ -62,12 +45,6 @@
 .limiter-table th {
   color: var(--text-muted);
   font-weight: 500;
-}
-.limiter-cap {
-  display: grid;
-  gap: 10px;
-  border-top: 1px solid var(--edge-card);
-  padding-top: 12px;
 }
 .limiter-inline-icon {
   vertical-align: -2px;

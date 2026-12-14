@@ -97,7 +97,7 @@ try {
 
   await page.locator('nav .nav-item', { hasText: 'Audio' }).first().click()
   await page.getByRole('heading', { name: 'Audio', level: 1 }).waitFor({ timeout: 15000 })
-  await page.getByRole('button', { name: 'Microphone', exact: true }).click() // the Microphone tab
+  await page.locator('.audio-views .subnav-item[data-view="microphone"]').click() // the Microphone view
   // Opening the page starts the (idle) engine so the device lists are real.
   await page.waitForFunction(() => [...document.querySelectorAll('select option')].some((o) => (o.textContent ?? '').includes('Fake USB Mic')), null, { timeout: 30000 })
   const inputs = await page.locator('select').first().locator('option').allInnerTexts()
@@ -115,13 +115,13 @@ try {
 
   await page.getByRole('button', { name: 'Loud', exact: true }).click()
   await sleep(700)
-  expect((await page.locator('.card-head .badge').first().innerText()).includes('Loud'), 'preset Loud is shown')
+  expect((await page.locator('.audio-views .ds-setting-row .badge').first().innerText()).includes('Loud'), 'preset Loud is shown')
 
   // A slider move makes the sound Custom (keyboard inside the page, over the DevTools protocol).
   await page.getByLabel(/^Clarity/).focus()
   await page.keyboard.press('ArrowLeft')
   await sleep(600)
-  expect((await page.locator('.card-head .badge').first().innerText()).includes('Custom'), 'moving a slider switches to Custom')
+  expect((await page.locator('.audio-views .ds-setting-row .badge').first().innerText()).includes('Custom'), 'moving a slider switches to Custom')
   await shot('custom')
 
   const hear = page.getByRole('switch', { name: 'Hear yourself' })

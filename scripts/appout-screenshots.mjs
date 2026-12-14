@@ -48,7 +48,7 @@ async function session(fake, run) {
     const openTab = async () => {
       await win.locator('.nav-item', { hasText: 'Audio' }).first().click()
       await sleep(1500)
-      await win.locator('.audio-tabs button').nth(2).click()
+      await win.locator('.audio-views .subnav-item[data-view="devices"]').first().click()
       await sleep(2500)
     }
     const shot = async (name, locate = (w) => w.locator('[data-search-id="audio.appout"]')) => {

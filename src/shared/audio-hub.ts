@@ -8,25 +8,33 @@ import type { Translate } from './i18n'
 
 // ---- tabs and page ids ------------------------------------------------------------------
 
-export const AUDIO_TABS = ['microphone', 'soundboard', 'mixer', 'routing', 'hotkeys', 'voicefx'] as const
+/** planc step 4: the Audio page's side list, in its order. These ids are what the page shows (search/tabs.ts keeps the chosen one). */
+export const AUDIO_VIEWS = ['microphone', 'voicefx', 'soundboard', 'volumes', 'devices', 'limiter', 'eq', 'crackle', 'routing', 'hotkeys'] as const
+export type AudioView = (typeof AUDIO_VIEWS)[number]
+
+/** Every id an Audio link may name: the views, plus "mixer", the old App volumes tab. */
+export const AUDIO_TABS = [...AUDIO_VIEWS, 'mixer'] as const
 export type AudioTab = (typeof AUDIO_TABS)[number]
 
-// The tab names are the catalog keys audio.tab.<id>.
+/** The side-list view an Audio id opens: the old App volumes tab ("mixer") opens its first group. */
+export function audioView(tab: AudioTab): AudioView {
+  return tab === 'mixer' ? 'volumes' : tab
+}
 
 export const AUDIO_PAGE = 'audio' as const
 
 /**
  * The page ids that existed before the Audio page ("microphone", "sounds") and the new one.
- * Old deep links, tray entries and quick actions keep working: each lands on the right tab.
- * `audio:hotkeys` style ids name a tab directly. Returns null for any other page id.
+ * Old deep links, tray entries and quick actions keep working: each lands on the right view.
+ * `audio:hotkeys` style ids name a view (or the old "mixer" tab) directly. Returns null for any other page id.
  */
-export function resolveAudioPage(page: string): { page: typeof AUDIO_PAGE; tab: AudioTab | null } | null {
+export function resolveAudioPage(page: string): { page: typeof AUDIO_PAGE; tab: AudioView | null } | null {
   if (page === AUDIO_PAGE) return { page: AUDIO_PAGE, tab: null }
   if (page === 'microphone') return { page: AUDIO_PAGE, tab: 'microphone' }
   if (page === 'sounds') return { page: AUDIO_PAGE, tab: 'soundboard' }
   const m = /^audio[:/](.+)$/.exec(page)
   const tab = m?.[1]
-  if (tab !== undefined && (AUDIO_TABS as readonly string[]).includes(tab)) return { page: AUDIO_PAGE, tab: tab as AudioTab }
+  if (tab !== undefined && (AUDIO_TABS as readonly string[]).includes(tab)) return { page: AUDIO_PAGE, tab: audioView(tab as AudioTab) }
   return null
 }
 

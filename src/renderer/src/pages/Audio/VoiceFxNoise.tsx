@@ -1,5 +1,5 @@
 /**
- * Noise suppression on the Voice changer tab (in the Voice changer card): RNNoise in vizor-voice-engine
+ * Noise suppression on the Voice changer view (the switch a row, the rest in the section's fold): RNNoise in vizor-voice-engine
  * 1.3.0 removes keyboard clicks, fans and background noise from the microphone before the effects.
  *  - Basic: the switch. It works with every preset and changes live while the voice changer runs.
  *  - Advanced: the strength (how much of the cleaned voice replaces the untouched one).
@@ -13,18 +13,19 @@
  * An engine without "deepfilter" (older than 1.4.0, or its DLL did not load) says so; choosing Strong is then
  * refused with that reason, never quietly replaced by Standard.
  */
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { VOICEFX_ATTEN_LIMIT, type VoiceFxPatch, type VoiceFxSnapshot, type VoiceFxSuppressor } from '../../../../shared/voicefx'
 import type { VoiceFxStats } from '../../../../shared/voicefx-effects'
 import type { DetailLevel } from '../../../../shared/levels'
 import { SettingRow } from '../../components/ds'
-import { Field, Notice, Segmented, SwitchRow } from '../../components/ui'
+import { Notice, Segmented, Switch } from '../../components/ui'
 import { useI18n } from '../../i18n'
 import { Slider } from '../../components/controls'
 
 type PercentSliderProps = { label: (v: string) => string; desc?: string; value: number; onSave: (v: number) => Promise<unknown>; searchId?: string; min?: DetailLevel }
 
-export function NoiseSuppression({ snap, save, Slider }: { snap: VoiceFxSnapshot; save: (patch: VoiceFxPatch) => Promise<unknown>; Slider: (p: PercentSliderProps) => ReactNode }): ReactNode {
+/** planc step 4: the Basic switch, a visible row of the Voice changer section. An engine without "noise" says why under it. */
+export function NoiseSuppression({ snap, save }: { snap: VoiceFxSnapshot; save: (patch: VoiceFxPatch) => Promise<unknown> }): ReactNode {
   const { t } = useI18n()
   const f = snap.file
   const missing = snap.phase === 'ready' && !snap.engineFeatures.includes('noise')
@@ -33,6 +34,17 @@ export function NoiseSuppression({ snap, save, Slider }: { snap: VoiceFxSnapshot
     : snap.noiseError !== null
       ? t('audio.vfx.noise.unavailable', { message: snap.noiseError })
       : t('audio.vfx.noise.oldEngine', { version: snap.engineVersion ?? '?' })
+  return (
+    <SettingRow searchId="audio.vfx.noise" title={t('audio.vfx.noise.title')} help={t('audio.vfx.noise.desc')} extra={reason ? <Notice tone="warn">{reason}</Notice> : undefined}>
+      <Switch label={t('audio.vfx.noise.title')} checked={f.noiseSuppression} disabled={missing && !f.noiseSuppression} onChange={(v) => void save({ noiseSuppression: v })} />
+    </SettingRow>
+  )
+}
+
+/** planc step 4: the suppressor choice (Basic) and its strength or Strong's limit (Advanced), rows of the Voice changer fold. */
+export function NoiseFoldRows({ snap, save, Slider }: { snap: VoiceFxSnapshot; save: (patch: VoiceFxPatch) => Promise<unknown>; Slider: (p: PercentSliderProps) => ReactNode }): ReactNode {
+  const { t } = useI18n()
+  const f = snap.file
   // dfn: begin
   const strong = f.noiseSuppressor === 'deepfilter'
   const noStrong = snap.phase === 'ready' && !snap.engineFeatures.includes('deepfilter')
@@ -44,17 +56,8 @@ export function NoiseSuppression({ snap, save, Slider }: { snap: VoiceFxSnapshot
   // dfn: end
   return (
     <>
-      <SwitchRow
-        searchId="audio.vfx.noise"
-        title={t('audio.vfx.noise.title')}
-        desc={t('audio.vfx.noise.desc')}
-        checked={f.noiseSuppression}
-        disabled={missing && !f.noiseSuppression}
-        onChange={(v) => void save({ noiseSuppression: v })}
-      />
-      {reason && <Notice tone="warn">{reason}</Notice>}
       {/* dfn: begin */}
-      <SettingRow searchId="audio.vfx.noiseSuppressor" title={t('audio.vfx.dfn.choice')} desc={strong ? t('audio.vfx.dfn.descStrong') : t('audio.vfx.dfn.descStandard')}>
+      <SettingRow searchId="audio.vfx.noiseSuppressor" title={t('audio.vfx.dfn.choice')} desc={strong ? t('audio.vfx.dfn.descStrong') : t('audio.vfx.dfn.descStandard')} extra={strongReason ? <Notice tone={strong ? 'warn' : 'info'}>{strongReason}</Notice> : undefined}>
         <Segmented<VoiceFxSuppressor>
           label={t('audio.vfx.dfn.choice')}
           value={f.noiseSuppressor}
@@ -65,7 +68,6 @@ export function NoiseSuppression({ snap, save, Slider }: { snap: VoiceFxSnapshot
           ]}
         />
       </SettingRow>
-      {strongReason && <Notice tone={strong ? 'warn' : 'info'}>{strongReason}</Notice>}
       {strong ? (
         <AttenLimitSlider value={f.noiseAttenLimit} onSave={(v) => save({ noiseAttenLimit: v })} />
       ) : (
@@ -94,7 +96,6 @@ function useAttenText(): (db: number) => string {
 /** Advanced: 6..100 dB. Keeps its own value while dragging and saves shortly after the last move, like the percent sliders. */
 function AttenLimitSlider({ value, onSave }: { value: number; onSave: (v: number) => Promise<unknown> }): ReactNode {
   const { t } = useI18n()
-  const id = useId()
   const attenText = useAttenText()
   const [draft, setDraft] = useState<number | null>(null)
   const timer = useRef<number | null>(null)
@@ -106,10 +107,12 @@ function AttenLimitSlider({ value, onSave }: { value: number; onSave: (v: number
   )
   const shown = draft ?? value
   const text = attenText(shown)
+  const title = t('audio.vfx.dfn.atten', { value: text })
+  // planc step 4: a row of the Voice changer fold
   return (
-    <Field label={t('audio.vfx.dfn.atten', { value: text })} htmlFor={id} hint={t('audio.vfx.dfn.attenDesc')} searchId="audio.vfx.noiseAttenLimit" min="advanced">
+    <SettingRow title={title} help={t('audio.vfx.dfn.attenDesc')} searchId="audio.vfx.noiseAttenLimit" min="advanced">
       <Slider
-        id={id}
+        aria-label={title}
         min={VOICEFX_ATTEN_LIMIT.min}
         max={VOICEFX_ATTEN_LIMIT.max}
         step={1}
@@ -125,7 +128,7 @@ function AttenLimitSlider({ value, onSave }: { value: number; onSave: (v: number
           }, 150)
         }}
       />
-    </Field>
+    </SettingRow>
   )
 }
 

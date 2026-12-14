@@ -1,4 +1,4 @@
-/* ptt: push-to-talk on the Audio page, Microphone tab (PttCard.tsx). Theme variables only. */
+/* ptt: push-to-talk on the Audio page, Microphone view (PttCard.tsx). Theme variables only. */
 .ptt-state {
   display: flex;
   align-items: center;
@@ -58,7 +58,14 @@
   white-space: pre-wrap;
   word-break: break-all;
 }
-.ptt-card .ds-setting-row > select {
+/* planc step 4: the controller button, under the key row */
+.ptt-pad {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ptt-pad select {
   flex: 0 1 260px;
   min-width: 0;
 }

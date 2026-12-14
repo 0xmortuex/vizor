@@ -27,6 +27,13 @@ export const psound = {
   'mixer.view.eqSub': 'Oyun EQ ön ayarları ve kulaklığınız için bir düzeltme.',
   'mixer.view.crackle': 'Cızırtı',
   'mixer.view.crackleSub': 'Cızırtı ve patlamaların arkasındaki sürücüyü bulun.',
+  // planc step 4: Ses sayfasının yan listesi
+  'view.microphoneSub': 'Sesiniz, cihazları ve bas-konuş.',
+  'view.voicefxSub': 'Sesinize efektler ve metin okuma.',
+  'view.soundboardSub': 'Seslerinizi görüşmeye çalın.',
+  'view.appDevices': 'Uygulama cihazları',
+  'view.routingSub': 'Sesinizin ve seslerinizin nereye gittiği.',
+  'view.hotkeysSub': 'Mikrofon ve sesleriniz için tuşlar.',
   'vfx.sec.changer': 'Ses değiştirici',
   'vfx.sec.changerSub': 'VB-Cable ile mikrofonunuza efektler ve daha temiz takım arkadaşları.',
   'vfx.sec.tts': 'Metin okuma',

@@ -48,12 +48,12 @@ try {
     await win.locator('.nav-item[data-nav="doctor"]').first().click()
     await sleep(2500)
   }
-  const openAudio = async (tab) => {
+  const openAudio = async (view) => {
     await win.locator('.nav-item[data-nav="dashboard"]').first().click()
     await sleep(800)
     await win.locator('.nav-item[data-nav="audio"]').first().click()
     await sleep(1200)
-    await win.locator('.audio-tabs').getByRole('button', { name: tab, exact: true }).click()
+    await win.locator(`.audio-views .subnav-item[data-view="${view}"]`).first().click()
     await sleep(1800)
   }
   const shot = async (anchor, name) => {
@@ -74,7 +74,7 @@ try {
   await sleep(30_000)
   await openDoctor()
   await shot('dpcdoc.stutter', 'stutter-basic-dark')
-  await openAudio('App volumes')
+  await openAudio('crackle')
   await shot('dpcdoc.audio', 'audio-basic-dark')
   await set({ theme: 'light' })
   await openDoctor()

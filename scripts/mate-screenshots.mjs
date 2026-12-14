@@ -56,7 +56,7 @@ async function session(cable, work) {
     await invoke('settings:update', { theme: 'warm-stone', uiStyle: 'soft', uiSize: 'normal', uiLevel: 'basic', uiDebug: false })
     await win.locator('.nav-item').filter({ hasText: /^Audio$/ }).click()
     await sleep(800)
-    await win.locator('.audio-tabs').getByRole('button', { name: 'Voice changer', exact: true }).click()
+    await win.locator('.audio-views .subnav-item[data-view="voicefx"]').first().click()
     await win.locator('[data-search-id="audio.mate.toggle"]').waitFor({ timeout: 20000 })
     await sleep(1500)
     await work({ invoke, shot })

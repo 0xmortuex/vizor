@@ -7,7 +7,9 @@
 // chip's text is cut off or the bar overflows, in EN and TR, at 980x640 and 1100x700, in full and compact.
 // Step 2: Home as rows, the readiness ring (before and after a Doctor scan) and the fold at Advanced.
 // Step 3: the Games list as rows, a game's own page at Basic, its fold at Advanced, Turkish at 980x640, a light theme.
-// Run: node scripts/planc-screenshots.mjs [--step 0|1|2|3] [--out <dir>]   (default step 1, out/planc-screenshots)
+// Step 4: Audio's side list; the Microphone view at Basic, its folds at Advanced, Voice changer, Limiter (fold at Advanced),
+// Turkish at 980x640, a light theme. Logs the rows in each fold.
+// Run: node scripts/planc-screenshots.mjs [--step 0|1|2|3|4] [--out <dir>]   (default step 1, out/planc-screenshots)
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -19,7 +21,7 @@ const i = process.argv.indexOf('--out')
 const outDir = i >= 0 ? process.argv[i + 1] : path.join(root, 'out', 'planc-screenshots')
 const si = process.argv.indexOf('--step')
 const step = si >= 0 ? process.argv[si + 1] : '1'
-if (!['0', '1', '2', '3'].includes(step)) throw new Error(`--step must be 0, 1, 2 or 3, got ${step}`)
+if (!['0', '1', '2', '3', '4'].includes(step)) throw new Error(`--step must be 0, 1, 2, 3 or 4, got ${step}`)
 const misfits = []
 fs.mkdirSync(outDir, { recursive: true })
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-planc-'))
@@ -199,6 +201,51 @@ try {
     await set({ language: 'en', theme: 'light-blue' })
     await openFirst()
     await shot('game-en-lightblue')
+    await set({ theme: 'warm-stone' })
+  }
+
+  // step 4: Audio as one side list; the Microphone view (Basic), its folds at Advanced, Voice changer, Limiter
+  if (step === '4') {
+    const top = async () => win.evaluate(() => globalThis.document.getElementById('main')?.scrollTo(0, 0))
+    const scrollTo = async (sel) => win.evaluate((s) => globalThis.document.querySelector(s)?.scrollIntoView({ block: 'start' }), sel)
+    const view = async (id) => {
+      await win.locator(`.audio-views .subnav-item[data-view="${id}"]`).click()
+      await sleep(1500)
+      await top()
+    }
+    // rows in each fold of the view, in page order (the Microphone view has the mic fold, then push to talk)
+    const foldRows = async () =>
+      win.evaluate(() => [...globalThis.document.querySelectorAll('.lyt-fold')].map((f) => f.querySelectorAll('.ds-setting-row').length))
+    const openFold = async () => {
+      await scrollTo('.lyt-fold')
+      if ((await win.locator('.lyt-fold').first().getAttribute('open')) === null) await win.locator('.lyt-fold > summary').first().click()
+      await sleep(600)
+    }
+    await set({ uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', language: 'en', theme: 'warm-stone', liveBar: 'full' })
+    await open('audio')
+    await view('microphone')
+    await shot('mic-en-basic')
+    console.log('mic fold rows at Basic:', (await foldRows()).join(', '))
+    await set({ uiLevel: 'advanced' })
+    await openFold()
+    await shot('mic-en-advanced-fold')
+    console.log('mic fold rows at Advanced:', (await foldRows()).join(', '))
+    await set({ uiLevel: 'basic' })
+    await view('voicefx')
+    await shot('voicefx-en-basic')
+    console.log('voice changer fold rows at Basic:', (await foldRows()).join(', '))
+    await view('limiter')
+    await shot('limiter-en-basic')
+    await set({ uiLevel: 'advanced' })
+    await openFold()
+    await shot('limiter-en-advanced-fold')
+    console.log('limiter fold rows at Advanced:', (await foldRows()).join(', '))
+    await set({ uiLevel: 'basic', language: 'tr' })
+    await view('microphone')
+    await shot('mic-tr-small', 980, 640)
+    await set({ language: 'en', theme: 'light-blue' })
+    await top()
+    await shot('mic-en-lightblue')
     await set({ theme: 'warm-stone' })
   }
 

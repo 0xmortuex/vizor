@@ -31,7 +31,7 @@ export const audio = {
   'page.yourSounds': 'Your sounds',
   'page.soundpadBridge': 'Soundpad bridge',
 
-  // shared/audio-hub.ts: the tabs (AUDIO_TABS ids)
+  // shared/audio-hub.ts: names of the Audio views (AUDIO_VIEWS ids; "mixer" is App volumes)
   'tab.microphone': 'Microphone',
   'tab.soundboard': 'Soundboard',
   'tab.mixer': 'App volumes',

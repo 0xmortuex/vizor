@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Keyboard, MessageSquareText, Mic, Power, RefreshCw, SlidersHorizontal, Square, Volume2, X } from 'lucide-react'
+import { MessageSquareText, Power, RefreshCw, Square, Volume2, X } from 'lucide-react'
 import { resolveVoiceFxOutput /* micdoc */, VOICEFX_MAX_PHRASE_CHARS, VOICEFX_MAX_TEXT_CHARS, voiceFxHasCable, voicesForLanguage, type VoiceFxLanguage, type VoiceFxPatch, type VoiceFxSnapshot } from '../../../../shared/voicefx'
 import { errorMessage, invoke, on } from '../../api'
 import { DependencyCard } from '../../components/DependencyCard' // deps: VB-Cable setup lives there, not here
 import { AsyncButton, Badge, Button, Card, Field, HotkeyInput, Notice, Spinner, Switch, SwitchRow } from '../../components/ui'
 import { pretty } from '../../format'
 import { useI18n, useT } from '../../i18n'
-import { CardGrid, Rows, Section, SettingRow } from '../../components/ds' // psound
-import { DevicePicker } from '../Microphone'
+import { Fold, Rows, Section, SettingRow } from '../../components/ds' // psound; planc step 4: Fold
+import { DeviceRow } from '../Microphone'
 import { MoreEffectSliders, VoiceFxDebugCard, VoicePresets } from './VoiceFxPresets' // vfxpresets
-import { NoiseSuppression } from './VoiceFxNoise' // noise
+import { NoiseFoldRows, NoiseSuppression } from './VoiceFxNoise' // noise
 import type { DetailLevel } from '../../../../shared/levels' // noise
 import { TeammatesCard } from './TeammatesCard' // mate
 import { loopInputs } from '../../../../shared/micdoc' // micdoc
@@ -46,9 +46,8 @@ function useVoiceFx(): { snap: VoiceFxSnapshot | null; setSnap: (s: VoiceFxSnaps
   return { snap, setSnap, level, loadError }
 }
 
-/** A 0..100 slider that keeps its own value while dragging and saves shortly after the last move. */
+/** A 0..100 slider that keeps its own value while dragging and saves shortly after the last move. planc step 4: a setting row. */
 function PercentSlider({ label, desc, value, onSave, searchId, min }: { label: (v: string) => string; desc?: string; value: number; onSave: (v: number) => Promise<unknown>; searchId?: string; min?: DetailLevel }): ReactNode {
-  const id = useId()
   const { fmt } = useI18n()
   const [draft, setDraft] = useState<number | null>(null)
   const timer = useRef<number | null>(null)
@@ -61,9 +60,9 @@ function PercentSlider({ label, desc, value, onSave, searchId, min }: { label: (
   const shown = draft ?? value
   const text = fmt.percent(shown)
   return (
-    <Field label={label(text)} htmlFor={id} hint={desc} searchId={searchId} min={min}>
+    <SettingRow title={label(text)} help={desc} searchId={searchId} min={min}>
       <Slider
-        id={id}
+        aria-label={label(text)}
         min={0}
         max={100}
         step={1}
@@ -79,7 +78,7 @@ function PercentSlider({ label, desc, value, onSave, searchId, min }: { label: (
           }, 150)
         }}
       />
-    </Field>
+    </SettingRow>
   )
 }
 
@@ -195,18 +194,23 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
 
       <VoicePresets snap={snap} take={take} disabled={busy || noEngine} /> {/* vfxpresets */}
 
-      <Section title={t('psound.vfx.sec.changer')} sub={t('psound.vfx.sec.changerSub')}>
-      <CardGrid columns={2}>
-        <Card searchId="p.sound.audio.voicefx.audio.vfx.changer.title"
-          title={t('audio.vfx.changer.title')}
-          icon={Power}
-          actions={<Badge tone={snap.running ? 'ok' : 'default'} live>{snap.running ? t('audio.vfx.changer.on') : t('audio.vfx.changer.off')}</Badge>}
-        >
-          <div className="stack">
-            <p className="small muted" style={{ margin: 0 }}>
-              {snap.running ? t('audio.vfx.changer.onHint') : f.hotkey ? t('audio.vfx.changer.keyHint', { key: pretty(f.hotkey) }) : t('audio.vfx.changer.desc')}
-            </p>
-            <div className="btn-row">
+      {/* planc step 4: the everyday rows in a card, the rest in one fold at the section's end; Start/Stop is never folded */}
+      <Section
+        title={t('psound.vfx.sec.changer')}
+        sub={t('psound.vfx.sec.changerSub')}
+        actions={
+          <AsyncButton size="small" icon={RefreshCw} disabled={busy || noEngine || snap.running} onRun={() => take(t('audio.vfx.run.refresh'), () => invoke('voicefx:refreshDevices'))}>
+            {t('audio.vfx.dev.refresh')}
+          </AsyncButton>
+        }
+      >
+        <Card>
+          <Rows>
+            <SettingRow searchId="p.sound.audio.voicefx.audio.vfx.changer.title" title={t('audio.vfx.changer.title')} desc={snap.running ? t('audio.vfx.changer.onHint') : f.hotkey ? t('audio.vfx.changer.keyHint', { key: pretty(f.hotkey) }) : t('audio.vfx.changer.desc')}>
+              <Badge tone={snap.running ? 'ok' : 'default'} live>{snap.running ? t('audio.vfx.changer.on') : t('audio.vfx.changer.off')}</Badge>
+              <div className="mic-bar vfx-meter" role="meter" aria-label={t('audio.vfx.changer.level')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((snap.running ? level : 0) * 100)}>
+                <div className={`mic-bar-fill${level > 0.9 && snap.running ? ' warn' : ''}`} style={{ width: `${(snap.running ? level : 0) * 100}%` }} />
+              </div>
               {snap.running ? (
                 <AsyncButton icon={Square} disabled={busy} onRun={() => take(t('audio.vfx.run.stop'), () => invoke('voicefx:stop'))}>
                   {t('audio.vfx.changer.stop')}
@@ -216,96 +220,79 @@ function VoiceFxBody({ snap, setSnap, level, run, micRunning }: { snap: VoiceFxS
                   {t('audio.vfx.changer.start')}
                 </AsyncButton>
               )}
-            </div>
-            <div className="mic-bar" role="meter" aria-label={t('audio.vfx.changer.level')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((snap.running ? level : 0) * 100)}>
-              <div className={`mic-bar-fill${level > 0.9 && snap.running ? ' warn' : ''}`} style={{ width: `${(snap.running ? level : 0) * 100}%` }} />
-            </div>
-            <NoiseSuppression snap={snap} save={save} Slider={PercentSlider} /> {/* noise */}
-            <Rows>
-              <SettingRow searchId="p.sound.audio.voicefx.audio.vfx.monitor.title" title={t('audio.vfx.monitor.title')} desc={t('audio.vfx.monitor.desc')}>
-                <Switch label={t('audio.vfx.monitor.title')} checked={snap.monitoring} disabled={!snap.running} onChange={(v) => void take(t('audio.vfx.run.monitor'), () => invoke('voicefx:monitor', v))} />
-              </SettingRow>
-            </Rows>
-            <PercentSlider label={(v) => t('audio.vfx.monitor.volume', { value: v })} value={f.monitorVolume} onSave={(v) => save({ monitorVolume: v })} />
-          </div>
-        </Card>
-
-        <Card searchId="p.sound.audio.voicefx.audio.vfx.dev.title"
-          title={t('audio.vfx.dev.title')}
-          icon={Mic}
-          actions={
-            <AsyncButton size="small" icon={RefreshCw} disabled={busy || noEngine || snap.running} onRun={() => take(t('audio.vfx.run.refresh'), () => invoke('voicefx:refreshDevices'))}>
-              {t('audio.vfx.dev.refresh')}
-            </AsyncButton>
-          }
-        >
-          <div className="stack">
-            <p className="small muted" style={{ margin: 0 }}>
-              {t('audio.vfx.dev.desc')}
-            </p>
-            {devices === null && <p className="muted small">{t('audio.vfx.dev.waiting')}</p>}
+            </SettingRow>
+            <NoiseSuppression snap={snap} save={save} /> {/* noise */}
             {/* micdoc: the recording end of the cable it plays into is listed, but cannot be picked (a loop) */}
-            <DevicePicker label={t('audio.vfx.dev.mic')} value={f.inputName} options={(devices?.inputs ?? []).filter((i) => !loopMics.includes(i))} unusable={loopMics} unusableLabel={t('micdoc.loopGroup')} hint={f.inputName !== null && loopMics.includes(f.inputName) ? t('micdoc.loopHint') : undefined} onChange={(v) => void save({ inputName: v })} />
-            <DevicePicker
+            <DeviceRow
+              searchId="p.sound.audio.voicefx.audio.vfx.dev.title"
+              label={t('audio.vfx.dev.mic')}
+              hint={f.inputName !== null && loopMics.includes(f.inputName) ? t('micdoc.loopHint') : devices === null ? t('audio.vfx.dev.waiting') : t('audio.vfx.dev.nextStart')}
+              value={f.inputName}
+              options={(devices?.inputs ?? []).filter((i) => !loopMics.includes(i))}
+              unusable={loopMics}
+              unusableLabel={t('micdoc.loopGroup')}
+              onChange={(v) => void save({ inputName: v })}
+            />
+            <DeviceRow
               label={t('audio.vfx.dev.output')}
+              hint={f.outputName === null ? (snap.output !== null ? t('audio.vfx.dev.outputAuto', { device: snap.output }) : t('audio.vfx.dev.outputNone')) : t('audio.vfx.dev.desc')}
               value={f.outputName}
               options={devices?.outputs ?? []}
               onChange={(v) => void save({ outputName: v })}
-              hint={f.outputName === null ? (snap.output !== null ? t('audio.vfx.dev.outputAuto', { device: snap.output }) : t('audio.vfx.dev.outputNone')) : undefined}
             />
-            <p className="faint small" style={{ margin: 0 }}>
-              {t('audio.vfx.dev.nextStart')}
-            </p>
-          </div>
+          </Rows>
         </Card>
-
-        <Card searchId="p.sound.audio.voicefx.audio.vfx.key.title" title={t('audio.vfx.key.title')} icon={Keyboard}>
-          <div className="stack">
-            {snap.hotkeyProblem && <Notice tone="warn">{snap.hotkeyProblem}</Notice>}
-            <Field searchId="p.sound.audio.voicefx.audio.vfx.key.field" label={t('audio.vfx.key.field')} hint={t('audio.vfx.key.hint')}>
-              <div className="row" style={{ gap: 8 }}>
-                <div style={{ flex: 1 }}>
-                  <HotkeyInput
-                    label={t('audio.vfx.key.input')}
-                    value={f.hotkey ?? ''}
-                    emptyText={t('audio.vfx.key.empty')}
-                    onChange={(a) => void take(t('audio.vfx.run.hotkey'), () => invoke('voicefx:setHotkey', a))}
-                  />
-                </div>
-                <Button size="small" variant="ghost" disabled={f.hotkey === null} onClick={() => void take(t('audio.vfx.run.hotkey'), () => invoke('voicefx:setHotkey', null))}>
-                  {t('audio.vfx.key.clear')}
-                </Button>
+        {/* planc: "More options (n)": only SettingRows in here (the fold counts them); Advanced adds the strength and the effects */}
+        <Fold id="audio.vfx">
+          <NoiseFoldRows snap={snap} save={save} Slider={PercentSlider} /> {/* noise; dfn */}
+          <SettingRow searchId="p.sound.audio.voicefx.audio.vfx.monitor.title" title={t('audio.vfx.monitor.title')} desc={t('audio.vfx.monitor.desc')}>
+            <Switch label={t('audio.vfx.monitor.title')} checked={snap.monitoring} disabled={!snap.running} onChange={(v) => void take(t('audio.vfx.run.monitor'), () => invoke('voicefx:monitor', v))} />
+          </SettingRow>
+          <PercentSlider label={(v) => t('audio.vfx.monitor.volume', { value: v })} value={f.monitorVolume} onSave={(v) => save({ monitorVolume: v })} />
+          <SettingRow
+            searchId="p.sound.audio.voicefx.audio.vfx.key.title"
+            title={t('audio.vfx.key.title')}
+            help={t('audio.vfx.key.hint')}
+            tone={snap.hotkeyProblem ? 'warn' : undefined}
+            extra={
+              <div className="stack">
+                {snap.hotkeyProblem && <Notice tone="warn">{snap.hotkeyProblem}</Notice>}
+                <Field searchId="p.sound.audio.voicefx.audio.vfx.engine.field" label={t('audio.vfx.engine.field')} htmlFor={engineId} hint={snap.engine.path ? t('audio.vfx.engine.using', { path: snap.engine.path }) : t('audio.vfx.engine.empty')}>
+                  <div className="row">
+                    <input id={engineId} className="input" style={{ flex: 1 }} value={enginePath} placeholder="vizor-voice-engine.exe" onChange={(e) => setEnginePath(e.target.value)} />
+                    <Button size="small" onClick={() => void save({ enginePath: enginePath.trim() === '' ? null : enginePath.trim() })}>
+                      {t('audio.vfx.engine.save')}
+                    </Button>
+                  </div>
+                </Field>
+                {snap.engineVersion && (
+                  <p className="faint small" style={{ margin: 0 }}>
+                    {t('audio.vfx.engine.version', { version: snap.engineVersion })}
+                  </p>
+                )}
               </div>
-            </Field>
-            <Field searchId="p.sound.audio.voicefx.audio.vfx.engine.field" label={t('audio.vfx.engine.field')} htmlFor={engineId} hint={snap.engine.path ? t('audio.vfx.engine.using', { path: snap.engine.path }) : t('audio.vfx.engine.empty')}>
-              <div className="row">
-                <input id={engineId} className="input" style={{ flex: 1 }} value={enginePath} placeholder="vizor-voice-engine.exe" onChange={(e) => setEnginePath(e.target.value)} />
-                <Button size="small" onClick={() => void save({ enginePath: enginePath.trim() === '' ? null : enginePath.trim() })}>
-                  {t('audio.vfx.engine.save')}
-                </Button>
-              </div>
-            </Field>
-            {snap.engineVersion && (
-              <p className="faint small" style={{ margin: 0 }}>
-                {t('audio.vfx.engine.version', { version: snap.engineVersion })}
-              </p>
-            )}
-          </div>
-        </Card>
-        <TeammatesCard run={run} /> {/* mate: noise suppression on what you hear (its own engine process) */}
-        {/* psound: the Advanced effects take the whole last row, so Basic and Advanced both fill the grid */}
-        <Card searchId="p.sound.audio.voicefx.audio.vfx.fx.title" min="advanced" title={t('audio.vfx.fx.title')} icon={SlidersHorizontal} className="span-all">
-          <div className="stack">
-            <p className="small muted" style={{ margin: 0 }}>
-              {t('audio.vfx.fx.desc')}
-            </p>
-            <PercentSlider label={(v) => t('audio.vfx.fx.crackle', { value: v })} desc={t('audio.vfx.fx.crackleDesc')} value={f.crackle} onSave={(v) => save({ crackle: v })} />
-            <PercentSlider label={(v) => t('audio.vfx.fx.bass', { value: v })} desc={t('audio.vfx.fx.bassDesc')} value={f.bass} onSave={(v) => save({ bass: v })} />
-            <MoreEffectSliders snap={snap} save={save} /> {/* vfxpresets */}
-          </div>
-        </Card>
-      </CardGrid>
+            }
+          >
+            {/* the Clear button left of the field (DESIGN.md alignment) */}
+            <div className="vfx-key" data-search-id="p.sound.audio.voicefx.audio.vfx.key.field">
+              <Button size="small" variant="ghost" disabled={f.hotkey === null} onClick={() => void take(t('audio.vfx.run.hotkey'), () => invoke('voicefx:setHotkey', null))}>
+                {t('audio.vfx.key.clear')}
+              </Button>
+              <HotkeyInput
+                label={t('audio.vfx.key.input')}
+                value={f.hotkey ?? ''}
+                emptyText={t('audio.vfx.key.empty')}
+                onChange={(a) => void take(t('audio.vfx.run.hotkey'), () => invoke('voicefx:setHotkey', a))}
+              />
+            </div>
+          </SettingRow>
+          {/* the Effects (Advanced): crackle and bass, then the rest of the effects */}
+          <PercentSlider min="advanced" searchId="p.sound.audio.voicefx.audio.vfx.fx.title" label={(v) => t('audio.vfx.fx.crackle', { value: v })} desc={t('audio.vfx.fx.crackleDesc')} value={f.crackle} onSave={(v) => save({ crackle: v })} />
+          <PercentSlider min="advanced" label={(v) => t('audio.vfx.fx.bass', { value: v })} desc={t('audio.vfx.fx.bassDesc')} value={f.bass} onSave={(v) => save({ bass: v })} />
+          <MoreEffectSliders snap={snap} save={save} /> {/* vfxpresets */}
+        </Fold>
       </Section>
+      <div className="lyt-stack"><TeammatesCard run={run} /></div> {/* mate: noise suppression on what you hear (its own engine process); psound: spaced like a section */}
 
       <Section title={t('psound.vfx.sec.tts')} sub={t('psound.vfx.sec.ttsSub')}>
       <Card searchId="p.sound.audio.voicefx.audio.vfx.tts.title"

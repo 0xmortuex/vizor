@@ -31,7 +31,7 @@ describe('the Audio page layout', () => {
     expect(page).toContain('<Page>')
     expect(page).toContain('<PageHeader')
     expect(page).toContain('<SubNavViews page="audio"')
-    for (const id of ['volumes', 'devices', 'limiter', 'eq', 'crackle']) expect(page).toContain(`id: '${id}'`)
+    for (const id of ['volumes', 'devices', 'limiter', 'eq', 'crackle']) expect(page).toContain(`item('${id}'`) // planc step 4: one side list
   })
   it('keeps the search anchors of the App volumes cards', () => {
     expect(page).toContain('data-search-id="audio.mixer"')

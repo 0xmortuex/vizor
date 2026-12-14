@@ -35,8 +35,9 @@ const isAlive = (p) => {
   }
 }
 
-const BASIC_TABS = ['microphone', 'soundboard', 'mixer', 'voicefx']
-const ALL_TABS = ['microphone', 'soundboard', 'mixer', 'routing', 'hotkeys', 'voicefx']
+// planc step 4: the Audio side list's views (AUDIO_VIEWS); Routing and Hotkeys are listed at Advanced
+const BASIC_TABS = ['microphone', 'voicefx', 'soundboard', 'volumes', 'devices', 'limiter', 'eq', 'crackle']
+const ALL_TABS = [...BASIC_TABS, 'routing', 'hotkeys']
 
 try {
   const win = await app.firstWindow()
@@ -62,27 +63,16 @@ try {
     console.log('saved', name)
   }
   const fullHeight = async () => Math.min(6000, Math.max(900, (await win.evaluate(() => globalThis.document.querySelector('.content')?.scrollHeight ?? 900)) + 80))
-  const tab = async (id, tabs) => {
-    const marked = win.locator(`[data-audio-tab="${id}"]`)
-    if ((await marked.count()) > 0) await marked.first().click()
-    else await win.locator('.audio-tabs button').nth(tabs.indexOf(id)).click()
+  const tab = async (id) => {
+    await win.locator(`.audio-views .subnav-item[data-view="${id}"]`).first().click()
     await sleep(1500)
   }
 
   const run = async (suffix, tabs) => {
     await open()
     for (const id of tabs) {
-      await tab(id, tabs)
-      const views = before ? [] : await win.locator('.lyt-page .subnav [data-view]').evaluateAll((els) => els.map((e) => e.getAttribute('data-view')))
-      if (views.length === 0) {
-        await shot(`${id}-${suffix}`, await fullHeight())
-        continue
-      }
-      for (const v of views) {
-        await win.locator(`.lyt-page .subnav [data-view="${v}"]`).first().click()
-        await sleep(900)
-        await shot(`${id}-${v}-${suffix}`, await fullHeight())
-      }
+      await tab(id)
+      await shot(`${id}-${suffix}`, await fullHeight())
     }
   }
 

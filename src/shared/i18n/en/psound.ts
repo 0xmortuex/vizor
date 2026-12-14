@@ -26,6 +26,13 @@ export const psound = {
   'mixer.view.eqSub': 'Game EQ presets and a correction for your headphones.',
   'mixer.view.crackle': 'Crackle',
   'mixer.view.crackleSub': 'Find the driver behind crackles and pops.',
+  // planc step 4: the Audio side list (the other names reuse audio.tab.* and mixer.view.*)
+  'view.microphoneSub': 'Your voice, its devices and push to talk.',
+  'view.voicefxSub': 'Effects on your voice, and text to speech.',
+  'view.soundboardSub': 'Play your sounds into the call.',
+  'view.appDevices': 'App devices',
+  'view.routingSub': 'Where your voice and your sounds go.',
+  'view.hotkeysSub': 'Keys for the microphone and your sounds.',
   'vfx.sec.changer': 'Voice changer',
   'vfx.sec.changerSub': 'Effects on your mic through VB-Cable, and cleaner teammates.',
   'vfx.sec.tts': 'Text to speech',

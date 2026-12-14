@@ -41,10 +41,10 @@ try {
     await win.evaluate((p) => globalThis.vizor.invoke('settings:update', p), patch)
     await sleep(900)
   }
-  const openTab = async (tabText) => {
+  const openTab = async (view) => {
     await win.locator('.nav-item', { hasText: 'Audio' }).first().click()
     await sleep(1500)
-    await win.locator('.audio-tabs button', { hasText: tabText }).first().click()
+    await win.locator(`.audio-views .subnav-item[data-view="${view}"]`).first().click()
     await sleep(2500)
   }
   const shot = async (name) => {
@@ -56,7 +56,7 @@ try {
   }
 
   await set({ uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', language: 'en', theme: 'dark' })
-  await openTab('App volumes')
+  await openTab('limiter')
   await shot('off')
   await win.evaluate(() => globalThis.vizor.invoke('limiter:set', { enabled: true }))
   await sleep(1500)
