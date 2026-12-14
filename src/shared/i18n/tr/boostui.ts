@@ -45,7 +45,7 @@ export const boostui = {
   'auto.nothingYet': '{game} için henüz hızlandırılacak bir şey ayarlanmadı, bu yüzden otomatik hızlandırmanın onun için yapacağı bir şey yok.',
   // sections
   'sec.does': 'Hızlandırma şu an ne yapıyor',
-  'sec.doesSub': '{game} için, aşağıdaki ayarlara göre.',
+  'sec.doesSub': '{game} için, yukarıdaki ayarlara göre.',
   'does.title': 'Değişiklikler',
   'does.classic': 'Temel hızlandırma',
   'does.classicOff': '"Bu oyunu hızlandır" kapalı.',

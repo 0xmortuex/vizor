@@ -44,7 +44,7 @@ export const boostui = {
   'auto.nothingYet': 'Nothing is set up to boost {game} yet, so auto boost has nothing to do for it.',
   // sections
   'sec.does': 'What the boost does now',
-  'sec.doesSub': 'For {game}, from the settings below.',
+  'sec.doesSub': 'For {game}, from the settings above.',
   'does.title': 'Changes',
   'does.classic': 'Basic boost',
   'does.classicOff': '"Boost this game" is off.',
