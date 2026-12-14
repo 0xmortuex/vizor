@@ -128,5 +128,10 @@ export const layout = {
   'dash.game.notRunning': 'Not running',
   'dash.game.boosted': 'Running, boosted',
   'dash.game.all': 'All games ({count})',
-  'ring.label': '{passed} of {total} checks passed in the last Doctor scan'
+  'ring.label': '{passed} of {total} checks passed in the last Doctor scan',
+  // planc step 5: the Doctor's Check-up view
+  'doc.toFix': { one: 'To fix ({count})', other: 'To fix ({count})' },
+  'doc.passed': { one: 'Passed check ({count})', other: 'Passed checks ({count})' },
+  'doc.noFix': 'No fix in Vizor',
+  'doc.noFixWhy': 'Vizor can\'t do this for you. Follow "What to do".'
 } as const satisfies AreaCatalog

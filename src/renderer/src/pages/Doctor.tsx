@@ -1,10 +1,10 @@
 import { Level, useLevel } from '../levels'
-import { doctorFix, doctorVerdict } from '../../../shared/doctor-fixes'
+import { checksToFix, doctorFix, doctorVerdict } from '../../../shared/doctor-fixes'
 import { requestSearchTab } from '../search/tabs'
 import { revealAnchor } from '../search/highlight'
-import { Page, PageHeader, PageHero, SubNavViews, type HeroTone, type SubView } from '../components/ds' // phealth
+import { Page, PageHeader, PageHero, ReadyRing, Section, SubNavViews, type HeroTone, type SubView } from '../components/ds' // phealth; planc step 5: ReadyRing, Section
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Activity, Archive, Cpu, Headphones, History, RefreshCw, ScrollText, ShieldAlert, ShieldCheck, Stethoscope, TriangleAlert } from 'lucide-react' // phealth: group icons
+import { Activity, Archive, Cpu, Headphones, History, Lock, RefreshCw, ScrollText, ShieldAlert, ShieldCheck, Stethoscope, TriangleAlert } from 'lucide-react' // phealth: group icons
 import { type CheckGroup, type CheckStatus, type DiagnosticsResult, type DoctorCheck, type DoctorReport } from '../../../shared/doctor'
 import { errorMessage, invoke, on } from '../api'
 import { useApp } from '../state'
@@ -56,12 +56,27 @@ function CheckRow({ check, onRecheck }: { check: DoctorCheck; onRecheck: () => P
     )
   }
   // uxfix: end
+  if (check.status === 'pass') {
+    // planc step 5: a passed check, in the Advanced fold
+    return (
+      <li className="doctor-row pass" data-testid={`doctor-${check.id}`}>
+        <div className="doctor-status">
+          <Badge tone={STATUS_TONE.pass}>{t('doctor.status.pass')}</Badge>
+        </div>
+        <div className="doctor-text">
+          <strong>{check.title}</strong>
+          <span className="small">{check.detail}</span>
+          {check.source && lv.allows('debug') && <span className="small faint">{t('doctor.page.source')} {check.source}</span>}
+        </div>
+      </li>
+    )
+  }
+  // planc step 5: a finding: dot, group, title, detail, "What to do", the fix on the right
   return (
-    <li className={`doctor-row ${check.status}`} data-testid={`doctor-${check.id}`}>
-      <div className="doctor-status">
-        <Badge tone={STATUS_TONE[check.status]}>{t(`doctor.status.${check.status}`)}</Badge>
-      </div>
+    <li className={`doctor-row doctor-find ${check.status}`} data-testid={`doctor-${check.id}`}>
+      <span className="doctor-dot" role="img" aria-label={t(`doctor.status.${check.status}`)} />
       <div className="doctor-text">
+        {check.id !== check.group && <span className="small faint">{t(`doctor.group.${check.group}`)}</span>} {/* a check that is its whole group (the helper) would name it twice */}
         <strong>{check.title}</strong>
         <span className="small">{check.detail}</span>
         {check.todo && (
@@ -69,30 +84,34 @@ function CheckRow({ check, onRecheck }: { check: DoctorCheck; onRecheck: () => P
             <em>{t('doctor.page.whatToDo')}</em> {check.todo}
           </span>
         )}
-        {fix?.kind === 'open' && <Button size="small" onClick={() => void run(t(`doctor.fix.${fix.label}`), async () => {
+        {check.source && lv.allows('debug') && <span className="small faint">{t('doctor.page.source')} {check.source}</span>}
+        {/* deps: offer to get what the failing row is about */}
+        {fix?.kind === 'dependency' && <DependencyCard id={fix.dep} />}
+        <div className="doctor-coach">
+          <CoachExplain subject={doctorFindingSubject(check)} /> {/* coach */}
+        </div>
+      </div>
+      <div className="doctor-acts">
+        {fix?.kind === 'open' && <Button size="small" variant="primary" onClick={() => void run(t(`doctor.fix.${fix.label}`), async () => {
           if (fix.anchor === 'doctor.backup') await lv.raiseTo('advanced')
           if (fix.toolsTab) requestSearchTab('tools', fix.toolsTab)
           go(fix.page)
           if (fix.anchor) await revealAnchor(fix.anchor, t('ui.search.anchorMissing', { title: check.title, page: t(`shell.nav.${fix.page}`) }))
         })}>{t(`doctor.fix.${fix.label}`)}</Button>}
-        {/* uxfix: begin (Windows Security's page is opened, never changed; then the person checks again) */}
+        {/* uxfix: Windows Security's page is opened, never changed; then the person checks again */}
         {fix?.kind === 'core-isolation' && (
-          <div className="btn-row">
-            <AsyncButton size="small" onRun={() => run(t('doctor.page.coreIsolationRun'), () => invoke('acgate:openCoreIsolation'))}>{t(`doctor.fix.${fix.label}`)}</AsyncButton>
+          <>
+            <AsyncButton size="small" variant="primary" onRun={() => run(t('doctor.page.coreIsolationRun'), () => invoke('acgate:openCoreIsolation'))}>{t(`doctor.fix.${fix.label}`)}</AsyncButton>
             <AsyncButton size="small" icon={RefreshCw} onRun={onRecheck}>{t('doctor.page.checkAgain')}</AsyncButton>
-          </div>
+          </>
         )}
-        {check.source && lv.allows('debug') && <span className="small faint">{t('doctor.page.source')} {check.source}</span>}
-        {/* uxfix: end */}
-        {/* deps: offer to get what the failing row is about */}
-        {check.status !== 'pass' && check.id === 'zapret-files' && <DependencyCard id="zapret" />}
-        {check.status !== 'pass' && check.id === 'cable' && <DependencyCard id="vbcable" />}
+        {fix?.kind === 'outside' && (
+          <>
+            <Button size="small" icon={Lock} disabled aria-describedby={`doctor-why-${check.id}`}>{t('layout.doc.noFix')}</Button>
+            <span id={`doctor-why-${check.id}`} className="small faint doctor-why">{t('layout.doc.noFixWhy')}</span>
+          </>
+        )}
       </div>
-      {check.status !== 'pass' && (
-        <div className="doctor-coach">
-          <CoachExplain subject={doctorFindingSubject(check)} /> {/* coach */}
-        </div>
-      )}
     </li>
   )
 }
@@ -158,7 +177,10 @@ export function DoctorPage(): ReactNode {
   }, [])
 
   const { allows } = useLevel()
-  const groups = GROUP_ORDER.map((g) => ({ group: g, checks: report?.checks.filter((c) => c.group === g && (allows('advanced') || c.status !== 'pass')) ?? [] })).filter((g) => g.checks.length > 0)
+  // planc step 5: findings in one list (failed first); passed and information rows in a fold at Advanced, by group
+  const findings = checksToFix(report?.checks.filter((c) => !c.info) ?? [])
+  const passed = GROUP_ORDER.map((g) => ({ group: g, checks: report?.checks.filter((c) => c.group === g && (c.status === 'pass' || c.info)) ?? [] })).filter((g) => g.checks.length > 0)
+  const passedCount = passed.reduce((n, g) => n + g.checks.length, 0)
 
   // phealth: begin (hero = the overall result; the many cards in groups behind a sub-navigation)
   const tone: HeroTone = error ? 'danger' : !report ? 'accent' : report.counts.fail ? 'danger' : report.counts.warn ? 'warn' : 'ok'
@@ -172,21 +194,38 @@ export function DoctorPage(): ReactNode {
       content: (
         <div className="lyt-stack">
           <DriftCard /> {/* drift: tweaks Windows undid, with Re-apply */}
-          {groups.map(({ group, checks }) => (
-            <Card key={group} title={t(`doctor.group.${group}`)}>
-              <ul className="doctor-list" aria-label={t(`doctor.group.${group}`)}>
-                {checks.map((c) => (
-                  <CheckRow key={c.id} check={c} onRecheck={check} />
-                ))}
-              </ul>
-            </Card>
-          ))}
-          {report && groups.length === 0 && (
+          {findings.length > 0 && (
+            <Section title={t('layout.doc.toFix', { count: findings.length })}>
+              <Card>
+                <ul className="doctor-list doctor-finds">
+                  {findings.map((c) => (
+                    <CheckRow key={c.id} check={c} onRecheck={check} />
+                  ))}
+                </ul>
+              </Card>
+            </Section>
+          )}
+          {report && findings.length === 0 && (
             <Card>
               <p className="muted" style={{ margin: 0 }}>
                 {t('phealth.doc.allGood')}
               </p>
             </Card>
+          )}
+          {allows('advanced') && passedCount > 0 && (
+            <details className="doctor-passed">
+              <summary>{t('layout.doc.passed', { count: passedCount })}</summary>
+              {passed.map(({ group, checks }) => (
+                <div key={group} className="doctor-passed-group">
+                  <h3>{t(`doctor.group.${group}`)}</h3>
+                  <ul className="doctor-list" aria-label={t(`doctor.group.${group}`)}>
+                    {checks.map((c) => (
+                      <CheckRow key={c.id} check={c} onRecheck={check} />
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </details>
           )}
         </div>
       )
@@ -271,7 +310,8 @@ export function DoctorPage(): ReactNode {
       <PageHero
         label={t('phealth.doc.heroLabel')}
         tone={tone}
-        icon={heroIcon}
+        icon={report ? undefined : heroIcon}
+        visual={report ? <ReadyRing passed={report.counts.pass} total={report.counts.pass + report.counts.warn + report.counts.fail} label={t('layout.ring.label', { passed: report.counts.pass, total: report.counts.pass + report.counts.warn + report.counts.fail })} /> : undefined} // planc step 5: the ring Home shows
         eyebrow={t('phealth.doc.eyebrow')}
         searchId="p.devices.doctor.doctor.page.result"
         title={error ? t('doctor.page.couldNotRun') : report ? t(`doctor.verdict.${doctorVerdict(report.counts)}`) : loaded ? t('layout.live.doctorNever') : t('doctor.page.running')}

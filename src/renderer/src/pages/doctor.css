@@ -86,6 +86,67 @@
   margin-top: 8px;
 }
 
+/* planc step 5: a finding is dot | text | fix; the fix column drops under the text on a narrow page */
+.doctor-row.doctor-find {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+}
+.doctor-dot {
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+.doctor-find.fail .doctor-dot {
+  background: var(--danger);
+}
+.doctor-find .doctor-todo {
+  margin-top: 4px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--panel-border);
+}
+.doctor-find .doctor-coach {
+  grid-column: auto;
+  margin-top: 2px;
+}
+.doctor-acts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: 220px;
+}
+.doctor-why {
+  text-align: right;
+}
+@container lyt-page (max-width: 760px) {
+  .doctor-row.doctor-find {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .doctor-acts {
+    grid-column: 2;
+    align-items: flex-start;
+    max-width: none;
+  }
+  .doctor-why {
+    text-align: left;
+  }
+}
+
+/* planc step 5: passed checks, folded, at Advanced */
+.doctor-passed > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 6px 2px;
+}
+.doctor-passed-group h3 {
+  margin: 10px 0 2px;
+  font-size: 0.9em;
+  color: var(--text-muted, var(--text));
+}
+
 /* planc: the History tab's past scans (CheckupHistory.tsx) */
 .checkup-list {
   display: grid;

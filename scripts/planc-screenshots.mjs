@@ -9,7 +9,7 @@
 // Step 3: the Games list as rows, a game's own page at Basic, its fold at Advanced, Turkish at 980x640, a light theme.
 // Step 4: Audio's side list; the Microphone view at Basic, its folds at Advanced, Voice changer, Limiter (fold at Advanced),
 // Turkish at 980x640, a light theme. Logs the rows in each fold.
-// Run: node scripts/planc-screenshots.mjs [--step 0|1|2|3|4] [--out <dir>]   (default step 1, out/planc-screenshots)
+// Run: node scripts/planc-screenshots.mjs [--step 0|1|2|3|4|5] [--out <dir>]   (default step 1, out/planc-screenshots)
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -21,7 +21,7 @@ const i = process.argv.indexOf('--out')
 const outDir = i >= 0 ? process.argv[i + 1] : path.join(root, 'out', 'planc-screenshots')
 const si = process.argv.indexOf('--step')
 const step = si >= 0 ? process.argv[si + 1] : '1'
-if (!['0', '1', '2', '3', '4'].includes(step)) throw new Error(`--step must be 0, 1, 2, 3 or 4, got ${step}`)
+if (!['0', '1', '2', '3', '4', '5'].includes(step)) throw new Error(`--step must be 0, 1, 2, 3, 4 or 5, got ${step}`)
 const misfits = []
 fs.mkdirSync(outDir, { recursive: true })
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-planc-'))
@@ -246,6 +246,36 @@ try {
     await set({ language: 'en', theme: 'light-blue' })
     await top()
     await shot('mic-en-lightblue')
+    await set({ theme: 'warm-stone' })
+  }
+
+  // step 5: the Doctor's Check-up view: ring and counts, findings with the fix on the right, passed checks folded at Advanced
+  if (step === '5') {
+    const top = async () => win.evaluate(() => globalThis.document.getElementById('main')?.scrollTo(0, 0))
+    const scrollTo = async (sel) => win.evaluate((s) => globalThis.document.querySelector(s)?.scrollIntoView({ block: 'start' }), sel)
+    await set({ uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', language: 'en', theme: 'warm-stone', liveBar: 'full' })
+    await open('doctor')
+    await win.locator('.lyt-hero button').first().click()
+    await win.waitForSelector('.doctor-summary', { timeout: 60000 })
+    await sleep(1500)
+    await shot('doctor-en-basic')
+    console.log('findings:', await win.locator('.doctor-find').count(), '| fail:', await win.locator('.doctor-find.fail').count(), '| disabled "no fix":', await win.locator('.doctor-acts button[disabled]').count())
+    await scrollTo('.doctor-finds')
+    await shot('doctor-en-basic-findings')
+    await set({ uiLevel: 'advanced' })
+    await scrollTo('.doctor-passed')
+    await win.locator('.doctor-passed > summary').click()
+    await sleep(600)
+    await shot('doctor-en-advanced-passed')
+    console.log('passed rows in the fold:', await win.locator('.doctor-passed .doctor-row').count())
+    await set({ uiLevel: 'basic', language: 'tr' })
+    await top()
+    await shot('doctor-tr-small', 980, 640)
+    await scrollTo('.doctor-finds')
+    await shot('doctor-tr-small-findings', 980, 640)
+    await set({ language: 'en', theme: 'light-blue' })
+    await top()
+    await shot('doctor-en-lightblue')
     await set({ theme: 'warm-stone' })
   }
 
