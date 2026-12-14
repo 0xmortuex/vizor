@@ -7,7 +7,7 @@ import { useI18n } from '../i18n'
 import { useApp } from '../state'
 import { useNetworkSamples } from '../hooks'
 import { AsyncButton, Badge, Button, Card, Field, LatencyGraph, Notice, Spinner } from '../components/ui'
-import { CardGrid, Page, PageHeader, Section, SubNavViews, type SubView } from '../components/ds' // pplay
+import { CardGrid, Page, PageHeader, Rows, Section, SubNavViews, type SubView } from '../components/ds' // pplay
 import { Term } from '../components/Term'
 // netq: begin (imports)
 import { DnsBenchCard } from './netq/DnsBench'
@@ -23,7 +23,7 @@ import { WifiTab } from './netq/Wifi' // wifi
 import { NetFixCard } from './netfix/NetFix' // netfix
 import { DlPauseCard } from './dlpause/DlPauseCard' // dlpause
 // netbasic: begin (imports)
-import { DnsStatusCard, NetStatusCard } from './netbasic/NetBasic'
+import { DnsStatusRow, NetStatusRow } from './netbasic/NetBasic'
 import { Level, useLevel } from '../levels'
 // netbasic: end (imports)
 import { MAX_TARGETS, MAX_TARGET_LABEL, msText, newPingTarget, pctText } from './network-logic'
@@ -307,10 +307,12 @@ export function NetworkPage(): ReactNode {
         <PageHeader title={t('network.title')} description={t('pplay.net.sub')} />
         <NetFixCard />
         <Section title={t('pplay.net.sec.status')} sub={t('pplay.net.sec.statusSub')}>
-          <CardGrid columns={2}>
-            <NetStatusCard />
-            <DnsStatusCard />
-          </CardGrid>
+          <Card>
+            <Rows>
+              <NetStatusRow />
+              <DnsStatusRow />
+            </Rows>
+          </Card>
         </Section>
         <Section title={t('pplay.net.sec.play')} sub={t('pplay.net.sec.playSub')}>
           <DlPauseCard /> {/* dlpause */}

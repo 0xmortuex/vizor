@@ -8,14 +8,15 @@
 import { Fragment, useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Eye, Keyboard, LayoutGrid, Bug, Palette } from 'lucide-react'
 import { invoke, on, errorMessage } from '../../api'
-import { BigToggleCard } from '../../components/ds'
-import { AsyncButton, Button, Card, CheckRow, Field, HotkeyInput, Notice, Segmented, Spinner } from '../../components/ui'
+import { Rows, SettingRow } from '../../components/ds'
+import { AsyncButton, Button, Card, CheckRow, Field, HotkeyInput, Notice, Segmented, Spinner, Switch } from '../../components/ui'
 import { pretty } from '../../format'
 import { useI18n, useT } from '../../i18n'
 import { Level } from '../../levels'
 import { SBO_MAX_PADS, SBO_OPACITY, SBO_PAD_MODES, SBO_POSITIONS, SBO_SIZES, type SboPatch, type SboSnapshot } from '../../../../shared/sboverlay'
 import type { SoundsSnapshot } from '../../../../shared/sounds'
 import { Slider } from '../../components/controls'
+import { splitHelp } from '../../../../shared/layout'
 
 type Run = <T>(label: string, action: () => Promise<T>, okText?: string) => Promise<T | undefined>
 
@@ -65,6 +66,7 @@ export function SbOverlayCard({ run, sounds }: { run: Run; sounds: SoundsSnapsho
   const f = snap.file
   const save = (patch: SboPatch): Promise<boolean> => take(t('sboverlay.run.save'), () => invoke('sboverlay:set', patch))
   const noFavourites = f.padMode === 'favourites' && !sounds.file.sounds.some((s) => s.favourite)
+  const keyHint = splitHelp(t('sboverlay.card.keyHint'))
 
   return (
     <div className="stack" style={{ gap: 16 }}>
@@ -79,51 +81,62 @@ export function SbOverlayCard({ run, sounds }: { run: Run; sounds: SoundsSnapsho
         </Notice>
       )}
 
-      <BigToggleCard
-        searchId="sboverlay.toggle"
-        icon={LayoutGrid}
-        title={t('sboverlay.card.title')}
-        desc={f.hotkey ? t('sboverlay.card.desc', { key: pretty(f.hotkey) }) : t('sboverlay.card.descNoKey')}
-        checked={f.enabled}
-        onChange={(v) => void take(t('sboverlay.run.toggle'), () => invoke('sboverlay:set', { enabled: v }))}
-      />
-
-      {snap.safeMode && <Notice tone="info">{t('sboverlay.card.safeMode')}</Notice>}
-      {f.enabled && !snap.safeMode && snap.hotkeyProblem && (
-        <Notice tone="warn" title={t('sboverlay.card.keyProblem')}>
-          {snap.hotkeyProblem}
-        </Notice>
-      )}
-
-      <Card searchId="sboverlay.key" title={t('sboverlay.card.key')} icon={Keyboard}>
-        <div className="stack">
-          <Field searchId="sboverlay.keyField" label={t('sboverlay.card.keyInput')} hint={t('sboverlay.card.keyHint')}>
-            <div className="row" style={{ gap: 8 }}>
-              <div style={{ flex: 1 }}>
-                <HotkeyInput
-                  label={t('sboverlay.card.keyInput')}
-                  value={f.hotkey ?? ''}
-                  emptyText={t('sboverlay.card.keyEmpty')}
-                  onChange={(a) => void take(t('sboverlay.run.hotkey'), () => invoke('sboverlay:setHotkey', a))}
-                />
+      {/* planc: on/off and the hold key as rows in one list (as the quick panel); the warnings under their row */}
+      <Card>
+        <Rows>
+          <SettingRow
+            searchId="sboverlay.toggle"
+            icon={LayoutGrid}
+            title={t('sboverlay.card.title')}
+            help={f.hotkey ? t('sboverlay.card.desc', { key: pretty(f.hotkey) }) : t('sboverlay.card.descNoKey')}
+            extra={snap.safeMode && <Notice tone="info">{t('sboverlay.card.safeMode')}</Notice>}
+          >
+            <Switch checked={f.enabled} label={t('sboverlay.card.title')} onChange={(v) => void take(t('sboverlay.run.toggle'), () => invoke('sboverlay:set', { enabled: v }))} />
+          </SettingRow>
+          <SettingRow
+            searchId="sboverlay.key"
+            icon={Keyboard}
+            title={t('sboverlay.card.key')}
+            desc={keyHint.line} // planc: one "More" for the hint's rest and the preview/fullscreen notes
+            more={
+              <div className="stack tight">
+                {keyHint.more && <span>{keyHint.more}</span>}
+                <span>{t('sboverlay.card.previewHint')}</span>
+                <span>
+                  {t('sboverlay.card.fullscreen')} {t('sboverlay.card.focus')}
+                </span>
               </div>
+            }
+            extra={
+              ((f.enabled && !snap.safeMode && snap.hotkeyProblem) || snap.pads.length === 0 || noFavourites) && (
+                <div className="stack tight">
+                  {f.enabled && !snap.safeMode && snap.hotkeyProblem && (
+                    <Notice tone="warn" title={t('sboverlay.card.keyProblem')}>
+                      {snap.hotkeyProblem}
+                    </Notice>
+                  )}
+                  {snap.pads.length === 0 && !noFavourites && <Notice tone="warn">{t('sboverlay.card.noPads')}</Notice>}
+                  {noFavourites && <Notice tone="warn">{t('sboverlay.card.noFavourites')}</Notice>}
+                </div>
+              )
+            }
+          >
+            <div className="row" data-search-id="sboverlay.keyField" style={{ gap: 8 }}>
               <Button size="small" variant="ghost" disabled={f.hotkey === null} onClick={() => void take(t('sboverlay.run.hotkey'), () => invoke('sboverlay:setHotkey', null))}>
                 {t('sboverlay.card.clearKey')}
               </Button>
+              <HotkeyInput
+                label={t('sboverlay.card.keyInput')}
+                value={f.hotkey ?? ''}
+                emptyText={t('sboverlay.card.keyEmpty')}
+                onChange={(a) => void take(t('sboverlay.run.hotkey'), () => invoke('sboverlay:setHotkey', a))}
+              />
             </div>
-          </Field>
-          <div className="btn-row">
-            <AsyncButton icon={Eye} onRun={() => take(t('sboverlay.run.preview'), () => invoke('sboverlay:preview'))}>
+            <AsyncButton size="small" icon={Eye} onRun={() => take(t('sboverlay.run.preview'), () => invoke('sboverlay:preview'))}>
               {t('sboverlay.card.preview')}
             </AsyncButton>
-            <span className="small muted">{t('sboverlay.card.previewHint')}</span>
-          </div>
-          {snap.pads.length === 0 && !noFavourites && <Notice tone="warn">{t('sboverlay.card.noPads')}</Notice>}
-          {noFavourites && <Notice tone="warn">{t('sboverlay.card.noFavourites')}</Notice>}
-          <Notice tone="info">
-            {t('sboverlay.card.fullscreen')} {t('sboverlay.card.focus')}
-          </Notice>
-        </div>
+          </SettingRow>
+        </Rows>
       </Card>
 
       <Level min="advanced">

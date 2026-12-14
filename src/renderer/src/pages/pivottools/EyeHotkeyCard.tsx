@@ -22,6 +22,7 @@ export function EyeHotkeyRow(): ReactNode {
       searchId="pivottools.eyeHotkey"
       title={t('pivottools.eye.title')}
       desc={t('pivottools.eye.sub')}
+      tone={error ? 'danger' : state?.eyeHotkeyProblem ? 'warn' : undefined} // planc: a problem opens the Eye fold
       extra={
         (error || state?.eyeHotkeyProblem) && (
           <>

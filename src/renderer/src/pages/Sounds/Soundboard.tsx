@@ -1,5 +1,5 @@
-import { useMemo, useState, type DragEvent, type ReactNode } from 'react'
-import { AlertTriangle, ArrowLeft, ArrowRight, FilePlus2, FolderPlus, Keyboard, Play, Repeat, Search, Shuffle, SkipForward, Square, Star, Volume2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { AlertTriangle, ArrowLeft, ArrowRight, FilePlus2, FolderPlus, Keyboard, MoreHorizontal, Play, Repeat, Search, Shuffle, SkipForward, Square, Star, Volume2 } from 'lucide-react'
 import { normaliseVolume, SOUND_ROUTE_LABELS } from '../../../../shared/audio-hub'
 import { SOUND_COLORS, type AddSoundsResult, type ImportFolderResult, type Sound, type SoundsSnapshot } from '../../../../shared/sounds'
 import { invoke } from '../../api'
@@ -137,6 +137,15 @@ export function Soundboard({ snap, onSnapshot, run }: { snap: SoundsSnapshot; on
   const [dropping, setDropping] = useState(false)
   const [folderResult, setFolderResult] = useState<ImportFolderResult | null>(null)
   const [normaliseNote, setNormaliseNote] = useState<string | null>(null)
+  const moreRef = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    const close = (e: PointerEvent): void => {
+      const el = moreRef.current
+      if (el?.open && !el.contains(e.target as Node)) el.open = false
+    }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [])
 
   const cat = file.categories.find((c) => c.id === category) ?? null
   const categoryId = cat ? cat.id : null
@@ -243,42 +252,51 @@ export function Soundboard({ snap, onSnapshot, run }: { snap: SoundsSnapshot; on
         <Button variant="primary" icon={FilePlus2} onClick={() => void run(t('sounds.run.addSounds'), () => invoke('sounds:pickFiles', { copy, categoryId })).then(afterAdd)}>
           {t('sounds.board.addSounds')}
         </Button>
-        <Button
-          icon={FolderPlus}
-          title={t('sounds.board.addFolderTitle')}
-          onClick={() =>
-            void run(t('sounds.run.addFolder'), () => invoke('sounds:importFolder', { copy, categoryId })).then((r) => {
-              if (!r) return
-              onSnapshot(r.snapshot)
-              setFolderResult(r)
-              setReport(r.report)
-            })
-          }
-        >
-          {t('sounds.board.addFolder')}
-        </Button>
         <div className="lib-search" style={{ flex: '1 1 180px', maxWidth: 320 }}>
           <Search size={16} aria-hidden="true" />
           <input className="input" type="search" role="searchbox" aria-label={t('sounds.board.search')} placeholder={t('sounds.board.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
-        {shown.length > 0 && (
-          <AsyncButton
-            icon={Volume2}
-            title={t('sounds.board.matchVolumesTitle')}
-            onRun={normaliseShown}
-          >
-            {t('sounds.board.matchVolumes')}
-          </AsyncButton>
-        )}
-        <CheckRow
-          label={t('sounds.board.copyLabel')}
-          desc={t('sounds.board.copyDesc')}
-          checked={copy}
-          onChange={(v) => {
-            setCopy(v)
-            void run(t('sounds.run.saveSetting'), () => invoke('sounds:settings', { copyIntoDataFolder: v })).then((s) => s && onSnapshot(s))
-          }}
-        />
+        {/* planc: the less used toolbar actions in one "More" menu (native <details>: keyboard works; closes on an outside click) */}
+        <details ref={moreRef} className="snd-more">
+          <summary className="btn">
+            <MoreHorizontal size={16} aria-hidden="true" />
+            {t('layout.more')}
+          </summary>
+          <div className="snd-more-menu">
+            <Button
+              icon={FolderPlus}
+              title={t('sounds.board.addFolderTitle')}
+              onClick={() =>
+                void run(t('sounds.run.addFolder'), () => invoke('sounds:importFolder', { copy, categoryId })).then((r) => {
+                  if (!r) return
+                  onSnapshot(r.snapshot)
+                  setFolderResult(r)
+                  setReport(r.report)
+                })
+              }
+            >
+              {t('sounds.board.addFolder')}
+            </Button>
+            {shown.length > 0 && (
+              <AsyncButton
+                icon={Volume2}
+                title={t('sounds.board.matchVolumesTitle')}
+                onRun={normaliseShown}
+              >
+                {t('sounds.board.matchVolumes')}
+              </AsyncButton>
+            )}
+            <CheckRow
+              label={t('sounds.board.copyLabel')}
+              desc={t('sounds.board.copyDesc')}
+              checked={copy}
+              onChange={(v) => {
+                setCopy(v)
+                void run(t('sounds.run.saveSetting'), () => invoke('sounds:settings', { copyIntoDataFolder: v })).then((s) => s && onSnapshot(s))
+              }}
+            />
+          </div>
+        </details>
       </div>
 
       <div className="lib-chips" role="group" aria-label={t('sounds.board.categories')}>

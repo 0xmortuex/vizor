@@ -31,6 +31,36 @@
   gap: 12px;
 }
 
+/* the toolbar's "More" menu: a native <details>, its body floats under the button */
+.snd-more {
+  position: relative;
+}
+
+.snd-more > summary {
+  list-style: none;
+}
+
+.snd-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.snd-more-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  width: max-content;
+  max-width: min(360px, 90vw);
+  padding: 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--panel-border-strong);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow);
+}
+
 .snd-catbar {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
