@@ -7,9 +7,9 @@ import { useI18n } from '../i18n'
 import { errorMessage, invoke } from '../api'
 import { useGuide } from '../hooks' // guide: the help file (setup wizard)
 import { showWizard } from '../components/wizard-events'
-import { More, Page, PageHeader, Rows, Section, SettingRow, SubNavViews, type SubView } from '../components/ds' // layout
+import { Fold, Page, PageHeader, Rows, Section, SettingRow, SubNavViews, type SubView } from '../components/ds' // layout; planc step 6c: Fold
 import { useApp } from '../state'
-import { AsyncButton, Button, Card, Field, HotkeyInput, Notice, Segmented, Switch } from '../components/ui'
+import { AsyncButton, Button, Card, HotkeyInput, Notice, Segmented, Switch } from '../components/ui'
 import { QuickHotkeys } from '../components/QuickHotkeys' // quick: hotkeys
 import { HotkeysCard } from './HotkeysCard' // hotkeys
 import { ValorantPauseCard } from './pivottools/ValorantPauseCard' // pivottools
@@ -82,6 +82,7 @@ function GeneralView(): ReactNode {
 
       <Section title={t('layout.general.sec.setup')} sub={t('layout.general.sec.setupSub')}>
         <Card>
+          <Rows>
           <SettingRow
             title={t('ui.wizard.settings.title')}
             desc={t('layout.general.wizardDesc')}
@@ -108,23 +109,29 @@ function GeneralView(): ReactNode {
               {t('ui.wizard.settings.open')}
             </Button>
           </SettingRow>
-        </Card>
-        <Card title={t('settings.helper.title')} icon={Wrench} actions={<HelperBadge h={h} />} searchId="settings.helper">
-          <div className="stack">
-            <div>
-              <p style={{ margin: 0 }}>{t(helperSummaryKey(h.state))}</p>
-              <More label={t('layout.general.helperMore')}>
-                <div className="stack tight">
-                  <span>{t('settings.helper.prompt', { task: `${APP_NAME} Helper` })}</span>
-                  <Level min="advanced"><span>{t('settings.helper.why')}</span></Level>
-                  <Level min="advanced"><span>{t('settings.helper.safety')}</span></Level>
-                </div>
-              </More>
-            </div>
-            {/* layout: in safe mode the summary line already says it; the same words are not repeated below */}
-            {h.message && h.state !== 'safe-mode' && <Notice tone={h.state === 'error' ? 'danger' : 'info'}>{h.message}</Notice>}
-            {lv.allows('debug') && h.state === 'connected' && <Notice tone="ok">{t('settings.helper.connected', { presentMon: h.presentMon ?? t('settings.helper.noPresentMon') })}</Notice>}
-            <div className="btn-row">
+          {/* planc step 6c: the admin helper as a row (status, Set up, Test); Open log and Remove in the fold below */}
+          <SettingRow
+            title={t('settings.helper.title')}
+            icon={Wrench}
+            searchId="settings.helper"
+            desc={t(helperSummaryKey(h.state))}
+            more={
+              <div className="stack tight">
+                <span>{t('settings.helper.prompt', { task: `${APP_NAME} Helper` })}</span>
+                <Level min="advanced"><span>{t('settings.helper.why')}</span></Level>
+                <Level min="advanced"><span>{t('settings.helper.safety')}</span></Level>
+              </div>
+            }
+            extra={
+              <>
+                {/* layout: in safe mode the summary line already says it; the same words are not repeated below */}
+                {h.message && h.state !== 'safe-mode' && <Notice tone={h.state === 'error' ? 'danger' : 'info'}>{h.message}</Notice>}
+                {lv.allows('debug') && h.state === 'connected' && <Notice tone="ok">{t('settings.helper.connected', { presentMon: h.presentMon ?? t('settings.helper.noPresentMon') })}</Notice>}
+                {info.safeMode && h.state !== 'safe-mode' && <p className="faint small" style={{ margin: 0 }}>{t('common.disabledInSafeMode')}</p>}
+              </>
+            }
+          >
+            <HelperBadge h={h} />
               <AsyncButton
                 variant="primary"
                 icon={Lock}
@@ -137,16 +144,21 @@ function GeneralView(): ReactNode {
               <AsyncButton hidden={!lv.allows('advanced') && !helperBasicActions(h.state).includes('connect')} disabled={info.safeMode || h.state === 'not-installed'} onRun={() => run(t('settings.helper.testRun'), () => invoke('helper:connect'), t('settings.helper.testDone'))}>
                 {t('settings.helper.test')}
               </AsyncButton>
-              <AsyncButton variant="ghost" hidden={!lv.allows('debug')} disabled={info.safeMode} onRun={() => run(t('settings.helper.openLog'), () => invoke('helper:openLog'), t('settings.helper.openLogDone'))}>
-                {t('settings.helper.openLog')}
-              </AsyncButton>
-              <AsyncButton variant="ghost" hidden={!lv.allows('advanced')} disabled={info.safeMode || h.state === 'not-installed'} onRun={() => run(t('settings.helper.removeRun'), () => invoke('helper:uninstall'), t('settings.helper.removeDone'))}>
-                {t('settings.helper.remove')}
-              </AsyncButton>
-            </div>
-            {info.safeMode && h.state !== 'safe-mode' && <p className="faint small" style={{ margin: 0 }}>{t('common.disabledInSafeMode')}</p>}
-          </div>
+          </SettingRow>
+          </Rows>
         </Card>
+        <Fold id="settings.helper">
+          <SettingRow title={t('settings.helper.removeTitle')} min="advanced">
+            <AsyncButton variant="ghost" disabled={info.safeMode || h.state === 'not-installed'} onRun={() => run(t('settings.helper.removeRun'), () => invoke('helper:uninstall'), t('settings.helper.removeDone'))}>
+              {t('settings.helper.remove')}
+            </AsyncButton>
+          </SettingRow>
+          <SettingRow title={t('settings.helper.logTitle')} min="debug">
+            <AsyncButton variant="ghost" disabled={info.safeMode} onRun={() => run(t('settings.helper.openLog'), () => invoke('helper:openLog'), t('settings.helper.openLogDone'))}>
+              {t('settings.helper.openLog')}
+            </AsyncButton>
+          </SettingRow>
+        </Fold>
       </Section>
     </>
   )
@@ -240,33 +252,39 @@ function AdvancedView(): ReactNode {
         <NeverTouchCard /> {/* nevertouch */}
       </Section>
       <Section title={t('layout.advanced.sec.folders')} sub={t('layout.advanced.sec.foldersSub')}>
+        {/* planc step 6c: the Zapret folder as a row (path box and Save on the right, a problem under it) */}
         <Card title={t('settings.zapret.title')} icon={FolderCog} searchId="settings.zapret">
-          <div className="stack">
-            <Field searchId="p.settings.settings.settings.zapret.folder" label={t('settings.zapret.folder')} htmlFor="zapret-dir" hint={t('settings.zapret.folderHint')}>
-              <div className="row">
-                <input
-                  id="zapret-dir"
-                  className="input mono"
-                  style={{ flex: 1 }}
-                  value={zapretDir}
-                  aria-invalid={dirProblem && zapretDir !== s.zapretDir ? true : undefined}
-                  aria-describedby={dirProblem && zapretDir !== s.zapretDir ? 'zapret-dir-problem' : undefined}
-                  onChange={(e) => setZapretDir(e.target.value)}
-                />
-                <AsyncButton
-                  disabled={!dirChanged || dirProblem !== null}
-                  onRun={() => run(t('settings.zapret.saveRun'), () => invoke('settings:update', { zapretDir: normalizeZapretDir(zapretDir) }), t('settings.zapret.saveDone'))}
-                >
-                  {t('common.save')}
-                </AsyncButton>
-              </div>
-            </Field>
-            {dirProblem && zapretDir !== s.zapretDir && (
-              <p className="small" id="zapret-dir-problem" role="status" style={{ margin: 0 }}>
-                {dirProblem}
-              </p>
-            )}
-          </div>
+          <Rows>
+            <SettingRow
+              searchId="p.settings.settings.settings.zapret.folder"
+              title={t('settings.zapret.folder')}
+              desc={t('settings.zapret.folderHint')}
+              extra={
+                dirProblem && zapretDir !== s.zapretDir && (
+                  <p className="small" id="zapret-dir-problem" role="status" style={{ margin: 0 }}>
+                    {dirProblem}
+                  </p>
+                )
+              }
+            >
+              <input
+                id="zapret-dir"
+                className="input mono"
+                style={{ minWidth: 260 }}
+                aria-label={t('settings.zapret.folder')}
+                value={zapretDir}
+                aria-invalid={dirProblem && zapretDir !== s.zapretDir ? true : undefined}
+                aria-describedby={dirProblem && zapretDir !== s.zapretDir ? 'zapret-dir-problem' : undefined}
+                onChange={(e) => setZapretDir(e.target.value)}
+              />
+              <AsyncButton
+                disabled={!dirChanged || dirProblem !== null}
+                onRun={() => run(t('settings.zapret.saveRun'), () => invoke('settings:update', { zapretDir: normalizeZapretDir(zapretDir) }), t('settings.zapret.saveDone'))}
+              >
+                {t('common.save')}
+              </AsyncButton>
+            </SettingRow>
+          </Rows>
         </Card>
       </Section>
       <Section min="debug" title={t('layout.advanced.sec.debug')} sub={t('layout.advanced.sec.debugSub')}>

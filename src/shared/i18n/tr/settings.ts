@@ -27,6 +27,8 @@ export const settings = {
   'helper.openLog': 'Yardımcı günlüğünü aç',
   'helper.openLogDone': 'Yardımcı günlüğü açıldı',
   'helper.remove': 'Kaldır',
+  'helper.removeTitle': 'Yönetici yardımcısını kaldırın',
+  'helper.logTitle': 'Yardımcı günlüğü',
   'helper.removeRun': 'Yardımcıyı kaldır',
   'helper.removeDone': 'Yardımcı kaldırıldı',
   'helper.start': 'Başlat',

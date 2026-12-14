@@ -179,7 +179,6 @@ export const library = {
   'program.confirm': 'Confirm {exe}',
   'program.nonePicked': 'No program picked yet.',
   launcher: 'launcher',
-  back: 'Back to the library',
   researched: 'Researched {date}',
   detailIntro:
     'This page only shows suggestions. Ticking a box changes nothing on your PC; "Create profile" at the bottom saves an ordinary game profile, and the usual preview before a boost stays.',
