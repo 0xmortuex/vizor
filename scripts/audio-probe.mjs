@@ -237,6 +237,7 @@ try {
   await page.getByRole('button', { name: 'Add to favourites: One' }).click()
   await sleep(600)
   check(readJson('sounds.json').sounds.find((s) => s.id === 's-one').favourite === true, 'a favourite is saved in sounds.json')
+  await page.locator('.snd-more > summary').click() // "Add a folder" sits in the toolbar's More menu
   await page.getByRole('button', { name: 'Add a folder' }).click()
   await page.getByText(/2 added/).first().waitFor({ timeout: 15000 })
   check(readJson('sounds.json').sounds.length === 5, 'a folder import added its two sound files (user files only, nothing downloaded)')
