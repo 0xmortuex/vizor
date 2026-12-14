@@ -8,8 +8,8 @@ import { Activity, Globe, RefreshCw, Undo2 } from 'lucide-react'
 import { dnsProviders, netStatus, type DnsProvider, type NetStatus } from '../../../../shared/netbasic'
 import type { AdapterDns } from '../../../../shared/types'
 import { invoke } from '../../api'
-import { AsyncButton, Card, Notice, Spinner } from '../../components/ui'
-import { StatusChip, type ChipTone } from '../../components/ds'
+import { AsyncButton, Notice, Spinner } from '../../components/ui'
+import { SettingRow, StatusChip, type ChipTone } from '../../components/ds'
 import { useNetworkSamples } from '../../hooks'
 import { useI18n } from '../../i18n'
 import { useApp } from '../../state'
@@ -21,36 +21,36 @@ const STATUS_TONE: Record<NetStatus, ChipTone> = { waiting: 'off', offline: 'dan
 /** Product names stay as they are; the other two are worded per language. */
 const PROVIDER_NAME: Record<Exclude<DnsProvider, 'automatic' | 'custom'>, string> = { cloudflare: 'Cloudflare', google: 'Google', quad9: 'Quad9' }
 
-/** The live ping of the first target in a word, with the current time. Pings only while it is on screen. */
-export function NetStatusCard(): ReactNode {
+/** Row: the live ping of the first target in a word, with the current time. Pings only while it is on screen. */
+export function NetStatusRow(): ReactNode {
   const i18n = useI18n()
   const { t } = i18n
   const { targets, error } = useNetworkSamples()
   const target = targets[0]
   const status = target ? netStatus(target.samples, target.stats) : 'waiting'
   return (
-    <Card title={t('netbasic.ping.title')} icon={Activity} searchId="netbasic.ping">
-      <div className="stack">
-        {error && <Notice tone="danger">{error}</Notice>}
-        <div className="netbasic-status" role="status">
-          <StatusChip tone={STATUS_TONE[status]}>{t(`netbasic.status.${status}`)}</StatusChip>
-          {target && target.stats.last !== null && <span className="netbasic-ms">{msText(target.stats.last, i18n)}</span>}
-        </div>
-        <p className="small muted" style={{ margin: 0 }}>
+    <SettingRow
+      icon={Activity}
+      searchId="netbasic.ping"
+      title={t('netbasic.ping.title')}
+      desc={
+        <>
           {t(`netbasic.statusText.${status}`)}
-        </p>
-        {target && (
-          <p className="faint small" style={{ margin: 0 }}>
-            {t('netbasic.ping.to', { label: target.label })}
-          </p>
-        )}
+          {target && <span className="faint netbasic-to">{t('netbasic.ping.to', { label: target.label })}</span>}
+        </>
+      }
+      extra={error && <Notice tone="danger">{error}</Notice>}
+    >
+      <div className="netbasic-status" role="status">
+        {target && target.stats.last !== null && <span className="netbasic-ms">{msText(target.stats.last, i18n)}</span>}
+        <StatusChip tone={STATUS_TONE[status]}>{t(`netbasic.status.${status}`)}</StatusChip>
       </div>
-    </Card>
+    </SettingRow>
   )
 }
 
-/** "Using: Cloudflare" for the connected adapters, and Restore DNS while Vizor's change is in place. */
-export function DnsStatusCard(): ReactNode {
+/** Row: "Using: Cloudflare" for the connected adapters, and Restore DNS while Vizor's change is in place. */
+export function DnsStatusRow(): ReactNode {
   const { status, run } = useApp()
   const { t } = useI18n()
   const [adapters, setAdapters] = useState<AdapterDns[] | null>(null)
@@ -71,36 +71,26 @@ export function DnsStatusCard(): ReactNode {
   const providers = adapters ? dnsProviders(adapters) : []
 
   return (
-    <Card
-      title={t('netbasic.dns.title')}
+    <SettingRow
       icon={Globe}
       searchId="netbasic.dns"
-      actions={
-        <AsyncButton size="small" variant="ghost" icon={RefreshCw} onRun={load}>
-          {t('network.refresh')}
-        </AsyncButton>
-      }
-    >
-      <div className="stack">
-        {failed ? (
-          <p className="small" style={{ margin: 0 }}>
-            {t('netbasic.dns.readFailed')}
-          </p>
+      title={t('netbasic.dns.title')}
+      desc={
+        failed ? (
+          t('netbasic.dns.readFailed')
         ) : adapters === null ? (
-          <div className="row">
-            <Spinner /> <span className="muted">{t('network.dns.reading')}</span>
-          </div>
-        ) : providers.length === 0 ? (
-          <p className="small" style={{ margin: 0 }}>
-            {t(adapters.length === 0 ? 'network.dns.noAdapters' : 'netbasic.dns.none')}
-          </p>
-        ) : (
-          <p className="netbasic-using" style={{ margin: 0 }}>
-            {t('netbasic.dns.using', { providers: providers.map(name).join(', ') })}
-          </p>
-        )}
-        {status.dnsSnapshotAt && (
           <>
+            <Spinner /> {t('network.dns.reading')}
+          </>
+        ) : providers.length === 0 ? (
+          t(adapters.length === 0 ? 'network.dns.noAdapters' : 'netbasic.dns.none')
+        ) : (
+          <span className="netbasic-using">{t('netbasic.dns.using', { providers: providers.map(name).join(', ') })}</span>
+        )
+      }
+      extra={
+        status.dnsSnapshotAt && (
+          <div className="stack">
             <Notice tone="info">{t('netbasic.dns.changed')}</Notice>
             <div className="btn-row">
               <AsyncButton
@@ -113,9 +103,13 @@ export function DnsStatusCard(): ReactNode {
                 {t('network.dns.restore')}
               </AsyncButton>
             </div>
-          </>
-        )}
-      </div>
-    </Card>
+          </div>
+        )
+      }
+    >
+      <AsyncButton size="small" variant="ghost" icon={RefreshCw} onRun={load}>
+        {t('network.refresh')}
+      </AsyncButton>
+    </SettingRow>
   )
 }

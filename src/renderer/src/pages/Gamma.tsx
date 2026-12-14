@@ -6,7 +6,7 @@ import { invoke } from '../api'
 import { useI18n } from '../i18n'
 import { useApp } from '../state'
 import { AsyncButton, Card, curvePath, Field, HotkeyInput, Notice, Segmented } from '../components/ui'
-import { CardGrid, HelpLine, More, Page, PageHeader, PageHero, Rows, Section, SettingRow } from '../components/ds' // phealth
+import { HelpLine, More, Page, PageHeader, PageHero, Rows, Section, SettingRow } from '../components/ds' // phealth
 import { Slider } from '../components/controls'
 
 /** The curve as Windows will receive it: clamped to the safe band around the diagonal. */
@@ -81,60 +81,60 @@ export function GammaPage(): ReactNode {
         </Card>
       </Section>
       <Section title={t('phealth.gamma.sec.tune')} sub={t('phealth.gamma.sec.tuneSub')}>
-        <CardGrid columns={2}>
-          <Card title={t('gamma.customCurve')} icon={SlidersHorizontal} searchId="gamma.curve">
-            <div className="row" style={{ alignItems: 'flex-start', gap: 22 }}>
-              <CurveGraph s={custom} size={180} label={t('gamma.customPreview')} />
-              <div className="stack" style={{ flex: 1, minWidth: 180 }}>
-                <Field label={t('gamma.gammaValue', { value: fmt.number(custom.gamma, TWO_DECIMALS) })} htmlFor="g-gamma" hint={t('gamma.gammaHint')}>
-                  <Slider id="g-gamma" min={0.5} max={2.5} step={0.05} value={custom.gamma} onChange={(e) => setCustom({ ...custom, gamma: Number(e.target.value) })} />
-                </Field>
-                <Field label={t('gamma.brightnessValue', { value: fmt.number(custom.brightness, { ...TWO_DECIMALS, signDisplay: 'always' }) })} htmlFor="g-bright">
-                  <Slider id="g-bright" min={-0.3} max={0.3} step={0.01} value={custom.brightness} onChange={(e) => setCustom({ ...custom, brightness: Number(e.target.value) })} />
-                </Field>
-                <Field label={t('gamma.contrastValue', { value: fmt.number(custom.contrast, TWO_DECIMALS) })} htmlFor="g-contrast">
-                  <Slider id="g-contrast" min={0.5} max={1.5} step={0.01} value={custom.contrast} onChange={(e) => setCustom({ ...custom, contrast: Number(e.target.value) })} />
-                </Field>
-                <div className="btn-row">
-                  <AsyncButton variant="primary" disabled={!dirty} onRun={() => run(t('gamma.saveCurve'), () => invoke('gamma:saveCustom', custom), t('gamma.curveSaved'))}>
-                    {t('gamma.saveCurve')}
-                  </AsyncButton>
-                  <AsyncButton
-                    onRun={() =>
-                      run(t('gamma.applyCustom'), async () => {
-                        if (dirty) await invoke('gamma:saveCustom', custom)
-                        await invoke('gamma:apply', 'custom')
-                      })
-                    }
-                  >
-                    {t('gamma.saveApply')}
-                  </AsyncButton>
-                </div>
-                <More title={t('gamma.customCurve')}>{t('gamma.graphNote')}</More>
+        <Card title={t('gamma.customCurve')} icon={SlidersHorizontal} searchId="gamma.curve">
+          <div className="row" style={{ alignItems: 'flex-start', gap: 22 }}>
+            <CurveGraph s={custom} size={180} label={t('gamma.customPreview')} />
+            <div className="stack" style={{ flex: 1, minWidth: 180 }}>
+              <Field label={t('gamma.gammaValue', { value: fmt.number(custom.gamma, TWO_DECIMALS) })} htmlFor="g-gamma" hint={t('gamma.gammaHint')}>
+                <Slider id="g-gamma" min={0.5} max={2.5} step={0.05} value={custom.gamma} onChange={(e) => setCustom({ ...custom, gamma: Number(e.target.value) })} />
+              </Field>
+              <Field label={t('gamma.brightnessValue', { value: fmt.number(custom.brightness, { ...TWO_DECIMALS, signDisplay: 'always' }) })} htmlFor="g-bright">
+                <Slider id="g-bright" min={-0.3} max={0.3} step={0.01} value={custom.brightness} onChange={(e) => setCustom({ ...custom, brightness: Number(e.target.value) })} />
+              </Field>
+              <Field label={t('gamma.contrastValue', { value: fmt.number(custom.contrast, TWO_DECIMALS) })} htmlFor="g-contrast">
+                <Slider id="g-contrast" min={0.5} max={1.5} step={0.01} value={custom.contrast} onChange={(e) => setCustom({ ...custom, contrast: Number(e.target.value) })} />
+              </Field>
+              <div className="btn-row">
+                <AsyncButton variant="primary" disabled={!dirty} onRun={() => run(t('gamma.saveCurve'), () => invoke('gamma:saveCustom', custom), t('gamma.curveSaved'))}>
+                  {t('gamma.saveCurve')}
+                </AsyncButton>
+                <AsyncButton
+                  onRun={() =>
+                    run(t('gamma.applyCustom'), async () => {
+                      if (dirty) await invoke('gamma:saveCustom', custom)
+                      await invoke('gamma:apply', 'custom')
+                    })
+                  }
+                >
+                  {t('gamma.saveApply')}
+                </AsyncButton>
               </div>
+              <More title={t('gamma.customCurve')}>{t('gamma.graphNote')}</More>
             </div>
-          </Card>
-          <Card title={t('gamma.hotkeyCard')} icon={SunMedium} searchId="gamma.hotkey">
-            <Rows>
-              <SettingRow searchId="p.display.gamma.gamma.toggleHotkey" title={t('gamma.toggleHotkey')} extra={status.hotkeys.gamma && <Notice tone="warn">{status.hotkeys.gamma}</Notice>}>
-                <HotkeyInput label={t('gamma.hotkeyLabel')} value={g.hotkey} onChange={(hotkey) => void run(t('gamma.saveHotkey'), () => invoke('settings:update', { gamma: { ...g, hotkey } }))} />
-              </SettingRow>
-              <SettingRow title={t('gamma.hotkeySwitches')}>
-                <Segmented
-                  label={t('gamma.hotkeyPreset')}
-                  value={g.hotkeyPreset}
-                  onChange={(v) => void run(t('common.save'), () => invoke('settings:update', { gamma: { ...g, hotkeyPreset: v } }))}
-                  options={[
-                    { value: 'light', label: t('gamma.preset.light') },
-                    { value: 'strong', label: t('gamma.preset.strong') },
-                    { value: 'custom', label: t('gamma.preset.custom') }
-                  ]}
-                />
-              </SettingRow>
-            </Rows>
-            <HelpLine text={t('gamma.perGameNote')} title={t('gamma.hotkeyCard')} />
-          </Card>
-        </CardGrid>
+          </div>
+        </Card>
+      </Section>
+      <Section title={t('gamma.hotkeyCard')} searchId="gamma.hotkey">
+        <Card>
+          <Rows>
+            <SettingRow searchId="p.display.gamma.gamma.toggleHotkey" title={t('gamma.toggleHotkey')} extra={status.hotkeys.gamma && <Notice tone="warn">{status.hotkeys.gamma}</Notice>}>
+              <HotkeyInput label={t('gamma.hotkeyLabel')} value={g.hotkey} onChange={(hotkey) => void run(t('gamma.saveHotkey'), () => invoke('settings:update', { gamma: { ...g, hotkey } }))} />
+            </SettingRow>
+            <SettingRow title={t('gamma.hotkeySwitches')}>
+              <Segmented
+                label={t('gamma.hotkeyPreset')}
+                value={g.hotkeyPreset}
+                onChange={(v) => void run(t('common.save'), () => invoke('settings:update', { gamma: { ...g, hotkeyPreset: v } }))}
+                options={[
+                  { value: 'light', label: t('gamma.preset.light') },
+                  { value: 'strong', label: t('gamma.preset.strong') },
+                  { value: 'custom', label: t('gamma.preset.custom') }
+                ]}
+              />
+            </SettingRow>
+          </Rows>
+          <HelpLine text={t('gamma.perGameNote')} title={t('gamma.hotkeyCard')} />
+        </Card>
       </Section>
     </Page>
   )

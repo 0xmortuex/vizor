@@ -17,6 +17,9 @@
   font-weight: 600;
   color: var(--text);
 }
+.netbasic-to {
+  display: block;
+}
 .netbasic-raw {
   max-height: 320px;
   overflow: auto;
