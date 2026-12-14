@@ -108,7 +108,7 @@ try {
   const openBoard = async () => {
     await win.locator('.nav-item', { hasText: 'Audio' }).first().click()
     await sleep(1200)
-    await win.locator('.audio-tabs').getByRole('button', { name: 'Soundboard', exact: true }).click()
+    await win.locator('.audio-views .subnav-item[data-view="soundboard"]').first().click()
     await sleep(1000)
   }
   const scrollTo = async (id) => {

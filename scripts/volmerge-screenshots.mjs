@@ -130,7 +130,7 @@ try {
   // The same rule on Audio › App volumes.
   await win.locator('.nav-item', { hasText: 'Audio' }).first().click()
   await sleep(900)
-  await win.locator('.audio-tabs').getByRole('button', { name: 'App volumes', exact: true }).click()
+  await win.locator('.audio-views .subnav-item[data-view="volumes"]').first().click()
   await sleep(1500)
   const robloxRule = win.locator('.mixer-rule', { hasText: 'Roblox' }).first()
   check((await robloxRule.locator('.mixer-rule-app', { hasText: 'chrome.exe' }).count()) === 1, 'Audio › App volumes shows the same rule (chrome.exe added from the profile panel)')

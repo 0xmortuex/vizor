@@ -1,5 +1,5 @@
 /**
- * ptt: push-to-talk on the Audio page, Microphone tab (off by default).
+ * ptt: push-to-talk on the Audio page, Microphone view (off by default). Renders its own "Push to talk" section.
  *   Basic: the switch, a state line (talking / muted / what is muted), the key (a key, a mouse side button
  *   or a controller button) and hold or toggle.
  *   Advanced: the release delay, which microphone is muted (Automatic or a chosen one) and the sound cue.
@@ -24,8 +24,8 @@ import {
 } from '../../../../shared/ptt'
 import type { Translate } from '../../../../shared/i18n'
 import { errorMessage, invoke, on } from '../../api'
-import { Button, Card, Notice, Segmented, Spinner, Switch, SwitchRow } from '../../components/ui'
-import { SettingRow, StatusChip } from '../../components/ds'
+import { Button, Card, Notice, Segmented, Spinner, Switch } from '../../components/ui'
+import { Fold, Rows, Section, SettingRow, StatusChip } from '../../components/ds' // planc step 4: Fold, Rows, Section
 import { Level, useLevel } from '../../levels'
 import { useT } from '../../i18n'
 import { useApp } from '../../state'
@@ -160,9 +160,9 @@ function DelayInput({ value, onSave }: { value: number; onSave: (ms: number) => 
   )
 }
 
+/** planc step 4: "Microphone to mute" as a fold row (Advanced); the list is read when it mounts, so the card mounts it only at Advanced. */
 function DevicePicker({ snap, save }: { snap: PttSnapshot; save: (p: PttPatch) => Promise<void> }): ReactNode {
   const t = useT()
-  const id = useId()
   const [list, setList] = useState<CaptureList | null>(null)
   const [error, setError] = useState<string | null>(null)
   const load = useCallback(() => {
@@ -173,14 +173,11 @@ function DevicePicker({ snap, save }: { snap: PttSnapshot; save: (p: PttPatch) =
   const chosen = snap.file.device
   const missing = chosen !== null && list !== null && !list.devices.some((d) => d.id === chosen.id)
   return (
-    <div className="stack ptt-device" data-search-id="ptt.device">
-      <label htmlFor={id} className="small">
-        {t('ptt.device.title')}
-      </label>
+    <SettingRow min="advanced" searchId="ptt.device" title={t('ptt.device.title')} help={t('ptt.device.autoHelp')} extra={error ? <Notice tone="danger">{error}</Notice> : undefined}>
       <div className="ptt-device-row">
         <select
-          id={id}
           className="input"
+          aria-label={t('ptt.device.title')}
           value={chosen?.id ?? ''}
           disabled={list === null}
           onChange={(e) => {
@@ -199,9 +196,7 @@ function DevicePicker({ snap, save }: { snap: PttSnapshot; save: (p: PttPatch) =
         </select>
         <Button size="small" variant="ghost" icon={RefreshCw} iconOnly aria-label={t('ptt.device.refresh')} title={t('ptt.device.refresh')} onClick={load} />
       </div>
-      {error && <Notice tone="danger">{error}</Notice>}
-      <p className="small muted ptt-p">{t('ptt.device.autoHelp')}</p>
-    </div>
+    </SettingRow>
   )
 }
 
@@ -229,73 +224,105 @@ export function PttCard(): ReactNode {
   )
   const onCancel = useCallback(() => setCapturing(false), [])
 
+  const state = snap ? stateLine(t, snap) : null
   return (
-    // psound: no card title: the Audio page's "Push to talk" section above already names it
-    <Card searchId="ptt.card" className="ptt-card">
-      <div className="stack">
-        {error && <Notice tone="danger">{error}</Notice>}
-        {!snap && !error && <Spinner label={t('ptt.card.loading')} />}
-        {snap?.loadError && (
-          <Notice tone="danger" title={t('ptt.broken.title', { error: snap.loadError })}>
-            <Button
-              size="small"
-              variant="danger"
-              onClick={() =>
-                void run(t('ptt.broken.resetRun'), () => invoke('ptt:resetBroken')).then((s) => {
-                  if (s) setSnap(s)
-                })
-              }
-            >
-              {t('ptt.broken.reset')}
-            </Button>
-          </Notice>
-        )}
-        {snap && !snap.loadError && (
-          <>
-            <SettingRow searchId="ptt.switch" title={t('ptt.card.switch')} help={t('ptt.card.desc')}>
-              <Switch label={t('ptt.card.switch')} checked={snap.file.enabled} onChange={(v) => void save({ enabled: v })} />
-            </SettingRow>
-            <div className="ptt-state" role="status">
-              <StatusChip tone={stateLine(t, snap).tone}>{stateLine(t, snap).chip}</StatusChip>
-              <span className="small">{stateLine(t, snap).text}</span>
-            </div>
-            {snap.safeMode && <Notice tone="info">{t('ptt.card.safeMode')}</Notice>}
-            {snap.lastError && snap.file.enabled && <Notice tone="warn">{snap.lastError}</Notice>}
-
-            <SettingRow title={t('ptt.key.title')} desc={t('ptt.key.desc')} searchId="ptt.key">
-              <div className="ptt-key">
-                {capturing ? (
-                  <KeyCapture onKey={onKey} onCancel={onCancel} />
-                ) : (
-                  <>
-                    <kbd className="ptt-kbd">{bindingText(t, snap.file.binding)}</kbd>
-                    <Button size="small" onClick={() => setCapturing(true)}>
-                      {t('ptt.key.change')}
-                    </Button>
-                  </>
-                )}
-              </div>
-            </SettingRow>
-            <SettingRow title={t('ptt.pad.title')} desc={t('ptt.pad.desc')}>
-              <select
-                id={padId}
-                className="input"
-                aria-label={t('ptt.pad.title')}
-                value={snap.file.binding.kind === 'pad' ? snap.file.binding.button : ''}
-                onChange={(e) => {
-                  const v = e.target.value as PttPadButton | ''
-                  if (v !== '') void save({ binding: { kind: 'pad', button: v } })
-                }}
+    // planc step 4: the Microphone view's "Push to talk" section: switch and key as rows, the rest in one fold at its end
+    <Section title={t('psound.mic.sec.ptt')} sub={t('psound.mic.sec.pttSub')} searchId="ptt.card">
+      {Boolean(error || !snap || snap.loadError || snap.safeMode || (snap.lastError && snap.file.enabled)) && (
+        <div className="lyt-stack">
+          {error && <Notice tone="danger">{error}</Notice>}
+          {!snap && !error && <Spinner label={t('ptt.card.loading')} />}
+          {snap?.loadError && (
+            <Notice tone="danger" title={t('ptt.broken.title', { error: snap.loadError })}>
+              <Button
+                size="small"
+                variant="danger"
+                onClick={() =>
+                  void run(t('ptt.broken.resetRun'), () => invoke('ptt:resetBroken')).then((s) => {
+                    if (s) setSnap(s)
+                  })
+                }
               >
-                <option value="">{t('ptt.pad.none')}</option>
-                {PTT_PAD_BUTTONS.map((b) => (
-                  <option key={b} value={b}>
-                    {t(`ptt.pad.${b}`)}
-                  </option>
-                ))}
-              </select>
-            </SettingRow>
-            {snap.file.binding.kind === 'pad' && snap.file.enabled && snap.padsConnected.length === 0 && <p className="small muted ptt-p">{t('ptt.pad.noneConnected')}</p>}
+                {t('ptt.broken.reset')}
+              </Button>
+            </Notice>
+          )}
+          {snap && !snap.loadError && snap.safeMode && <Notice tone="info">{t('ptt.card.safeMode')}</Notice>}
+          {snap && !snap.loadError && snap.lastError && snap.file.enabled && <Notice tone="warn">{snap.lastError}</Notice>}
+        </div>
+      )}
+      {snap && !snap.loadError && state && (
+        <>
+          <Card className="ptt-card">
+            <Rows>
+              <SettingRow
+                searchId="ptt.switch"
+                title={t('ptt.card.switch')}
+                help={t('ptt.card.desc')}
+                extra={
+                  <div className="ptt-state" role="status">
+                    <StatusChip tone={state.tone}>{state.chip}</StatusChip>
+                    <span className="small">{state.text}</span>
+                  </div>
+                }
+              >
+                <Switch label={t('ptt.card.switch')} checked={snap.file.enabled} onChange={(v) => void save({ enabled: v })} />
+              </SettingRow>
+              <SettingRow
+                title={t('ptt.key.title')}
+                desc={t('ptt.key.desc')}
+                searchId="ptt.key"
+                extra={
+                  // the controller button is the other way to pick the key, so it sits under the key
+                  <div className="ptt-pad">
+                    <label htmlFor={padId} className="small">
+                      {t('ptt.pad.title')}
+                    </label>
+                    <select
+                      id={padId}
+                      className="input"
+                      value={snap.file.binding.kind === 'pad' ? snap.file.binding.button : ''}
+                      onChange={(e) => {
+                        const v = e.target.value as PttPadButton | ''
+                        if (v !== '') void save({ binding: { kind: 'pad', button: v } })
+                      }}
+                    >
+                      <option value="">{t('ptt.pad.none')}</option>
+                      {PTT_PAD_BUTTONS.map((b) => (
+                        <option key={b} value={b}>
+                          {t(`ptt.pad.${b}`)}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="small muted">{t('ptt.pad.desc')}</span>
+                    {snap.file.binding.kind === 'pad' && snap.file.enabled && snap.padsConnected.length === 0 && <span className="small muted">{t('ptt.pad.noneConnected')}</span>}
+                  </div>
+                }
+              >
+                <div className="ptt-key">
+                  {capturing ? (
+                    <KeyCapture onKey={onKey} onCancel={onCancel} />
+                  ) : (
+                    <>
+                      <kbd className="ptt-kbd">{bindingText(t, snap.file.binding)}</kbd>
+                      <Button size="small" onClick={() => setCapturing(true)}>
+                        {t('ptt.key.change')}
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </SettingRow>
+            </Rows>
+            <Level min="debug">
+              <details className="ptt-debug" data-search-id="ptt.debug">
+                <summary className="small">{t('ptt.debug.title')}</summary>
+                <p className="small mono ptt-p">{t('ptt.debug.line', { presses: snap.presses, ms: snap.lastSwitchMs === null ? '-' : String(snap.lastSwitchMs) })}</p>
+                <pre className="mono small ptt-raw">{JSON.stringify(snap, null, 2)}</pre>
+              </details>
+            </Level>
+          </Card>
+          {/* planc: "More options (n)": only SettingRows in here (the fold counts them) */}
+          <Fold id="audio.ptt">
             <SettingRow title={t('ptt.mode.title')} desc={snap.file.mode === 'hold' ? t('ptt.mode.holdDesc') : t('ptt.mode.toggleDesc')} searchId="ptt.mode">
               <Segmented<PttMode>
                 label={t('ptt.mode.title')}
@@ -307,23 +334,16 @@ export function PttCard(): ReactNode {
                 ]}
               />
             </SettingRow>
-
+            {allows('advanced') && <DevicePicker snap={snap} save={save} />}
             <SettingRow min="advanced" title={t('ptt.delay.title')} desc={t('ptt.delay.desc')} searchId="ptt.delay">
               <DelayInput value={snap.file.releaseDelayMs} onSave={(ms) => void save({ releaseDelayMs: ms })} />
             </SettingRow>
-            {allows('advanced') && <DevicePicker snap={snap} save={save} />}
-            <SwitchRow min="advanced" searchId="ptt.cue" title={t('ptt.cue.title')} desc={t('ptt.cue.desc')} checked={snap.file.cue} onChange={(v) => void save({ cue: v })} />
-
-            <Level min="debug">
-              <details className="ptt-debug" data-search-id="ptt.debug">
-                <summary className="small">{t('ptt.debug.title')}</summary>
-                <p className="small mono ptt-p">{t('ptt.debug.line', { presses: snap.presses, ms: snap.lastSwitchMs === null ? '-' : String(snap.lastSwitchMs) })}</p>
-                <pre className="mono small ptt-raw">{JSON.stringify(snap, null, 2)}</pre>
-              </details>
-            </Level>
-          </>
-        )}
-      </div>
-    </Card>
+            <SettingRow min="advanced" searchId="ptt.cue" title={t('ptt.cue.title')} desc={t('ptt.cue.desc')}>
+              <Switch label={t('ptt.cue.title')} checked={snap.file.cue} onChange={(v) => void save({ cue: v })} />
+            </SettingRow>
+          </Fold>
+        </>
+      )}
+    </Section>
   )
 }

@@ -181,7 +181,7 @@ try {
     console.log('saved', path.relative(root, file))
   }
   const toastText = async () => (await page.locator('.toast').allInnerTexts()).join(' | ')
-  const tab = (name) => page.getByRole('button', { name, exact: true })
+  const tab = (name) => page.locator('.audio-views').getByRole('tab', { name, exact: true }) // planc step 4: the side list
 
   // 1. one nav item, one page ----------------------------------------------------------------
   const navLabels = await page.locator('nav .nav-item span:not(.nav-dot):not(.sr-only)').allInnerTexts()
@@ -193,7 +193,7 @@ try {
   check(await page.getByText('How this works', { exact: true }).first().isVisible(), 'the first-visit explanation is shown')
   await openDetails(page, 'How this works') // folded since the redesign
   check(await page.getByText('CABLE Output (VB-Audio Virtual Cable)').first().isVisible(), 'it names the device to pick as the microphone')
-  const tabNames = await page.locator('.audio-tabs button').allInnerTexts()
+  const tabNames = await page.locator('.audio-views .subnav-item').allInnerTexts()
   // later features added App volumes and Voice changer; the four original sections keep their order
   const core = ['Microphone', 'Soundboard', 'Routing and devices', 'Hotkeys']
   check(JSON.stringify(tabNames.filter((t) => core.includes(t))) === JSON.stringify(core), `the four sections are there in order (${tabNames.join(', ')})`)

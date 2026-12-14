@@ -93,7 +93,7 @@ registerSearch([
   { kind: 'setting', id: 'audio.voicefx', page: 'audio', audioTab: 'voicefx', title: 'ui.search.tab.voicefx', crumbs: [], keywords: 'ui.kw.voicefx', min: 'basic' },
   { kind: 'setting', id: 'audio.soundboard', page: 'audio', audioTab: 'soundboard', title: 'ui.search.tab.soundboard', crumbs: [], keywords: 'ui.kw.soundboard', min: 'basic' },
   { kind: 'setting', id: 'audio.hotkeys', page: 'audio', audioTab: 'hotkeys', title: 'ui.search.tab.hotkeys', crumbs: [], keywords: 'ui.kw.soundHotkeys', min: 'basic' },
-  { kind: 'setting', id: 'audio.mixer', page: 'audio', audioTab: 'mixer', title: 'ui.search.tab.mixer', crumbs: [], keywords: 'ui.kw.mixer', min: 'advanced' },
+  { kind: 'setting', id: 'audio.mixer', page: 'audio', audioTab: 'volumes', title: 'ui.search.tab.mixer', crumbs: [], keywords: 'ui.kw.mixer', min: 'advanced' },
   { kind: 'setting', id: 'audio.routing', page: 'audio', audioTab: 'routing', title: 'ui.search.tab.routing', crumbs: [], keywords: 'ui.kw.routing', min: 'advanced' }
 ])
 

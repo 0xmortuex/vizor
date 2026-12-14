@@ -1,19 +1,19 @@
 /**
- * Voice changer presets (Audio page, Voice changer tab):
+ * Voice changer presets (Audio page, Voice changer view):
  *  - Basic: big preset tiles; picking one sets every effect value. Each tile previews its sound on the
  *    Windows default output (the headphones) only; the engine refuses when that output is the cable.
  *  - Advanced: the extra effect sliders (pitch, robot, radio, echo), next to crackle and bass.
  *  - Debug: the engine's protocol lines and its delay numbers.
  * The values and presets are in src/shared/voicefx-effects.ts; the sound work is vizor-voice-engine.exe.
  */
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Activity, Bot, ChevronsDown, ChevronsUp, Headphones, Mountain, Radio, RefreshCw, Smile, Square, type LucideIcon } from 'lucide-react'
 import type { VoiceFxSnapshot } from '../../../../shared/voicefx'
 import { estimatedDelayMs, liveDelayMs, noiseDelayMs, presetFor, VOICEFX_EFFECT_RANGES, VOICEFX_PRESET_IDS, type VoiceFxDebug, type VoiceFxEffectKey, type VoiceFxPresetId } from '../../../../shared/voicefx-effects'
 import { errorMessage, invoke } from '../../api'
-import { More, Section, StatusChip, TileGrid } from '../../components/ds' // psound: Section
+import { More, Section, SettingRow, StatusChip, TileGrid } from '../../components/ds' // psound: Section; planc step 4: SettingRow
 import { splitHelp } from '../../../../shared/layout' // psound
-import { Button, Card, Field, Notice } from '../../components/ui'
+import { Button, Card, Notice } from '../../components/ui'
 import { NoiseSuppressorDebug } from './VoiceFxNoise' // dfn
 import { useI18n } from '../../i18n'
 import { Level } from '../../levels'
@@ -98,7 +98,6 @@ export function VoicePresets({ snap, take, disabled }: { snap: VoiceFxSnapshot; 
 
 /** A slider over one effect's range that keeps its own value while dragging and saves shortly after the last move. */
 function EffectSlider({ k, label, desc, value, format, onSave }: { k: VoiceFxEffectKey; label: (v: string) => string; desc: string; value: number; format: (v: number) => string; onSave: (v: number) => Promise<unknown> }): ReactNode {
-  const id = useId()
   const [draft, setDraft] = useState<number | null>(null)
   const timer = useRef<number | null>(null)
   useEffect(
@@ -110,10 +109,11 @@ function EffectSlider({ k, label, desc, value, format, onSave }: { k: VoiceFxEff
   const r = VOICEFX_EFFECT_RANGES[k]
   const shown = draft ?? value
   const text = format(shown)
+  // planc step 4: an Advanced row of the Voice changer fold
   return (
-    <Field label={label(text)} htmlFor={id} hint={desc}>
+    <SettingRow min="advanced" title={label(text)} help={desc}>
       <Slider
-        id={id}
+        aria-label={label(text)}
         min={r.min}
         max={r.max}
         step={r.step}
@@ -129,7 +129,7 @@ function EffectSlider({ k, label, desc, value, format, onSave }: { k: VoiceFxEff
           }, 150)
         }}
       />
-    </Field>
+    </SettingRow>
   )
 }
 

@@ -1,6 +1,6 @@
 import { Level } from '../levels'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import { AudioLines, FileInput, Mic, RefreshCw, SlidersHorizontal, Power } from 'lucide-react'
+import { AudioLines, FileInput, RefreshCw, Power } from 'lucide-react'
 import {
   applyMicPatch,
   hasVirtualCable,
@@ -23,11 +23,13 @@ import { errorMessage, invoke, on } from '../api'
 import { useMicMeters } from '../mic-meters'
 import { DependencyCard } from '../components/DependencyCard' // deps
 import { AsyncButton, Badge, Button, Card, Field, Notice, Segmented, Switch, SwitchRow } from '../components/ui'
-import { CardGrid, Rows, Section, SettingRow } from '../components/ds' // psound
+import { CardGrid, Fold, Rows, Section, SettingRow } from '../components/ds' // psound; planc step 4: Fold
+import type { DetailLevel } from '../../../shared/levels'
 import type { Formatter } from '../../../shared/i18n'
 import { useI18n, useT } from '../i18n'
 import { keep, rich } from './Audio/rich'
 import { MicLive } from './MicrophoneLive'
+import { StripMeter } from './Audio/AudioStrip' // planc step 4: the strip's meter beside the microphone picker
 import './Microphone.css'
 import { Slider } from '../components/controls'
 
@@ -57,54 +59,89 @@ function fixed(fmt: Formatter, v: number, digits: number): string {
 
 const STEP: Partial<Record<MicNumericKey, number>> = { denoise: 0.01, ratio: 0.1, ceiling: 0.5, target: 1, threshold: 1 }
 
-function MicSlider({ k, label, hint, value, onChange, disabled }: { k: MicNumericKey; label: string; hint?: string; value: number; onChange: (k: MicNumericKey, v: number) => void; disabled?: boolean }): ReactNode {
-  const id = useId()
+/** planc step 4: one mic slider as a setting row: the name with its value, the hint as the line, the slider on the right. */
+function MicSlider({ k, label, hint, value, onChange, disabled, min, searchId }: { k: MicNumericKey; label: string; hint?: string; value: number; onChange: (k: MicNumericKey, v: number) => void; disabled?: boolean; min?: DetailLevel; searchId?: string }): ReactNode {
   const { t, fmt } = useI18n()
   const [lo, hi] = MIC_RANGES[k]
   const text = NUMBER_FORMAT[k](value, fmt)
+  const title = t('mic.slider.label', { label, value: text })
   return (
-    <Field label={t('mic.slider.label', { label, value: text })} htmlFor={id} hint={hint}>
-      <Slider id={id} min={lo} max={hi} step={STEP[k] ?? (hi - lo > 100 ? 1 : 0.5)} value={value} disabled={disabled} aria-valuetext={text} onChange={(e) => onChange(k, Number(e.target.value))} />
-    </Field>
+    <SettingRow title={title} desc={hint} min={min} searchId={searchId}>
+      <Slider aria-label={title} min={lo} max={hi} step={STEP[k] ?? (hi - lo > 100 ? 1 : 0.5)} value={value} disabled={disabled} aria-valuetext={text} onChange={(e) => onChange(k, Number(e.target.value))} />
+    </SettingRow>
   )
 }
 
-/**
- * `unusable`: devices that exist but cannot start together with the chosen microphone (another Windows
- * audio system). They are listed apart and cannot be picked, so the broken pair cannot be chosen by hand.
- */
-export function DevicePicker({ label, hint, value, options, unusable = [], unusableLabel, onChange, missingHint = true }: { label: string; hint?: string; value: string | null; options: string[]; unusable?: string[]; /** micdoc */ unusableLabel?: string; onChange: (v: string) => void; missingHint?: boolean }): ReactNode {
-  const id = useId()
+interface DeviceChoice {
+  value: string | null
+  options: string[]
+  /**
+   * Devices that exist but cannot start together with the chosen microphone (another Windows audio system).
+   * They are listed apart and cannot be picked, so the broken pair cannot be chosen by hand.
+   */
+  unusable?: string[]
+  /** micdoc */
+  unusableLabel?: string
+  onChange: (v: string) => void
+}
+
+/** True when the saved device is not in a known list (the list is empty while the engine is not up). */
+function deviceMissing({ value, options, unusable = [] }: DeviceChoice): boolean {
+  return value !== null && value !== '' && options.length + unusable.length > 0 && !options.includes(value) && !unusable.includes(value)
+}
+
+/** The device select itself; DevicePicker (a field) and DeviceRow (a setting row) put it in place. */
+function DeviceSelect({ id, label, choice }: { id?: string; label?: string; choice: DeviceChoice }): ReactNode {
   const t = useT()
+  const { value, options, unusable = [], unusableLabel, onChange } = choice
   const known = options.length + unusable.length
-  const missing = value !== null && value !== '' && known > 0 && !options.includes(value) && !unusable.includes(value)
+  const missing = deviceMissing(choice)
   const usableOptions = options.map((o) => (
     <option key={o} value={o}>
       {o}
     </option>
   ))
   return (
-    <Field label={label} htmlFor={id} hint={missing && missingHint ? t('mic.picker.missing', { device: value }) : hint}>
-      <select id={id} className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
-        {value === null || value === '' ? <option value="">{t('mic.picker.choose')}</option> : null}
-        {missing && <option value={value}>{t('mic.picker.notFound', { device: value })}</option>}
-        {value !== null && value !== '' && known === 0 && <option value={value}>{value}</option>}
-        {unusable.length === 0 ? (
-          usableOptions
-        ) : (
-          <>
-            <optgroup label={t('mic.picker.works')}>{usableOptions}</optgroup>
-            <optgroup label={unusableLabel ?? t('mic.picker.cannot')}>
-              {unusable.map((o) => (
-                <option key={o} value={o} disabled>
-                  {o}
-                </option>
-              ))}
-            </optgroup>
-          </>
-        )}
-      </select>
+    <select id={id} className="input" aria-label={label} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+      {value === null || value === '' ? <option value="">{t('mic.picker.choose')}</option> : null}
+      {missing && value !== null && <option value={value}>{t('mic.picker.notFound', { device: value })}</option>}
+      {value !== null && value !== '' && known === 0 && <option value={value}>{value}</option>}
+      {unusable.length === 0 ? (
+        usableOptions
+      ) : (
+        <>
+          <optgroup label={t('mic.picker.works')}>{usableOptions}</optgroup>
+          <optgroup label={unusableLabel ?? t('mic.picker.cannot')}>
+            {unusable.map((o) => (
+              <option key={o} value={o} disabled>
+                {o}
+              </option>
+            ))}
+          </optgroup>
+        </>
+      )}
+    </select>
+  )
+}
+
+export function DevicePicker({ label, hint, missingHint = true, ...choice }: DeviceChoice & { label: string; hint?: string; missingHint?: boolean }): ReactNode {
+  const id = useId()
+  const t = useT()
+  return (
+    <Field label={label} htmlFor={id} hint={deviceMissing(choice) && missingHint ? t('mic.picker.missing', { device: choice.value ?? '' }) : hint}>
+      <DeviceSelect id={id} choice={choice} />
     </Field>
+  )
+}
+
+/** planc step 4: a device choice as a setting row; a missing saved device says so on the row's line. `before`: shown left of the select (a meter). */
+export function DeviceRow({ label, hint, help, before, min, searchId, ...choice }: DeviceChoice & { label: string; hint?: string; help?: string; before?: ReactNode; min?: DetailLevel; searchId?: string }): ReactNode {
+  const t = useT()
+  return (
+    <SettingRow title={label} desc={deviceMissing(choice) ? t('mic.picker.missing', { device: choice.value ?? '' }) : hint} help={help} min={min} searchId={searchId}>
+      {before}
+      <DeviceSelect label={label} choice={choice} />
+    </SettingRow>
   )
 }
 
@@ -328,94 +365,78 @@ export function MicPanel({ snap, run }: { snap: MicSnapshot; run: <T>(label: str
         {cableMissing && <DependencyCard id="vbcable" /> /* deps */}
       </div>
 
-      <Section title={t('psound.mic.sec.voice')} sub={t('psound.mic.sec.voiceSub')}>
-      <CardGrid columns={2}>
-        <Card searchId="p.sound.microphone.mic.sound.title" title={t('mic.sound.title')} icon={SlidersHorizontal} actions={<Badge tone={customPending ? 'accent' : 'default'}>{micPresetLabel(preset, t)}</Badge>}>
-          <div className="stack">
-            <div className="field">
-              <span className="label">{t('mic.sound.preset')}</span>
+      {/* planc step 4: the everyday rows in a card, the rest in one fold at the section's end; the preset name is the subtitle */}
+      <Section
+        title={t('psound.mic.sec.voice')}
+        sub={micPresetLabel(preset, t)}
+        actions={
+          <AsyncButton size="small" icon={RefreshCw} disabled={blocked || noEngine || busy || status.running} onRun={() => run(t('mic.run.refresh'), () => invoke('mic:refreshDevices'))}>
+            {t('mic.devices.refresh')}
+          </AsyncButton>
+        }
+      >
+        <Card>
+          <Rows>
+            <DeviceRow
+              searchId="p.sound.microphone.mic.devices.title"
+              label={t('mic.devices.mic')}
+              hint={t('mic.devices.nextStart')}
+              help={devices === null ? t('mic.devices.waiting') : undefined}
+              before={<span className="mic-row-meter"><StripMeter running={status.running} /></span>}
+              value={s.input_name}
+              options={devices?.inputs ?? []}
+              onChange={(v) => change({ input_name: v })}
+            />
+            <DeviceRow label={t('mic.devices.sendTo')} hint={t('mic.devices.sendToHint')} value={s.output_name} options={sendTo.usable} unusable={sendTo.other} onChange={(v) => change({ output_name: v })} />
+            <SettingRow searchId="p.sound.microphone.mic.sound.title" title={t('mic.sound.preset')} help={micPresetHint(preset, t)} extra={
               <Segmented<MicPresetName>
                 label={t('mic.sound.presetLabel')}
                 value={preset as MicPresetName}
                 options={MIC_PRESET_NAMES.map((n) => ({ value: n, label: micPresetLabel(n, t) }))}
                 onChange={(name) => void run(t('mic.run.preset'), () => invoke('mic:preset', name))}
               />
-              <span className="hint" id="mic-preset-hint">
-                {micPresetHint(preset, t)}
-              </span>
-            </div>
-            {s.auto_level ? (
-              <MicSlider k="target" label={t('mic.sound.loudness')} hint={t('mic.sound.loudnessHint')} value={s.target} onChange={slider} />
-            ) : (
-              <MicSlider k="gain" label={t('mic.sound.loudnessFixed')} hint={t('mic.sound.loudnessFixedHint')} value={s.gain} onChange={slider} />
-            )}
-            <MicSlider k="drive" label={t('mic.sound.drive')} hint={t('mic.sound.driveHint')} value={s.drive} onChange={slider} />
-            <MicSlider k="clarity" label={t('mic.sound.clarity')} value={s.clarity} onChange={slider} />
+            }>
+              <Badge tone={customPending ? 'accent' : 'default'}>{micPresetLabel(preset, t)}</Badge>
+            </SettingRow>
             <MicSlider k="denoise" label={t('mic.sound.denoise')} value={s.denoise} onChange={slider} />
-            <Rows>
-              <SwitchRow searchId="p.sound.microphone.mic.sound.steady" title={t('mic.sound.steady')} desc={t('mic.sound.steadyDesc')} checked={s.auto_level} onChange={(v) => change({ auto_level: v })} />
-              <SwitchRow searchId="p.sound.microphone.mic.sound.gate" title={t('mic.sound.gate')} desc={t('mic.sound.gateDesc')} checked={s.gate} onChange={(v) => change({ gate: v })} />
-            </Rows>
-            {s.gate && <MicSlider k="gate_threshold" label={t('mic.sound.gateThreshold')} value={s.gate_threshold} onChange={slider} />}
-            <Rows>
-              <SettingRow searchId="p.sound.microphone.mic.sound.callSafe" title={t('mic.sound.callSafe')} help={t('mic.sound.callSafeDesc')}>
-                <Switch label={t('mic.sound.callSafe')} checked={s.call_safe} onChange={(v) => change({ call_safe: v })} />
-              </SettingRow>
-            </Rows>
-            <Level min="advanced"><details className="mic-advanced">
-              <summary>{t('mic.sound.advanced')}</summary>
-              <div className="stack" style={{ marginTop: 12 }}>
-                {s.auto_level && <MicSlider k="gain" label={t('mic.sound.fixedGain')} hint={t('mic.sound.fixedGainHint')} value={s.gain} onChange={slider} />}
-                <MicSlider k="threshold" label={t('mic.sound.threshold')} value={s.threshold} onChange={slider} />
-                <MicSlider k="ratio" label={t('mic.sound.ratio')} value={s.ratio} onChange={slider} />
-                <MicSlider k="makeup" label={t('mic.sound.makeup')} value={s.makeup} onChange={slider} />
-                <MicSlider k="gate_range" label={t('mic.sound.gateRange')} hint={t('mic.sound.gateRangeHint')} value={s.gate_range} onChange={slider} />
-                <MicSlider k="highpass" label={t('mic.sound.highpass')} hint={t('mic.sound.highpassHint')} value={s.highpass} onChange={slider} />
-                <MicSlider k="release" label={t('mic.sound.release')} value={s.release} onChange={slider} />
-                <MicSlider k="ceiling" label={t('mic.sound.ceiling')} hint={t('mic.sound.ceilingHint')} value={s.ceiling} onChange={slider} />
-                <MicSlider k="max_boost" label={t('mic.sound.maxBoost')} value={s.max_boost} onChange={slider} />
-                <MicSlider k="level_speed" label={t('mic.sound.levelSpeed')} hint={t('mic.sound.levelSpeedHint')} value={s.level_speed} onChange={slider} />
-              </div>
-            </details></Level>
-          </div>
+            <SettingRow searchId="p.sound.microphone.mic.devices.hear" title={t('mic.devices.hear')} help={t('mic.devices.hearDesc')}>
+              <Switch label={t('mic.devices.hear')} checked={status.monitoring} disabled={!status.running} onChange={(v) => void run(t('mic.run.hearYourself'), () => invoke('mic:monitor', v))} />
+            </SettingRow>
+          </Rows>
         </Card>
-
-        <div className="stack">
-          <Level min="debug"><MicLive running={status.running} /></Level>
-          <Card searchId="p.sound.microphone.mic.devices.title"
-            title={t('mic.devices.title')}
-            icon={Mic}
-            actions={
-              <AsyncButton size="small" icon={RefreshCw} disabled={blocked || noEngine || busy || status.running} onRun={() => run(t('mic.run.refresh'), () => invoke('mic:refreshDevices'))}>
-                {t('mic.devices.refresh')}
-              </AsyncButton>
-            }
-          >
-            <div className="stack">
-              {devices === null && <p className="muted small">{t('mic.devices.waiting')}</p>}
-              <DevicePicker label={t('mic.devices.mic')} value={s.input_name} options={devices?.inputs ?? []} onChange={(v) => change({ input_name: v })} />
-              <DevicePicker
-                label={t('mic.devices.sendTo')}
-                value={s.output_name}
-                options={sendTo.usable}
-                unusable={sendTo.other}
-                onChange={(v) => change({ output_name: v })}
-                hint={t('mic.devices.sendToHint')}
-              />
-              <Rows>
-                <SettingRow searchId="p.sound.microphone.mic.devices.hear" title={t('mic.devices.hear')} help={t('mic.devices.hearDesc')}>
-                  <Switch label={t('mic.devices.hear')} checked={status.monitoring} disabled={!status.running} onChange={(v) => void run(t('mic.run.hearYourself'), () => invoke('mic:monitor', v))} />
-                </SettingRow>
-              </Rows>
-              <DevicePicker label={t('mic.devices.headphones')} value={s.monitor_name} options={devices?.outputs ?? []} onChange={(v) => change({ monitor_name: v })} />
-              <p className="faint small" style={{ margin: 0 }}>
-                {t('mic.devices.nextStart')}
-              </p>
-            </div>
-          </Card>
-        </div>
-      </CardGrid>
+        {/* planc: "More options (n)": only SettingRows in here (the fold counts them); Advanced adds the tuning rows */}
+        <Fold id="audio.mic">
+          {s.auto_level ? (
+            <MicSlider k="target" label={t('mic.sound.loudness')} hint={t('mic.sound.loudnessHint')} value={s.target} onChange={slider} />
+          ) : (
+            <MicSlider k="gain" label={t('mic.sound.loudnessFixed')} hint={t('mic.sound.loudnessFixedHint')} value={s.gain} onChange={slider} />
+          )}
+          <MicSlider k="drive" label={t('mic.sound.drive')} hint={t('mic.sound.driveHint')} value={s.drive} onChange={slider} />
+          <MicSlider k="clarity" label={t('mic.sound.clarity')} value={s.clarity} onChange={slider} />
+          <SettingRow searchId="p.sound.microphone.mic.sound.steady" title={t('mic.sound.steady')} desc={t('mic.sound.steadyDesc')}>
+            <Switch label={t('mic.sound.steady')} checked={s.auto_level} onChange={(v) => change({ auto_level: v })} />
+          </SettingRow>
+          <SettingRow searchId="p.sound.microphone.mic.sound.gate" title={t('mic.sound.gate')} desc={t('mic.sound.gateDesc')}>
+            <Switch label={t('mic.sound.gate')} checked={s.gate} onChange={(v) => change({ gate: v })} />
+          </SettingRow>
+          {s.gate && <MicSlider k="gate_threshold" label={t('mic.sound.gateThreshold')} value={s.gate_threshold} onChange={slider} />}
+          <SettingRow searchId="p.sound.microphone.mic.sound.callSafe" title={t('mic.sound.callSafe')} help={t('mic.sound.callSafeDesc')}>
+            <Switch label={t('mic.sound.callSafe')} checked={s.call_safe} onChange={(v) => change({ call_safe: v })} />
+          </SettingRow>
+          <DeviceRow label={t('mic.devices.headphones')} value={s.monitor_name} options={devices?.outputs ?? []} onChange={(v) => change({ monitor_name: v })} />
+          {s.auto_level && <MicSlider min="advanced" k="gain" label={t('mic.sound.fixedGain')} hint={t('mic.sound.fixedGainHint')} value={s.gain} onChange={slider} />}
+          <MicSlider min="advanced" k="threshold" label={t('mic.sound.threshold')} value={s.threshold} onChange={slider} />
+          <MicSlider min="advanced" k="ratio" label={t('mic.sound.ratio')} value={s.ratio} onChange={slider} />
+          <MicSlider min="advanced" k="makeup" label={t('mic.sound.makeup')} value={s.makeup} onChange={slider} />
+          <MicSlider min="advanced" k="gate_range" label={t('mic.sound.gateRange')} hint={t('mic.sound.gateRangeHint')} value={s.gate_range} onChange={slider} />
+          <MicSlider min="advanced" k="highpass" label={t('mic.sound.highpass')} hint={t('mic.sound.highpassHint')} value={s.highpass} onChange={slider} />
+          <MicSlider min="advanced" k="release" label={t('mic.sound.release')} value={s.release} onChange={slider} />
+          <MicSlider min="advanced" k="ceiling" label={t('mic.sound.ceiling')} hint={t('mic.sound.ceilingHint')} value={s.ceiling} onChange={slider} />
+          <MicSlider min="advanced" k="max_boost" label={t('mic.sound.maxBoost')} value={s.max_boost} onChange={slider} />
+          <MicSlider min="advanced" k="level_speed" label={t('mic.sound.levelSpeed')} hint={t('mic.sound.levelSpeedHint')} value={s.level_speed} onChange={slider} />
+        </Fold>
       </Section>
+      <Level min="debug"><div className="lyt-stack"><MicLive running={status.running} /></div></Level>
       <p className="sr-only" aria-live="polite" role="status">
         {status.running ? t('mic.status.on') : t('mic.status.off')}
       </p>

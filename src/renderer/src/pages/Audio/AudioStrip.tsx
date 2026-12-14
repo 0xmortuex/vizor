@@ -11,8 +11,8 @@ import type { Translate } from '../../../../shared/i18n'
 
 type Run = <T>(label: string, action: () => Promise<T>, okText?: string) => Promise<T | undefined>
 
-/** The live input level. Owns its own subscription so only this small bar re-renders at 20 Hz. */
-function StripMeter({ running }: { running: boolean }): ReactNode {
+/** The live input level. Owns its own subscription so only this small bar re-renders at 20 Hz. Also beside the Microphone picker (planc step 4). */
+export function StripMeter({ running }: { running: boolean }): ReactNode {
   const { t, fmt } = useI18n()
   const [db, setDb] = useState(EMPTY_METERS.mic_db)
   useMicMeters((m) => setDb(m.mic_db))

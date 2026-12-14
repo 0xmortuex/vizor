@@ -48,12 +48,12 @@ const set = async (win, patch) => {
   await win.evaluate((p) => globalThis.vizor.invoke('settings:update', p), patch)
   await sleep(900)
 }
-const openTab = async (win, audio, tab) => {
+const openTab = async (win, audio, view) => {
   await win.locator('.nav-item', { hasText: 'Dashboard' }).first().click().catch(() => undefined)
   await sleep(500)
   await win.locator('.nav-item', { hasText: audio }).first().click()
   await sleep(900)
-  await win.locator('.audio-tabs').getByRole('button', { name: tab, exact: true }).click()
+  await win.locator(`.audio-views .subnav-item[data-view="${view}"]`).first().click()
   await sleep(1500)
 }
 const card = (win) => win.locator('[data-search-id="audio.hpeq"]')
@@ -72,7 +72,7 @@ const search = async (win, text) => {
 
 await withApp({}, async (win) => {
   await set(win, { uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', language: 'en', theme: 'dark' })
-  await openTab(win, 'Audio', 'App volumes')
+  await openTab(win, 'Audio', 'eq')
   await search(win, 'arctis')
   await shotCard(win, 'search-dark')
   await card(win).getByRole('button', { name: /SteelSeries Arctis Nova 5/ }).click()
@@ -93,22 +93,22 @@ await withApp({}, async (win) => {
   await set(win, { theme: 'light' })
   await shotCard(win, 'on-light')
   await set(win, { language: 'tr', theme: 'dark' })
-  await openTab(win, 'Ses', 'Uygulama ses düzeyleri')
+  await openTab(win, 'Ses', 'eq')
   await shotCard(win, 'on-tr')
   await set(win, { language: 'en', uiLevel: 'advanced', uiDebug: true })
-  await openTab(win, 'Audio', 'App volumes')
+  await openTab(win, 'Audio', 'eq')
   await shotCard(win, 'advanced-debug')
 })
 
 await withApp({ VIZOR_EAPO_FAKE: 'missing' }, async (win) => {
   await set(win, { uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', language: 'en', theme: 'dark' })
-  await openTab(win, 'Audio', 'App volumes')
+  await openTab(win, 'Audio', 'eq')
   await shotCard(win, 'missing')
 })
 
 await withApp({ VIZOR_AUTOEQ_FAKE: 'offline' }, async (win) => {
   await set(win, { uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', language: 'en', theme: 'dark' })
-  await openTab(win, 'Audio', 'App volumes')
+  await openTab(win, 'Audio', 'eq')
   await search(win, 'arctis')
   await sleep(800)
   await shotCard(win, 'offline')

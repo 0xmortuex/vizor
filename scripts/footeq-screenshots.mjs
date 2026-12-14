@@ -47,12 +47,12 @@ const set = async (win, patch) => {
   await win.evaluate((p) => globalThis.vizor.invoke('settings:update', p), patch)
   await sleep(900)
 }
-const openEq = async (win, audio, tab) => {
+const openEq = async (win, audio, view) => {
   await win.locator('.nav-item', { hasText: 'Dashboard' }).first().click().catch(() => undefined)
   await sleep(500)
   await win.locator('.nav-item', { hasText: audio }).first().click()
   await sleep(900)
-  await win.locator('.audio-tabs').getByRole('button', { name: tab, exact: true }).click()
+  await win.locator(`.audio-views .subnav-item[data-view="${view}"]`).first().click()
   await sleep(1500)
 }
 const shotCard = async (win, name) => {
@@ -65,7 +65,7 @@ const shotCard = async (win, name) => {
 
 await withApp({}, async (win) => {
   await set(win, { uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', language: 'en', theme: 'dark' })
-  await openEq(win, 'Audio', 'App volumes')
+  await openEq(win, 'Audio', 'eq')
   await shotCard(win, 'not-connected-dark')
   await win.evaluate(async () => {
     await globalThis.vizor.invoke('footeq:choose', 'footsteps')
@@ -76,11 +76,11 @@ await withApp({}, async (win) => {
   await set(win, { theme: 'light' })
   await shotCard(win, 'connected-light')
   await set(win, { language: 'tr', theme: 'dark' })
-  await openEq(win, 'Ses', 'Uygulama ses düzeyleri')
+  await openEq(win, 'Ses', 'eq')
   await shotCard(win, 'connected-tr')
   await set(win, { language: 'en', uiLevel: 'advanced', uiDebug: true })
   await win.evaluate(() => globalThis.vizor.invoke('footeq:choose', 'custom'))
-  await openEq(win, 'Audio', 'App volumes')
+  await openEq(win, 'Audio', 'eq')
   await shotCard(win, 'advanced-debug')
   // Roblox's profile with a Game EQ choice.
   await set(win, { uiLevel: 'basic', uiDebug: false })
@@ -104,6 +104,6 @@ await withApp({}, async (win) => {
 
 await withApp({ VIZOR_EAPO_FAKE: 'missing' }, async (win) => {
   await set(win, { uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', language: 'en', theme: 'dark' })
-  await openEq(win, 'Audio', 'App volumes')
+  await openEq(win, 'Audio', 'eq')
   await shotCard(win, 'missing')
 })

@@ -45,8 +45,33 @@
   font-size: 13px;
 }
 
-.audio-tabs {
-  margin: var(--space-5) 0 var(--space-4);
+/* planc step 4: the side list of Audio views, and the controls in its setting rows */
+.audio-views {
+  margin-top: var(--space-5);
+}
+
+.audio-views .ds-setting-row-control input.slider {
+  width: 240px;
+}
+
+/* the strip's level meter beside the microphone picker */
+.mic-row-meter {
+  display: flex;
+  width: 240px;
+}
+
+.mic-row-meter .audio-strip-meter {
+  min-width: 0;
+}
+
+.vfx-meter {
+  width: 120px;
+}
+
+.vfx-key {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 /* psound: the notice stack spaces its notices itself */

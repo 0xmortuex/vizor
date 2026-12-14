@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { i18nFor } from '../src/shared/i18n'
-import { AUDIO_TABS, compareCablePaths, normaliseVolume, resolveAudioPage, routeSettings } from '../src/shared/audio-hub'
+import { AUDIO_TABS, AUDIO_VIEWS, compareCablePaths, normaliseVolume, resolveAudioPage, routeSettings } from '../src/shared/audio-hub'
 import { planOutputs, type OutputDevice } from '../src/shared/sound-devices'
 import { createDefaultSoundsFile, soundsFileSchema, soundsSettingsPatchSchema } from '../src/shared/sounds'
 import { buildTrayMenu } from '../src/main/tray'
@@ -28,7 +28,10 @@ describe('page ids', () => {
   })
 
   it('a tab can be named directly, and other pages are not touched', () => {
-    for (const tab of AUDIO_TABS) expect(resolveAudioPage(`audio:${tab}`)).toEqual({ page: 'audio', tab })
+    for (const tab of AUDIO_VIEWS) expect(resolveAudioPage(`audio:${tab}`)).toEqual({ page: 'audio', tab })
+    // planc step 4: the old App volumes tab lands on its first view of the side list
+    expect(AUDIO_TABS).toContain('mixer')
+    expect(resolveAudioPage('audio:mixer')).toEqual({ page: 'audio', tab: 'volumes' })
     expect(resolveAudioPage('audio/hotkeys')).toEqual({ page: 'audio', tab: 'hotkeys' })
     expect(resolveAudioPage('audio:nonsense')).toBeNull()
     for (const other of ['dashboard', 'games', 'boost', 'settings', 'tools', 'doctor', 'sessions', '']) expect(resolveAudioPage(other)).toBeNull()

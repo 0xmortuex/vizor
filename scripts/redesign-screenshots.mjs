@@ -81,7 +81,7 @@ try {
   await shot('screen-resolution')
   await nav('Audio')
   for (const tab of ['Soundboard', 'App volumes', 'Routing and devices', 'Hotkeys', 'Voice changer']) {
-    await win.locator('.audio-tabs').getByRole('button', { name: tab, exact: true }).click()
+    await win.locator('.audio-views').getByRole('tab', { name: tab, exact: true }).click()
     await pause(700)
     await shot(`audio-${tab.toLowerCase().replaceAll(' ', '-')}`)
   }

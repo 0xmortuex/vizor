@@ -57,7 +57,7 @@ try {
   await invoke('settings:update', { theme: 'warm-stone', uiStyle: 'soft', uiSize: 'normal', uiLevel: 'basic', uiDebug: false })
   await win.locator('.nav-item').filter({ hasText: /^Audio$/ }).click()
   await sleep(800)
-  await win.locator('.audio-tabs').getByRole('button', { name: 'Voice changer', exact: true }).click()
+  await win.locator('.audio-views .subnav-item[data-view="voicefx"]').first().click()
   await win.locator('.vfx-presets').waitFor({ timeout: 20000 })
   await sleep(1200)
   await shot('basic-dark', 'audio.vfx.noise')

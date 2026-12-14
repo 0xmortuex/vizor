@@ -3,7 +3,8 @@
  * toasts, and page navigation. Everything comes from the main process.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { resolveAudioPage, type AudioTab } from '../../shared/audio-hub' // audio
+import { audioView, resolveAudioPage, type AudioTab } from '../../shared/audio-hub' // audio
+import { requestSearchTab } from './search/tabs' // planc step 4: the Audio view lives in the per-page tab store
 import type { AppData } from '../../shared/schemas'
 import { plainErrorOrNull, type PlainError } from '../../shared/friendly'
 import type { AppInfo, AppStatus } from '../../shared/types'
@@ -30,8 +31,7 @@ interface AppState {
   status: AppStatus
   info: AppInfo
   page: PageId
-  /** The tab the Audio page shows (the last one used, or the one an old page id asked for). */
-  audioTab: AudioTab
+  /** Pick the Audio page's view (an old tab id such as "mixer" lands on its view). The chosen view itself is kept in search/tabs.ts. */
   setAudioTab: (tab: AudioTab) => void
   focusGameId: string | null
   go: (page: PageId, gameId?: string) => void
@@ -52,12 +52,14 @@ export function useApp(): AppState {
 
 let toastId = 0
 
+/** planc step 4: one source of truth for the Audio view, the same store the side list (SubNavViews) reads. */
+const setAudioTab = (tab: AudioTab): void => requestSearchTab('audio', audioView(tab))
+
 export function AppProvider({ children }: { children: (ready: boolean) => ReactNode }): ReactNode {
   const [data, setData] = useState<AppData | null>(null)
   const [status, setStatus] = useState<AppStatus | null>(null)
   const [info, setInfo] = useState<AppInfo | null>(null)
   const [page, setPage] = useState<PageId>('dashboard')
-  const [audioTab, setAudioTab] = useState<AudioTab>('microphone') // audio
   const [focusGameId, setFocusGameId] = useState<string | null>(null)
   const [toasts, setToasts] = useState<Toast[]>([])
   const [fatal, setFatal] = useState<string | null>(null)
@@ -137,7 +139,6 @@ export function AppProvider({ children }: { children: (ready: boolean) => ReactN
             status,
             info,
             page,
-            audioTab,
             setAudioTab,
             focusGameId,
             go,
@@ -147,7 +148,7 @@ export function AppProvider({ children }: { children: (ready: boolean) => ReactN
             run
           }
         : null,
-    [data, status, info, page, audioTab, focusGameId, go, toasts, run]
+    [data, status, info, page, focusGameId, go, toasts, run]
   )
 
   if (fatal) {

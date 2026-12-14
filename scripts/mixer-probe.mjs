@@ -155,7 +155,7 @@ function stopGame(pid) {
 async function openMixer(page) {
   await page.locator('nav .nav-item', { hasText: 'Audio' }).first().click()
   await page.getByRole('heading', { name: 'Audio', level: 1 }).waitFor({ timeout: 15000 })
-  await page.locator('.audio-tabs').getByRole('button', { name: 'App volumes', exact: true }).click()
+  await page.locator('.audio-views .subnav-item[data-view="volumes"]').first().click()
   await page.getByText('Apps making sound').waitFor({ timeout: 20000 })
 }
 const shot = async (page, name) => {

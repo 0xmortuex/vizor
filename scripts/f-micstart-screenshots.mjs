@@ -51,7 +51,7 @@ try {
 
   await win.locator('nav .nav-item', { hasText: 'Audio' }).first().click()
   await win.getByRole('heading', { name: 'Audio', level: 1 }).waitFor({ timeout: 15000 })
-  await win.getByRole('button', { name: 'Microphone', exact: true }).click()
+  await win.locator('.audio-views .subnav-item[data-view="microphone"]').click()
   await win.waitForFunction(() => [...document.querySelectorAll('select option')].some((o) => (o.textContent ?? '').includes('Fake USB Mic')), null, { timeout: 30000 })
 
   await win.getByRole('button', { name: 'Start', exact: true }).click()
