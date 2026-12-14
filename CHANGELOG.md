@@ -5,6 +5,17 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
+## 3.8.99 - 2026-12-15
+
+Two fixes for the Tools page.
+
+### Fixed
+- Space viewer: a drive locked by BitLocker no longer stops the whole drive list with "Unknown system error". The locked drive is left out until you unlock it.
+- Disk cleaner: a damaged app package (an .asar file) left in your Temp folder by an installer no longer stops the scan with "Invalid package". It is now treated like any other file.
+
+### Install or upgrade
+If you have 2.4.37 or newer, Vizor offers this update by itself: click Restart to install. Otherwise download **Vizor-Setup-3.8.99.exe** below (64-bit Windows 11). Not code-signed yet, so SmartScreen may warn: More info › Run anyway.
+
 ## 3.8.86 - 2026-12-14
 
 A redesigned Vizor: a live status bar on every page, simpler pages with rare options folded away, a push-to-start boost button, and tools that find what makes your game stutter. The version jumps from 2.4 to 3.8 because Vizor's version counts every change since the first release, and this update has a lot of them.

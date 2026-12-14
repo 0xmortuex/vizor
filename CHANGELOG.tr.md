@@ -4,6 +4,17 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
+## 3.8.99 - 2026-12-15
+
+Araçlar sayfası için iki düzeltme.
+
+### Düzeltildi
+- Alan görüntüleyici: BitLocker ile kilitlenmiş bir sürücü artık tüm sürücü listesini "Unknown system error" hatasıyla durdurmuyor. Kilitli sürücü, siz kilidini açana kadar listede gösterilmez.
+- Disk temizleyici: bir yükleyicinin Temp klasörünüzde bıraktığı bozuk bir uygulama paketi (.asar dosyası) artık taramayı "Invalid package" hatasıyla durdurmuyor. Artık diğer dosyalar gibi ele alınıyor.
+
+### Kurulum veya yükseltme
+2.4.37 veya daha yenisine sahipseniz Vizor bu güncellemeyi kendisi önerir: kurmak için Yeniden başlat'a tıklayın. Aksi halde aşağıdan **Vizor-Setup-3.8.99.exe** dosyasını indirin (64 bit Windows 11). Henüz kod imzalı değildir, bu yüzden SmartScreen uyarabilir: Ek bilgi › Yine de çalıştır.
+
 ## 3.8.86 - 2026-12-14
 
 Yeniden tasarlanan Vizor: her sayfada canlı durum çubuğu, nadir seçenekleri katlanmış daha sade sayfalar, bas-başlat hızlandırma düğmesi ve oyununuzu neyin takılttığını bulan araçlar. Sürüm 2.4'ten 3.8'e atlıyor, çünkü Vizor'un sürümü ilk sürümden bu yana yapılan her değişikliği sayar ve bu güncellemede çok sayıda değişiklik var.
