@@ -26,6 +26,8 @@ export const settings = {
   'helper.openLog': 'Open helper log',
   'helper.openLogDone': 'Opened the helper log',
   'helper.remove': 'Remove',
+  'helper.removeTitle': 'Remove the admin helper', // planc step 6c: row titles in the helper fold
+  'helper.logTitle': 'Helper log',
   'helper.removeRun': 'Remove helper',
   'helper.removeDone': 'Helper removed',
   'helper.start': 'Start',

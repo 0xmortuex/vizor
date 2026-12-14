@@ -9,7 +9,7 @@
 // Step 3: the Games list as rows, a game's own page at Basic, its fold at Advanced, Turkish at 980x640, a light theme.
 // Step 4: Audio's side list; the Microphone view at Basic, its folds at Advanced, Voice changer, Limiter (fold at Advanced),
 // Turkish at 980x640, a light theme. Logs the rows in each fold.
-// Run: node scripts/planc-screenshots.mjs [--step 0|1|2|3|4|5|6a|6b] [--out <dir>]   (default step 1, out/planc-screenshots)
+// Run: node scripts/planc-screenshots.mjs [--step 0|1|2|3|4|5|6a|6b|6c] [--out <dir>]   (default step 1, out/planc-screenshots)
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -21,7 +21,7 @@ const i = process.argv.indexOf('--out')
 const outDir = i >= 0 ? process.argv[i + 1] : path.join(root, 'out', 'planc-screenshots')
 const si = process.argv.indexOf('--step')
 const step = si >= 0 ? process.argv[si + 1] : '1'
-if (!['0', '1', '2', '3', '4', '5', '6a', '6b'].includes(step)) throw new Error(`--step must be 0, 1, 2, 3, 4, 5, 6a or 6b, got ${step}`)
+if (!['0', '1', '2', '3', '4', '5', '6a', '6b', '6c'].includes(step)) throw new Error(`--step must be 0, 1, 2, 3, 4, 5, 6a, 6b or 6c, got ${step}`)
 const misfits = []
 fs.mkdirSync(outDir, { recursive: true })
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-planc-'))
@@ -371,6 +371,43 @@ try {
     await set({ language: 'en', theme: 'light-blue' })
     await shot('soundboard-en-lightblue')
     await set({ theme: 'warm-stone' })
+  }
+
+  // step 6c: Library › a game with the new header and crumbs; Settings helper row + fold, Zapret folder row
+  if (step === '6c') {
+    const scrollTo = async (sel) => win.evaluate((s) => globalThis.document.querySelector(s)?.scrollIntoView({ block: 'start' }), sel)
+    await set({ uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', language: 'en', theme: 'warm-stone', liveBar: 'full' })
+    await open('settings')
+    await win.locator('.subnav-item[data-view="general"]').click()
+    await sleep(800)
+    await scrollTo('[data-search-id="settings.helper"]')
+    await shot('settings-en-basic-helper')
+    console.log('helper folds at Basic:', await win.locator('.lyt-fold').count())
+    await set({ uiLevel: 'advanced', uiDebug: true })
+    await scrollTo('[data-search-id="settings.helper"]')
+    if ((await win.locator('.lyt-fold').first().getAttribute('open')) === null) await win.locator('.lyt-fold > summary').first().click()
+    await sleep(600)
+    await shot('settings-en-debug-helper-fold')
+    console.log('helper fold rows at Debug:', await win.locator('.lyt-fold .ds-setting-row').count())
+    await win.locator('.subnav-item[data-view="advanced"]').click()
+    await sleep(800)
+    await scrollTo('[data-search-id="settings.zapret"]')
+    await shot('settings-en-zapret-row')
+    await set({ uiDebug: false })
+    await open('library')
+    await win.locator('.lib-card').first().click()
+    await win.locator('.lyt-crumbs button').first().waitFor({ timeout: 15000 })
+    await win.evaluate(() => globalThis.document.getElementById('main')?.scrollTo(0, 0))
+    await sleep(800)
+    await shot('librarydetail-en')
+    await win.locator('.lyt-crumbs button').first().click()
+    await sleep(800)
+    console.log('back to the library list:', await win.locator('.lib-grid').count() > 0)
+    await set({ language: 'tr' })
+    await win.locator('.lib-card').first().click()
+    await sleep(1200)
+    await shot('librarydetail-tr-small', 980, 640)
+    await set({ language: 'en', uiLevel: 'basic' })
   }
 
   if (step === '0') {

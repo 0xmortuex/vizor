@@ -46,18 +46,6 @@ export function Card({ title, icon: Icon, actions, children, className, searchId
   )
 }
 
-export function PageHead({ title, sub, actions }: { title: string; sub?: ReactNode; actions?: ReactNode }): ReactNode {
-  return (
-    <header className="page-head">
-      <div>
-        <h1>{title}</h1>
-        {sub && <p>{sub}</p>}
-      </div>
-      {actions && <div className="btn-row">{actions}</div>}
-    </header>
-  )
-}
-
 export function Spinner({ label }: { label?: string }): ReactNode {
   const t = useT()
   return <span className="spinner" role="status" aria-label={label ?? t('common.working')} />

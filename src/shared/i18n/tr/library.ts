@@ -180,7 +180,6 @@ export const library = {
   'program.confirm': '{exe} programını onayla',
   'program.nonePicked': 'Henüz program seçilmedi.',
   launcher: 'başlatıcı',
-  back: 'Kitaplığa dön',
   researched: 'Araştırma tarihi: {date}',
   detailIntro:
     'Bu sayfa yalnızca öneri gösterir. Bir kutuyu işaretlemek bilgisayarınızda hiçbir şeyi değiştirmez; en alttaki "Profil oluştur" sıradan bir oyun profili kaydeder ve hızlandırmadan önceki olağan önizleme yine gösterilir.',

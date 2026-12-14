@@ -117,7 +117,7 @@ try {
     await sleep(800)
   }
   const back = async () => {
-    await page.getByRole('button', { name: 'Back to the library' }).click()
+    await page.locator('.lyt-crumbs button').first().click() // planc step 6c: the "Library" crumb goes back
     await page.waitForSelector('.lib-card')
   }
 

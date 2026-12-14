@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Activity, ArrowLeft, BookOpen, CircleAlert, Crosshair, ExternalLink, Gauge, Lightbulb, ListChecks, MonitorCog, Rocket, ShieldCheck, Sparkles, SunMedium, Undo2, Wand2 } from 'lucide-react'
+import { Activity, BookOpen, CircleAlert, Crosshair, ExternalLink, Gauge, Lightbulb, ListChecks, MonitorCog, Rocket, ShieldCheck, Sparkles, SunMedium, Undo2, Wand2 } from 'lucide-react'
 import type { GamePreset } from '../../../shared/preset-schema'
 import {
   antiCheatLabel,
@@ -23,7 +23,8 @@ import type { DetectionResult, ExeCandidate, PowerPlan, ProcessGroup } from '../
 import { errorMessage, invoke } from '../api'
 import { useT } from '../i18n'
 import { useApp } from '../state'
-import { AsyncButton, Badge, Button, Card, CheckRow, Modal, Notice, PageHead, Segmented, Spinner } from '../components/ui'
+import { AsyncButton, Badge, Button, Card, CheckRow, Modal, Notice, Segmented, Spinner } from '../components/ui'
+import { Page, PageHeader } from '../components/ds' // planc step 6c
 import { CrosshairGameChoice, CrosshairNote } from '../components/CrosshairGame'
 import { AntiCheatPanel } from '../components/AntiCheatPanel' // acgate
 import { BoostAppRow } from './NeverTouchCard' // nevertouch
@@ -376,21 +377,18 @@ export function LibraryDetail({
   const slotsUsed = data.settings.pingTargets.length
 
   return (
-    <div className="page">
-      <PageHead
+    <Page>
+      {/* planc step 6c: the new header; the "Library" crumb goes back, like the game page's "Games" crumb */}
+      <PageHeader
+        crumbs={[{ label: t('library.title'), onClick: onBack }, { label: preset.name }]}
         title={preset.name}
-        sub={
+        description={
           <>
             {genreLabel(preset.genre, t)}
             {isLauncherPreset(preset) ? ` · ${t('library.launcher')}` : ''}
             {' · '}
             {antiCheatLabel(preset, t)}
           </>
-        }
-        actions={
-          <Button icon={ArrowLeft} onClick={onBack}>
-            {t('library.back')}
-          </Button>
         }
       />
 
@@ -769,6 +767,6 @@ export function LibraryDetail({
         </Modal>
       )}
       {info.safeMode && <p className="small faint">{t('library.safeMode')}</p>}
-    </div>
+    </Page>
   )
 }

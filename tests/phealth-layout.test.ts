@@ -10,7 +10,7 @@ import { SHORT_LINE_MAX } from '../src/shared/layout'
 import { en } from '../src/shared/i18n/en'
 import { tr } from '../src/shared/i18n/tr'
 
-const PAGES = ['Battery', 'Doctor', 'Tools', 'Sessions', 'Library', 'Gamma']
+const PAGES = ['Battery', 'Doctor', 'Tools', 'Sessions', 'Library', 'Gamma', 'LibraryDetail', 'Boost'] // planc 6a/6c: the last two old frames
 
 describe('the phealth texts', () => {
   it('are one short line each, in both languages', () => {
