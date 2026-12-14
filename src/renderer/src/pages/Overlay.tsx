@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Eye, EyeOff, Gauge, Info } from 'lucide-react'
+import { Eye, EyeOff, Gauge } from 'lucide-react'
 import type { OverlayPosition } from '../../../shared/schemas'
 import type { OverlayMetrics } from '../../../shared/types'
 import { invoke, on } from '../api'
@@ -28,7 +28,7 @@ const CORNERS: readonly OverlayPosition[] = ['top-left', 'top-right', 'bottom-le
 
 /*
  * pdisplay: the page layout (docs/DESIGN.md "Page layout"): a hero with the live preview and Show/Hide, then
- * "Your overlay" (what it shows | look and position), the quick panel, Advanced live readings and Debug.
+ * "What it shows" and "Look" (stacked), the quick panel, Advanced live readings and Debug.
  */
 export function OverlayPage(): ReactNode {
   const { t, fmt } = useI18n()
@@ -68,114 +68,109 @@ export function OverlayPage(): ReactNode {
         {o.hotkey && <p>{t('overlay.lyt.heroKey', { key: pretty(o.hotkey) })}</p>}
       </PageHero>
 
-      <Section title={t('overlay.lyt.sec.setup')} sub={t('overlay.lyt.sec.setupSub')}>
-        <CardGrid columns={2}>
-          <Card title={t('overlay.page.whatShows')} icon={Info} searchId="overlay.shows">
-            <div className="stack">
-              <Rows>
-                <SettingRow
-                  searchId="p.display.overlay.overlay.page.fpsTitle"
-                  title={t('overlay.page.fpsTitle')}
-                  desc={t('overlay.lyt.fpsDesc')}
-                  more={
-                    <div className="stack tight">
-                      <span>
-                        {status.overlay.fps === 'presentmon' ? (
-                          <>
-                            {withNodes(t('overlay.page.fpsFrom', { presentmon: nodeMark('presentmon') }), { presentmon: <Term id="presentmon" /> })} {status.overlay.fpsNote}{' '}
-                          </>
-                        ) : (
-                          <>{status.overlay.fpsNote} </>
-                        )}
-                        {withNodes(t('overlay.page.lows', { low1: nodeMark('low1'), low01: nodeMark('low01') }), {
-                          low1: <Term id="low1">{t('overlay.page.low1')}</Term>,
-                          low01: <Term id="low01">{t('overlay.page.low01')}</Term>
-                        })}
-                      </span>
-                      <strong>{t('overlay.page.aboutFpsTitle')}</strong>
-                      <span>
-                        {withNodes(t('overlay.page.aboutFps', { fps: nodeMark('fps'), presentmon: nodeMark('presentmon'), etw: nodeMark('etw'), helper: nodeMark('helper') }), {
-                          fps: <Term id="fps" />,
-                          presentmon: <Term id="presentmon" />,
-                          etw: <Term id="etw" />,
-                          helper: <Term id="helper" />
-                        })}
-                      </span>
-                    </div>
-                  }
-                >
-                  <Switch checked={o.showFps} label={t('overlay.page.fpsTitle')} onChange={(v) => save({ showFps: v })} />
-                </SettingRow>
-                <SettingRow searchId="p.display.overlay.overlay.page.ping" title={t('overlay.page.ping')} desc={t('overlay.page.pingDesc', { target: data.settings.pingTargets[0]?.label ?? t('overlay.page.pingFirstTarget') })}>
-                  <Switch checked={o.showPing} label={t('overlay.page.ping')} onChange={(v) => save({ showPing: v })} />
-                </SettingRow>
-                <SettingRow searchId="p.display.overlay.overlay.page.cpuTitle" title={t('overlay.page.cpuTitle')} help={t('overlay.page.cpuDesc')}>
-                  <Switch checked={o.showCpu} label={t('overlay.page.cpuTitle')} onChange={(v) => save({ showCpu: v })} />
-                </SettingRow>
-                <SettingRow searchId="p.display.overlay.overlay.page.gpuTitle" title={t('overlay.page.gpuTitle')} help={t('overlay.page.gpuDesc')}>
-                  <Switch checked={o.showGpu} label={t('overlay.page.gpuTitle')} onChange={(v) => save({ showGpu: v })} />
-                </SettingRow>
-                <SettingRow searchId="p.display.overlay.overlay.page.clock" title={t('overlay.page.clock')}>
-                  <Switch checked={o.showClock} label={t('overlay.page.clock')} onChange={(v) => save({ showClock: v })} />
-                </SettingRow>
-                <LatencyBadgeSwitch searchId="latbadge.switch" choice={o.showLatencyBadges} onChange={(v) => save({ showLatencyBadges: v })} /> {/* latbadge */}
-                <BoundBadgeSwitch searchId="bound.switch" choice={o.showBoundBadge} onChange={(v) => save({ showBoundBadge: v })} /> {/* bound */}
-              </Rows>
-              {notes.length > 0 && (
-                <Notice tone="info" title={t('overlay.page.whyMissing')}>
-                  <ul style={{ margin: 0, paddingLeft: 18 }}>
-                    {notes.map((n) => (
-                      <li key={n}>{n}</li>
-                    ))}
-                  </ul>
-                </Notice>
-              )}
-            </div>
-          </Card>
-
-          <Card title={t('overlay.page.look')} icon={Gauge} searchId="overlay.look">
+      <Section title={t('overlay.page.whatShows')} searchId="overlay.shows">
+        <Card>
+          <div className="stack">
             <Rows>
-              <div className="ds-setting-row ov-corner-row">
-                <div className="text">
-                  <span>{t('overlay.page.corner')}</span>
-                </div>
-                <div className="ds-setting-row-control">
-                  <div className="corner-picker" role="group" aria-label={t('overlay.page.cornerGroup')}>
-                    {CORNERS.map((id) => (
-                      <button key={id} type="button" aria-pressed={o.position === id} onClick={() => save({ position: id })}>
-                        {t(`overlay.corner.${id}`)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              {/* ovtheme: begin */}
-              <SettingRow searchId="ovtheme.colors" title={t('overlay.page.colors')} help={t('overlay.page.colorsHint')}>
-                <Segmented<OverlayColorMode>
-                  label={t('overlay.page.colors')}
-                  value={o.colors ?? 'theme'}
-                  options={[
-                    { value: 'theme', label: t('overlay.page.colorsTheme') },
-                    { value: 'classic', label: t('overlay.page.colorsClassic') }
-                  ]}
-                  onChange={(colors) => save({ colors })}
-                />
-              </SettingRow>
-              {/* ovtheme: end */}
-              <SettingRow title={t('overlay.page.opacity', { value: fmt.percent(Math.round(o.opacity * 100)) })}>
-                <Slider id="ov-opacity" className="ov-range" min={30} max={100} step={5} aria-label={t('overlay.page.opacity', { value: fmt.percent(Math.round(o.opacity * 100)) })} value={Math.round(o.opacity * 100)} onChange={(e) => save({ opacity: Number(e.target.value) / 100 })} />
-              </SettingRow>
               <SettingRow
-                searchId="p.display.overlay.overlay.page.hotkey"
-                title={t('overlay.page.hotkey')}
-                desc={t('overlay.page.hotkeyHint')}
-                extra={status.hotkeys.overlay && <Notice tone="warn">{status.hotkeys.overlay}</Notice>}
+                searchId="p.display.overlay.overlay.page.fpsTitle"
+                title={t('overlay.page.fpsTitle')}
+                desc={t('overlay.lyt.fpsDesc')}
+                more={
+                  <div className="stack tight">
+                    <span>
+                      {status.overlay.fps === 'presentmon' ? (
+                        <>
+                          {withNodes(t('overlay.page.fpsFrom', { presentmon: nodeMark('presentmon') }), { presentmon: <Term id="presentmon" /> })} {status.overlay.fpsNote}{' '}
+                        </>
+                      ) : (
+                        <>{status.overlay.fpsNote} </>
+                      )}
+                      {withNodes(t('overlay.page.lows', { low1: nodeMark('low1'), low01: nodeMark('low01') }), {
+                        low1: <Term id="low1">{t('overlay.page.low1')}</Term>,
+                        low01: <Term id="low01">{t('overlay.page.low01')}</Term>
+                      })}
+                    </span>
+                    <strong>{t('overlay.page.aboutFpsTitle')}</strong>
+                    <span>
+                      {withNodes(t('overlay.page.aboutFps', { fps: nodeMark('fps'), presentmon: nodeMark('presentmon'), etw: nodeMark('etw'), helper: nodeMark('helper') }), {
+                        fps: <Term id="fps" />,
+                        presentmon: <Term id="presentmon" />,
+                        etw: <Term id="etw" />,
+                        helper: <Term id="helper" />
+                      })}
+                    </span>
+                  </div>
+                }
               >
-                <HotkeyInput label={t('overlay.page.hotkeyLabel')} value={o.hotkey} onChange={(hotkey) => save({ hotkey })} />
+                <Switch checked={o.showFps} label={t('overlay.page.fpsTitle')} onChange={(v) => save({ showFps: v })} />
               </SettingRow>
+              <SettingRow searchId="p.display.overlay.overlay.page.ping" title={t('overlay.page.ping')} desc={t('overlay.page.pingDesc', { target: data.settings.pingTargets[0]?.label ?? t('overlay.page.pingFirstTarget') })}>
+                <Switch checked={o.showPing} label={t('overlay.page.ping')} onChange={(v) => save({ showPing: v })} />
+              </SettingRow>
+              <SettingRow searchId="p.display.overlay.overlay.page.cpuTitle" title={t('overlay.page.cpuTitle')} help={t('overlay.page.cpuDesc')}>
+                <Switch checked={o.showCpu} label={t('overlay.page.cpuTitle')} onChange={(v) => save({ showCpu: v })} />
+              </SettingRow>
+              <SettingRow searchId="p.display.overlay.overlay.page.gpuTitle" title={t('overlay.page.gpuTitle')} help={t('overlay.page.gpuDesc')}>
+                <Switch checked={o.showGpu} label={t('overlay.page.gpuTitle')} onChange={(v) => save({ showGpu: v })} />
+              </SettingRow>
+              <SettingRow searchId="p.display.overlay.overlay.page.clock" title={t('overlay.page.clock')}>
+                <Switch checked={o.showClock} label={t('overlay.page.clock')} onChange={(v) => save({ showClock: v })} />
+              </SettingRow>
+              <LatencyBadgeSwitch searchId="latbadge.switch" choice={o.showLatencyBadges} onChange={(v) => save({ showLatencyBadges: v })} /> {/* latbadge */}
+              <BoundBadgeSwitch searchId="bound.switch" choice={o.showBoundBadge} onChange={(v) => save({ showBoundBadge: v })} /> {/* bound */}
             </Rows>
-          </Card>
-        </CardGrid>
+            {notes.length > 0 && (
+              <Notice tone="info" title={t('overlay.page.whyMissing')}>
+                <ul style={{ margin: 0, paddingLeft: 18 }}>
+                  {notes.map((n) => (
+                    <li key={n}>{n}</li>
+                  ))}
+                </ul>
+              </Notice>
+            )}
+          </div>
+        </Card>
+      </Section>
+
+      <Section title={t('overlay.page.look')} searchId="overlay.look">
+        <Card>
+          <Rows>
+            <SettingRow title={t('overlay.page.corner')}>
+              <div className="corner-picker" role="group" aria-label={t('overlay.page.cornerGroup')}>
+                {CORNERS.map((id) => (
+                  <button key={id} type="button" aria-pressed={o.position === id} onClick={() => save({ position: id })}>
+                    {t(`overlay.corner.${id}`)}
+                  </button>
+                ))}
+              </div>
+            </SettingRow>
+            {/* ovtheme: begin */}
+            <SettingRow searchId="ovtheme.colors" title={t('overlay.page.colors')} help={t('overlay.page.colorsHint')}>
+              <Segmented<OverlayColorMode>
+                label={t('overlay.page.colors')}
+                value={o.colors ?? 'theme'}
+                options={[
+                  { value: 'theme', label: t('overlay.page.colorsTheme') },
+                  { value: 'classic', label: t('overlay.page.colorsClassic') }
+                ]}
+                onChange={(colors) => save({ colors })}
+              />
+            </SettingRow>
+            {/* ovtheme: end */}
+            <SettingRow title={t('overlay.page.opacity', { value: fmt.percent(Math.round(o.opacity * 100)) })}>
+              <Slider id="ov-opacity" className="ov-range" min={30} max={100} step={5} aria-label={t('overlay.page.opacity', { value: fmt.percent(Math.round(o.opacity * 100)) })} value={Math.round(o.opacity * 100)} onChange={(e) => save({ opacity: Number(e.target.value) / 100 })} />
+            </SettingRow>
+            <SettingRow
+              searchId="p.display.overlay.overlay.page.hotkey"
+              title={t('overlay.page.hotkey')}
+              desc={t('overlay.page.hotkeyHint')}
+              extra={status.hotkeys.overlay && <Notice tone="warn">{status.hotkeys.overlay}</Notice>}
+            >
+              <HotkeyInput label={t('overlay.page.hotkeyLabel')} value={o.hotkey} onChange={(hotkey) => save({ hotkey })} />
+            </SettingRow>
+          </Rows>
+        </Card>
       </Section>
 
       <Section title={t('overlay.lyt.sec.quick')} sub={t('overlay.lyt.sec.quickSub')}>

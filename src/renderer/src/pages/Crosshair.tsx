@@ -15,9 +15,8 @@ import { CrosshairGameChoice } from '../components/CrosshairGame'
 import { Designer } from './crosshair/Designer'
 import { PresetLibrary } from './crosshair/PresetLibrary'
 import { NativeHelpers } from './crosshair/NativeHelpers'
-import { CrosshairSettings } from './crosshair/CrosshairSettings'
 import { BasicMaker } from './crosshair/BasicMaker' // xhairbasic
-import { AdsHideCard } from './crosshair/AdsHide' // adshide
+import { CrosshairOptions } from './crosshair/AdsHide' // adshide
 
 interface DesignerState {
   spec: CrosshairSpec
@@ -221,9 +220,8 @@ export function CrosshairPage(): ReactNode {
         </Card>
       </Section>
 
-      <Section title={t('crosshair.lyt.sec.options')} sub={t('crosshair.lyt.sec.optionsSub')}>
-        <AdsHideCard /> {/* adshide */}
-        <Level min="advanced"><CrosshairSettings /></Level>
+      <Section title={t('crosshair.lyt.sec.options')} sub={t('crosshair.lyt.sec.optionsSub')} searchId="adshide.card">
+        <CrosshairOptions /> {/* adshide + crosshair settings: one list, the Advanced rows in a fold */}
       </Section>
     </Page>
   )

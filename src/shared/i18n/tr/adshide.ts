@@ -7,6 +7,7 @@ export const adshide = {
   'card.enable': 'Nişan alırken nişangahı gizle',
   'card.enableDesc': 'Bir fare tuşunu basılı tuttuğunuzda, örneğin dürbünle nişan alırken, nişangah kaybolur ve dürbünün üstünde durmaz. Vizor yalnızca tuşun basılı olup olmadığını okur; tıklamalarınız oyuna değişmeden gider.',
   'card.button': 'Tuş',
+  'card.aimButton': 'Nişan tuşu',
   'card.buttonHint': 'Oyunda nişan almak için kullandığınız tuş.',
   'button.right': 'Sağ fare tuşu',
   'button.middle': 'Orta fare tuşu (tekerlek tıklaması)',

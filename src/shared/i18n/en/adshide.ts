@@ -6,6 +6,7 @@ export const adshide = {
   'card.enable': 'Hide the crosshair while I aim',
   'card.enableDesc': 'While you hold a mouse button, for example to aim down sights, the crosshair disappears so it does not sit on top of the scope. Vizor only reads whether the button is down; your clicks still go to the game unchanged.',
   'card.button': 'Button',
+  'card.aimButton': 'Aim button',
   'card.buttonHint': 'The button you aim with in the game.',
   'button.right': 'Right mouse button',
   'button.middle': 'Middle mouse button (wheel click)',
