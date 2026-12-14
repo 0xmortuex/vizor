@@ -3,7 +3,7 @@
  * never following links: a directory entry that is a symbolic link or a
  * junction is reported as a link and is not entered.
  */
-import fs from 'node:fs'
+import { plainFs as fs } from './plain-fs'
 import { t } from '../i18n'
 
 export interface DirEntry {

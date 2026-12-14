@@ -8,7 +8,7 @@
  * folder, the cleaner and the space viewer work ONLY inside it (and delete
  * there directly), so a probe can exercise them without touching this PC.
  */
-import fs from 'node:fs'
+import { plainFs as fs } from './plain-fs'
 import path from 'node:path'
 import {
   type CleanCategoryId,
@@ -64,6 +64,8 @@ export interface ToolsServiceDeps {
   log: (line: string) => void
 }
 
+/** The errno Node reports for a BitLocker-locked drive (HRESULT 0x80310000 as a signed number). */
+const FVE_E_LOCKED_VOLUME = -2144272384
 
 function realRealpathSync(p: string): string {
   return fs.realpathSync.native(p)
@@ -338,6 +340,8 @@ export class ToolsService {
         const code = (err as NodeJS.ErrnoException).code
         // A letter with no drive, or a drive with no disc/card in it, is simply not listed.
         if (code === 'ENOENT' || code === 'ENXIO' || code === 'EIO' || code === 'EPERM' || code === 'EACCES' || code === 'UNKNOWN') continue
+        // A drive locked by BitLocker (FVE_E_LOCKED_VOLUME, 0x80310000) can't be read until it is unlocked: not listed either.
+        if ((err as NodeJS.ErrnoException).errno === FVE_E_LOCKED_VOLUME) continue
         throw err
       }
     }

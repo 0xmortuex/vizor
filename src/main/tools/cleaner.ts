@@ -7,7 +7,7 @@
  * list, Program Files, documents, downloads, desktop, cookies, history and
  * logins of any browser (only the cache folders are listed).
  */
-import fs from 'node:fs'
+import { plainFs as fs } from './plain-fs'
 import path from 'node:path'
 import type { CleanCategory, CleanCategoryId, CleanFileList, CleanFileRow, CleanMode, CleanResult, CleanSkipped } from '../../shared/tools'
 import { AllowList, PathRefusedError, foldAscii, type AllowedRoot, type RealPathFn } from './allowlist'
