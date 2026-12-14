@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vizor: richer directions (v4)</title>
+<style>
+/* Preview only, not app code. Same Warm Stone colours, font and icon style in all five; only the structure differs. */
+* { box-sizing:border-box; margin:0; }
+body { font:14px/1.45 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif; background:#22201d; color:#f1ece3; }
+button { font:inherit; color:inherit; }
+svg.i { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+/* picker (not part of the design) */
+.picker { position:sticky; top:0; z-index:20; display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; padding:10px 20px; background:#181614; border-bottom:1px solid #36322c; }
+.picker fieldset { border:0; display:flex; flex-wrap:wrap; gap:3px; align-items:center; padding:0; }
+.picker legend { float:left; margin-right:6px; font-size:12px; color:#bcb2a1; }
+.picker input { position:absolute; opacity:0; }
+.picker span { display:inline-block; padding:5px 10px; border-radius:7px; background:#2c2924; font-size:12.5px; cursor:pointer; }
+.picker input:checked + span { background:#e1caa2; color:#332a1e; font-weight:600; }
+.picker input:focus-visible + span { outline:2px solid #ead9ba; outline-offset:2px; }
+.note { max-width:1320px; margin:10px auto 0; padding:0 20px; font-size:12.5px; color:#bcb2a1; }
+.brief { max-width:1320px; margin:8px auto 10px; padding:0 20px; }
+.brief h2 { font-size:19px; color:#fff; }
+.brief ul { margin:4px 0 0; padding-left:18px; color:#d8cfbf; font-size:13px; }
+.stage { max-width:1320px; margin:0 auto 30px; padding:0 20px; }
+.scaler { transform-origin:top left; }
+.newwords { max-width:1320px; margin:0 auto 40px; padding:0 20px; font-size:12.5px; color:#bcb2a1; }
+
+/* Warm Stone (src/shared/themes.ts) */
+.app { --bg:#514c44; --panel:#615b50; --well:#464139; --raise:#696256; --edge:#948a78; --line:#6f685b; --text:#faf7f0; --muted:#e5dfd3; --dim:#d2c8b7; --acc:#e1caa2; --acc-hi:#ead9ba; --on-acc:#332a1e; --ok:#9be3a8; --warn:#ffd27a;
+  position:relative; width:1280px; height:800px; overflow:hidden; border-radius:10px; display:flex; flex-direction:column; background:var(--bg); color:var(--text); box-shadow:0 30px 70px -30px rgba(0,0,0,.85); }
+.app :focus-visible { outline:2px solid #fff3d9; outline-offset:2px; }
+.muted { color:var(--muted); }
+.logo { display:flex; align-items:center; gap:8px; font-weight:700; font-size:15px; flex:none; }
+.logo svg { width:22px; height:22px; }
+h1, h2, h3 { font-family:'Segoe UI Variable Display','Segoe UI',sans-serif; font-weight:600; }
+
+/* shared controls */
+.sw { position:relative; width:44px; height:24px; border-radius:12px; border:0; background:var(--well); box-shadow:inset 0 0 0 1.5px var(--edge); flex:none; cursor:pointer; }
+.sw::after { content:''; position:absolute; top:5px; left:5px; width:14px; height:14px; border-radius:50%; background:var(--edge); }
+.sw[aria-checked='true'] { background:var(--acc); box-shadow:none; }
+.sw[aria-checked='true']::after { left:25px; background:var(--on-acc); }
+.seg { display:inline-flex; padding:3px; border-radius:10px; background:var(--well); box-shadow:inset 0 0 0 1px var(--edge); }
+.seg button { border:0; background:transparent; padding:5px 12px; border-radius:8px; font-size:13px; cursor:pointer; white-space:nowrap; }
+.seg button[aria-pressed='true'] { background:var(--acc); color:var(--on-acc); font-weight:600; }
+.sel { display:inline-flex; align-items:center; justify-content:space-between; gap:10px; max-width:100%; min-height:34px; padding:5px 12px; border-radius:9px; border:0; background:var(--well); box-shadow:inset 0 0 0 1px var(--edge); font-size:13px; text-align:left; cursor:pointer; }
+.sel span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.slider { display:inline-block; width:180px; height:6px; border-radius:3px; background:linear-gradient(90deg, var(--acc) var(--v), var(--well) var(--v)); box-shadow:inset 0 0 0 1px var(--edge); vertical-align:middle; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:34px; padding:5px 14px; border-radius:9px; border:1px solid var(--edge); background:transparent; font-weight:600; font-size:13.5px; cursor:pointer; white-space:nowrap; }
+.btn.primary { background:var(--acc); border-color:var(--acc); color:var(--on-acc); }
+.btn[aria-disabled='true'] { border-style:dashed; color:var(--dim); cursor:not-allowed; }
+.btn.big { min-height:44px; padding:8px 22px; font-size:15px; }
+.why { display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--dim); margin-top:4px; }
+.why svg.i { width:14px; height:14px; }
+.pill { display:inline-flex; align-items:center; gap:6px; padding:2px 9px; border-radius:20px; font-size:12px; background:var(--well); color:var(--muted); white-space:nowrap; }
+.pill.ok { color:var(--ok); } .pill.warn { color:var(--warn); }
+.pill .d { width:7px; height:7px; border-radius:50%; background:currentColor; }
+.art { display:grid; place-items:center; color:#fff; font-weight:800; letter-spacing:.5px; }
+.art.rb { background:linear-gradient(135deg,#d64b3d,#7a2a22); }
+.art.va { background:linear-gradient(135deg,#ff5a5f,#3b1d24); }
+.art.er { background:linear-gradient(135deg,#c9a35a,#3e3220); }
+.art.cs { background:linear-gradient(135deg,#e8a33b,#2f3a4a); }
+
+/* rows (used by 2, 4 and 5 in different shells) */
+.rows { border-radius:12px; background:var(--panel); }
+.row { display:flex; align-items:center; gap:16px; min-height:64px; padding:10px 18px; }
+.row + .row { border-top:1px solid var(--line); }
+.row .ic { display:grid; place-items:center; width:36px; height:36px; border-radius:9px; background:var(--well); flex:none; }
+.row .t { flex:1; min-width:0; }
+.row .t b { display:block; font-weight:600; font-size:15px; }
+.row .t small { display:block; color:var(--muted); font-size:13px; }
+.row .val { color:var(--muted); font-size:13.5px; white-space:nowrap; }
+.row.link { cursor:pointer; }
+.grouptitle { font-size:14px; font-weight:600; margin:22px 0 8px; }
+.grouptitle:first-child { margin-top:0; }
+
+/* findings (each option frames them its own way) */
+.find { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:4px 14px; align-items:start; padding:16px 18px; }
+.find + .find { border-top:1px solid var(--line); }
+.find .sev { width:10px; height:10px; margin-top:6px; border-radius:50%; background:var(--warn); }
+.find .sev.bad { background:#ff9a8a; }
+.find .grp { font-size:12px; color:var(--dim); }
+.find b { display:block; font-size:15px; }
+.find p { color:var(--muted); font-size:13px; }
+.find .acts { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+
+/* ====== v4 shared: richer controls and motion */
+@property --p { syntax:'<number>'; inherits:false; initial-value:0; }
+.sw::after { transition:left .22s cubic-bezier(.3,1.4,.5,1), background .2s; }
+.sw { transition:background .2s, box-shadow .2s; }
+.btn { transition:transform .12s, background .15s, border-color .15s; }
+.btn:not([aria-disabled='true']):hover { transform:translateY(-1px); border-color:var(--acc); }
+.btn:not([aria-disabled='true']):active { transform:translateY(1px); }
+.seg button { transition:background .18s, color .18s; }
+.row { transition:background .15s; }
+.row:hover { background:color-mix(in srgb, var(--raise) 45%, transparent); }
+.rows { overflow:hidden; }
+.ic { display:grid; place-items:center; width:32px; height:32px; border-radius:9px; flex:none; }
+.ic.tn { background:color-mix(in srgb, var(--tint) 24%, var(--well)) !important; color:var(--tint); }
+.page > * { animation:rise .4s cubic-bezier(.2,.8,.2,1) both; }
+.page > :nth-child(2) { animation-delay:.05s } .page > :nth-child(3) { animation-delay:.1s } .page > :nth-child(4) { animation-delay:.15s } .page > :nth-child(5) { animation-delay:.2s } .page > :nth-child(n+6) { animation-delay:.25s }
+@keyframes rise { from { opacity:0; transform:translateY(10px); } }
+.rng { -webkit-appearance:none; appearance:none; width:200px; height:6px; border-radius:3px; background:linear-gradient(90deg, var(--acc) var(--v), var(--well) var(--v)); box-shadow:inset 0 0 0 1px var(--edge); cursor:pointer; }
+.rng::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--acc-hi); box-shadow:0 0 0 4px color-mix(in srgb, var(--acc) 30%, transparent); transition:transform .15s; }
+.rng:hover::-webkit-slider-thumb { transform:scale(1.15); }
+.rngv { min-width:38px; text-align:right; font-variant-numeric:tabular-nums; color:var(--muted); font-size:13px; }
+.meter { display:inline-flex; align-items:flex-end; gap:3px; height:26px; }
+.meter i { width:4px; height:var(--h); border-radius:2px; background:linear-gradient(var(--warn), var(--ok) 60%); animation:bar .9s ease-in-out var(--d) infinite alternate; transform-origin:bottom; }
+@keyframes bar { from { transform:scaleY(.25); } }
+.resprev { display:inline-grid; place-items:center; width:96px; height:56px; border-radius:7px; background:#1d1b18; box-shadow:inset 0 0 0 2px var(--edge); flex:none; }
+.resprev .img { display:grid; place-items:center; width:100%; height:100%; border-radius:5px; background:linear-gradient(135deg,#d64b3d,#7a2a22); color:#fff; font-size:11px; font-weight:700; animation:stretch 2.6s ease-in-out infinite alternate; }
+@keyframes stretch { from { transform:scaleX(.75); } 40% { transform:scaleX(.75); } }
+.eq { width:100%; height:70px; }
+.eq path.c { fill:none; stroke:var(--acc); stroke-width:2.5; stroke-dasharray:400; animation:draw 1.2s ease-out both; }
+.eq path.f { fill:color-mix(in srgb, var(--acc) 18%, transparent); stroke:none; }
+.eq line { stroke:var(--line); stroke-width:1; }
+@keyframes draw { from { stroke-dashoffset:400; } }
+.spark { width:84px; height:26px; } .spark polyline { fill:none; stroke:var(--ok); stroke-width:2; stroke-dasharray:200; animation:draw 1.4s ease-out both; }
+.ring2 { --p:0; display:grid; place-items:center; width:var(--sz,84px); height:var(--sz,84px); border-radius:50%; flex:none; background:radial-gradient(closest-side, var(--panel) 78%, transparent 80% 100%), conic-gradient(var(--rc, var(--warn)) calc(var(--p) * 1%), var(--well) 0); animation:fill 1.1s cubic-bezier(.2,.8,.2,1) both; }
+.ring2 b { font-size:calc(var(--sz,84px) * .24); font-variant-numeric:tabular-nums; }
+@keyframes fill { from { --p:0; } }
+.pcs { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.pc { display:flex; flex-direction:column; gap:6px; padding:14px; border-radius:12px; border:0; background:var(--well); text-align:left; cursor:pointer; box-shadow:inset 0 0 0 1.5px var(--line); transition:box-shadow .2s, transform .15s; }
+.pc:hover { transform:translateY(-2px); }
+.pc[aria-checked='true'] { box-shadow:inset 0 0 0 2px var(--acc), 0 8px 24px -12px var(--acc); }
+.pc .pi { display:grid; place-items:center; width:34px; height:34px; border-radius:9px; background:color-mix(in srgb, var(--tint) 24%, var(--panel)); color:var(--tint); }
+.pc b { font-size:15px; } .pc small { color:var(--muted); font-size:12.5px; line-height:1.35; }
+.dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 0 var(--ok); animation:pulse 1.8s infinite; }
+@keyframes pulse { 70% { box-shadow:0 0 0 7px transparent; } }
+.badge { margin-left:auto; min-width:20px; padding:0 6px; border-radius:10px; background:var(--well); font-size:11.5px; text-align:center; color:var(--muted); }
+.badge.warn { background:color-mix(in srgb, var(--warn) 25%, var(--well)); color:var(--warn); }
+.thumb { width:40px; height:40px; border-radius:10px; font-size:13px; flex:none; }
+@media (prefers-reduced-motion:reduce) { .app *, .app *::after { animation:none !important; transition:none !important; } }
+
+/* side bar shared by A, B, C (option 2's structure) */
+.sb { flex-direction:row; }
+.sb .side { width:264px; flex:none; display:flex; flex-direction:column; gap:3px; padding:18px 12px; background:var(--well); }
+.sb .side .logo { padding:4px 10px 14px; }
+.sb .search { display:flex; align-items:center; gap:8px; height:36px; padding:0 12px; margin-bottom:10px; border-radius:9px; background:var(--bg); color:var(--dim); font-size:13px; }
+.sb .nav { position:relative; display:flex; align-items:center; gap:12px; width:100%; min-height:40px; padding:6px 12px; border-radius:9px; border:0; background:transparent; text-align:left; font-size:14px; cursor:pointer; color:var(--muted); transition:background .15s, color .15s; }
+.sb .nav:hover { background:color-mix(in srgb, var(--panel) 60%, transparent); color:var(--text); }
+.sb .nav .ni { display:grid; place-items:center; width:28px; height:28px; border-radius:8px; background:color-mix(in srgb, var(--tint) 20%, transparent); color:var(--tint); }
+.sb .nav[aria-current='page'] { background:var(--panel); color:var(--text); font-weight:600; }
+.sb .nav[aria-current='page']::before { content:''; position:absolute; left:0; top:10px; bottom:10px; width:3px; border-radius:2px; background:var(--acc); animation:grow .3s ease-out; }
+@keyframes grow { from { transform:scaleY(0); } }
+.sb .side .foot { margin-top:auto; display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:10px; background:var(--bg); font-size:12.5px; color:var(--muted); }
+.sb .main { flex:1; min-width:0; overflow:auto; padding:24px 36px; }
+.crumb { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--dim); }
+.crumb svg.i { width:14px; height:14px; }
+
+/* ====== A · Settings app, polished: hero header + icon rows with live controls */
+.oA .head { display:flex; align-items:center; gap:18px; margin-bottom:20px; }
+.oA .head .hico { display:grid; place-items:center; width:60px; height:60px; border-radius:16px; background:color-mix(in srgb, var(--tint) 28%, var(--panel)); color:var(--tint); flex:none; }
+.oA .head .hico svg.i { width:30px; height:30px; }
+.oA .head .hico.art { background:linear-gradient(135deg,#d64b3d,#7a2a22); color:#fff; font-size:20px; }
+.oA .head h1 { font-size:30px; line-height:1.1; }
+.oA .head .acts { margin-left:auto; display:flex; gap:8px; align-items:center; }
+.oA .inner { max-width:940px; }
+.oA .ready { display:flex; align-items:center; gap:22px; padding:20px 22px; border-radius:14px; background:var(--panel); margin-bottom:6px; }
+.oA .ready .t { flex:1; }
+.oA .ready h2 { font-size:22px; }
+
+/* ====== B · Settings app, cards: same side bar, sections become rich cards */
+.oB .inner { max-width:980px; }
+.oB h1 { font-size:28px; margin:4px 0 18px; display:flex; align-items:center; gap:12px; }
+.oB .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
+.oB .card { border-radius:16px; background:var(--panel); padding:18px; display:flex; flex-direction:column; gap:14px; transition:transform .2s, box-shadow .2s; }
+.oB .card:hover { transform:translateY(-2px); box-shadow:0 14px 30px -18px rgba(0,0,0,.7); }
+.oB .card.span { grid-column:span 2; }
+.oB .card h3 { display:flex; align-items:center; gap:10px; font-size:16px; }
+.oB .card h3 .ic { display:grid; place-items:center; width:32px; height:32px; border-radius:9px; }
+.oB .card h3 .r { margin-left:auto; font-family:'Segoe UI Variable Text','Segoe UI'; font-weight:400; }
+.oB .line { display:flex; align-items:center; justify-content:space-between; gap:14px; font-size:14px; }
+.oB .line small { display:block; color:var(--muted); font-size:12.5px; }
+
+/* ====== C · Settings app + live bar and folding Advanced sections */
+.oC .main { padding:0; display:flex; flex-direction:column; }
+.oC .live { display:flex; align-items:center; gap:10px; padding:12px 36px; border-bottom:1px solid var(--line); background:color-mix(in srgb, var(--well) 50%, var(--bg)); flex:none; }
+.oC .chip2 { display:flex; align-items:center; gap:10px; height:44px; padding:0 14px; border-radius:12px; border:0; background:var(--panel); font-size:13px; cursor:pointer; white-space:nowrap; transition:background .15s; }
+.oC .chip2:hover { background:var(--raise); }
+.oC .chip2 small { color:var(--muted); }
+.oC .scroll { flex:1; overflow:auto; padding:22px 36px; }
+.oC .inner { max-width:920px; }
+.oC h1 { font-size:28px; margin:4px 0 18px; }
+.oC details { margin-top:14px; border-radius:12px; background:var(--panel); }
+.oC summary { display:flex; align-items:center; gap:10px; min-height:52px; padding:0 18px; cursor:pointer; list-style:none; font-weight:600; }
+.oC summary::-webkit-details-marker { display:none; }
+.oC summary .chev { margin-left:auto; transition:transform .25s; }
+.oC details[open] summary .chev { transform:rotate(90deg); }
+.oC details[open] > .rows { animation:rise .3s ease-out; border-radius:0 0 12px 12px; border-top:1px solid var(--line); }
+.oC .find .todo { margin-top:8px; padding:10px 12px; border-radius:9px; background:var(--well); font-size:13px; }
+
+/* ====== D · Phone-app style: large title, centred column, bottom tab bar */
+.oD .top { display:flex; align-items:flex-end; gap:12px; padding:22px 0 12px; width:760px; margin:0 auto; flex:none; }
+.oD .top h1 { font-size:34px; line-height:1; }
+.oD .top .r { margin-left:auto; display:flex; gap:8px; }
+.oD .body { flex:1; overflow:auto; }
+.oD .col { width:760px; margin:0 auto; padding-bottom:24px; }
+.oD .sec { margin:18px 0 8px; font-size:13px; font-weight:600; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; }
+.oD .inset { border-radius:16px; background:var(--panel); overflow:hidden; }
+.oD .carousel { display:flex; gap:14px; overflow-x:auto; padding:2px 2px 8px; scrollbar-width:none; }
+.oD .gcard { flex:none; width:200px; border-radius:16px; overflow:hidden; background:var(--panel); border:0; padding:0; text-align:left; cursor:pointer; transition:transform .2s; }
+.oD .gcard:hover { transform:translateY(-3px) scale(1.01); }
+.oD .gcard .art { height:112px; font-size:30px; }
+.oD .gcard div { padding:10px 12px; } .oD .gcard b { display:block; }
+.oD .hero2 { display:flex; align-items:center; gap:20px; padding:22px; border-radius:20px; background:var(--panel); }
+.oD .hero2 .t { flex:1; } .oD .hero2 h2 { font-size:22px; }
+.oD .banner3 { position:relative; height:180px; border-radius:20px; overflow:hidden; display:flex; align-items:flex-end; justify-content:space-between; padding:20px 22px; }
+.oD .banner3 .art { position:absolute; inset:0; font-size:90px; justify-content:end; padding-right:40px; }
+.oD .banner3 > :not(.art) { position:relative; } .oD .banner3 h2 { font-size:32px; color:#fff; }
+.oD .tabbar { position:relative; display:flex; justify-content:center; gap:0; height:72px; flex:none; background:var(--well); border-top:1px solid var(--line); }
+.oD .tab { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; width:120px; border:0; background:transparent; color:var(--dim); font-size:12px; cursor:pointer; transition:color .2s; }
+.oD .tab svg.i { width:22px; height:22px; }
+.oD .tab[aria-current='page'] { color:var(--acc-hi); font-weight:600; }
+.oD .tabbar .ind { position:absolute; top:8px; height:56px; width:104px; border-radius:16px; background:var(--panel); left:calc(50% - 300px + var(--x) * 120px + 8px); transition:left .35s cubic-bezier(.3,1.3,.5,1); }
+
+/* ====== E · Widgets: icon rail + board of mixed-size live widgets */
+.oE { flex-direction:row; }
+.oE .rail { width:84px; flex:none; display:flex; flex-direction:column; align-items:center; gap:4px; padding:16px 0; background:var(--well); }
+.oE .rail .logo { padding:0 0 14px; } .oE .rail .logo span { display:none; }
+.oE .rb2 { display:flex; flex-direction:column; align-items:center; gap:4px; width:70px; padding:9px 0; border-radius:12px; border:0; background:transparent; color:var(--dim); font-size:11.5px; cursor:pointer; transition:background .15s, color .15s; }
+.oE .rb2 svg.i { width:22px; height:22px; }
+.oE .rb2:hover { color:var(--text); }
+.oE .rb2[aria-current='page'] { background:var(--panel); color:var(--acc-hi); font-weight:600; }
+.oE .main { flex:1; min-width:0; overflow:auto; padding:22px 26px; }
+.oE h1 { font-size:26px; margin-bottom:16px; display:flex; align-items:center; gap:12px; }
+.oE .board { display:grid; grid-template-columns:repeat(4, 1fr); grid-auto-rows:minmax(170px, auto); gap:16px; }
+.oE .w { display:flex; flex-direction:column; gap:12px; padding:18px; border-radius:22px; background:var(--panel); overflow:hidden; transition:transform .2s, box-shadow .2s; }
+.oE .w:hover { transform:translateY(-2px); box-shadow:0 16px 30px -18px rgba(0,0,0,.7); }
+.oE .w.c2 { grid-column:span 2; } .oE .w.c3 { grid-column:span 3; } .oE .w.c4 { grid-column:span 4; } .oE .w.r2 { grid-row:span 2; }
+.oE .w .wh { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--muted); }
+.oE .w .wh .r { margin-left:auto; font-weight:400; }
+.oE .w .big { font-family:'Segoe UI Variable Display','Segoe UI'; font-size:22px; font-weight:600; line-height:1.15; }
+.oE .w .line { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:13.5px; }
+.oE .w .grow { flex:1; }
+.oE .w > .seg, .oE .gw .in > .seg, .oB .card > .seg { align-self:flex-start; }
+.oE .gw { position:relative; padding:0; }
+.oE .gw .art { height:170px; font-size:64px; }
+.oE .gw .in { padding:16px 18px; display:flex; flex-direction:column; gap:12px; flex:1; }
+.oE .whead { position:relative; display:flex; align-items:flex-end; justify-content:space-between; min-height:170px; padding:22px; overflow:hidden; }
+.oE .whead .art { position:absolute; inset:0; font-size:100px; justify-content:end; padding-right:50px; }
+.oE .whead > :not(.art) { position:relative; } .oE .whead h2 { font-size:36px; color:#fff; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="v" viewBox="0 0 24 24"><path d="M3 5h4.2L12 15l4.8-10H21l-7.4 15h-3.2z" fill="currentColor" stroke="none"/></symbol>
+  <!-- lucide-style outlines (the app uses lucide-react) -->
+  <symbol id="gamepad" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><rect x="2" y="6" width="20" height="12" rx="4"/></symbol>
+  <symbol id="rocket" viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1zM12 15l-3-3a22 22 0 0 1 2-3.9A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22 22 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.7 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></symbol>
+  <symbol id="volume" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="steth" viewBox="0 0 24 24"><path d="M11 2v2M5 2v2M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 3v18l15-9z"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
+  <symbol id="dl" viewBox="0 0 24 24"><path d="M12 15V3M7 10l5 5 5-5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/></symbol>
+  <symbol id="gauge" viewBox="0 0 24 24"><path d="m12 14 4-4M3.3 19a10 10 0 1 1 17.4 0"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/></symbol>
+  <symbol id="zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.8-1.6l9.9-10.2a.5.5 0 0 1 .9.5l-1.9 6A1 1 0 0 0 13 10h7a1 1 0 0 1 .8 1.6l-9.9 10.2a.5.5 0 0 1-.9-.5l1.9-6A1 1 0 0 0 11 14z"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+</svg>
+
+<form class="picker" aria-label="Preview controls">
+  <fieldset><legend>Option</legend>
+    <label><input type="radio" name="opt" value="1" checked><span>A · Settings app, polished</span></label>
+    <label><input type="radio" name="opt" value="2"><span>B · Settings app, cards</span></label>
+    <label><input type="radio" name="opt" value="3"><span>C · Settings app + live bar</span></label>
+    <label><input type="radio" name="opt" value="4"><span>D · Phone-app tabs (new)</span></label>
+    <label><input type="radio" name="opt" value="5"><span>E · Widgets (new)</span></label>
+  </fieldset>
+  <fieldset><legend>Screen</legend>
+    <label><input type="radio" name="scr" value="home" checked><span>Home</span></label>
+    <label><input type="radio" name="scr" value="roblox"><span>Roblox setup</span></label>
+    <label><input type="radio" name="scr" value="audio"><span>Audio</span></label>
+    <label><input type="radio" name="scr" value="doctor"><span>Doctor</span></label>
+  </fieldset>
+  <fieldset><legend>Language</legend>
+    <label><input type="radio" name="lang" value="en" checked><span>EN</span></label>
+    <label><input type="radio" name="lang" value="tr"><span>TR</span></label>
+  </fieldset>
+</form>
+<p class="note">Samples: ping, fps, check counts, device names and which game is running are made up. Words come from Vizor's EN/TR catalogs; the few new ones are listed at the bottom. Drawn at 1280×800 and scaled to fit. Switches, sliders, presets and segmented buttons work; meters and rings animate.</p>
+<div class="brief" id="brief"></div>
+<div class="stage"><div class="scaler" id="scaler"></div></div>
+<div class="newwords" id="newwords"></div>
+
+<script>
+// key: [EN, TR, catalog key]. 'NEW' = not in the catalogs yet (listed at the bottom).
+const W = {
+  dashboard: ['Dashboard', 'Genel bakış', 'shell.nav.dashboard'], games: ['Games', 'Oyunlar', 'shell.nav.games'], audio: ['Audio', 'Ses', 'shell.nav.audio'], screen: ['Screen', 'Ekran', 'shell.nav.screen'], doctor: ['Doctor', 'Doktor', 'shell.nav.doctor'], settings: ['Settings', 'Ayarlar', 'settings.title'],
+  gPerf: ['Performance', 'Performans', 'ui.nav.group.performance'], gHealth: ['Devices & health', 'Cihazlar ve sağlık', 'ui.nav.group.health'], gSound: ['Sound', 'Ses', 'ui.nav.group.sound'], gDisp: ['Display', 'Görüntü', 'ui.nav.group.display'],
+  yourGames: ['Your games', 'Oyunlarınız', 'pplay.games.sec.list'], addGame: ['Add game', 'Oyun ekle', 'games.add'], findGame: ['Find a game', 'Bir oyun bulun', 'games.rows.filter'],
+  play: ['Play', 'Oyna', 'launch.ui.play'], running: ['Running', 'Çalışıyor', 'games.running'], notRunning: ['Not running', 'Çalışmıyor', 'games.notRunning'], ready: ['Ready', 'Hazır', 'games.rows.ready'],
+  readyToPlay: ['Ready to play', 'Oynamaya hazır', 'dashboard.ready.ready'], almost: ['Almost ready', 'Neredeyse hazır', 'dashboard.ready.almost'], toFix: ['{count} things to fix', 'Düzeltilecek {count} şey', 'NEW'],
+  setUpHelper: ['Set up the admin helper', 'Yönetici yardımcısını kur', 'dashboard.ready.setUpHelper'], helperErr: ['The admin helper could not start, so the bypass, power plan and DNS do not work.', 'Yönetici yardımcısı başlatılamadı, bu yüzden Bypass, güç planı ve DNS çalışmıyor.', 'dashboard.ready.helperError'],
+  doctorWarn: ['The Doctor has a few things worth a look.', "Doktor'un bakmaya değer birkaç bulgusu var.", 'dashboard.ready.doctorWarn'], openDoctor: ['Open the Doctor', "Doktor'u aç", 'dashboard.ready.openDoctor'],
+  preset: ['Boost preset', 'Hızlandırma ön ayarı', 'games.rows.preset'], safe: ['Safe', 'Güvenli', 'tune.preset.safe.title'], comp: ['Competitive', 'Rekabetçi', 'tune.preset.competitive.title'],
+  compDesc: ['Safe, plus background apps to efficiency mode and the two peripheral power settings.', "Güvenli'ye ek olarak arka plan uygulamalarını verimlilik moduna alır ve iki çevre birimi güç ayarını değiştirir.", 'tune.preset.competitive.desc'],
+  autoBoost: ['Boost automatically when the game starts', 'Oyun başladığında otomatik hızlandırın', 'games.rows.auto'], fineTune: ['Fine-tune boost', 'Hızlandırmayı özelleştirin', 'games.rows.fineTune'], boost: ['Game boost', 'Oyun hızlandırma', 'shell.nav.boost'],
+  bypass: ['Bypass', 'Bypass', 'shell.nav.bypass'], startRoblox: ['Start for Roblox', 'Roblox için başlat', 'dashwarn.auto.roblox.title'], profile: ['Bypass profile', 'Bypass profili', 'dashboard.scenes.bypassProfile'], off: ['Off', 'Kapalı', 'common.bypass.stopped'], on: ['On', 'Açık', 'bypass.page.on'],
+  res: ['Resolution', 'Ekran çözünürlüğü', 'screen.res.title'], stretched: ['stretched', 'gerilmiş', 'screen.res.stretched'], resHint: ['A size narrower than your screen is stretched to fill it.', 'Ekranınızdan dar bir boyut, ekranı dolduracak şekilde gerilir.', 'profiles.ui.resolutionHint'],
+  overlay: ['FPS overlay', 'FPS katmanı', 'games.rows.overlay'], crosshair: ['Crosshair', 'Nişangah', 'shell.nav.crosshair'], mic: ['Microphone', 'Mikrofon', 'dashboard.quick.label.mic'], micOff: ['Microphone off', 'Mikrofon kapalı', 'audio.strip.off'], showing: ['Showing', 'Gösteriliyor', 'dashboard.quick.showing'], hidden: ['Hidden', 'Gizli', 'dashboard.quick.hidden'],
+  micDevices: ['Microphone devices', 'Mikrofon cihazları', 'audio.routing.devicesTitle'], sendTo: ['Send to (pick this as your mic in Discord)', "Gönderilecek yer (Discord'da mikrofon olarak bunu seçin)", 'mic.devices.sendTo'],
+  noise: ['Noise suppression', 'Gürültü engelleme', 'audio.vfx.noise.title'], rnnoise: ['Standard (RNNoise)', 'Standart (RNNoise)', 'audio.vfx.debug.suppressorStandard'], strength: ['Strength', 'Güç', 'screen.eye.strength'],
+  gameEq: ['Game EQ', 'Oyun EQ', 'footeq.title'], hpEq: ['Headphone EQ', 'Kulaklık EQ', 'hpeq.title'], eqPreset: ['Preset', 'Ön ayar', 'footeq.preset'], yourVoice: ['Your voice', 'Sesiniz', 'audio.strip.yourVoice'], pClear: ['Clear', 'Net', 'mic.preset.Clear'], pNatural: ['Natural', 'Doğal', 'mic.preset.Natural'], pLoud: ['Loud', 'Yüksek', 'mic.preset.Loud'],
+  tMic: ['Microphone', 'Mikrofon', 'audio.tab.microphone'], tBoard: ['Soundboard', 'Ses paneli', 'audio.tab.soundboard'], tMixer: ['App volumes', 'Uygulama ses düzeyleri', 'audio.tab.mixer'],
+  passed: ['{count} passed', '{count} geçti', 'doctor.page.passed'], toLook: ['{count} to look at', '{count} bakılmalı', 'doctor.page.toLook'], checkAgain: ['Check again', 'Yeniden denetle', 'doctor.page.checkAgain'],
+  gHelper: ['Admin helper', 'Yönetici yardımcısı', 'doctor.group.helper'], gAudio: ['Microphone and sound', 'Mikrofon ve ses', 'doctor.group.audio'], notSetUp: ['Not set up', 'Kurulmadı', 'common.helper.notInstalled'],
+  cable: ['Virtual audio cable (VB-Cable)', 'Sanal ses kablosu (VB-Cable)', 'doctor.checks.cableTitle'], notInstalled: ['{name} is not installed', '{name} yüklü değil', 'deps.card.title'], download: ['Download', 'İndir', 'deps.button.download'],
+  disconnects: ['Audio device disconnects', 'Ses aygıtı bağlantı kopmaları', 'devwatch.card.title'], usbFix: ['Turn off USB power saving for this device', 'Bu aygıt için USB güç tasarrufunu kapatın', 'devwatch.fix.button'], needsHelper: ['Needs the admin helper.', 'Yönetici yardımcısı gerekir.', 'tune.ui.needsHelper'],
+  explain: ['Explain this', 'Bunu açıkla', 'insights.coach.ui.explain'], back: ['Back', 'Geri', 'space.back'], search: ['Search', 'Ara', 'NEW'], more: ['More options', 'Diğer seçenekler', 'games.rows.more'], sample: ['Arctis Nova 5 mic', 'Arctis Nova 5 mikrofonu', 'NEW'],
+  disc: ['3 disconnects today', 'Bugün 3 kopma', 'NEW'], cableWhy: ['The microphone, audio routing and the soundboard send sound to a virtual cable. Windows has none built in.', "Mikrofon, ses yönlendirme ve ses paneli sesi sanal bir kabloya gönderir. Windows'ta yerleşik bir sanal kablo yoktur.", 'deps.vbcable.why'],
+  advanced: ['Advanced', 'Gelişmiş', 'ui.level.advanced'], whatToDo: ['What to do:', 'Ne yapmalı:', 'doctor.page.whatToDo'],
+  safeDesc: ["Only changes to this PC's power setting and the game itself. Nothing about other programs.", 'Yalnızca bu bilgisayarın güç ayarında ve oyunun kendisinde değişiklik yapar. Diğer programlara dokunmaz.', 'tune.preset.safe.desc']
+}
+let L = 'en'
+const t = (k, v = {}) => { const e = W[k]; if (!e) throw new Error('missing word ' + k); let s = e[L === 'en' ? 0 : 1]; for (const [a, b] of Object.entries(v)) s = s.replace('{' + a + '}', b); return s }
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+const I = (id) => `<svg class="i"><use href="#${id}"/></svg>`
+const logo = () => `<span class="logo"><svg><use href="#v"/></svg>Vizor</span>`
+const sw = (on, label) => `<button type="button" class="sw" role="switch" aria-checked="${on}" aria-label="${esc(label)}"></button>`
+const seg = (items, on, label) => `<span class="seg" role="group" aria-label="${esc(label)}">${items.map((x) => `<button type="button" aria-pressed="${x === on}">${esc(x)}</button>`).join('')}</span>`
+const sel = (txt, label) => `<button type="button" class="sel" aria-label="${esc(label)}"><span>${esc(txt)}</span>▾</button>`
+const slider = (v, label) => `<span class="slider" style="--v:${v}%" role="slider" tabindex="0" aria-label="${esc(label)}" aria-valuenow="${v}"></span>`
+const resVal = () => `1440 × 1080 · ${t('stretched')}`
+const GAMES = [['rb', 'RB', 'Roblox', 'notRunning'], ['va', 'VA', 'Valorant', 'running'], ['er', 'ER', 'ELDEN RING', 'notRunning'], ['cs', 'CS', 'Counter-Strike 2', 'notRunning']]
+
+// the 3 doctor findings, same content everywhere; the third fix is disabled with its reason
+const findings = () => [
+  { grp: t('gHelper'), title: `${t('gHelper')}: ${t('notSetUp')}`, text: t('helperErr'), bad: true, fix: `<button type="button" class="btn primary">${esc(t('setUpHelper'))}</button>` },
+  { grp: t('gAudio'), title: t('cable'), text: t('cableWhy'), fix: `<button type="button" class="btn primary">${I('dl')} ${esc(t('download'))}</button>` },
+  { grp: t('gAudio'), title: t('disconnects'), text: t('disc'), fix: `<button type="button" class="btn" aria-disabled="true">${I('lock')} ${esc(t('usbFix'))}</button><span class="why">${I('lock')}${esc(t('needsHelper'))}</span>` }
+]
+const findList = () => findings().map((f) => `<div class="find"><span class="sev ${f.bad ? 'bad' : ''}"></span><div><span class="grp">${esc(f.grp)}</span><b>${esc(f.title)}</b><p>${esc(f.text)}</p></div><div class="acts">${f.fix}</div></div>`).join('')
+const docSummary = () => `<span class="pill ok"><span class="d"></span>${esc(t('passed', { count: 83 }))}</span> <span class="pill warn"><span class="d"></span>${esc(t('toLook', { count: 3 }))}</span>`
+
+// ====== v4 shared helpers: richer controls
+const TINT = { boost: '#e9b872', bypass: '#8fc1e8', disp: '#b9a2e6', audio: '#9be3a8', health: '#ff9a8a', games: '#e1caa2', set: '#d2c8b7' }
+const ic = (icon, tint) => `<span class="ic tn" style="--tint:${TINT[tint]}">${I(icon)}</span>`
+const R = (icon, tint, title, sub, ctl) => `<div class="row">${icon ? ic(icon, tint) : ''}<div class="t"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>${ctl}</div>`
+const range = (v, label) => `<span style="display:inline-flex;align-items:center;gap:10px"><input type="range" class="rng" min="0" max="100" value="${v}" aria-label="${esc(label)}" style="--v:${v}%"><span class="rngv">${v}%</span></span>`
+const meter = () => `<span class="meter" role="img" aria-label="${esc(t('yourVoice'))}">${Array.from({ length: 16 }, (_, i) => `<i style="--d:${(i * 137) % 900}ms;--h:${35 + ((i * 53) % 65)}%"></i>`).join('')}</span>`
+const resPrev = () => `<span class="resprev" aria-hidden="true"><span class="img">4:3</span></span>`
+const eqCurve = () => `<svg class="eq" viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="35" x2="300" y2="35"/><path class="f" d="M0 40 C40 40 50 22 80 24 S130 44 160 40 S220 18 250 22 S290 34 300 34 V70 H0Z"/><path class="c" d="M0 40 C40 40 50 22 80 24 S130 44 160 40 S220 18 250 22 S290 34 300 34"/></svg>`
+const spark = () => `<svg class="spark" viewBox="0 0 84 26" aria-hidden="true"><polyline points="0,18 8,14 16,16 24,9 32,12 40,7 48,10 56,6 64,9 72,5 84,8"/></svg>`
+const ring = (p, label, sz = 84, rc = '') => `<span class="ring2" style="--p:${p};--sz:${sz}px;${rc ? `--rc:${rc}` : ''}"><b>${esc(label)}</b></span>`
+const presets = () => `<div class="pcs" role="radiogroup" aria-label="${esc(t('preset'))}"><button type="button" class="pc" role="radio" aria-checked="false" style="--tint:${TINT.bypass}"><span class="pi">${I('shield')}</span><b>${esc(t('safe'))}</b><small>${esc(t('safeDesc'))}</small></button><button type="button" class="pc" role="radio" aria-checked="true" style="--tint:${TINT.boost}"><span class="pi">${I('zap')}</span><b>${esc(t('comp'))}</b><small>${esc(t('compDesc'))}</small></button></div>`
+const micSel = () => sel(t('sample'), t('micDevices'))
+const cableSel = () => sel('CABLE Input (VB-Audio Virtual Cable)', t('sendTo'))
+const fpsSample = '141 fps'
+const SIDE = [['home', 'home', 'dashboard', 'games'], ['games', 'gamepad', 'games', 'games'], ['perf', 'rocket', 'gPerf', 'boost'], ['disp', 'monitor', 'gDisp', 'disp'], ['audio', 'volume', 'gSound', 'audio'], ['doctor', 'steth', 'gHealth', 'health'], ['set', 'gear', 'settings', 'set']]
+function side(s) {
+  const cur = { home: 'home', roblox: 'games', audio: 'audio', doctor: 'doctor' }[s]
+  const badge = { games: '<span class="badge">3</span>', doctor: '<span class="badge warn">3</span>' }
+  return `<aside class="side">${logo()}<div class="search">${I('search')}${esc(t('search'))}</div>${SIDE.map(([id, icon, k, tint]) => `<button type="button" class="nav" ${id === cur ? 'aria-current="page"' : ''}><span class="ni" style="--tint:${TINT[tint]}">${I(icon)}</span>${esc(t(k))}${badge[id] || ''}</button>`).join('')}
+    <div class="foot"><span class="dot"></span><span>Valorant · ${esc(t('running'))}</span></div></aside>`
+}
+const crumbOf = (s) => ({ home: [t('dashboard')], roblox: [t('games'), 'Roblox'], audio: [t('gSound'), t('tMic')], doctor: [t('gHealth'), t('doctor')] })[s]
+const crumbs = (s) => `<div class="crumb">${crumbOf(s).map((x, i, a) => i < a.length - 1 ? `${esc(x)}${I('chev')}` : `<span>${esc(x)}</span>`).join('')}</div>`
+const gamesRows = () => GAMES.slice(0, 3).map(([c, a, n, st]) => `<div class="row"><span class="art ${c} thumb">${a}</span><div class="t"><b>${esc(n)}</b><small>${st === 'running' ? `<span class="dot"></span> ` : ''}${esc(t(st))}</small></div><span class="val">${esc(n === 'Roblox' ? t('comp') : t('safe'))}</span>${I('chev')}</div>`).join('')
+
+// ====== A · Settings app, polished
+function o1(s) {
+  const head = (big, title, extra, acts) => `<div class="head">${big}<div>${crumbs(s)}<h1>${esc(title)}</h1>${extra || ''}</div><div class="acts">${acts || ''}</div></div>`
+  const bigI = (icon, tint) => `<span class="hico" style="--tint:${TINT[tint]}">${I(icon)}</span>`
+  let b
+  if (s === 'home') b = head(bigI('home', 'games'), t('dashboard')) + `<div class="ready">${ring(96, '96%')}<div class="t"><h2>${esc(t('almost'))}</h2><span class="muted">${esc(t('toFix', { count: 2 }))}</span></div><button type="button" class="btn">${esc(t('openDoctor'))}</button></div>
+    <div class="rows">${R('shield', 'health', `${t('gHelper')}: ${t('notSetUp')}`, '', `<button type="button" class="btn primary">${esc(t('setUpHelper'))}</button>`)}${R('dl', 'audio', t('notInstalled', { name: 'VB-Cable' }), '', `<button type="button" class="btn primary">${I('dl')} ${esc(t('download'))}</button>`)}</div>
+    <p class="grouptitle">${esc(t('yourGames'))}</p><div class="rows">${gamesRows()}</div>
+    <p class="grouptitle">${esc(t('settings'))}</p><div class="rows">${R('shield', 'bypass', t('bypass'), `${t('profile')}: Roblox`, sw(false, t('bypass')))}${R('mic', 'audio', t('mic'), t('micOff'), meter() + sw(false, t('mic')))}${R('gauge', 'disp', t('overlay'), fpsSample, spark() + sw(true, t('overlay')))}</div>`
+  if (s === 'roblox') b = head(`<span class="hico art rb">RB</span>`, 'Roblox', `<span class="muted">${esc(t('notRunning'))}</span>`, `<button type="button" class="btn primary big">${I('play')} ${esc(t('play'))}</button>`) +
+    `<p class="grouptitle">${esc(t('preset'))}</p>${presets()}
+    <div class="rows" style="margin-top:12px">${R('rocket', 'boost', t('autoBoost'), '', sw(true, t('autoBoost')))}${R('sliders', 'boost', t('fineTune'), '', I('chev'))}</div>
+    <p class="grouptitle">${esc(t('bypass'))}</p><div class="rows">${R('shield', 'bypass', t('startRoblox'), `${t('profile')}: Roblox`, sw(true, t('startRoblox')))}</div>
+    <p class="grouptitle">${esc(t('gDisp'))}</p><div class="rows">${R('monitor', 'disp', t('res'), t('resHint'), resPrev() + sel(resVal(), t('res')))}</div>`
+  if (s === 'audio') b = head(bigI('mic', 'audio'), t('tMic'), '', seg([t('tMic'), t('tBoard'), t('tMixer')], t('tMic'), t('audio'))) +
+    `<div class="rows">${R('mic', 'audio', t('micDevices'), t('yourVoice'), meter() + micSel())}${R('volume', 'audio', t('sendTo'), '', cableSel())}</div>
+    <p class="grouptitle">${esc(t('noise'))}</p><div class="rows">${R('sliders', 'audio', t('noise'), t('rnnoise'), sw(true, t('noise')))}${R('', '', t('strength'), '', range(70, t('strength')))}${R('', '', t('yourVoice'), '', seg([t('pNatural'), t('pClear'), t('pLoud')], t('pClear'), t('yourVoice')))}</div>
+    <p class="grouptitle">EQ</p><div class="rows"><div class="row" style="display:block">${eqCurve()}</div>${R('volume', 'audio', t('gameEq'), 'Equalizer APO', sw(false, t('gameEq')))}${R('volume', 'audio', t('hpEq'), 'AutoEq', sw(true, t('hpEq')))}</div>`
+  if (s === 'doctor') b = head(bigI('steth', 'health'), t('doctor'), `<span>${docSummary()}</span>`, `<button type="button" class="btn">${esc(t('checkAgain'))}</button>`) + `<div class="rows">${findList()}</div>`
+  return side(s) + `<main class="main"><div class="inner page">${b}</div></main>`
+}
+
+// ====== B · Settings app, cards
+function o2(s) {
+  const card = (icon, tint, title, body, cls = '', right = '') => `<section class="card ${cls}"><h3>${ic(icon, tint)}${esc(title)}${right ? `<span class="r">${right}</span>` : ''}</h3>${body}</section>`
+  const line = (label, sub, ctl) => `<div class="line"><span>${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>${ctl}</div>`
+  let title, cards
+  if (s === 'home') { title = t('dashboard'); cards =
+    card('alert', 'health', t('almost'), `<div class="line">${ring(96, '96%', 72)}<span style="flex:1">${esc(t('toFix', { count: 2 }))}</span></div>${line(`${t('gHelper')}: ${t('notSetUp')}`, '', `<button type="button" class="btn primary">${esc(t('setUpHelper'))}</button>`)}${line(t('notInstalled', { name: 'VB-Cable' }), '', `<button type="button" class="btn primary">${I('dl')} ${esc(t('download'))}</button>`)}`) +
+    card('gamepad', 'games', t('yourGames'), `<div class="rows" style="background:transparent">${gamesRows()}</div>`) +
+    card('mic', 'audio', t('mic'), `<div class="line">${meter()}${sw(false, t('mic'))}</div>${line(t('micDevices'), '', micSel())}`) +
+    card('shield', 'bypass', t('bypass'), `${line(t('startRoblox'), `${t('profile')}: Roblox`, sw(false, t('bypass')))}${line(t('overlay'), fpsSample, spark())}`) }
+  if (s === 'roblox') { title = 'Roblox'; cards =
+    card('rocket', 'boost', t('preset'), presets() + line(t('autoBoost'), '', sw(true, t('autoBoost'))), 'span', `<button type="button" class="btn primary">${I('play')} ${esc(t('play'))}</button>`) +
+    card('shield', 'bypass', t('bypass'), line(t('startRoblox'), `${t('profile')}: Roblox`, sw(true, t('startRoblox')))) +
+    card('monitor', 'disp', t('res'), `<div class="line">${resPrev()}${sel(resVal(), t('res'))}</div><span class="muted" style="font-size:12.5px">${esc(t('resHint'))}</span>`) }
+  if (s === 'audio') { title = t('audio'); cards =
+    card('mic', 'audio', t('micDevices'), `<div class="line">${meter()}<span class="muted">${esc(t('yourVoice'))}</span></div>${micSel()}<span class="muted" style="font-size:12.5px">${esc(t('sendTo'))}</span>${cableSel()}`) +
+    card('sliders', 'audio', t('noise'), `${line(t('rnnoise'), '', sw(true, t('noise')))}${line(t('strength'), '', range(70, t('strength')))}${seg([t('pNatural'), t('pClear'), t('pLoud')], t('pClear'), t('yourVoice'))}`) +
+    card('volume', 'audio', 'EQ', `${eqCurve()}${line(t('gameEq'), 'Equalizer APO', sw(false, t('gameEq')))}${line(t('hpEq'), 'AutoEq', sw(true, t('hpEq')))}`, 'span') }
+  if (s === 'doctor') { title = t('doctor'); cards =
+    card('steth', 'health', t('doctor'), `<div class="line">${ring(96, '83/86', 92, 'var(--ok)')}<span style="flex:1">${docSummary()}</span><button type="button" class="btn">${esc(t('checkAgain'))}</button></div>`, 'span') +
+    `<section class="card span" style="padding:0">${`<div class="rows">${findList()}</div>`}</section>` }
+  return side(s) + `<main class="main"><div class="inner page">${crumbs(s)}<h1>${esc(title)}</h1><div class="grid">${cards}</div></div></main>`
+}
+
+// ====== C · Settings app + live bar + folding Advanced
+function o3(s) {
+  const live = `<div class="live"><button type="button" class="chip2"><span class="dot"></span>Valorant <small>${esc(t('running'))}</small></button><button type="button" class="chip2">${I('gauge')}${spark()}<b>${fpsSample}</b></button><button type="button" class="chip2">${I('mic')}${meter()}</button><button type="button" class="chip2">${I('shield')}${esc(t('bypass'))} <small>${esc(t('off'))}</small></button><button type="button" class="chip2" style="margin-left:auto">${I('steth')}${esc(t('toLook', { count: 3 }))}</button></div>`
+  const adv = (rows) => `<details><summary>${ic('sliders', 'set')}${esc(t('advanced'))}${I('chev').replace('class="i"', 'class="i chev"')}</summary><div class="rows">${rows}</div></details>`
+  let b
+  if (s === 'home') b = `<h1>${esc(t('dashboard'))}</h1><div class="rows">${R('alert', 'health', t('almost'), t('toFix', { count: 2 }), `<button type="button" class="btn">${esc(t('openDoctor'))}</button>`)}${R('shield', 'health', `${t('gHelper')}: ${t('notSetUp')}`, '', `<button type="button" class="btn primary">${esc(t('setUpHelper'))}</button>`)}</div>
+    <p class="grouptitle">${esc(t('yourGames'))}</p><div class="rows">${gamesRows()}</div>` + adv(R('mic', 'audio', t('mic'), t('micOff'), sw(false, t('mic'))) + R('cross', 'disp', t('crosshair'), t('hidden'), sw(false, t('crosshair'))))
+  if (s === 'roblox') b = `<h1 style="display:flex;align-items:center;gap:14px"><span class="art rb thumb" style="width:48px;height:48px">RB</span>Roblox<button type="button" class="btn primary big" style="margin-left:auto">${I('play')} ${esc(t('play'))}</button></h1>
+    <div class="rows">${R('rocket', 'boost', t('preset'), t('compDesc'), seg([t('safe'), t('comp')], t('comp'), t('preset')))}${R('shield', 'bypass', t('startRoblox'), `${t('profile')}: Roblox`, sw(true, t('startRoblox')))}${R('monitor', 'disp', t('res'), t('resHint'), resPrev() + sel(resVal(), t('res')))}</div>` +
+    adv(R('rocket', 'boost', t('autoBoost'), '', sw(true, t('autoBoost'))) + R('sliders', 'boost', t('fineTune'), '', I('chev')) + R('gauge', 'disp', t('overlay'), '', sw(false, t('overlay'))))
+  if (s === 'audio') b = `<h1>${esc(t('tMic'))}</h1><div class="rows">${R('mic', 'audio', t('micDevices'), '', meter() + micSel())}${R('sliders', 'audio', t('noise'), t('rnnoise'), sw(true, t('noise')))}${R('volume', 'audio', t('hpEq'), 'AutoEq', sw(true, t('hpEq')))}</div>` +
+    `<details open><summary>${ic('sliders', 'set')}${esc(t('advanced'))}${I('chev').replace('class="i"', 'class="i chev"')}</summary><div class="rows">${R('', '', t('strength'), '', range(70, t('strength')))}${R('volume', 'audio', t('sendTo'), '', cableSel())}<div class="row" style="display:block">${eqCurve()}</div>${R('volume', 'audio', t('gameEq'), 'Equalizer APO', sw(false, t('gameEq')))}</div></details>`
+  if (s === 'doctor') b = `<h1 style="display:flex;align-items:center;gap:14px">${esc(t('doctor'))}<span style="font-size:14px;font-weight:400">${docSummary()}</span><button type="button" class="btn" style="margin-left:auto">${esc(t('checkAgain'))}</button></h1><div class="rows">${findings().map((f, i) => `<div class="find"><span class="sev ${f.bad ? 'bad' : ''}"></span><div><span class="grp">${esc(f.grp)}</span><b>${esc(f.title)}</b>${i === 0 ? `<div class="todo"><b style="display:inline;font-size:13px">${esc(t('whatToDo'))}</b> ${esc(t('helperErr'))}</div>` : `<p>${esc(f.text)}</p>`}</div><div class="acts">${f.fix}</div></div>`).join('')}</div>`
+  return side(s) + `<main class="main">${live}<div class="scroll"><div class="inner page">${crumbs(s)}${b}</div></div></main>`
+}
+
+// ====== D · Phone-app style with bottom tab bar
+function o4(s) {
+  const tabs = [['home', 'home', 'dashboard'], ['roblox', 'gamepad', 'games'], ['audio', 'volume', 'audio'], ['doctor', 'steth', 'doctor'], ['set', 'gear', 'settings']]
+  const x = tabs.findIndex(([id]) => id === s)
+  const sec = (k) => `<p class="sec">${esc(k)}</p>`
+  let title, b
+  if (s === 'home') { title = t('dashboard'); b = `<div class="hero2">${ring(96, '96%', 80)}<div class="t"><h2>${esc(t('almost'))}</h2><span class="muted">${esc(t('toFix', { count: 2 }))}</span></div><button type="button" class="btn primary">${esc(t('setUpHelper'))}</button></div>
+    ${sec(t('yourGames'))}<div class="carousel">${GAMES.map(([c, a, n, st]) => `<button type="button" class="gcard"><span class="art ${c}">${a}</span><div><b>${esc(n)}</b><small class="muted">${st === 'running' ? '<span class="dot"></span> ' : ''}${esc(t(st))}</small></div></button>`).join('')}</div>
+    ${sec(t('settings'))}<div class="inset">${R('shield', 'bypass', t('bypass'), `${t('profile')}: Roblox`, sw(false, t('bypass')))}${R('mic', 'audio', t('mic'), t('micOff'), meter() + sw(false, t('mic')))}${R('gauge', 'disp', t('overlay'), fpsSample, sw(true, t('overlay')))}</div>` }
+  if (s === 'roblox') { title = t('games'); b = `<div class="banner3"><span class="art rb">RB</span><div><h2>Roblox</h2><span style="color:#fff;opacity:.85">${esc(t('notRunning'))}</span></div><button type="button" class="btn primary big">${I('play')} ${esc(t('play'))}</button></div>
+    ${sec(t('preset'))}${presets()}<div class="inset" style="margin-top:12px">${R('rocket', 'boost', t('autoBoost'), '', sw(true, t('autoBoost')))}</div>
+    ${sec(t('bypass'))}<div class="inset">${R('shield', 'bypass', t('startRoblox'), `${t('profile')}: Roblox`, sw(true, t('startRoblox')))}</div>
+    ${sec(t('gDisp'))}<div class="inset">${R('monitor', 'disp', t('res'), t('resHint'), resPrev() + sel(resVal(), t('res')))}</div>` }
+  if (s === 'audio') { title = t('audio'); b = `<div class="inset">${R('mic', 'audio', t('micDevices'), t('yourVoice'), meter() + micSel())}${R('volume', 'audio', t('sendTo'), '', cableSel())}</div>
+    ${sec(t('noise'))}<div class="inset">${R('sliders', 'audio', t('noise'), t('rnnoise'), sw(true, t('noise')))}${R('', '', t('strength'), '', range(70, t('strength')))}</div>
+    ${sec('EQ')}<div class="inset"><div class="row" style="display:block">${eqCurve()}</div>${R('volume', 'audio', t('gameEq'), 'Equalizer APO', sw(false, t('gameEq')))}${R('volume', 'audio', t('hpEq'), 'AutoEq', sw(true, t('hpEq')))}</div>` }
+  if (s === 'doctor') { title = t('doctor'); b = `<div class="hero2">${ring(96, '83/86', 80, 'var(--ok)')}<div class="t">${docSummary()}</div><button type="button" class="btn">${esc(t('checkAgain'))}</button></div>${sec(t('toLook', { count: 3 }))}<div class="inset">${findList()}</div>` }
+  return `<div class="top">${logo()}<h1 style="margin-left:14px">${esc(title)}</h1><span class="r"><button type="button" class="btn" aria-label="${esc(t('search'))}">${I('search')}</button></span></div>
+    <div class="body"><div class="col page">${b}</div></div>
+    <nav class="tabbar" style="--x:${x}"><span class="ind"></span>${tabs.map(([id, icon, k]) => `<button type="button" class="tab" ${id === s ? 'aria-current="page"' : ''}>${I(icon)}${esc(t(k))}</button>`).join('')}</nav>`
+}
+
+// ====== E · Widgets
+function o5(s) {
+  const rail = [['home', 'home', 'dashboard'], ['roblox', 'gamepad', 'games'], ['audio', 'volume', 'audio'], ['screen', 'monitor', 'screen'], ['doctor', 'steth', 'doctor'], ['set', 'gear', 'settings']]
+  const w = (cls, icon, tint, label, body, right = '') => `<section class="w ${cls}"><div class="wh">${ic(icon, tint).replace('class="ic tn"', 'class="ic tn" style="width:26px;height:26px;border-radius:7px;display:grid;place-items:center;--tint:' + TINT[tint] + '"')}${esc(label)}${right ? `<span class="r">${right}</span>` : ''}</div>${body}</section>`
+  const line = (label, ctl) => `<div class="line"><span>${esc(label)}</span>${ctl}</div>`
+  let title, b
+  if (s === 'home') { title = t('dashboard'); b =
+    w('c2', 'alert', 'health', t('almost'), `<div class="line">${ring(96, '96%', 76)}<span class="big grow">${esc(t('toFix', { count: 2 }))}</span></div>${line(`${t('gHelper')}: ${t('notSetUp')}`, `<button type="button" class="btn primary">${esc(t('setUpHelper'))}</button>`)}`) +
+    `<section class="w c2 r2 gw"><span class="art rb">RB</span><div class="in"><div class="line"><span class="big">Roblox</span><button type="button" class="btn primary big">${I('play')} ${esc(t('play'))}</button></div>${seg([t('safe'), t('comp')], t('comp'), t('preset'))}${line(t('startRoblox'), sw(true, t('startRoblox')))}${line(t('res'), `<span style="display:flex;gap:10px;align-items:center">${resPrev()}</span>`)}</div></section>` +
+    w('', 'mic', 'audio', t('mic'), `${meter()}${line(t('micOff'), sw(false, t('mic')))}`) +
+    w('', 'gauge', 'disp', t('overlay'), `<span class="big">${fpsSample}</span>${spark()}${line(t('showing'), sw(true, t('overlay')))}`) +
+    w('', 'shield', 'bypass', t('bypass'), `<span class="big">${esc(t('off'))}</span>${line(`${t('profile')}: Roblox`, sw(false, t('bypass')))}`) +
+    w('', 'steth', 'health', t('doctor'), `${ring(96, '83/86', 64, 'var(--ok)')}<span class="muted">${esc(t('toLook', { count: 3 }))}</span>`) }
+  if (s === 'roblox') { title = 'Roblox'; b =
+    `<section class="w c4 whead"><span class="art rb">RB</span><div><h2>Roblox</h2><span style="color:#fff;opacity:.85">${esc(t('notRunning'))}</span></div><button type="button" class="btn primary big">${I('play')} ${esc(t('play'))}</button></section>` +
+    w('c2', 'rocket', 'boost', t('preset'), presets() + line(t('autoBoost'), sw(true, t('autoBoost')))) +
+    w('', 'shield', 'bypass', t('bypass'), `<span class="big">${esc(t('on'))}</span>${line(t('startRoblox'), sw(true, t('startRoblox')))}<span class="muted" style="font-size:12.5px">${esc(t('profile'))}: Roblox</span>`) +
+    w('', 'monitor', 'disp', t('res'), `${resPrev()}<span class="big" style="font-size:17px">${esc(resVal())}</span>${sel(resVal(), t('res'))}`) }
+  if (s === 'audio') { title = t('audio'); b =
+    w('c2', 'mic', 'audio', t('micDevices'), `<div class="line">${meter()}<span class="muted">${esc(t('yourVoice'))}</span></div>${micSel()}${cableSel()}`) +
+    w('c2', 'sliders', 'audio', t('noise'), `${line(t('rnnoise'), sw(true, t('noise')))}${line(t('strength'), range(70, t('strength')))}${seg([t('pNatural'), t('pClear'), t('pLoud')], t('pClear'), t('yourVoice'))}`) +
+    w('c3', 'volume', 'audio', t('gameEq'), `${eqCurve()}${line('Equalizer APO', sw(false, t('gameEq')))}`) +
+    w('', 'volume', 'audio', t('hpEq'), `<span class="big">${esc(t('on'))}</span>${line('AutoEq', sw(true, t('hpEq')))}`) }
+  if (s === 'doctor') { title = t('doctor'); b =
+    w('', 'steth', 'health', t('doctor'), `${ring(96, '83/86', 96, 'var(--ok)')}<button type="button" class="btn">${esc(t('checkAgain'))}</button>`) +
+    `<section class="w c3" style="padding:0"><div class="rows" style="background:transparent">${findList()}</div></section>` }
+  return `<nav class="rail">${logo()}${rail.map(([id, icon, k]) => `<button type="button" class="rb2" ${id === s ? 'aria-current="page"' : ''}>${I(icon)}${esc(t(k))}</button>`).join('')}</nav>
+    <main class="main"><h1>${esc(title)}</h1><div class="board page">${b}</div></main>`
+}
+
+const BRIEF = {
+  1: ['A · Settings app, polished (builds on 2)', ['Good at: option 2\u2019s calm rows, now with tinted icons, a readiness ring, live mic meter, fps line and a stretch preview in the rows.', 'Bad at: still one long column; Home is a page you scroll, not a glance.', 'Size: about 30–40 h (on top of today\u2019s page layout system).']],
+  2: ['B · Settings app, cards (builds on 2)', ['Good at: same side bar, but each section is a card with a rich control (preset cards, EQ curve, stretch preview), so pages read at a glance.', 'Bad at: cards take more room; long lists of plain settings fit cards poorly.', 'Size: about 40–50 h.']],
+  3: ['C · Settings app + live bar (builds on 2)', ['Good at: a live strip on every page (game, fps, mic, bypass, Doctor), and rare options folded under Advanced, so pages stay short.', 'Bad at: the strip costs height in the small window; folded options are easy to miss.', 'Size: about 40–50 h.']],
+  4: ['D · Phone-app tabs (new structure)', ['Good at: everyone knows a bottom tab bar from their phone; big titles, game cards you swipe, grouped lists.', 'Bad at: only 5 tabs fit, so Display, Bypass and tools hide inside them; feels less like a desktop app.', 'Size: about 50–60 h.']],
+  5: ['E · Widgets (new structure)', ['Good at: Home is a board of live widgets (game, mic, fps, status) you can read and use without opening pages.', 'Bad at: widgets of different sizes need a layout rule for every window size; more design work per feature.', 'Size: about 60–75 h.']]
+}
+const state = { opt: '1', scr: 'home', lang: 'en' }
+function render() {
+  L = state.lang
+  const scaler = document.getElementById('scaler')
+  scaler.innerHTML = `<div class="app ${'ABCDE'[state.opt - 1] <= 'C' ? 'sb ' : ''}o${'ABCDE'[state.opt - 1]}" lang="${state.lang}">${{ 1: o1, 2: o2, 3: o3, 4: o4, 5: o5 }[state.opt](state.scr)}</div>`
+  const scale = Math.min(1, scaler.parentElement.clientWidth / 1280)
+  scaler.style.transform = `scale(${scale})`; scaler.style.height = `${800 * scale}px`; scaler.style.width = '1280px'
+  const [title, lines] = BRIEF[state.opt]
+  document.getElementById('brief').innerHTML = `<h2>${title}</h2><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`
+}
+const form = document.querySelector('.picker')
+form.addEventListener('change', () => { const f = new FormData(form); state.opt = f.get('opt'); state.scr = f.get('scr'); state.lang = f.get('lang'); render() })
+addEventListener('resize', render)
+const sc = document.getElementById('scaler')
+sc.addEventListener('click', (e) => {
+  const b = e.target.closest('.sw, .seg button, .pc'); if (!b) return
+  if (b.classList.contains('sw')) b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true')
+  else if (b.classList.contains('pc')) for (const o of b.parentElement.children) o.setAttribute('aria-checked', o === b)
+  else for (const o of b.parentElement.children) o.setAttribute('aria-pressed', o === b)
+})
+sc.addEventListener('input', (e) => { const r = e.target.closest('.rng'); if (!r) return; r.style.setProperty('--v', r.value + '%'); r.nextElementSibling.textContent = r.value + '%' })
+document.getElementById('newwords').innerHTML = '<b>New strings (not in the catalogs yet):</b> ' + Object.values(W).filter((v) => v[2] === 'NEW').map((v) => `${esc(v[0])} / ${esc(v[1])}`).join(' · ')
+render()
+window.__vizorPreview = { state, render }
+</script>
+</body>
+</html>

@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vizor deck: four offers</title>
+<style>
+/* Preview only, not app code. Every screen is drawn by the script at the bottom from one set of data. */
+* { box-sizing:border-box; margin:0; }
+body { font:14px/1.45 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif; background:#22201d; color:#f1ece3; }
+button, select, input { font:inherit; color:inherit; }
+svg.i { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+/* ---------- picker (not part of the design) */
+.picker { position:sticky; top:0; z-index:20; display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; padding:10px 20px; background:#181614; border-bottom:1px solid #36322c; }
+.picker fieldset { border:0; display:flex; flex-wrap:wrap; gap:3px; align-items:center; padding:0; }
+.picker legend { float:left; margin-right:6px; font-size:12px; color:#bcb2a1; }
+.picker input { position:absolute; opacity:0; }
+.picker span { display:inline-block; padding:5px 10px; border-radius:7px; background:#2c2924; font-size:12.5px; cursor:pointer; }
+.picker input:checked + span { background:#e1caa2; color:#332a1e; font-weight:600; }
+.picker input:focus-visible + span { outline:2px solid #ead9ba; outline-offset:2px; }
+.picker .keypick[hidden] { display:none; }
+.sample { max-width:1600px; margin:10px auto 0; padding:0 20px; font-size:12.5px; color:#bcb2a1; }
+.brief { max-width:1600px; margin:6px auto 10px; padding:0 20px; }
+.brief h2 { font-size:19px; color:#fff; }
+.brief ul { margin:4px 0 0; padding-left:18px; color:#d8cfbf; font-size:13px; max-width:120ch; }
+.stage { max-width:1600px; margin:0 auto 30px; padding:0 20px; }
+.scaler { transform-origin:top left; }
+.newwords { max-width:1600px; margin:0 auto 40px; padding:0 20px; font-size:12.5px; color:#bcb2a1; }
+.newwords code { color:#f1ece3; }
+
+/* ---------- themes (Warm Stone from src/shared/themes.ts; slate is the option) */
+.app { position:relative; overflow:hidden; border-radius:10px; display:flex; flex-direction:column; box-shadow:0 30px 70px -30px rgba(0,0,0,.85); background:var(--bg); color:var(--text); }
+.app[data-theme='warm'] { --bg:#514c44; --panel:#615b50; --well:#464139; --raise:#696256; --edge:#948a78; --line:#7a7262; --text:#faf7f0; --muted:#e5dfd3; --acc:#e1caa2; --acc-hi:#ead9ba; --on-acc:#332a1e; --ok:#9be3a8; --warn:#ffd27a; --keytop:#665f53; --keybot:#5b554a; --keyshadow:#3d3831; --keyon:#5d6b4f; --focus:#fff3d9; }
+.app[data-theme='slate'] { --bg:#3b4250; --panel:#465062; --well:#2f3542; --raise:#4f5a6e; --edge:#6a7590; --line:#56607a; --text:#eef1f6; --muted:#cdd4df; --acc:#e1caa2; --acc-hi:#ead9ba; --on-acc:#2f2a20; --ok:#8ef0b0; --warn:#ffcf6e; --keytop:#4a5366; --keybot:#424a5b; --keyshadow:#262b36; --keyon:#3f6b57; --focus:#ffffff; }
+.app :focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:8px; }
+.app .muted { color:var(--muted); }
+
+/* ---------- top bar */
+.top { display:flex; align-items:center; gap:12px; height:52px; padding:0 16px; flex:none; border-bottom:1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.logo { display:flex; align-items:center; gap:8px; font-weight:700; flex:none; }
+.logo svg { width:22px; height:22px; }
+.pills { display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; min-width:0; }
+.pill { flex:none; display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border-radius:16px; border:0; background:var(--panel); color:var(--muted); font-size:13px; cursor:pointer; white-space:nowrap; }
+.pill.on { background:var(--text); color:var(--bg); font-weight:600; }
+.pill .run { width:8px; height:8px; border-radius:50%; background:var(--ok); }
+.tright { margin-left:auto; display:flex; gap:6px; align-items:center; flex:none; }
+.iconbtn { display:grid; place-items:center; width:34px; height:34px; border-radius:9px; border:0; background:transparent; color:var(--muted); cursor:pointer; }
+.iconbtn:hover { background:var(--panel); color:var(--text); }
+
+/* ---------- keys */
+.deck { display:grid; gap:var(--gap); grid-template-columns:repeat(auto-fill, minmax(var(--k), 1fr)); grid-auto-rows:var(--kh); align-content:start; }
+.key { position:relative; min-width:0; border-radius:16px; background:linear-gradient(var(--keytop), var(--keybot)); box-shadow:0 4px 0 var(--keyshadow); }
+.key.wide { grid-column:span 2; }
+.key .kmain { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between; padding:var(--kp); border:0; background:transparent; border-radius:16px; text-align:left; cursor:pointer; color:inherit; transition:transform .08s; }
+.key .kmain:active { transform:translateY(2px); }
+.key .ktop { display:flex; align-items:center; gap:8px; min-height:30px; padding-right:34px; }
+.key .ktop svg.i { width:26px; height:26px; }
+.key .lamp { position:absolute; top:calc(var(--kp) + 2px); right:calc(var(--kp) + 2px); width:10px; height:10px; border-radius:50%; background:transparent; box-shadow:inset 0 0 0 2px var(--muted); }
+.key.has-more .lamp { right:calc(var(--kp) + 40px); }
+.key .kname { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-weight:700; font-size:var(--kf); line-height:1.15; overflow-wrap:break-word; hyphens:auto; }
+.key .kstat { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin-top:3px; font-size:12px; line-height:1.3; color:var(--muted); overflow-wrap:break-word; }
+.key .kact { display:inline-flex; align-self:flex-start; margin-top:6px; padding:4px 10px; border-radius:7px; background:var(--acc); color:var(--on-acc); font-size:12.5px; font-weight:600; }
+.key .kmore { position:absolute; top:calc(var(--kp) - 6px); right:calc(var(--kp) - 6px); z-index:1; display:grid; place-items:center; width:32px; height:32px; border-radius:9px; border:0; background:color-mix(in srgb, var(--bg) 45%, transparent); color:var(--text); cursor:pointer; }
+.key .kmore:hover { background:var(--bg); }
+.key[data-s='on'] { background:linear-gradient(var(--keyon), color-mix(in srgb, var(--keyon) 85%, black)); }
+.key[data-s='on'] .lamp { background:var(--ok); box-shadow:0 0 10px var(--ok); }
+.key[data-s='warn'] .lamp { background:var(--warn); box-shadow:0 0 10px var(--warn); }
+.key[data-s='warn'] { box-shadow:0 4px 0 var(--keyshadow), inset 0 0 0 2px color-mix(in srgb, var(--warn) 55%, transparent); }
+.key[data-s='lock'] { background:transparent; box-shadow:none; }
+.key[data-s='lock'] .kmain { border:2px dashed var(--edge); cursor:not-allowed; }
+.key[data-s='lock'] .kmain[data-action] { cursor:pointer; }
+.key[data-s='lock'] .lamp { display:none; }
+.key[data-s='lock'] .kstat { color:var(--text); }
+.key.big { background:linear-gradient(#e7d3ab, #d6bd8d); box-shadow:0 4px 0 #9c8a63; color:#2f2a20; }
+.key.big .kstat { color:#5a5040; }
+.key.big .kmore { background:rgba(47,42,32,.12); color:#2f2a20; }
+.key.big .lamp { box-shadow:inset 0 0 0 2px #5a5040; }
+.key.add { background:transparent; box-shadow:inset 0 0 0 2px var(--line); }
+.key.add .kname { color:var(--muted); }
+
+/* ---------- sheets, panels, pages */
+.sec { margin-top:18px; }
+.sec:first-child { margin-top:0; }
+.sec h4 { font-size:14px; font-weight:600; margin-bottom:6px; }
+.box { border-radius:14px; background:var(--panel); padding:4px 16px; }
+.row { display:flex; align-items:center; gap:14px; min-height:54px; padding:8px 0; }
+.row + .row { border-top:1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+.row .t { flex:1; min-width:0; }
+.row .t b { display:block; font-weight:600; }
+.row .t small { display:block; color:var(--muted); font-size:12.5px; overflow-wrap:break-word; }
+.row.stack { flex-wrap:wrap; }
+.row.stack .ctl { width:100%; }
+.sw { position:relative; width:42px; height:24px; border-radius:12px; border:0; background:var(--well); box-shadow:inset 0 0 0 1.5px var(--edge); flex:none; cursor:pointer; }
+.sw::after { content:''; position:absolute; top:5px; left:5px; width:14px; height:14px; border-radius:50%; background:var(--edge); }
+.sw[aria-checked='true'] { background:var(--acc); box-shadow:none; }
+.sw[aria-checked='true']::after { left:23px; background:var(--on-acc); }
+.seg { display:inline-flex; flex-wrap:wrap; padding:3px; border-radius:10px; background:var(--well); box-shadow:inset 0 0 0 1px var(--edge); max-width:100%; }
+.seg button { border:0; background:transparent; padding:5px 11px; border-radius:8px; font-size:13px; cursor:pointer; white-space:nowrap; }
+.seg button[aria-pressed='true'] { background:var(--acc); color:var(--on-acc); font-weight:600; }
+.sel { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-height:36px; padding:6px 12px; border-radius:9px; border:0; background:var(--well); box-shadow:inset 0 0 0 1px var(--edge); font-size:13px; text-align:left; cursor:pointer; }
+.sel span { min-width:0; overflow-wrap:anywhere; }
+.slider { display:block; width:100%; height:6px; margin:10px 0 4px; border-radius:3px; background:linear-gradient(90deg, var(--acc) var(--v), var(--well) var(--v)); box-shadow:inset 0 0 0 1px var(--edge); }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:36px; padding:6px 14px; border-radius:9px; border:1px solid var(--edge); background:transparent; font-weight:600; cursor:pointer; text-align:center; }
+.btn.primary { background:var(--acc); border-color:var(--acc); color:var(--on-acc); }
+.btn[aria-disabled='true'] { border-style:dashed; color:var(--muted); cursor:not-allowed; }
+.opt { display:flex; gap:12px; align-items:flex-start; width:100%; padding:12px 14px; border-radius:12px; border:0; background:var(--well); text-align:left; cursor:pointer; }
+.opt + .opt { margin-top:8px; }
+.opt[aria-checked='true'] { box-shadow:inset 0 0 0 2px var(--acc); }
+.opt .rd { width:18px; height:18px; margin-top:1px; border-radius:50%; box-shadow:inset 0 0 0 2px var(--edge); flex:none; }
+.opt[aria-checked='true'] .rd { box-shadow:inset 0 0 0 5px var(--acc); }
+.opt small { display:block; color:var(--muted); font-size:12.5px; }
+.state { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:12px; background:var(--well); }
+.state .lampbig { width:12px; height:12px; border-radius:50%; flex:none; box-shadow:inset 0 0 0 2px var(--muted); }
+.state .lampbig.on { background:var(--ok); box-shadow:0 0 10px var(--ok); }
+.state .t { flex:1; min-width:0; font-weight:600; }
+.chips { display:flex; flex-wrap:wrap; gap:8px; }
+.chip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:8px; background:var(--well); font-size:12.5px; }
+.chip .d { width:8px; height:8px; border-radius:50%; background:var(--ok); }
+.chip .d.w { background:var(--warn); }
+.find { display:grid; grid-template-columns:auto 1fr auto; gap:6px 14px; align-items:start; padding:14px 0; }
+.find + .find { border-top:1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+.find .lamp2 { width:10px; height:10px; margin-top:6px; border-radius:50%; background:var(--warn); }
+.find .grp { font-size:12px; color:var(--muted); }
+.find b { display:block; }
+.find p { color:var(--muted); font-size:13px; overflow-wrap:break-word; }
+.find .acts { display:flex; flex-direction:column; gap:6px; align-items:stretch; }
+.tabs { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:14px; }
+.tabs button { border:0; background:var(--panel); padding:6px 12px; border-radius:9px; font-size:13px; cursor:pointer; white-space:nowrap; }
+.tabs button[aria-selected='true'] { background:var(--acc); color:var(--on-acc); font-weight:600; }
+.groups { display:flex; flex-direction:column; gap:2px; }
+.groups button { border:0; background:transparent; text-align:left; padding:8px 12px; border-radius:9px; color:var(--muted); cursor:pointer; }
+.groups button[aria-current='true'] { background:var(--panel); color:var(--text); font-weight:600; box-shadow:inset 3px 0 0 var(--acc); }
+.cols2 { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px; align-items:start; }
+.pagehead { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+.pagehead h2 { font:600 22px/1.15 'Segoe UI Variable Display','Segoe UI'; overflow-wrap:break-word; min-width:0; }
+.banner { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:12px; background:var(--panel); font-size:13px; margin-bottom:var(--gap); }
+.banner b { font-weight:600; }
+.banner .grow { flex:1; min-width:0; }
+
+/* ---------- offer A: pure deck, full-screen sheets slide over */
+.oA .body { flex:1; min-height:0; overflow:auto; padding:var(--pad); }
+.oA .sheet { position:absolute; inset:52px 0 0 0; z-index:3; display:flex; flex-direction:column; background:var(--bg); animation:up .22s ease-out; }
+.oA .sheet .shead { display:flex; align-items:center; gap:12px; padding:12px var(--pad); border-bottom:1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.oA .sheet .shead h2 { font:600 20px 'Segoe UI Variable Display','Segoe UI'; min-width:0; overflow-wrap:break-word; }
+.oA .sheet .sbody { flex:1; overflow:auto; padding:18px var(--pad); }
+.oA .sheet .sbody > .inner { max-width:760px; margin:0 auto; }
+.oA .dim { position:absolute; inset:52px 0 0 0; z-index:2; background:rgba(0,0,0,.35); }
+@keyframes up { from { transform:translateY(24px); opacity:.4; } }
+
+/* ---------- offer B: deck left, chosen key's settings always open on the right */
+.oB .split { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0, 1fr) var(--panelw); }
+.oB .split.deep { grid-template-columns:var(--minideck) minmax(0, 1fr); }
+.oB .left { overflow:auto; padding:var(--pad); }
+.oB .right { overflow:auto; padding:var(--pad); background:color-mix(in srgb, var(--panel) 55%, var(--bg)); border-left:1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.oB .key.sel { outline:3px solid var(--acc); outline-offset:2px; }
+.oB .mini { display:flex; flex-direction:column; gap:6px; }
+.oB .mini button { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:6px 10px; border-radius:10px; border:0; background:var(--panel); text-align:left; font-size:13px; cursor:pointer; }
+.oB .mini button[aria-current='true'] { box-shadow:inset 0 0 0 2px var(--acc); font-weight:600; }
+.oB .mini .l { width:9px; height:9px; border-radius:50%; flex:none; box-shadow:inset 0 0 0 2px var(--muted); }
+.oB .mini .l.on { background:var(--ok); box-shadow:none; } .oB .mini .l.warn { background:var(--warn); box-shadow:none; }
+.oB .mini span.n { min-width:0; overflow-wrap:break-word; }
+
+/* ---------- offer C: game strip on top */
+.oC .strip { display:flex; gap:8px; padding:10px var(--pad); overflow-x:auto; flex:none; border-bottom:1px solid color-mix(in srgb, var(--line) 60%, transparent); scrollbar-width:thin; }
+.oC .gchip { flex:none; display:flex; align-items:center; gap:10px; min-width:150px; padding:8px 12px 8px 8px; border-radius:14px; border:0; background:var(--panel); text-align:left; cursor:pointer; }
+.oC .gchip .gi { position:relative; display:grid; place-items:center; width:40px; height:40px; border-radius:10px; background:var(--well); color:var(--acc); font-weight:700; }
+.oC .gchip .gi .run { position:absolute; right:-3px; bottom:-3px; width:12px; height:12px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 3px var(--panel); }
+.oC .gchip b { display:block; font-size:14px; } .oC .gchip small { display:block; font-size:12px; color:var(--muted); }
+.oC .gchip[aria-pressed='true'] { box-shadow:inset 0 0 0 2px var(--acc); }
+.oC .gchip.all { min-width:auto; }
+.oC .gchip.add { background:transparent; box-shadow:inset 0 0 0 1.5px var(--line); color:var(--muted); min-width:auto; }
+.oC .body { flex:1; min-height:0; overflow:auto; padding:var(--pad); }
+.oC .label { font-size:13px; font-weight:600; color:var(--muted); margin:18px 0 8px; }
+.oC .label:first-child { margin-top:0; }
+.oC .globalrow { --kh:calc(var(--khBase) * .9); }
+.oC .dialogwrap { position:absolute; inset:0; z-index:3; display:grid; place-items:center; background:rgba(0,0,0,.4); padding:20px; }
+.oC .dialog { width:min(620px, 100%); max-height:100%; overflow:auto; border-radius:20px; background:var(--bg); box-shadow:0 30px 60px -20px rgba(0,0,0,.7); padding:18px 22px; animation:pop .18s ease-out; }
+@keyframes pop { from { transform:scale(.97); opacity:.5; } }
+
+/* ---------- offer D: compact, grid or list */
+.oD { --gap:8px; }
+.oD .body { flex:1; min-height:0; overflow:auto; padding:var(--pad); }
+.oD .key { border-radius:12px; box-shadow:0 2px 0 var(--keyshadow); }
+.oD .key .kmain { border-radius:12px; }
+.oD .key .ktop { min-height:22px; }
+.oD .key .ktop svg.i { width:20px; height:20px; }
+.oD .key .kact { margin-top:4px; padding:2px 8px; }
+.oD .key .kmore { width:28px; height:28px; }
+.oD .key.has-more .lamp { right:calc(var(--kp) + 32px); }
+.oD .viewtoggle button { padding:4px 10px; }
+.oD .list { display:flex; flex-direction:column; border-radius:12px; background:var(--panel); overflow:hidden; }
+.oD .li { display:grid; grid-template-columns:auto auto minmax(0, 1fr) auto auto; align-items:center; gap:12px; min-height:46px; padding:4px 12px; }
+.oD .li + .li { border-top:1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+.oD .li .l { width:9px; height:9px; border-radius:50%; box-shadow:inset 0 0 0 2px var(--muted); }
+.oD .li .l.on { background:var(--ok); box-shadow:0 0 8px var(--ok); } .oD .li .l.warn { background:var(--warn); box-shadow:none; }
+.oD .li .nm { min-width:0; } .oD .li .nm b { font-weight:600; } .oD .li .nm small { color:var(--muted); font-size:12px; margin-left:8px; overflow-wrap:anywhere; }
+.oD .li.lock { box-shadow:inset 0 0 0 2px var(--edge); border-radius:0; }
+.oD .li .btn { min-height:30px; padding:3px 10px; font-size:12.5px; }
+.oD .drawer { position:absolute; top:52px; right:0; bottom:0; z-index:3; width:min(400px, 92%); overflow:auto; background:var(--bg); border-left:1px solid var(--line); box-shadow:-20px 0 40px -20px rgba(0,0,0,.6); padding:16px 18px; animation:side .2s ease-out; }
+@keyframes side { from { transform:translateX(20px); opacity:.5; } }
+@media (prefers-reduced-motion:reduce) { .app * { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="v" viewBox="0 0 24 24"><path d="M3 5h4.2L12 15l4.8-10H21l-7.4 15h-3.2z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="pad" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 12.5h.01"/></symbol>
+  <symbol id="rocket" viewBox="0 0 24 24"><path d="M5 15c-1.5 1.3-2 5-2 5s3.7-.5 5-2M14 4c3-1.5 6-1 6-1s.5 3-1 6l-7 7-5-5zM9 11H5l2-4h5M13 15v4l4-2v-5"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></symbol>
+  <symbol id="screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+  <symbol id="gauge" viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-5"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></symbol>
+  <symbol id="sound" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></symbol>
+  <symbol id="steth" viewBox="0 0 24 24"><path d="M6 3v5a4 4 0 0 0 8 0V3M10 12v3a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="11" r="2"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+</svg>
+
+<form class="picker" aria-label="Preview controls">
+  <fieldset><legend>Offer</legend>
+    <label><input type="radio" name="offer" value="A" checked><span>A · Pure deck</span></label>
+    <label><input type="radio" name="offer" value="B"><span>B · Deck + side panel</span></label>
+    <label><input type="radio" name="offer" value="C"><span>C · Deck + game strip</span></label>
+    <label><input type="radio" name="offer" value="D"><span>D · Compact deck</span></label>
+  </fieldset>
+  <fieldset><legend>Screen</legend>
+    <label><input type="radio" name="screen" value="home" checked><span>Home</span></label>
+    <label><input type="radio" name="screen" value="game"><span>Game page</span></label>
+    <label><input type="radio" name="screen" value="key"><span>Key settings</span></label>
+    <label><input type="radio" name="screen" value="audio"><span>Audio</span></label>
+    <label><input type="radio" name="screen" value="doctor"><span>Doctor</span></label>
+    <label><input type="radio" name="screen" value="settings"><span>Settings</span></label>
+    <label><input type="radio" name="screen" value="first"><span>First run</span></label>
+  </fieldset>
+  <fieldset class="keypick" hidden><legend>Key</legend>
+    <label><input type="radio" name="key" value="boost" checked><span>Boost preset</span></label>
+    <label><input type="radio" name="key" value="mic"><span>Mic</span></label>
+    <label><input type="radio" name="key" value="bypass"><span>Bypass</span></label>
+  </fieldset>
+  <fieldset><legend>Size</legend>
+    <label><input type="radio" name="size" value="small" checked><span>Small 900×600</span></label>
+    <label><input type="radio" name="size" value="large"><span>Large 1600×900</span></label>
+  </fieldset>
+  <fieldset><legend>Language</legend>
+    <label><input type="radio" name="lang" value="en" checked><span>EN</span></label>
+    <label><input type="radio" name="lang" value="tr"><span>TR</span></label>
+  </fieldset>
+  <fieldset><legend>Theme</legend>
+    <label><input type="radio" name="theme" value="warm" checked><span>Warm Stone</span></label>
+    <label><input type="radio" name="theme" value="slate"><span>Slate (option)</span></label>
+  </fieldset>
+</form>
+<p class="sample">Samples: the fps, ping, check counts and game names' states are made up. Every word is from Vizor's EN/TR catalogs, except the few new ones listed at the bottom. Large is drawn at 1600×900 and scaled down to fit your browser.</p>
+<div class="brief" id="brief"></div>
+<div class="stage"><div class="scaler" id="scaler"></div></div>
+<div class="newwords" id="newwords"></div>
+
+<script>
+// ---------- words. Each line: key: [EN, TR, catalog key]. A line with catalog 'NEW' is a new string (listed at the bottom).
+const W = {
+  play: ['Play', 'Oyna', 'launch.ui.play'],
+  gPlay: ['Play', 'Oyna', 'ui.nav.group.play'], gPerf: ['Performance', 'Performans', 'ui.nav.group.performance'], gDisp: ['Display', 'Görüntü', 'ui.nav.group.display'], gSound: ['Sound', 'Ses', 'ui.nav.group.sound'], gHealth: ['Devices & health', 'Cihazlar ve sağlık', 'ui.nav.group.health'],
+  settings: ['Settings', 'Ayarlar', 'settings.title'], search: ['Search', 'Ara', 'NEW'], back: ['Back', 'Geri', 'ui.wizard.back'], close: ['Close', 'Kapat', 'tools.close'],
+  keySettings: ['{key} settings', '{key} ayarları', 'NEW'],
+  running: ['Running', 'Çalışıyor', 'games.running'], notRunning: ['Not running', 'Çalışmıyor', 'games.notRunning'], noGame: ['No game running', 'Çalışan oyun yok', 'ui.nav.noGame'],
+  on: ['On', 'Açık', 'bypass.page.on'], off: ['Off', 'Kapalı', 'dashboard.quick.off'], start: ['Start', 'Başlat', 'bypass.page.start'], stop: ['Stop', 'Durdur', 'bypass.page.stop'],
+  showing: ['Showing', 'Gösteriliyor', 'dashboard.quick.showing'], hidden: ['Hidden', 'Gizli', 'dashboard.quick.hidden'],
+  boostTitle: ['Game boost', 'Oyun hızlandırma', 'shell.nav.boost'], boosting: ['Boosting {game}', '{game} hızlandırılıyor', 'dashboard.quick.boosting'],
+  safe: ['Safe', 'Güvenli', 'tune.preset.safe.title'], safeDesc: ["Only changes to this PC's power setting and the game itself. Nothing about other programs.", 'Yalnızca bu bilgisayarın güç ayarında ve oyunun kendisinde değişiklik yapar. Diğer programlara dokunmaz.', 'tune.preset.safe.desc'],
+  comp: ['Competitive', 'Rekabetçi', 'tune.preset.competitive.title'], compDesc: ['Safe, plus background apps to efficiency mode and the two peripheral power settings.', "Güvenli'ye ek olarak arka plan uygulamalarını verimlilik moduna alır ve iki çevre birimi güç ayarını değiştirir.", 'tune.preset.competitive.desc'],
+  fineTune: ['Fine-tune boost', 'Hızlandırmayı özelleştirin', 'games.rows.fineTune'], restore: ['Restore boost', 'Hızlandırmayı geri al', 'dashboard.quick.label.boost-restore'], noBoost: ['No boost active', 'Etkin hızlandırma yok', 'dashboard.quick.noBoost'],
+  startFirst: ['Start this game to boost it', 'Hızlandırmak için bu oyunu başlatın', 'games.rows.startFirst'], setUpBoost: ['Set up boost', 'Hızlandırmayı ayarla', 'dashboard.boost.setUp'],
+  bypass: ['Bypass', 'Bypass', 'shell.nav.bypass'], profiles: ['Profiles', 'Profiller', 'bypass.page.profiles'], profile: ['Bypass profile', 'Bypass profili', 'dashboard.scenes.bypassProfile'],
+  startRoblox: ['Start for Roblox', 'Roblox için başlat', 'dashwarn.auto.roblox.title'], startDiscord: ['Start for Discord', 'Discord için başlat', 'dashwarn.auto.discord.title'],
+  noZapret: ['Zapret is not imported yet', 'Zapret henüz içe aktarılmadı', 'bypass.page.noZapretTitle'], addRoblox: ['Add Roblox preset', 'Roblox hazır ayarını ekle', 'bypass.page.addRoblox'],
+  mic: ['Microphone', 'Mikrofon', 'dashboard.quick.label.mic'], micOff: ['Microphone off', 'Mikrofon kapalı', 'audio.strip.off'], yourVoice: ['Your voice', 'Sesiniz', 'audio.strip.yourVoice'],
+  pNatural: ['Natural', 'Doğal', 'mic.preset.Natural'], pClear: ['Clear', 'Net', 'mic.preset.Clear'], pLoud: ['Loud', 'Yüksek', 'mic.preset.Loud'], pBroadcast: ['Broadcast', 'Yayın', 'mic.preset.Broadcast'], pMax: ['Max', 'Maksimum', 'mic.preset.Max'],
+  loudness: ['Loudness', 'Ses yüksekliği', 'mic.sound.loudness'], denoise: ['Noise clean', 'Gürültü temizleme', 'mic.sound.denoise'], steady: ['Steady volume', 'Sabit ses düzeyi', 'mic.sound.steady'], gate: ['Noise gate', 'Gürültü kapısı', 'mic.sound.gate'], callSafe: ['Call safe', 'Görüşme koruması', 'mic.sound.callSafe'], hear: ['Hear yourself', 'Kendi sesinizi duyun', 'mic.devices.hear'],
+  devices: ['Devices', 'Cihazlar', 'mic.devices.title'], sendTo: ['Send to (pick this as your mic in Discord)', 'Gönderilecek yer (Discord\'da mikrofon olarak bunu seçin)', 'mic.devices.sendTo'], refresh: ['Refresh devices', 'Cihazları yenile', 'mic.devices.refresh'], ptt: ['Push to talk', 'Bas-konuş', 'ptt.card.title'],
+  overlay: ['Overlay', 'Oyun içi gösterge', 'dashboard.quick.label.overlay'], crosshair: ['Crosshair', 'Nişangah', 'dashboard.quick.label.crosshair'], gamma: ['Gamma light', 'Gama aydınlatma', 'dashboard.quick.label.gamma'], eye: ['Eye protection', 'Göz koruma', 'screen.eye.title'], stopAll: ['Stop all sounds', 'Tüm sesleri durdur', 'dashboard.quick.label.sounds-stop'],
+  doctor: ['Doctor', 'Doktor', 'shell.nav.doctor'], checkup: ['Run a PC check-up', 'Bilgisayar denetimi yap', 'ui.search.act.doctor'], fixConn: ['Fix my connection', 'Bağlantımı düzelt', 'netfix.card.title'], driver: ['Graphics driver', 'Ekran kartı sürücüsü', 'driver.title'], update: ['Update available', 'Güncelleme var', 'driver.chip.update'], openDoctor: ['Open the Doctor', "Doktor'u aç", 'dashboard.ready.openDoctor'],
+  passed: ['{count} passed', '{count} geçti', 'doctor.page.passed'], toLook: ['{count} to look at', '{count} bakılmalı', 'doctor.page.toLook'], failed: ['{count} failed', '{count} başarısız', 'doctor.page.failed'], checkAgain: ['Check again', 'Yeniden denetle', 'doctor.page.checkAgain'], whatToDo: ['What to do:', 'Ne yapmalı:', 'doctor.page.whatToDo'], explain: ['Explain this', 'Bunu açıkla', 'insights.coach.ui.explain'],
+  openHelper: ['Open helper setup', 'Yardımcı kurulumunu açın', 'doctor.fix.openHelper'], openBypass: ['Open Bypass', 'Erişim sayfasını açın', 'doctor.fix.openBypass'],
+  gHelper: ['Admin helper', 'Yönetici yardımcısı', 'doctor.group.helper'], gAudio: ['Microphone and sound', 'Mikrofon ve ses', 'doctor.group.audio'], gBypass: ['Bypass (Zapret)', 'Bypass (Zapret)', 'doctor.group.bypass'], gSystem: ['Windows and disk', 'Windows ve disk', 'doctor.group.system'],
+  notSetUp: ['Not set up', 'Kurulmadı', 'common.helper.notInstalled'], secureOff: ['Secure Boot is off.', 'Güvenli Önyükleme kapalı.', 'games.scan.secureBootOff'], cable: ['Virtual audio cable (VB-Cable)', 'Sanal ses kablosu (VB-Cable)', 'doctor.checks.cableTitle'],
+  notInstalled: ['{name} is not installed', '{name} yüklü değil', 'deps.card.title'], download: ['Download', 'İndir', 'deps.button.download'], setUpHelper: ['Set up admin helper', 'Yönetici yardımcısını kur', 'settings.helper.setUp'],
+  cableWhy: ['The microphone, audio routing and the soundboard send sound to a virtual cable. Windows has none built in.', 'Mikrofon, ses yönlendirme ve ses paneli sesi sanal bir kabloya gönderir. Windows\'ta yerleşik bir sanal kablo yoktur.', 'deps.vbcable.why'],
+  usbFix: ['Turn off USB power saving for this device', 'Bu aygıt için USB güç tasarrufunu kapatın', 'devwatch.fix.button'],
+  audio: ['Audio', 'Ses', 'shell.nav.audio'], tMic: ['Microphone', 'Mikrofon', 'audio.tab.microphone'], tBoard: ['Soundboard', 'Ses paneli', 'audio.tab.soundboard'], tMixer: ['App volumes', 'Uygulama ses düzeyleri', 'audio.tab.mixer'], tRouting: ['Routing and devices', 'Yönlendirme ve cihazlar', 'audio.tab.routing'], tVfx: ['Voice changer', 'Ses değiştirici', 'audio.tab.voicefx'],
+  noise: ['Noise suppression', 'Gürültü engelleme', 'audio.vfx.noise.title'], rnnoise: ['Standard (RNNoise)', 'Standart (RNNoise)', 'audio.vfx.debug.suppressorStandard'], strength: ['Strength', 'Güç', 'screen.eye.strength'], gameEq: ['Game EQ', 'Oyun EQ', 'footeq.title'], hpEq: ['Headphone EQ', 'Kulaklık EQ', 'hpeq.title'],
+  vGeneral: ['General', 'Genel', 'layout.view.general'], vAppearance: ['Appearance', 'Görünüm', 'layout.view.appearance'], vNotif: ['Notifications', 'Bildirimler', 'layout.view.notifications'], vStartup: ['Startup & tray', 'Başlangıç ve tepsi', 'layout.view.startup'], vHotkeys: ['Hotkeys', 'Kısayol tuşları', 'audio.tab.hotkeys'], vConn: ['Integrations', 'Entegrasyonlar', 'layout.view.connections'], vData: ['Data & backup', 'Veri ve yedek', 'layout.view.data'], vUpdates: ['Updates', 'Güncellemeler', 'layout.view.updates'], vAbout: ['About', 'Hakkında', 'layout.view.about'],
+  language: ['Language', 'Dil', 'settings.appearance.language'], level: ['Detail level', 'Ayrıntı düzeyi', 'ui.level.label'], basic: ['Basic', 'Temel', 'ui.level.basic'], advanced: ['Advanced', 'Gelişmiş', 'ui.level.advanced'], wizard: ['Setup wizard', 'Kurulum sihirbazı', 'ui.wizard.settings.title'], openWizard: ['Open the setup wizard', 'Kurulum sihirbazını açın', 'ui.wizard.settings.open'], theme: ['Theme', 'Tema', 'settings.look.theme'], startWin: ['Start with Windows', 'Windows ile başlat', 'startopts.withWindows'], layoutSub: ['Pick a group on the left. The search finds every setting.', 'Soldan bir grup seçin. Arama her ayarı bulur.', 'layout.settings.sub'],
+  gamesTitle: ['Your games', 'Oyunlarınız', 'pplay.games.sec.list'], noGames: ['No games yet', 'Henüz oyun yok', 'games.emptyTitle'], addGames: ['Add games', 'Oyunları ekle', 'ui.wizard.games.addRun'], whichGames: ['Which games do you play?', 'Hangi oyunları oynuyorsunuz?', 'ui.wizard.games.title'], addGame: ['Add game', 'Oyun ekle', 'games.add'],
+  pausedVal: ['Hotkeys paused for VALORANT', 'Kısayollar VALORANT için duraklatıldı', 'pivottools.val.pausedTitle'], fpsOverlay: ['FPS overlay', 'FPS katmanı', 'games.rows.overlay'],
+  allGames: ['All games', 'Tüm oyunlar', 'NEW'], everyGame: ['For every game', 'Her oyun için', 'NEW'], thisGame: ['This game', 'Bu oyun', 'NEW'], toSetUp: ['{count} things to set up', 'Kurulacak {count} şey', 'NEW'], grid: ['Grid', 'Izgara', 'NEW'], list: ['List', 'Liste', 'NEW'], ping: ['Ping', 'Ping', 'NEW']
+}
+let L = 'en'
+const t = (k, vars = {}) => { const e = W[k]; if (!e) throw new Error('missing word ' + k); let s = e[L === 'en' ? 0 : 1]; for (const [a, b] of Object.entries(vars)) s = s.replace('{' + a + '}', b); return s }
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+const I = (id) => `<svg class="i"><use href="#${id}"/></svg>`
+
+// ---------- keys. s: on | off | warn | lock. more: which settings the corner button opens.
+const homeKeys = () => [
+  { id: 'play', big: true, wide: true, icon: 'play', name: 'Roblox', stat: t('notRunning'), act: t('play'), more: 'boost' },
+  { id: 'val', s: 'warn', icon: 'pad', name: 'Valorant', stat: t('secureOff'), more: 'doctor' },
+  { id: 'bypass', s: 'off', icon: 'shield', name: t('bypass'), stat: `${t('off')} · Roblox`, more: 'bypass' },
+  { id: 'mic', s: 'off', icon: 'mic', name: t('mic'), stat: `${t('off')} · ${t('pClear')}`, more: 'mic' },
+  { id: 'overlay', s: 'off', icon: 'gauge', name: t('overlay'), stat: t('hidden'), more: 'x' },
+  { id: 'cross', s: 'off', icon: 'cross', name: t('crosshair'), stat: t('hidden'), more: 'x' },
+  { id: 'gamma', s: 'off', icon: 'sun', name: t('gamma'), stat: t('off'), more: 'x' },
+  { id: 'eye', s: 'off', icon: 'eye', name: t('eye'), stat: t('off'), more: 'x' },
+  { id: 'restore', s: 'lock', icon: 'undo', name: t('restore'), stat: t('noBoost') },
+  { id: 'stop', s: 'off', icon: 'stop', name: t('stopAll') },
+  { id: 'conn', s: 'off', icon: 'globe', name: t('fixConn'), stat: `${t('ping')} 23 ms` },
+  { id: 'doc', s: 'warn', icon: 'steth', name: t('doctor'), stat: t('toLook', { count: 4 }), more: 'doctor' },
+  { id: 'driver', s: 'warn', icon: 'screen', name: t('driver'), stat: `${t('update')} · 566.03` }
+]
+const gameKeys = () => [
+  { id: 'boostnow', s: 'on', wide: true, icon: 'rocket', name: t('boostTitle'), stat: t('boosting', { game: 'Valorant' }), more: 'boost' },
+  { id: 'preset', s: 'on', icon: 'sliders', name: t('comp'), stat: t('boostTitle'), more: 'boost' },
+  { id: 'overlay', s: 'on', icon: 'gauge', name: t('fpsOverlay'), stat: `${t('showing')} · 141 fps`, more: 'x' },
+  { id: 'cross', s: 'on', icon: 'cross', name: t('crosshair'), stat: t('showing'), more: 'x' },
+  { id: 'mic', s: 'on', icon: 'mic', name: t('mic'), stat: `${t('on')} · ${t('pLoud')}`, more: 'mic' },
+  { id: 'restore', s: 'off', icon: 'undo', name: t('restore'), stat: 'Valorant' },
+  { id: 'gamma', s: 'off', icon: 'sun', name: t('gamma'), stat: t('off'), more: 'x' },
+  { id: 'stop', s: 'off', icon: 'stop', name: t('stopAll') }
+]
+const globalMini = () => [
+  { id: 'bypass', s: 'off', icon: 'shield', name: t('bypass'), stat: t('off'), more: 'bypass' },
+  { id: 'eye', s: 'off', icon: 'eye', name: t('eye'), stat: t('off'), more: 'x' },
+  { id: 'doc', s: 'warn', icon: 'steth', name: t('doctor'), stat: t('toLook', { count: 4 }), more: 'doctor' },
+  { id: 'conn', s: 'off', icon: 'globe', name: t('fixConn'), stat: `${t('ping')} 23 ms` }
+]
+const firstKeys = () => [
+  { id: 'games', wide: true, big: true, icon: 'plus', name: t('noGames'), stat: t('whichGames'), act: t('addGames') },
+  { id: 'helper', s: 'lock', icon: 'lock', name: t('gHelper'), stat: t('notSetUp'), action: t('setUpHelper') },
+  { id: 'bypass', s: 'lock', icon: 'lock', name: t('bypass'), stat: t('notInstalled', { name: 'Zapret' }), action: t('download') },
+  { id: 'mic', s: 'lock', icon: 'lock', name: t('mic'), stat: t('notInstalled', { name: 'VB-Cable' }), action: t('download') },
+  { id: 'boost', s: 'lock', icon: 'lock', name: t('boostTitle'), stat: `${t('gHelper')}: ${t('notSetUp')}` },
+  { id: 'overlay', s: 'off', icon: 'gauge', name: t('overlay'), stat: t('hidden'), more: 'x' },
+  { id: 'cross', s: 'off', icon: 'cross', name: t('crosshair'), stat: t('hidden'), more: 'x' },
+  { id: 'eye', s: 'off', icon: 'eye', name: t('eye'), stat: t('off'), more: 'x' },
+  { id: 'doc', s: 'off', icon: 'steth', name: t('checkup') }
+]
+
+function keyHTML(k, opts = {}) {
+  const cls = ['key', k.wide || k.action ? 'wide' : '', k.big ? 'big' : '', k.more ? 'has-more' : '', opts.sel === k.id ? 'sel' : ''].join(' ')
+  const lockIcon = k.s === 'lock' ? I('lock') : I(k.icon)
+  const disabled = k.s === 'lock' && !k.action
+  const label = `${k.name}${k.stat ? ', ' + k.stat : ''}`
+  return `<div class="${cls}" data-s="${k.s || 'off'}">
+    <button type="button" class="kmain" ${disabled ? 'aria-disabled="true"' : ''} ${k.action ? 'data-action' : ''} aria-label="${esc(label)}">
+      <span class="ktop">${lockIcon}</span><span class="lamp"></span>
+      <span><span class="kname">${esc(k.name)}</span>${k.stat ? `<span class="kstat">${esc(k.stat)}</span>` : ''}${k.act ? `<span class="kact">${I('play')} ${esc(k.act)}</span>` : ''}${k.action ? `<span class="kact">${esc(k.action)}</span>` : ''}</span>
+    </button>
+    ${k.more ? `<button type="button" class="kmore" aria-label="${esc(t('keySettings', { key: k.name }))}" title="${esc(t('keySettings', { key: k.name }))}">${I('sliders')}</button>` : ''}
+  </div>`
+}
+const deck = (keys, opts) => `<div class="deck">${keys.map((k) => keyHTML(k, opts)).join('')}</div>`
+function listHTML(keys) {
+  return `<div class="list">${keys.map((k) => `<div class="li ${k.s === 'lock' ? 'lock' : ''}"><span class="l ${k.s === 'on' ? 'on' : k.s === 'warn' ? 'warn' : ''}"></span>${k.s === 'lock' ? I('lock') : I(k.icon)}<span class="nm"><b>${esc(k.name)}</b>${k.stat ? `<small>${esc(k.stat)}</small>` : ''}</span>
+    ${k.s === 'lock' ? (k.action ? `<button type="button" class="btn primary">${esc(k.action)}</button>` : `<button type="button" class="btn" aria-disabled="true">${I('lock')}</button>`) : `<button type="button" class="btn ${k.big ? 'primary' : ''}">${esc(k.act || (k.s === 'on' ? t('stop') : t('start')))}</button>`}
+    ${k.more ? `<button type="button" class="iconbtn" aria-label="${esc(t('keySettings', { key: k.name }))}">${I('sliders')}</button>` : '<span></span>'}</div>`).join('')}</div>`
+}
+
+// ---------- the bodies every offer reuses
+const sw = (on, label) => `<button type="button" class="sw" role="switch" aria-checked="${on}" aria-label="${esc(label)}"></button>`
+const seg = (items, on) => `<span class="seg">${items.map((x) => `<button type="button" aria-pressed="${x === on}">${esc(x)}</button>`).join('')}</span>`
+const row = (title, sub, ctl, stack) => `<div class="row ${stack ? 'stack' : ''}"><div class="t"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div><div class="ctl">${ctl}</div></div>`
+const slider = (label, v) => `<div class="row stack"><div class="t"><b>${esc(label)}</b><span class="slider" style="--v:${v}%" role="slider" aria-label="${esc(label)}" aria-valuenow="${v}" tabindex="0"></span></div></div>`
+
+function boostBody() {
+  return `<div class="sec"><div class="state"><span class="lampbig"></span><span class="t">Roblox · ${esc(t('notRunning'))}</span><button type="button" class="btn" aria-disabled="true">${I('lock')} ${esc(t('boostTitle'))}</button></div><p class="muted" style="font-size:12.5px;margin-top:6px">${esc(t('startFirst'))}</p></div>
+  <div class="sec" role="radiogroup" aria-label="${esc(t('boostTitle'))}"><h4>${esc(t('boostTitle'))}</h4>
+    <button type="button" class="opt" role="radio" aria-checked="true"><span class="rd"></span><span><b>${esc(t('safe'))}</b><small>${esc(t('safeDesc'))}</small></span></button>
+    <button type="button" class="opt" role="radio" aria-checked="false"><span class="rd"></span><span><b>${esc(t('comp'))}</b><small>${esc(t('compDesc'))}</small></span></button></div>
+  <div class="sec" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn">${I('sliders')} ${esc(t('fineTune'))}</button><button type="button" class="btn" aria-disabled="true">${I('lock')} ${esc(t('restore'))}</button></div>`
+}
+function micBody() {
+  return `<div class="sec"><div class="state"><span class="lampbig"></span><span class="t">${esc(t('micOff'))}</span><button type="button" class="btn primary">${I('play')} ${esc(t('start'))}</button></div></div>
+  <div class="sec"><h4>${esc(t('yourVoice'))}</h4>${seg([t('pNatural'), t('pClear'), t('pLoud'), t('pBroadcast'), t('pMax')], t('pClear'))}</div>
+  <div class="sec box">${slider(t('loudness'), 62)}${slider(t('denoise'), 70)}${row(t('steady'), '', sw(true, t('steady')))}${row(t('gate'), '', sw(true, t('gate')))}${row(t('callSafe'), '', sw(false, t('callSafe')))}</div>
+  <div class="sec"><h4>${esc(t('devices'))}</h4><div class="box">${row(t('mic'), '', `<button type="button" class="sel"><span>[Windows WASAPI] Kulaklık Mikrofon Bölümü (SteelSeries Arctis Nova 5)</span>▾</button>`, true)}${row(t('sendTo'), '', `<button type="button" class="sel"><span>[Windows WASAPI] CABLE Input (VB-Audio Virtual Cable)</span>▾</button>`, true)}${row(t('hear'), '', sw(false, t('hear')))}</div></div>`
+}
+function bypassBody() {
+  return `<div class="sec"><div class="state"><span class="lampbig"></span><span class="t">Roblox · ${esc(t('off'))}</span><button type="button" class="btn primary">${I('play')} ${esc(t('start'))}</button></div></div>
+  <div class="sec"><h4>${esc(t('profiles'))}</h4><div role="radiogroup" aria-label="${esc(t('profiles'))}">
+    <button type="button" class="opt" role="radio" aria-checked="true"><span class="rd"></span><span><b>Roblox</b></span></button>
+    <button type="button" class="opt" role="radio" aria-checked="false"><span class="rd"></span><span><b>Discord</b></span></button></div></div>
+  <div class="sec box">${row(t('startRoblox'), '', sw(true, t('startRoblox')))}${row(t('startDiscord'), '', sw(false, t('startDiscord')))}</div>`
+}
+function audioBody() {
+  return `<div class="tabs" role="tablist">${['tMic', 'tBoard', 'tMixer', 'tRouting', 'tVfx'].map((k, i) => `<button type="button" role="tab" aria-selected="${i === 0}">${esc(t(k))}</button>`).join('')}</div>
+  <div class="cols2">
+    <div><div class="sec"><h4>${esc(t('devices'))}</h4><div class="box">${row(t('mic'), '', `<button type="button" class="sel"><span>[Windows WASAPI] Kulaklık Mikrofon Bölümü (SteelSeries Arctis Nova 5)</span>▾</button>`, true)}${row(t('sendTo'), '', `<button type="button" class="sel"><span>[Windows WASAPI] CABLE Input (VB-Audio Virtual Cable)</span>▾</button>`, true)}</div>
+      <button type="button" class="btn" style="margin-top:8px">${esc(t('refresh'))}</button></div></div>
+    <div><div class="sec"><h4>${esc(t('noise'))}</h4><div class="box">${row(t('noise'), t('rnnoise'), sw(true, t('noise')))}${slider(t('strength'), 70)}</div></div>
+      <div class="sec"><h4>EQ</h4><div class="box">${row(t('gameEq'), 'Equalizer APO', sw(false, t('gameEq')))}${row(t('hpEq'), 'AutoEq', sw(true, t('hpEq')))}</div></div></div>
+  </div>`
+}
+function doctorBody() {
+  const f = (grp, title, todo, acts) => `<div class="find"><span class="lamp2"></span><div><span class="grp">${esc(grp)}</span><b>${esc(title)}</b>${todo ? `<p><b style="display:inline">${esc(t('whatToDo'))}</b> ${esc(todo)}</p>` : ''}</div><div class="acts">${acts}</div></div>`
+  return `<div class="chips" style="margin-bottom:12px"><span class="chip"><span class="d"></span>${esc(t('passed', { count: 83 }))}</span><span class="chip"><span class="d w"></span>${esc(t('toLook', { count: 4 }))}</span><span class="chip">${esc(t('failed', { count: 0 }))}</span><button type="button" class="btn" style="margin-left:auto">${esc(t('checkAgain'))}</button></div>
+  <div class="box">
+    ${f(t('gHelper'), t('gHelper') + ': ' + t('notSetUp'), t('setUpHelper') + '.', `<button type="button" class="btn primary">${esc(t('openHelper'))}</button><button type="button" class="btn">${esc(t('explain'))}</button>`)}
+    ${f(t('gBypass'), t('noZapret'), t('notInstalled', { name: 'Zapret' }) + '.', `<button type="button" class="btn primary">${esc(t('openBypass'))}</button><button type="button" class="btn">${esc(t('explain'))}</button>`)}
+    ${f(t('gAudio'), t('cable'), t('cableWhy'), `<button type="button" class="btn primary">${I('dl')} ${esc(t('download'))}</button><button type="button" class="btn">${esc(t('explain'))}</button>`)}
+    ${f('Valorant', t('secureOff'), '', `<button type="button" class="btn">${esc(t('explain'))}</button><button type="button" class="btn">${esc(t('checkAgain'))}</button>`)}
+  </div>`
+}
+function settingsBody(narrow) {
+  const groups = ['vGeneral', 'vAppearance', 'vNotif', 'vStartup', 'vHotkeys', 'vConn', 'vData', 'vUpdates', 'vAbout']
+  const content = `<div class="sec"><div class="box">${row(t('language'), '', seg(['English', 'Türkçe'], L === 'en' ? 'English' : 'Türkçe'))}${row(t('level'), '', seg([t('basic'), t('advanced')], t('basic')))}</div></div>
+    <div class="sec"><div class="box">${row(t('wizard'), '', `<button type="button" class="btn">${esc(t('openWizard'))}</button>`)}${row(t('gHelper'), t('notSetUp'), `<button type="button" class="btn primary">${esc(t('setUpHelper'))}</button>`)}${row(t('startWin'), '', sw(true, t('startWin')))}</div></div>`
+  if (narrow) return `<div class="tabs" role="tablist">${groups.map((g, i) => `<button type="button" role="tab" aria-selected="${i === 0}">${esc(t(g))}</button>`).join('')}</div>${content}`
+  return `<p class="muted" style="margin:-6px 0 12px;font-size:13px">${esc(t('layoutSub'))}</p><div style="display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start"><div class="groups">${groups.map((g, i) => `<button type="button" aria-current="${i === 0}">${esc(t(g))}</button>`).join('')}</div><div>${content}</div></div>`
+}
+const keyBodies = { boost: [boostBody, 'boostTitle', 'rocket'], mic: [micBody, 'mic', 'mic'], bypass: [bypassBody, 'bypass', 'shield'] }
+const deepBodies = { audio: [audioBody, 'audio', 'sound'], doctor: [doctorBody, 'doctor', 'steth'], settings: [settingsBody, 'settings', 'gear'] }
+const firstBanner = () => `<div class="banner"><span class="grow"><b>${esc(t('toSetUp', { count: 4 }))}</b></span><button type="button" class="btn">${esc(t('openWizard'))}</button></div>`
+const gameBanner = () => `<div class="banner">${I('lock')}<span class="grow">${esc(t('pausedVal'))}</span></div>`
+
+// ---------- top bar
+function topBar(st, extra = '') {
+  const pages = [['gPlay', 'pad'], ['gPerf', 'rocket'], ['gDisp', 'screen'], ['gSound', 'sound'], ['gHealth', 'steth']]
+  const onPage = st.screen === 'audio' ? 'gSound' : st.screen === 'doctor' ? 'gHealth' : st.screen === 'game' ? 'val' : st.screen === 'settings' ? '' : 'gPlay'
+  const showGamePill = st.offer !== 'C' && st.screen !== 'first'
+  return `<div class="top"><span class="logo"><svg><use href="#v"/></svg>Vizor</span>
+    <nav class="pills" aria-label="Vizor">${pages.map(([k, ic]) => `<button type="button" class="pill ${onPage === k ? 'on' : ''}">${I(ic)}${esc(t(k))}</button>`).join('')}${showGamePill ? `<button type="button" class="pill ${onPage === 'val' ? 'on' : ''}"><span class="run"></span>Valorant</button>` : ''}</nav>
+    <span class="tright">${extra}<button type="button" class="iconbtn" aria-label="${esc(t('search'))}">${I('search')}</button><button type="button" class="iconbtn" aria-label="${esc(t('settings'))}">${I('gear')}</button></span></div>`
+}
+const mainDeck = (st, opts) => st.screen === 'game' ? gameBanner() + deck(gameKeys(), opts) : st.screen === 'first' ? firstBanner() + deck(firstKeys(), opts) : deck(homeKeys(), opts)
+
+// ---------- the four offers
+function offerA(st) {
+  let html = topBar(st) + `<div class="body">${mainDeck(st)}</div>`
+  const sheet = (title, icon, body) => `<div class="dim"></div><div class="sheet" role="dialog" aria-label="${esc(title)}"><div class="shead"><button type="button" class="btn">${I('back')} ${esc(t('back'))}</button>${I(icon)}<h2>${esc(title)}</h2></div><div class="sbody"><div class="inner">${body}</div></div></div>`
+  if (st.screen === 'key') { const [b, k, ic] = keyBodies[st.key]; html += sheet(t(k), ic, b()) }
+  if (deepBodies[st.screen]) { const [b, k, ic] = deepBodies[st.screen]; html += sheet(t(k), ic, b(st.size === 'small')) }
+  return html
+}
+function offerB(st) {
+  if (deepBodies[st.screen]) {
+    const [b, k, ic] = deepBodies[st.screen]
+    const mini = homeKeys().filter((x) => x.id !== 'play').slice(0, st.size === 'small' ? 7 : 11)
+    const cur = st.screen === 'doctor' ? 'doc' : st.screen === 'audio' ? 'mic' : ''
+    return topBar(st) + `<div class="split deep"><div class="left"><div class="mini">${mini.map((x) => `<button type="button" aria-current="${x.id === cur}"><span class="l ${x.s === 'warn' ? 'warn' : x.s === 'on' ? 'on' : ''}"></span>${x.s === 'lock' ? I('lock') : I(x.icon)}<span class="n">${esc(x.name)}</span></button>`).join('')}</div></div>
+      <div class="right"><div class="pagehead">${I(ic)}<h2>${esc(t(k))}</h2></div>${b(st.size === 'small')}</div></div>`
+  }
+  const which = st.screen === 'key' ? st.key : st.screen === 'game' ? 'boost' : st.screen === 'first' ? 'first' : 'boost'
+  const sel = st.screen === 'key' ? { boost: 'play', mic: 'mic', bypass: 'bypass' }[st.key] : st.screen === 'game' ? 'boostnow' : st.screen === 'first' ? 'games' : 'play'
+  let panel
+  if (which === 'first') panel = `<div class="pagehead">${I('plus')}<h2>${esc(t('whichGames'))}</h2></div><div class="box">${row('Roblox', 'RobloxPlayerBeta.exe', `<button type="button" class="btn primary">${esc(t('addGame'))}</button>`)}${row('Valorant', 'VALORANT-Win64-Shipping.exe', `<button type="button" class="btn primary">${esc(t('addGame'))}</button>`)}</div><div class="sec"><div class="box">${row(t('cable'), t('notInstalled', { name: 'VB-Cable' }), `<button type="button" class="btn">${I('dl')} ${esc(t('download'))}</button>`)}${row('Zapret', t('notInstalled', { name: 'Zapret' }), `<button type="button" class="btn">${I('dl')} ${esc(t('download'))}</button>`)}</div></div>`
+  else { const [b, k, ic] = keyBodies[which]; panel = `<div class="pagehead">${I(ic)}<h2>${esc(t(k))}</h2></div>${b()}` }
+  return topBar(st) + `<div class="split"><div class="left">${mainDeck(st, { sel })}</div><aside class="right" aria-label="${esc(t('settings'))}">${panel}</aside></div>`
+}
+function offerC(st) {
+  const playing = st.screen === 'game'
+  const games = st.screen === 'first' ? '' : `<button type="button" class="gchip" aria-pressed="false"><span class="gi">RB</span><span><b>Roblox</b><small>${esc(t('notRunning'))}</small></span></button>
+    <button type="button" class="gchip" aria-pressed="${playing}"><span class="gi">VA${playing ? '<span class="run"></span>' : ''}</span><span><b>Valorant</b><small>${esc(playing ? t('running') : t('secureOff'))}</small></span></button>
+    <button type="button" class="gchip" aria-pressed="false"><span class="gi">ER</span><span><b>ELDEN RING</b><small>${esc(t('notRunning'))}</small></span></button>`
+  const strip = `<div class="strip" role="toolbar" aria-label="${esc(t('gamesTitle'))}"><button type="button" class="gchip all" aria-pressed="${!playing}"><span class="gi">${I('grid')}</span><span><b>${esc(t('allGames'))}</b></span></button>${games}<button type="button" class="gchip add">${I('plus')} ${esc(t('addGame'))}</button></div>`
+  let body
+  if (deepBodies[st.screen]) { const [b, k, ic] = deepBodies[st.screen]; body = `<div class="pagehead">${I(ic)}<h2>${esc(t(k))}</h2></div>${b(st.size === 'small')}` }
+  else if (playing) body = gameBanner() + `<p class="label">Valorant</p>${deck(gameKeys())}<p class="label">${esc(t('everyGame'))}</p><div class="globalrow">${deck(globalMini())}</div>`
+  else if (st.screen === 'first') body = firstBanner() + deck(firstKeys())
+  else body = `<p class="label">${esc(t('everyGame'))}</p>${deck(homeKeys().filter((k) => k.id !== 'val' && k.id !== 'play'))}`
+  let html = `<div class="top"><span class="logo"><svg><use href="#v"/></svg>Vizor</span><span class="tright"><button type="button" class="iconbtn" aria-label="${esc(t('doctor'))}">${I('steth')}</button><button type="button" class="iconbtn" aria-label="${esc(t('audio'))}">${I('sound')}</button><button type="button" class="iconbtn" aria-label="${esc(t('search'))}">${I('search')}</button><button type="button" class="iconbtn" aria-label="${esc(t('settings'))}">${I('gear')}</button></span></div>` + strip + `<div class="body">${body}</div>`
+  if (st.screen === 'key') { const [b, k, ic] = keyBodies[st.key]; html += `<div class="dialogwrap"><div class="dialog" role="dialog" aria-label="${esc(t(k))}"><div class="pagehead">${I(ic)}<h2 style="flex:1">${esc(t(k))}</h2><button type="button" class="iconbtn" aria-label="${esc(t('close'))}">${I('x')}</button></div>${b()}</div></div>` }
+  return html
+}
+function offerD(st) {
+  const toggle = `<span class="seg viewtoggle"><button type="button" aria-pressed="${!st.list}" data-view="grid" aria-label="${esc(t('grid'))}">${I('grid')}</button><button type="button" aria-pressed="${!!st.list}" data-view="list" aria-label="${esc(t('list'))}">${I('list')}</button></span>`
+  const keys = st.screen === 'game' ? gameKeys() : st.screen === 'first' ? firstKeys() : homeKeys()
+  const pre = st.screen === 'game' ? gameBanner() : st.screen === 'first' ? firstBanner() : ''
+  let body
+  if (deepBodies[st.screen]) { const [b, k, ic] = deepBodies[st.screen]; body = `<div class="pagehead">${I(ic)}<h2>${esc(t(k))}</h2></div>${b(st.size === 'small')}` }
+  else body = pre + (st.list ? listHTML(keys) : deck(keys))
+  let html = topBar(st, deepBodies[st.screen] ? '' : toggle) + `<div class="body">${body}</div>`
+  if (st.screen === 'key') { const [b, k, ic] = keyBodies[st.key]; html += `<aside class="drawer" role="dialog" aria-label="${esc(t(k))}"><div class="pagehead">${I(ic)}<h2 style="flex:1">${esc(t(k))}</h2><button type="button" class="iconbtn" aria-label="${esc(t('close'))}">${I('x')}</button></div>${b()}</aside>` }
+  return html
+}
+
+// ---------- offer notes (at most 4 lines each)
+const BRIEF = {
+  A: ['A · Pure deck', ['Suits: people who want one screen of big keys and nothing else; the closest to the Deck you liked.', 'Bad at: comparing settings with the deck, because a sheet covers the keys while it is open.', 'Replaces: Dashboard, the sidebar, and the Games page; Audio, Doctor and Settings become sheets.', 'Size: about 45–60 files, 45–60 h (deck, key, sheet components, new shell; page content reused).']],
+  B: ['B · Deck + side panel', ['Suits: people who change settings often; the chosen key’s settings are always visible.', 'Bad at: the small window, where the panel takes a third of the width and keys get fewer.', 'Replaces: Dashboard and the sidebar; Audio, Doctor and Settings open in the panel with a mini key list.', 'Size: about 50–65 files, 50–65 h (deck plus a panel that hosts every page).']],
+  C: ['C · Deck + game strip', ['Suits: players who think per game; picking a game swaps the keys to that game.', 'Bad at: people with no games added, and anything not tied to a game (battery, tools) sits under "For every game".', 'Replaces: Dashboard, Games and Library; per-game settings become that game’s keys.', 'Size: about 60–80 files, 60–80 h (strip, per-game key sets, dialog; touches the game profile model).']],
+  D: ['D · Compact deck', ['Suits: a second monitor or a small window; the list view fits more per screen.', 'Bad at: being friendly at first sight; smaller keys and denser text.', 'Replaces: Dashboard and the sidebar; settings open in a side drawer.', 'Size: about 40–55 files, 40–55 h (deck with grid and list, drawer).']]
+}
+
+const SIZES = { small: { w: 900, h: 600, k: '128px', kh: '120px', kp: '12px', kf: '14px', gap: '10px', pad: '14px', panelw: '330px', minideck: '170px' }, large: { w: 1600, h: 900, k: '200px', kh: '172px', kp: '16px', kf: '16px', gap: '16px', pad: '24px', panelw: '460px', minideck: '230px' } }
+const SIZES_D = { small: { k: '104px', kh: '110px', kp: '10px', kf: '13px' }, large: { k: '128px', kh: '122px', kp: '12px', kf: '14px' } }
+const state = { offer: 'A', screen: 'home', key: 'boost', size: 'small', lang: 'en', theme: 'warm', list: false }
+
+function render() {
+  L = state.lang
+  const sz = { ...SIZES[state.size], ...(state.offer === 'D' ? SIZES_D[state.size] : {}) }
+  const fn = { A: offerA, B: offerB, C: offerC, D: offerD }[state.offer]
+  const vars = `--k:${sz.k};--kh:${sz.kh};--khBase:${sz.kh};--kp:${sz.kp};--kf:${sz.kf};--gap:${state.offer === 'D' ? '8px' : sz.gap};--pad:${sz.pad};--panelw:${sz.panelw};--minideck:${sz.minideck};width:${sz.w}px;height:${sz.h}px`
+  const scaler = document.getElementById('scaler')
+  scaler.innerHTML = `<div class="app o${state.offer}" data-theme="${state.theme}" lang="${state.lang}" style="${vars}">${fn(state)}</div>`
+  const avail = scaler.parentElement.clientWidth
+  const scale = Math.min(1, avail / sz.w)
+  scaler.style.transform = `scale(${scale})`
+  scaler.style.height = `${sz.h * scale}px`
+  scaler.style.width = `${sz.w}px`
+  const [title, lines] = BRIEF[state.offer]
+  document.getElementById('brief').innerHTML = `<h2>${title}</h2><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`
+  document.querySelector('.keypick').hidden = state.screen !== 'key'
+  for (const b of scaler.querySelectorAll('[data-view]')) b.addEventListener('click', () => { state.list = b.dataset.view === 'list'; render() })
+}
+const form = document.querySelector('.picker')
+form.addEventListener('change', () => { const f = new FormData(form); for (const k of ['offer', 'screen', 'key', 'size', 'lang', 'theme']) state[k] = f.get(k); render() })
+addEventListener('resize', render)
+// the new strings, so nothing new is hidden
+document.getElementById('newwords').innerHTML = '<b>New strings (not in the catalogs yet):</b> ' + Object.entries(W).filter(([, v]) => v[2] === 'NEW').map(([, v]) => `<code>${esc(v[0])}</code> / <code>${esc(v[1])}</code>`).join(' · ')
+render()
+// test hook for the checker script
+window.__vizorPreview = { state, render }
+</script>
+</body>
+</html>

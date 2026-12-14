@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vizor: five structures (v3)</title>
+<style>
+/* Preview only, not app code. Same Warm Stone colours, font and icon style in all five; only the structure differs. */
+* { box-sizing:border-box; margin:0; }
+body { font:14px/1.45 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif; background:#22201d; color:#f1ece3; }
+button { font:inherit; color:inherit; }
+svg.i { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+/* picker (not part of the design) */
+.picker { position:sticky; top:0; z-index:20; display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; padding:10px 20px; background:#181614; border-bottom:1px solid #36322c; }
+.picker fieldset { border:0; display:flex; flex-wrap:wrap; gap:3px; align-items:center; padding:0; }
+.picker legend { float:left; margin-right:6px; font-size:12px; color:#bcb2a1; }
+.picker input { position:absolute; opacity:0; }
+.picker span { display:inline-block; padding:5px 10px; border-radius:7px; background:#2c2924; font-size:12.5px; cursor:pointer; }
+.picker input:checked + span { background:#e1caa2; color:#332a1e; font-weight:600; }
+.picker input:focus-visible + span { outline:2px solid #ead9ba; outline-offset:2px; }
+.note { max-width:1320px; margin:10px auto 0; padding:0 20px; font-size:12.5px; color:#bcb2a1; }
+.brief { max-width:1320px; margin:8px auto 10px; padding:0 20px; }
+.brief h2 { font-size:19px; color:#fff; }
+.brief ul { margin:4px 0 0; padding-left:18px; color:#d8cfbf; font-size:13px; }
+.stage { max-width:1320px; margin:0 auto 30px; padding:0 20px; }
+.scaler { transform-origin:top left; }
+.newwords { max-width:1320px; margin:0 auto 40px; padding:0 20px; font-size:12.5px; color:#bcb2a1; }
+
+/* Warm Stone (src/shared/themes.ts) */
+.app { --bg:#514c44; --panel:#615b50; --well:#464139; --raise:#696256; --edge:#948a78; --line:#6f685b; --text:#faf7f0; --muted:#e5dfd3; --dim:#d2c8b7; --acc:#e1caa2; --acc-hi:#ead9ba; --on-acc:#332a1e; --ok:#9be3a8; --warn:#ffd27a;
+  position:relative; width:1280px; height:800px; overflow:hidden; border-radius:10px; display:flex; flex-direction:column; background:var(--bg); color:var(--text); box-shadow:0 30px 70px -30px rgba(0,0,0,.85); }
+.app :focus-visible { outline:2px solid #fff3d9; outline-offset:2px; }
+.muted { color:var(--muted); }
+.logo { display:flex; align-items:center; gap:8px; font-weight:700; font-size:15px; flex:none; }
+.logo svg { width:22px; height:22px; }
+h1, h2, h3 { font-family:'Segoe UI Variable Display','Segoe UI',sans-serif; font-weight:600; }
+
+/* shared controls */
+.sw { position:relative; width:44px; height:24px; border-radius:12px; border:0; background:var(--well); box-shadow:inset 0 0 0 1.5px var(--edge); flex:none; cursor:pointer; }
+.sw::after { content:''; position:absolute; top:5px; left:5px; width:14px; height:14px; border-radius:50%; background:var(--edge); }
+.sw[aria-checked='true'] { background:var(--acc); box-shadow:none; }
+.sw[aria-checked='true']::after { left:25px; background:var(--on-acc); }
+.seg { display:inline-flex; padding:3px; border-radius:10px; background:var(--well); box-shadow:inset 0 0 0 1px var(--edge); }
+.seg button { border:0; background:transparent; padding:5px 12px; border-radius:8px; font-size:13px; cursor:pointer; white-space:nowrap; }
+.seg button[aria-pressed='true'] { background:var(--acc); color:var(--on-acc); font-weight:600; }
+.sel { display:inline-flex; align-items:center; justify-content:space-between; gap:10px; max-width:100%; min-height:34px; padding:5px 12px; border-radius:9px; border:0; background:var(--well); box-shadow:inset 0 0 0 1px var(--edge); font-size:13px; text-align:left; cursor:pointer; }
+.sel span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.slider { display:inline-block; width:180px; height:6px; border-radius:3px; background:linear-gradient(90deg, var(--acc) var(--v), var(--well) var(--v)); box-shadow:inset 0 0 0 1px var(--edge); vertical-align:middle; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:34px; padding:5px 14px; border-radius:9px; border:1px solid var(--edge); background:transparent; font-weight:600; font-size:13.5px; cursor:pointer; white-space:nowrap; }
+.btn.primary { background:var(--acc); border-color:var(--acc); color:var(--on-acc); }
+.btn[aria-disabled='true'] { border-style:dashed; color:var(--dim); cursor:not-allowed; }
+.btn.big { min-height:44px; padding:8px 22px; font-size:15px; }
+.why { display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--dim); margin-top:4px; }
+.why svg.i { width:14px; height:14px; }
+.pill { display:inline-flex; align-items:center; gap:6px; padding:2px 9px; border-radius:20px; font-size:12px; background:var(--well); color:var(--muted); white-space:nowrap; }
+.pill.ok { color:var(--ok); } .pill.warn { color:var(--warn); }
+.pill .d { width:7px; height:7px; border-radius:50%; background:currentColor; }
+.art { display:grid; place-items:center; color:#fff; font-weight:800; letter-spacing:.5px; }
+.art.rb { background:linear-gradient(135deg,#d64b3d,#7a2a22); }
+.art.va { background:linear-gradient(135deg,#ff5a5f,#3b1d24); }
+.art.er { background:linear-gradient(135deg,#c9a35a,#3e3220); }
+.art.cs { background:linear-gradient(135deg,#e8a33b,#2f3a4a); }
+
+/* rows (used by 2, 4 and 5 in different shells) */
+.rows { border-radius:12px; background:var(--panel); }
+.row { display:flex; align-items:center; gap:16px; min-height:64px; padding:10px 18px; }
+.row + .row { border-top:1px solid var(--line); }
+.row .ic { display:grid; place-items:center; width:36px; height:36px; border-radius:9px; background:var(--well); flex:none; }
+.row .t { flex:1; min-width:0; }
+.row .t b { display:block; font-weight:600; font-size:15px; }
+.row .t small { display:block; color:var(--muted); font-size:13px; }
+.row .val { color:var(--muted); font-size:13.5px; white-space:nowrap; }
+.row.link { cursor:pointer; }
+.grouptitle { font-size:14px; font-weight:600; margin:22px 0 8px; }
+.grouptitle:first-child { margin-top:0; }
+
+/* findings (each option frames them its own way) */
+.find { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:4px 14px; align-items:start; padding:16px 18px; }
+.find + .find { border-top:1px solid var(--line); }
+.find .sev { width:10px; height:10px; margin-top:6px; border-radius:50%; background:var(--warn); }
+.find .sev.bad { background:#ff9a8a; }
+.find .grp { font-size:12px; color:var(--dim); }
+.find b { display:block; font-size:15px; }
+.find p { color:var(--muted); font-size:13px; }
+.find .acts { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+
+/* ====== 1 · Deck (reference, as the concept you liked) */
+.o1 .top { display:flex; align-items:center; gap:14px; height:56px; padding:0 20px; border-bottom:1px solid var(--line); }
+.o1 .pills { display:flex; gap:4px; }
+.o1 .pills button { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 13px; border-radius:16px; border:0; background:var(--panel); color:var(--muted); font-size:13px; cursor:pointer; white-space:nowrap; }
+.o1 .pills button.on { background:var(--text); color:var(--bg); font-weight:600; }
+.o1 .body { flex:1; padding:24px; overflow:auto; }
+.o1 .hint { font-size:13px; color:var(--muted); margin-bottom:14px; }
+.o1 .deck { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); grid-auto-rows:150px; gap:14px; }
+.o1 .key { position:relative; display:flex; flex-direction:column; justify-content:space-between; padding:16px; border-radius:18px; border:0; text-align:left; cursor:pointer; background:linear-gradient(#665f53,#5b554a); box-shadow:0 4px 0 #3d3831; }
+.o1 .key svg.i { width:26px; height:26px; }
+.o1 .key .lamp { position:absolute; top:18px; right:18px; width:11px; height:11px; border-radius:50%; box-shadow:inset 0 0 0 2px var(--muted); }
+.o1 .key b { display:block; font-size:16px; line-height:1.15; }
+.o1 .key small { display:block; margin-top:3px; font-size:12.5px; color:var(--muted); }
+.o1 .key.on { background:linear-gradient(#5d6b4f,#4f5b43); } .o1 .key.on .lamp { background:var(--ok); box-shadow:0 0 10px var(--ok); }
+.o1 .key.warn .lamp { background:var(--warn); box-shadow:0 0 10px var(--warn); } .o1 .key.warn { box-shadow:0 4px 0 #3d3831, inset 0 0 0 2px rgba(255,210,122,.5); }
+.o1 .key.lock { background:transparent; box-shadow:none; border:2px dashed var(--edge); cursor:not-allowed; } .o1 .key.lock .lamp { display:none; }
+.o1 .key.big { background:linear-gradient(#e7d3ab,#d6bd8d); color:#2f2a20; box-shadow:0 4px 0 #9c8a63; } .o1 .key.big small { color:#5a5040; } .o1 .key.big .lamp { box-shadow:inset 0 0 0 2px #5a5040; }
+.o1 .key.wide { grid-column:span 2; }
+
+/* ====== 2 · Settings app */
+.o2 { flex-direction:row; }
+.o2 .side { width:280px; flex:none; display:flex; flex-direction:column; gap:4px; padding:18px 14px; background:var(--well); }
+.o2 .side .logo { padding:4px 10px 14px; }
+.o2 .search { display:flex; align-items:center; gap:8px; height:36px; padding:0 12px; margin-bottom:10px; border-radius:9px; background:var(--bg); color:var(--dim); font-size:13px; }
+.o2 .nav { display:flex; align-items:center; gap:12px; width:100%; min-height:40px; padding:6px 12px; border-radius:9px; border:0; background:transparent; text-align:left; font-size:14px; cursor:pointer; color:var(--muted); }
+.o2 .nav[aria-current='page'] { background:var(--panel); color:var(--text); font-weight:600; box-shadow:inset 3px 0 0 var(--acc); }
+.o2 .main { flex:1; min-width:0; overflow:auto; padding:26px 40px; }
+.o2 .crumbs { display:flex; align-items:center; gap:8px; font-family:'Segoe UI Variable Display','Segoe UI'; font-size:28px; font-weight:600; margin-bottom:22px; }
+.o2 .crumbs .up { color:var(--dim); font-weight:400; }
+.o2 .crumbs svg.i { width:20px; height:20px; color:var(--dim); }
+.o2 .inner { max-width:900px; }
+.o2 .banner { display:flex; align-items:center; gap:16px; padding:16px 18px; border-radius:12px; background:var(--panel); margin-bottom:8px; }
+.o2 .banner .t { flex:1; }
+
+/* ====== 3 · Game launcher */
+.o3 .bar { display:flex; align-items:center; gap:22px; height:60px; padding:0 28px; background:rgba(0,0,0,.14); flex:none; }
+.o3 .tabs { display:flex; gap:22px; height:100%; }
+.o3 .tabs button { display:flex; align-items:center; gap:8px; height:100%; border:0; background:transparent; font-size:14.5px; color:var(--muted); cursor:pointer; border-bottom:3px solid transparent; }
+.o3 .tabs button[aria-current='page'] { color:var(--text); font-weight:600; border-bottom-color:var(--acc); }
+.o3 .bar .right { margin-left:auto; display:flex; gap:10px; align-items:center; }
+.o3 .body { flex:1; overflow:auto; padding:26px 28px; }
+.o3 h2 { font-size:22px; margin-bottom:14px; }
+.o3 .shelf { display:grid; grid-template-columns:repeat(4, 1fr); gap:18px; }
+.o3 .tile { display:flex; flex-direction:column; border-radius:14px; overflow:hidden; background:var(--panel); border:0; padding:0; text-align:left; cursor:pointer; }
+.o3 .tile .art { height:200px; font-size:46px; }
+.o3 .tile .meta { padding:12px 14px; }
+.o3 .tile b { display:block; font-size:16px; }
+.o3 .tile.add { align-items:center; justify-content:center; background:transparent; box-shadow:inset 0 0 0 2px var(--line); color:var(--muted); gap:8px; }
+.o3 .hero { position:relative; display:flex; align-items:flex-end; gap:24px; height:230px; padding:28px; border-radius:16px; overflow:hidden; margin-bottom:22px; }
+.o3 .hero .art { position:absolute; inset:0; font-size:120px; justify-content:end; padding-right:60px; opacity:.9; }
+.o3 .hero > :not(.art) { position:relative; }
+.o3 .hero h1 { font-size:40px; line-height:1; }
+.o3 .hero .sub { margin-top:6px; color:#fff; opacity:.85; }
+.o3 .cards { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; }
+.o3 .card { border-radius:14px; background:var(--panel); padding:18px; display:flex; flex-direction:column; gap:12px; }
+.o3 .card h3 { display:flex; align-items:center; gap:8px; font-size:16px; }
+.o3 .card .row2 { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:13.5px; }
+.o3 .card .muted { font-size:13px; }
+.o3 .card > .pill, .o3 .card > .seg { align-self:flex-start; }
+.pill.bad { color:#ff9a8a; }
+.o3 .strip { display:flex; gap:12px; margin-top:22px; }
+.o3 .strip .chip { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:12px; background:var(--panel); font-size:13.5px; }
+
+/* ====== 4 · List + detail */
+.o4 { flex-direction:row; }
+.o4 .list { width:340px; flex:none; display:flex; flex-direction:column; background:var(--panel); border-right:1px solid var(--line); }
+.o4 .lhead { display:flex; align-items:center; gap:10px; padding:16px 16px 12px; }
+.o4 .lsearch { flex:1; display:flex; align-items:center; gap:8px; height:34px; padding:0 10px; border-radius:8px; background:var(--well); color:var(--dim); font-size:13px; }
+.o4 .lsec { padding:12px 18px 6px; font-size:12px; font-weight:600; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; }
+.o4 .item { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:2px 12px; align-items:center; width:100%; padding:10px 18px; border:0; background:transparent; text-align:left; cursor:pointer; border-top:1px solid var(--line); }
+.o4 .item .av { grid-row:span 2; width:40px; height:40px; border-radius:10px; font-size:14px; }
+.o4 .item .av.ic { display:grid; place-items:center; background:var(--well); color:var(--acc); }
+.o4 .item b { font-size:14.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.o4 .item small { grid-column:2 / span 2; color:var(--muted); font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.o4 .item .when { font-size:12px; color:var(--dim); white-space:nowrap; }
+.o4 .item[aria-selected='true'] { background:var(--raise); box-shadow:inset 4px 0 0 var(--acc); }
+.o4 .detail { flex:1; min-width:0; display:flex; flex-direction:column; }
+.o4 .dhead { display:flex; align-items:center; gap:16px; padding:18px 30px; border-bottom:1px solid var(--line); }
+.o4 .dhead .art, .o4 .dhead .av { width:52px; height:52px; border-radius:12px; font-size:18px; }
+.o4 .dhead .av { display:grid; place-items:center; background:var(--panel); color:var(--acc); }
+.o4 .dhead h2 { font-size:24px; }
+.o4 .dhead .acts { margin-left:auto; display:flex; gap:8px; }
+.o4 .dbody { flex:1; overflow:auto; padding:22px 30px; }
+.o4 .field { display:grid; grid-template-columns:240px minmax(0,1fr); gap:16px; align-items:center; padding:14px 0; border-bottom:1px solid var(--line); }
+.o4 .field > span:first-child { font-weight:600; }
+.o4 .field small { display:block; color:var(--muted); font-size:12.5px; font-weight:400; }
+.o4 .field .ctl { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+
+/* ====== 5 · Status home */
+.o5 .menu { display:flex; align-items:center; gap:4px; height:52px; padding:0 20px; border-bottom:1px solid var(--line); flex:none; }
+.o5 .menu .logo { margin-right:18px; }
+.o5 .menu button.m { height:34px; padding:0 14px; border:0; border-radius:8px; background:transparent; font-size:14px; color:var(--muted); cursor:pointer; }
+.o5 .menu button.m[aria-current='page'] { background:var(--panel); color:var(--text); font-weight:600; }
+.o5 .menu .right { margin-left:auto; }
+.o5 .body { flex:1; overflow:auto; padding:30px 20px; }
+.o5 .col { max-width:720px; margin:0 auto; }
+.o5 .status { border-radius:22px; background:var(--panel); padding:34px 38px; }
+.o5 .status .head { display:flex; align-items:center; gap:18px; }
+.o5 .status .ring { display:grid; place-items:center; width:70px; height:70px; border-radius:50%; box-shadow:inset 0 0 0 5px var(--warn); color:var(--warn); flex:none; }
+.o5 .status .ring svg.i { width:30px; height:30px; }
+.o5 .status h1 { font-size:34px; line-height:1.1; }
+.o5 .status .sub { color:var(--muted); font-size:15px; margin-top:4px; }
+.o5 .fix { display:flex; align-items:center; gap:16px; padding:16px 0; }
+.o5 .fix + .fix { border-top:1px solid var(--line); }
+.o5 .fix .t { flex:1; min-width:0; font-size:15px; }
+.o5 .fixes { margin-top:22px; border-top:1px solid var(--line); }
+.o5 .play { display:flex; align-items:center; gap:14px; margin-top:18px; padding:16px 20px; border-radius:16px; background:var(--well); }
+.o5 .play .art { width:46px; height:46px; border-radius:10px; font-size:15px; }
+.o5 .play .t { flex:1; }
+.o5 .back { display:inline-flex; align-items:center; gap:6px; margin-bottom:12px; border:0; background:transparent; color:var(--muted); cursor:pointer; font-size:13.5px; padding:0; }
+.o5 .ptitle { font-size:28px; margin-bottom:18px; display:flex; align-items:center; gap:12px; }
+.o5 .ptitle .art { width:44px; height:44px; border-radius:10px; font-size:15px; }
+.o5 .q { padding:18px 0; border-top:1px solid var(--line); }
+.o5 .q b { display:block; font-size:16px; margin-bottom:8px; }
+.o5 .q .muted { font-size:13px; margin-top:6px; }
+.o5 .q .line { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="v" viewBox="0 0 24 24"><path d="M3 5h4.2L12 15l4.8-10H21l-7.4 15h-3.2z" fill="currentColor" stroke="none"/></symbol>
+  <!-- lucide-style outlines (the app uses lucide-react) -->
+  <symbol id="gamepad" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><rect x="2" y="6" width="20" height="12" rx="4"/></symbol>
+  <symbol id="rocket" viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1zM12 15l-3-3a22 22 0 0 1 2-3.9A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22 22 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.7 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></symbol>
+  <symbol id="volume" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="steth" viewBox="0 0 24 24"><path d="M11 2v2M5 2v2M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 3v18l15-9z"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
+  <symbol id="dl" viewBox="0 0 24 24"><path d="M12 15V3M7 10l5 5 5-5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/></symbol>
+  <symbol id="gauge" viewBox="0 0 24 24"><path d="m12 14 4-4M3.3 19a10 10 0 1 1 17.4 0"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+</svg>
+
+<form class="picker" aria-label="Preview controls">
+  <fieldset><legend>Option</legend>
+    <label><input type="radio" name="opt" value="1" checked><span>1 · Deck</span></label>
+    <label><input type="radio" name="opt" value="2"><span>2 · Settings app</span></label>
+    <label><input type="radio" name="opt" value="3"><span>3 · Game launcher</span></label>
+    <label><input type="radio" name="opt" value="4"><span>4 · List + detail</span></label>
+    <label><input type="radio" name="opt" value="5"><span>5 · Status home</span></label>
+  </fieldset>
+  <fieldset><legend>Screen</legend>
+    <label><input type="radio" name="scr" value="home" checked><span>Home</span></label>
+    <label><input type="radio" name="scr" value="roblox"><span>Roblox setup</span></label>
+    <label><input type="radio" name="scr" value="audio"><span>Audio</span></label>
+    <label><input type="radio" name="scr" value="doctor"><span>Doctor</span></label>
+  </fieldset>
+  <fieldset><legend>Language</legend>
+    <label><input type="radio" name="lang" value="en" checked><span>EN</span></label>
+    <label><input type="radio" name="lang" value="tr"><span>TR</span></label>
+  </fieldset>
+</form>
+<p class="note">Samples: ping, fps, check counts, device names and which game is running are made up. Words come from Vizor's EN/TR catalogs; the few new ones are listed at the bottom. Drawn at 1280×800 and scaled to fit.</p>
+<div class="brief" id="brief"></div>
+<div class="stage"><div class="scaler" id="scaler"></div></div>
+<div class="newwords" id="newwords"></div>
+
+<script>
+// key: [EN, TR, catalog key]. 'NEW' = not in the catalogs yet (listed at the bottom).
+const W = {
+  dashboard: ['Dashboard', 'Genel bakış', 'shell.nav.dashboard'], games: ['Games', 'Oyunlar', 'shell.nav.games'], audio: ['Audio', 'Ses', 'shell.nav.audio'], screen: ['Screen', 'Ekran', 'shell.nav.screen'], doctor: ['Doctor', 'Doktor', 'shell.nav.doctor'], settings: ['Settings', 'Ayarlar', 'settings.title'],
+  gPerf: ['Performance', 'Performans', 'ui.nav.group.performance'], gHealth: ['Devices & health', 'Cihazlar ve sağlık', 'ui.nav.group.health'], gSound: ['Sound', 'Ses', 'ui.nav.group.sound'], gDisp: ['Display', 'Görüntü', 'ui.nav.group.display'],
+  yourGames: ['Your games', 'Oyunlarınız', 'pplay.games.sec.list'], addGame: ['Add game', 'Oyun ekle', 'games.add'], findGame: ['Find a game', 'Bir oyun bulun', 'games.rows.filter'],
+  play: ['Play', 'Oyna', 'launch.ui.play'], running: ['Running', 'Çalışıyor', 'games.running'], notRunning: ['Not running', 'Çalışmıyor', 'games.notRunning'], ready: ['Ready', 'Hazır', 'games.rows.ready'],
+  readyToPlay: ['Ready to play', 'Oynamaya hazır', 'dashboard.ready.ready'], almost: ['Almost ready', 'Neredeyse hazır', 'dashboard.ready.almost'], toFix: ['{count} things to fix', 'Düzeltilecek {count} şey', 'NEW'],
+  setUpHelper: ['Set up the admin helper', 'Yönetici yardımcısını kur', 'dashboard.ready.setUpHelper'], helperErr: ['The admin helper could not start, so the bypass, power plan and DNS do not work.', 'Yönetici yardımcısı başlatılamadı, bu yüzden Bypass, güç planı ve DNS çalışmıyor.', 'dashboard.ready.helperError'],
+  doctorWarn: ['The Doctor has a few things worth a look.', "Doktor'un bakmaya değer birkaç bulgusu var.", 'dashboard.ready.doctorWarn'], openDoctor: ['Open the Doctor', "Doktor'u aç", 'dashboard.ready.openDoctor'],
+  preset: ['Boost preset', 'Hızlandırma ön ayarı', 'games.rows.preset'], safe: ['Safe', 'Güvenli', 'tune.preset.safe.title'], comp: ['Competitive', 'Rekabetçi', 'tune.preset.competitive.title'],
+  compDesc: ['Safe, plus background apps to efficiency mode and the two peripheral power settings.', "Güvenli'ye ek olarak arka plan uygulamalarını verimlilik moduna alır ve iki çevre birimi güç ayarını değiştirir.", 'tune.preset.competitive.desc'],
+  autoBoost: ['Boost automatically when the game starts', 'Oyun başladığında otomatik hızlandırın', 'games.rows.auto'], fineTune: ['Fine-tune boost', 'Hızlandırmayı özelleştirin', 'games.rows.fineTune'], boost: ['Game boost', 'Oyun hızlandırma', 'shell.nav.boost'],
+  bypass: ['Bypass', 'Bypass', 'shell.nav.bypass'], startRoblox: ['Start for Roblox', 'Roblox için başlat', 'dashwarn.auto.roblox.title'], profile: ['Bypass profile', 'Bypass profili', 'dashboard.scenes.bypassProfile'], off: ['Off', 'Kapalı', 'common.bypass.stopped'], on: ['On', 'Açık', 'bypass.page.on'],
+  res: ['Resolution', 'Ekran çözünürlüğü', 'screen.res.title'], stretched: ['stretched', 'gerilmiş', 'screen.res.stretched'], resHint: ['A size narrower than your screen is stretched to fill it.', 'Ekranınızdan dar bir boyut, ekranı dolduracak şekilde gerilir.', 'profiles.ui.resolutionHint'],
+  overlay: ['FPS overlay', 'FPS katmanı', 'games.rows.overlay'], crosshair: ['Crosshair', 'Nişangah', 'shell.nav.crosshair'], mic: ['Microphone', 'Mikrofon', 'dashboard.quick.label.mic'], micOff: ['Microphone off', 'Mikrofon kapalı', 'audio.strip.off'], showing: ['Showing', 'Gösteriliyor', 'dashboard.quick.showing'], hidden: ['Hidden', 'Gizli', 'dashboard.quick.hidden'],
+  micDevices: ['Microphone devices', 'Mikrofon cihazları', 'audio.routing.devicesTitle'], sendTo: ['Send to (pick this as your mic in Discord)', "Gönderilecek yer (Discord'da mikrofon olarak bunu seçin)", 'mic.devices.sendTo'],
+  noise: ['Noise suppression', 'Gürültü engelleme', 'audio.vfx.noise.title'], rnnoise: ['Standard (RNNoise)', 'Standart (RNNoise)', 'audio.vfx.debug.suppressorStandard'], strength: ['Strength', 'Güç', 'screen.eye.strength'],
+  gameEq: ['Game EQ', 'Oyun EQ', 'footeq.title'], hpEq: ['Headphone EQ', 'Kulaklık EQ', 'hpeq.title'], eqPreset: ['Preset', 'Ön ayar', 'footeq.preset'], yourVoice: ['Your voice', 'Sesiniz', 'audio.strip.yourVoice'], pClear: ['Clear', 'Net', 'mic.preset.Clear'], pNatural: ['Natural', 'Doğal', 'mic.preset.Natural'], pLoud: ['Loud', 'Yüksek', 'mic.preset.Loud'],
+  tMic: ['Microphone', 'Mikrofon', 'audio.tab.microphone'], tBoard: ['Soundboard', 'Ses paneli', 'audio.tab.soundboard'], tMixer: ['App volumes', 'Uygulama ses düzeyleri', 'audio.tab.mixer'],
+  passed: ['{count} passed', '{count} geçti', 'doctor.page.passed'], toLook: ['{count} to look at', '{count} bakılmalı', 'doctor.page.toLook'], checkAgain: ['Check again', 'Yeniden denetle', 'doctor.page.checkAgain'],
+  gHelper: ['Admin helper', 'Yönetici yardımcısı', 'doctor.group.helper'], gAudio: ['Microphone and sound', 'Mikrofon ve ses', 'doctor.group.audio'], notSetUp: ['Not set up', 'Kurulmadı', 'common.helper.notInstalled'],
+  cable: ['Virtual audio cable (VB-Cable)', 'Sanal ses kablosu (VB-Cable)', 'doctor.checks.cableTitle'], notInstalled: ['{name} is not installed', '{name} yüklü değil', 'deps.card.title'], download: ['Download', 'İndir', 'deps.button.download'],
+  disconnects: ['Audio device disconnects', 'Ses aygıtı bağlantı kopmaları', 'devwatch.card.title'], usbFix: ['Turn off USB power saving for this device', 'Bu aygıt için USB güç tasarrufunu kapatın', 'devwatch.fix.button'], needsHelper: ['Needs the admin helper.', 'Yönetici yardımcısı gerekir.', 'tune.ui.needsHelper'],
+  explain: ['Explain this', 'Bunu açıkla', 'insights.coach.ui.explain'], back: ['Back', 'Geri', 'space.back'], search: ['Search', 'Ara', 'NEW'], more: ['More options', 'Diğer seçenekler', 'games.rows.more'], sample: ['Arctis Nova 5 mic', 'Arctis Nova 5 mikrofonu', 'NEW'],
+  disc: ['3 disconnects today', 'Bugün 3 kopma', 'NEW'], cableWhy: ['The microphone, audio routing and the soundboard send sound to a virtual cable. Windows has none built in.', "Mikrofon, ses yönlendirme ve ses paneli sesi sanal bir kabloya gönderir. Windows'ta yerleşik bir sanal kablo yoktur.", 'deps.vbcable.why'],
+  clickHint: ['Click a key to switch it. Right-click opens its settings.', 'Değiştirmek için bir tuşa tıklayın. Ayarları sağ tıkla açılır.', 'NEW'], features: ['Features', 'Özellikler', 'NEW']
+}
+let L = 'en'
+const t = (k, v = {}) => { const e = W[k]; if (!e) throw new Error('missing word ' + k); let s = e[L === 'en' ? 0 : 1]; for (const [a, b] of Object.entries(v)) s = s.replace('{' + a + '}', b); return s }
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+const I = (id) => `<svg class="i"><use href="#${id}"/></svg>`
+const logo = () => `<span class="logo"><svg><use href="#v"/></svg>Vizor</span>`
+const sw = (on, label) => `<button type="button" class="sw" role="switch" aria-checked="${on}" aria-label="${esc(label)}"></button>`
+const seg = (items, on, label) => `<span class="seg" role="group" aria-label="${esc(label)}">${items.map((x) => `<button type="button" aria-pressed="${x === on}">${esc(x)}</button>`).join('')}</span>`
+const sel = (txt, label) => `<button type="button" class="sel" aria-label="${esc(label)}"><span>${esc(txt)}</span>▾</button>`
+const slider = (v, label) => `<span class="slider" style="--v:${v}%" role="slider" tabindex="0" aria-label="${esc(label)}" aria-valuenow="${v}"></span>`
+const resVal = () => `1440 × 1080 · ${t('stretched')}`
+const GAMES = [['rb', 'RB', 'Roblox', 'notRunning'], ['va', 'VA', 'Valorant', 'running'], ['er', 'ER', 'ELDEN RING', 'notRunning'], ['cs', 'CS', 'Counter-Strike 2', 'notRunning']]
+
+// the 3 doctor findings, same content everywhere; the third fix is disabled with its reason
+const findings = () => [
+  { grp: t('gHelper'), title: `${t('gHelper')}: ${t('notSetUp')}`, text: t('helperErr'), bad: true, fix: `<button type="button" class="btn primary">${esc(t('setUpHelper'))}</button>` },
+  { grp: t('gAudio'), title: t('cable'), text: t('cableWhy'), fix: `<button type="button" class="btn primary">${I('dl')} ${esc(t('download'))}</button>` },
+  { grp: t('gAudio'), title: t('disconnects'), text: t('disc'), fix: `<button type="button" class="btn" aria-disabled="true">${I('lock')} ${esc(t('usbFix'))}</button><span class="why">${I('lock')}${esc(t('needsHelper'))}</span>` }
+]
+const findList = () => findings().map((f) => `<div class="find"><span class="sev ${f.bad ? 'bad' : ''}"></span><div><span class="grp">${esc(f.grp)}</span><b>${esc(f.title)}</b><p>${esc(f.text)}</p></div><div class="acts">${f.fix}</div></div>`).join('')
+const docSummary = () => `<span class="pill ok"><span class="d"></span>${esc(t('passed', { count: 83 }))}</span> <span class="pill warn"><span class="d"></span>${esc(t('toLook', { count: 3 }))}</span>`
+
+// ====== 1 · Deck
+function o1(s) {
+  const key = (c, ic, name, stat, extra = '') => `<button type="button" class="key ${c}" ${c.includes('lock') ? 'aria-disabled="true"' : ''}>${I(c.includes('lock') ? 'lock' : ic)}<span class="lamp"></span><span><b>${esc(name)}</b><small>${esc(stat)}</small>${extra}</span></button>`
+  const page = { home: 'games', roblox: 'rb', audio: 'audio', doctor: 'doctor' }[s]
+  const pills = [['games', 'gamepad', t('games')], ['rb', 'gamepad', 'Roblox'], ['audio', 'volume', t('audio')], ['screen', 'monitor', t('screen')], ['doctor', 'steth', t('doctor')]]
+  let keys
+  if (s === 'home') keys = key('big wide', 'play', 'Roblox', t('notRunning'), '') + key('on', 'gamepad', 'Valorant', t('running')) + key('', 'shield', t('bypass'), `${t('off')} · Roblox`) + key('', 'mic', t('mic'), t('micOff')) + key('', 'gauge', t('overlay'), t('hidden')) + key('', 'cross', t('crosshair'), t('hidden')) + key('warn', 'steth', t('doctor'), t('toLook', { count: 3 }))
+  if (s === 'roblox') keys = key('big wide', 'play', 'Roblox', `${t('notRunning')} · ${t('play')}`) + key('on', 'rocket', t('preset'), t('comp')) + key('on', 'rocket', t('boost'), t('autoBoost')) + key('on', 'shield', t('bypass'), t('startRoblox')) + key('on', 'monitor', t('res'), resVal()) + key('', 'gauge', t('overlay'), t('hidden'))
+  if (s === 'audio') keys = key('', 'mic', t('mic'), t('sample')) + key('on', 'sliders', t('noise'), t('rnnoise')) + key('on', 'sliders', t('yourVoice'), t('pClear')) + key('', 'volume', t('gameEq'), t('off')) + key('on', 'volume', t('hpEq'), t('on'))
+  if (s === 'doctor') keys = key('warn', 'steth', t('gHelper'), t('notSetUp')) + key('warn', 'dl', t('cable'), t('notInstalled', { name: 'VB-Cable' })) + key('lock', 'volume', t('disconnects'), t('needsHelper')) + key('', 'steth', t('checkAgain'), t('passed', { count: 83 }))
+  return `<div class="top">${logo()}<nav class="pills">${pills.map(([id, ic, n]) => `<button type="button" class="${id === page ? 'on' : ''}">${I(ic)}${esc(n)}</button>`).join('')}</nav></div>
+    <div class="body"><p class="hint">${esc(t('clickHint'))}</p><div class="deck">${keys}</div></div>`
+}
+
+// ====== 2 · Settings app
+function o2(s) {
+  const nav = [['home', 'home', t('dashboard')], ['games', 'gamepad', t('games')], ['perf', 'rocket', t('gPerf')], ['disp', 'monitor', t('gDisp')], ['audio', 'volume', t('gSound')], ['doctor', 'steth', t('gHealth')], ['set', 'gear', t('settings')]]
+  const cur = { home: 'home', roblox: 'games', audio: 'audio', doctor: 'doctor' }[s]
+  const row = (ic, title, sub, ctl, link) => `<div class="row ${link ? 'link' : ''}">${ic ? `<span class="ic">${I(ic)}</span>` : ''}<div class="t"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>${ctl}</div>`
+  const chev = (v) => `<span class="val">${esc(v)}</span>${I('chev')}`
+  let crumbs, body
+  if (s === 'home') {
+    crumbs = esc(t('dashboard'))
+    body = `<div class="banner"><span class="pill warn"><span class="d"></span>${esc(t('almost'))}</span><div class="t">${esc(t('toFix', { count: 2 }))}</div><button type="button" class="btn">${esc(t('openDoctor'))}</button></div>
+      <p class="grouptitle">${esc(t('yourGames'))}</p><div class="rows">${GAMES.slice(0, 3).map(([c, a, n, st]) => row('gamepad', n, t(st), chev(n === 'Roblox' ? t('comp') : t('safe')), true)).join('')}</div>
+      <p class="grouptitle">${esc(t('settings'))}</p><div class="rows">${row('shield', t('bypass'), `${t('profile')}: Roblox`, sw(false, t('bypass')))}${row('mic', t('mic'), t('micOff'), sw(false, t('mic')))}${row('gauge', t('overlay'), t('hidden'), sw(false, t('overlay')))}${row('cross', t('crosshair'), t('hidden'), sw(false, t('crosshair')))}</div>`
+  }
+  if (s === 'roblox') {
+    crumbs = `<span class="up">${esc(t('games'))}</span>${I('chev')}Roblox`
+    body = `<div class="rows">${row('play', 'Roblox', t('notRunning'), `<button type="button" class="btn primary">${I('play')} ${esc(t('play'))}</button>`)}</div>
+      <p class="grouptitle">${esc(t('boost'))}</p><div class="rows">${row('rocket', t('preset'), t('compDesc'), seg([t('safe'), t('comp')], t('comp'), t('preset')))}${row('', t('autoBoost'), '', sw(true, t('autoBoost')))}${row('sliders', t('fineTune'), '', I('chev'), true)}</div>
+      <p class="grouptitle">${esc(t('bypass'))}</p><div class="rows">${row('shield', t('startRoblox'), `${t('profile')}: Roblox`, sw(true, t('startRoblox')))}</div>
+      <p class="grouptitle">${esc(t('gDisp'))}</p><div class="rows">${row('monitor', t('res'), t('resHint'), sel(resVal(), t('res')))}</div>`
+  }
+  if (s === 'audio') {
+    crumbs = `<span class="up">${esc(t('gSound'))}</span>${I('chev')}${esc(t('tMic'))}`
+    body = `<div class="rows">${row('mic', t('micDevices'), '', sel(t('sample'), t('micDevices')))}${row('', t('sendTo'), '', sel('CABLE Input (VB-Audio Virtual Cable)', t('sendTo')))}</div>
+      <p class="grouptitle">${esc(t('noise'))}</p><div class="rows">${row('sliders', t('noise'), t('rnnoise'), sw(true, t('noise')))}${row('', t('strength'), '', slider(70, t('strength')))}${row('', t('yourVoice'), '', seg([t('pNatural'), t('pClear'), t('pLoud')], t('pClear'), t('yourVoice')))}</div>
+      <p class="grouptitle">EQ</p><div class="rows">${row('volume', t('gameEq'), 'Equalizer APO', sw(false, t('gameEq')))}${row('volume', t('hpEq'), 'AutoEq', sw(true, t('hpEq')))}</div>`
+  }
+  if (s === 'doctor') {
+    crumbs = `<span class="up">${esc(t('gHealth'))}</span>${I('chev')}${esc(t('doctor'))}`
+    body = `<div class="banner"><div class="t">${docSummary()}</div><button type="button" class="btn">${esc(t('checkAgain'))}</button></div><div class="rows">${findList()}</div>`
+  }
+  return `<aside class="side">${logo()}<div class="search">${I('search')}${esc(t('search'))}</div>${nav.map(([id, ic, n]) => `<button type="button" class="nav" ${id === cur ? 'aria-current="page"' : ''}>${I(ic)}${esc(n)}</button>`).join('')}</aside>
+    <main class="main"><div class="inner"><h1 class="crumbs">${crumbs}</h1>${body}</div></main>`
+}
+
+// ====== 3 · Game launcher
+function o3(s) {
+  const tabs = [['home', 'gamepad', t('games')], ['audio', 'volume', t('audio')], ['screen', 'monitor', t('screen')], ['doctor', 'steth', t('doctor')], ['set', 'gear', t('settings')]]
+  const cur = s === 'roblox' ? 'home' : s
+  const bar = `<header class="bar">${logo()}<nav class="tabs">${tabs.map(([id, ic, n]) => `<button type="button" ${id === cur ? 'aria-current="page"' : ''}>${I(ic)}${esc(n)}</button>`).join('')}</nav><div class="right"><button type="button" class="btn" aria-label="${esc(t('search'))}">${I('search')}</button></div></header>`
+  let body
+  if (s === 'home') body = `<h2>${esc(t('yourGames'))}</h2><div class="shelf">${GAMES.slice(0, 3).map(([c, a, n, st]) => `<button type="button" class="tile"><span class="art ${c}">${a}</span><span class="meta"><b>${esc(n)}</b>${st === 'running' ? `<span class="pill ok"><span class="d"></span>${esc(t('running'))}</span>` : `<span class="muted">${esc(t('notRunning'))}</span>`}</span></button>`).join('')}<button type="button" class="tile add">${I('plus')}${esc(t('addGame'))}</button></div>
+    <div class="strip"><span class="chip"><span class="pill warn"><span class="d"></span>${esc(t('almost'))}</span>${esc(t('toFix', { count: 2 }))}</span><span class="chip">${I('shield')}${esc(t('bypass'))}: ${esc(t('off'))}</span><span class="chip">${I('mic')}${esc(t('micOff'))}</span></div>`
+  if (s === 'roblox') body = `<section class="hero"><span class="art rb">RB</span><div><h1>Roblox</h1><p class="sub">${esc(t('notRunning'))}</p></div><button type="button" class="btn primary big">${I('play')} ${esc(t('play'))}</button></section>
+    <div class="cards">
+      <div class="card"><h3>${I('rocket')}${esc(t('preset'))}</h3>${seg([t('safe'), t('comp')], t('comp'), t('preset'))}<p class="muted">${esc(t('compDesc'))}</p><div class="row2"><span>${esc(t('autoBoost'))}</span>${sw(true, t('autoBoost'))}</div></div>
+      <div class="card"><h3>${I('shield')}${esc(t('bypass'))}</h3><div class="row2"><span>${esc(t('startRoblox'))}</span>${sw(true, t('startRoblox'))}</div><p class="muted">${esc(t('profile'))}: Roblox</p></div>
+      <div class="card"><h3>${I('monitor')}${esc(t('res'))}</h3>${sel(resVal(), t('res'))}<p class="muted">${esc(t('resHint'))}</p></div>
+    </div>`
+  if (s === 'audio') body = `<h2>${esc(t('audio'))}</h2><div class="cards">
+      <div class="card"><h3>${I('mic')}${esc(t('micDevices'))}</h3>${sel(t('sample'), t('micDevices'))}<p class="muted">${esc(t('sendTo'))}</p>${sel('CABLE Input (VB-Audio Virtual Cable)', t('sendTo'))}</div>
+      <div class="card"><h3>${I('sliders')}${esc(t('noise'))}</h3><div class="row2"><span>${esc(t('rnnoise'))}</span>${sw(true, t('noise'))}</div><div class="row2"><span>${esc(t('strength'))}</span>${slider(70, t('strength'))}</div></div>
+      <div class="card"><h3>${I('volume')}EQ</h3><div class="row2"><span>${esc(t('gameEq'))}</span>${sw(false, t('gameEq'))}</div><div class="row2"><span>${esc(t('hpEq'))}</span>${sw(true, t('hpEq'))}</div></div></div>`
+  if (s === 'doctor') body = `<h2>${esc(t('doctor'))}</h2><p style="margin-bottom:14px">${docSummary()}</p><div class="cards">${findings().map((f) => `<div class="card"><span class="pill ${f.bad ? 'bad' : 'warn'}"><span class="d"></span>${esc(f.grp)}</span><h3>${esc(f.title)}</h3><p class="muted">${esc(f.text)}</p><div>${f.fix.replace('class="why"', 'class="why" style="margin-top:8px"')}</div></div>`).join('')}</div>
+    <p style="margin-top:16px"><button type="button" class="btn">${esc(t('checkAgain'))}</button></p>`
+  return bar + `<div class="body">${body}</div>`
+}
+
+// ====== 4 · List + detail
+function o4(s) {
+  const sel4 = { home: 'home', roblox: 'rb', audio: 'audio', doctor: 'doctor' }[s]
+  const gi = ([c, a, n, st]) => `<button type="button" class="item" role="option" aria-selected="${c === sel4}"><span class="av art ${c}">${a}</span><b>${esc(n)}</b><span class="when">${st === 'running' ? `<span class="pill ok"><span class="d"></span>${esc(t('running'))}</span>` : ''}</span><small>${esc(c === 'rb' ? `${t('comp')} · ${t('startRoblox')}` : t(st))}</small></button>`
+  const fi = (id, ic, n, sub, right = '') => `<button type="button" class="item" role="option" aria-selected="${id === sel4}"><span class="av ic">${I(ic)}</span><b>${esc(n)}</b><span class="when">${right}</span><small>${esc(sub)}</small></button>`
+  const list = `<aside class="list"><div class="lhead">${logo()}<span class="lsearch">${I('search')}${esc(t('findGame'))}</span></div>
+    <div role="listbox" aria-label="Vizor">${fi('home', 'home', t('dashboard'), t('toFix', { count: 2 }), `<span class="pill warn"><span class="d"></span>2</span>`)}
+    <p class="lsec">${esc(t('yourGames'))}</p>${GAMES.slice(0, 3).map(gi).join('')}
+    <p class="lsec">${esc(t('features'))}</p>${fi('audio', 'volume', t('audio'), t('micOff'))}${fi('bypass', 'shield', t('bypass'), t('off'))}${fi('screen', 'monitor', t('screen'), t('hidden'))}${fi('doctor', 'steth', t('doctor'), t('toLook', { count: 3 }))}</div></aside>`
+  const f = (label, sub, ctl) => `<div class="field"><span>${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><div class="ctl">${ctl}</div></div>`
+  let head, body
+  if (s === 'home') {
+    head = `<span class="av">${I('home')}</span><h2>${esc(t('dashboard'))}</h2><span class="pill warn"><span class="d"></span>${esc(t('almost'))}</span>`
+    body = f(t('gHelper'), t('helperErr'), `<button type="button" class="btn primary">${esc(t('setUpHelper'))}</button>`) + f(t('cable'), t('notInstalled', { name: 'VB-Cable' }), `<button type="button" class="btn">${I('dl')} ${esc(t('download'))}</button>`) + f(t('bypass'), `${t('profile')}: Roblox`, sw(false, t('bypass'))) + f(t('mic'), t('micOff'), sw(false, t('mic'))) + f(t('overlay'), t('hidden'), sw(false, t('overlay')))
+  }
+  if (s === 'roblox') {
+    head = `<span class="art rb">RB</span><div><h2>Roblox</h2><span class="muted">${esc(t('notRunning'))}</span></div><div class="acts"><button type="button" class="btn">${esc(t('more'))}</button><button type="button" class="btn primary">${I('play')} ${esc(t('play'))}</button></div>`
+    body = f(t('preset'), t('compDesc'), seg([t('safe'), t('comp')], t('comp'), t('preset'))) + f(t('autoBoost'), '', sw(true, t('autoBoost'))) + f(t('bypass'), `${t('profile')}: Roblox`, `${sw(true, t('startRoblox'))}<span>${esc(t('startRoblox'))}</span>`) + f(t('res'), t('resHint'), sel(resVal(), t('res'))) + f(t('overlay'), '', sw(false, t('overlay')))
+  }
+  if (s === 'audio') {
+    head = `<span class="av">${I('volume')}</span><h2>${esc(t('audio'))}</h2><div class="acts">${seg([t('tMic'), t('tBoard'), t('tMixer')], t('tMic'), t('audio'))}</div>`
+    body = f(t('micDevices'), '', sel(t('sample'), t('micDevices'))) + f(t('sendTo'), '', sel('CABLE Input (VB-Audio Virtual Cable)', t('sendTo'))) + f(t('noise'), t('rnnoise'), sw(true, t('noise'))) + f(t('strength'), '', slider(70, t('strength'))) + f(t('gameEq'), 'Equalizer APO', sw(false, t('gameEq'))) + f(t('hpEq'), 'AutoEq', sw(true, t('hpEq')))
+  }
+  if (s === 'doctor') {
+    head = `<span class="av">${I('steth')}</span><div><h2>${esc(t('doctor'))}</h2>${docSummary()}</div><div class="acts"><button type="button" class="btn">${esc(t('checkAgain'))}</button></div>`
+    body = `<div class="rows">${findList()}</div>`
+  }
+  return list + `<main class="detail"><div class="dhead">${head}</div><div class="dbody">${body}</div></main>`
+}
+
+// ====== 5 · Status home
+function o5(s) {
+  const menu = [['home', t('dashboard')], ['games', t('games')], ['audio', t('audio')], ['screen', t('screen')], ['doctor', t('doctor')], ['set', t('settings')]]
+  const cur = s === 'roblox' ? 'games' : s
+  const bar = `<header class="menu">${logo()}${menu.map(([id, n]) => `<button type="button" class="m" ${id === cur ? 'aria-current="page"' : ''}>${esc(n)}</button>`).join('')}<span class="right"><button type="button" class="btn" aria-label="${esc(t('search'))}">${I('search')}</button></span></header>`
+  const q = (title, ctl, sub) => `<div class="q"><div class="line"><b style="margin:0">${esc(title)}</b>${ctl}</div>${sub ? `<p class="muted">${esc(sub)}</p>` : ''}</div>`
+  const back = `<button type="button" class="back">${I('back')}${esc(t('back'))}</button>`
+  let body
+  if (s === 'home') body = `<section class="status"><div class="head"><span class="ring">${I('alert')}</span><div><h1>${esc(t('almost'))}</h1><p class="sub">${esc(t('toFix', { count: 2 }))}</p></div></div>
+      <div class="fixes"><div class="fix"><span class="t">${esc(t('gHelper'))}: ${esc(t('notSetUp'))}</span><button type="button" class="btn primary">${esc(t('setUpHelper'))}</button></div>
+      <div class="fix"><span class="t">${esc(t('notInstalled', { name: 'VB-Cable' }))}</span><button type="button" class="btn primary">${I('dl')} ${esc(t('download'))}</button></div></div></section>
+    <div class="play"><span class="art rb">RB</span><div class="t"><b>Roblox</b><div class="muted">${esc(t('comp'))} · ${esc(t('startRoblox'))}</div></div><button type="button" class="btn primary big">${I('play')} ${esc(t('play'))}</button></div>`
+  if (s === 'roblox') body = back + `<h1 class="ptitle"><span class="art rb">RB</span>Roblox</h1>` + q(t('preset'), seg([t('safe'), t('comp')], t('comp'), t('preset')), t('compDesc')) + q(t('autoBoost'), sw(true, t('autoBoost'))) + q(t('startRoblox'), sw(true, t('startRoblox')), `${t('profile')}: Roblox`) + q(t('res'), sel(resVal(), t('res')), t('resHint')) + `<div class="q"><button type="button" class="btn primary big">${I('play')} ${esc(t('play'))}</button></div>`
+  if (s === 'audio') body = back + `<h1 class="ptitle">${esc(t('audio'))}</h1>` + q(t('micDevices'), sel(t('sample'), t('micDevices'))) + q(t('sendTo'), sel('CABLE Input (VB-Audio…)', t('sendTo'))) + q(t('noise'), sw(true, t('noise')), t('rnnoise')) + q(t('strength'), slider(70, t('strength'))) + q(t('gameEq'), sw(false, t('gameEq')), 'Equalizer APO') + q(t('hpEq'), sw(true, t('hpEq')), 'AutoEq')
+  if (s === 'doctor') body = back + `<h1 class="ptitle">${esc(t('doctor'))}</h1><p style="margin-bottom:14px">${docSummary()} <button type="button" class="btn" style="margin-left:8px">${esc(t('checkAgain'))}</button></p><div class="rows">${findList()}</div>`
+  return bar + `<div class="body"><div class="col">${body}</div></div>`
+}
+
+const BRIEF = {
+  1: ['1 · Deck (reference)', ['Good at: every big thing is one click, and its light shows whether it is on.', 'Bad at: settings with many values (EQ, presets) need a second layer the keys cannot show.', 'Size: about 45–60 h.']],
+  2: ['2 · Settings app', ['Good at: everyone already knows it from Windows Settings; every value is visible in its row.', 'Bad at: playing feels like doing admin; games are just rows, no faces.', 'Size: about 25–35 h (closest to today’s page layout system).']],
+  3: ['3 · Game launcher', ['Good at: games first, like Steam or Xbox; Roblox’s setup is one page under its picture.', 'Bad at: tools not tied to a game (battery, tools, sessions) end up behind the top-bar tabs.', 'Size: about 45–60 h (needs game art and a new Games home).']],
+  4: ['4 · List + detail', ['Good at: no page switching; the list shows every game and feature with its state at once.', 'Bad at: a small window, where the list and the detail both get cramped.', 'Size: about 40–55 h.']],
+  5: ['5 · Status home', ['Good at: one answer at a glance, "can I play?", with the fixes as buttons right there.', 'Bad at: everything else is a menu click away; power users switch pages a lot.', 'Size: about 30–40 h.']]
+}
+const state = { opt: '1', scr: 'home', lang: 'en' }
+function render() {
+  L = state.lang
+  const scaler = document.getElementById('scaler')
+  scaler.innerHTML = `<div class="app o${state.opt}" lang="${state.lang}">${{ 1: o1, 2: o2, 3: o3, 4: o4, 5: o5 }[state.opt](state.scr)}</div>`
+  const scale = Math.min(1, scaler.parentElement.clientWidth / 1280)
+  scaler.style.transform = `scale(${scale})`; scaler.style.height = `${800 * scale}px`; scaler.style.width = '1280px'
+  const [title, lines] = BRIEF[state.opt]
+  document.getElementById('brief').innerHTML = `<h2>${title}</h2><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`
+}
+const form = document.querySelector('.picker')
+form.addEventListener('change', () => { const f = new FormData(form); state.opt = f.get('opt'); state.scr = f.get('scr'); state.lang = f.get('lang'); render() })
+addEventListener('resize', render)
+document.getElementById('newwords').innerHTML = '<b>New strings (not in the catalogs yet):</b> ' + Object.values(W).filter((v) => v[2] === 'NEW').map((v) => `${esc(v[0])} / ${esc(v[1])}`).join(' · ')
+render()
+window.__vizorPreview = { state, render }
+</script>
+</body>
+</html>

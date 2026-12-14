@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vizor: five concepts</title>
+<style>
+/* Preview only, not app code. Numbers (fps, ping, minutes) are made-up samples. */
+* { box-sizing:border-box; margin:0; }
+body { font:14px/1.45 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif; background:#24221f; color:#f1ece3; }
+button { font:inherit; color:inherit; cursor:pointer; }
+:focus-visible { outline:2px solid #ead9ba; outline-offset:2px; border-radius:6px; }
+svg.i { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.picker { position:sticky; top:0; z-index:9; display:flex; flex-wrap:wrap; gap:18px; align-items:center; padding:12px 24px; background:#1a1816; border-bottom:1px solid #38342e; }
+.picker h1 { font-size:15px; font-weight:600; }
+.picker fieldset { border:0; display:flex; gap:4px; align-items:center; padding:0; }
+.picker legend { float:left; margin-right:8px; font-size:12px; color:#bdb3a2; }
+.picker input { position:absolute; opacity:0; }
+.picker span { display:inline-block; padding:6px 12px; border-radius:8px; background:#2c2924; font-size:13px; cursor:pointer; }
+.picker input:checked + span { background:#e1caa2; color:#332a1e; font-weight:600; }
+.picker input:focus-visible + span { outline:2px solid #ead9ba; outline-offset:2px; }
+.brief { max-width:1280px; margin:18px auto 12px; padding:0 24px; color:#d8cfbf; }
+.brief > div { display:none; }
+.brief h2 { font-size:22px; color:#fff; margin-bottom:4px; }
+.brief p { max-width:80ch; }
+.brief dl { display:grid; grid-template-columns:max-content 1fr; gap:4px 16px; margin-top:10px; font-size:13px; max-width:1100px; }
+.brief dt { color:#bdb3a2; }
+.stage { max-width:1280px; margin:0 auto 48px; padding:0 24px; }
+.app { display:none; height:760px; border-radius:10px; overflow:hidden; box-shadow:0 30px 80px -30px rgba(0,0,0,.8); position:relative; }
+.view { display:none; height:100%; }
+body[data-c='1'] .c1, body[data-c='2'] .c2, body[data-c='3'] .c3, body[data-c='4'] .c4, body[data-c='5'] .c5 { display:block; }
+body[data-v='home'] .view.home, body[data-v='game'] .view.game { display:flex; }
+@media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+
+/* =========================================================
+   1 · ASK. No sidebar, no pages to learn. One question bar in the middle;
+   Vizor answers with the actions that fit. State is one sentence.
+   Warm Stone palette.
+   ========================================================= */
+.c1 { background:#514c44; color:#faf7f0; }
+.c1 .view { flex-direction:column; }
+.c1 .top { display:flex; align-items:center; gap:12px; padding:16px 22px; }
+.c1 .logo { display:flex; gap:8px; align-items:center; font-weight:700; }
+.c1 .logo svg { width:22px; height:22px; }
+.c1 .top .r { margin-left:auto; display:flex; gap:8px; }
+.c1 .ghost { border:0; background:transparent; color:#e5dfd3; padding:6px 10px; border-radius:8px; font-size:13px; }
+.c1 .ghost:hover { background:#615b50; }
+.c1 .center { flex:1; display:flex; flex-direction:column; align-items:center; padding:56px 24px 0; }
+.c1 .state { font:400 34px/1.2 'Segoe UI Variable Display','Segoe UI'; letter-spacing:-.5px; text-align:center; max-width:22ch; }
+.c1 .state b { font-weight:600; color:#ffd27a; }
+.c1 .ask { display:flex; align-items:center; gap:12px; width:min(680px, 100%); height:60px; margin-top:28px; padding:0 20px; border-radius:30px; background:#faf7f0; color:#3b352c; font-size:17px; box-shadow:0 18px 40px -20px rgba(0,0,0,.6); }
+.c1 .ask .ph { color:#7a7062; }
+.c1 .ask kbd { margin-left:auto; font:12px 'Segoe UI'; color:#7a7062; border:1px solid #cfc6b6; border-radius:6px; padding:2px 7px; }
+.c1 .sugs { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:16px; max-width:720px; }
+.c1 .sug { border:0; background:#615b50; color:#faf7f0; padding:8px 14px; border-radius:18px; font-size:13.5px; }
+.c1 .sug:hover { background:#696256; }
+.c1 .answers { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; width:min(900px, 100%); margin-top:44px; }
+.c1 .ans { text-align:left; border:0; background:#615b50; border-radius:16px; padding:16px 18px; display:flex; flex-direction:column; gap:6px; }
+.c1 .ans:hover { background:#696256; }
+.c1 .ans small { color:#e5dfd3; font-size:13px; }
+.c1 .ans .go { margin-top:8px; align-self:flex-start; background:#e1caa2; color:#332a1e; padding:6px 12px; border-radius:8px; font-weight:600; font-size:13px; }
+.c1 .ans .go.locked { background:transparent; color:#e5dfd3; box-shadow:inset 0 0 0 1px #948a78; }
+.c1 .foot { padding:18px; text-align:center; font-size:12.5px; color:#d2c8b7; }
+.c1 .sheet { width:min(760px, 100%); margin-top:28px; background:#615b50; border-radius:20px; padding:22px 24px; }
+.c1 .sheet h3 { font:600 20px 'Segoe UI Variable Display','Segoe UI'; }
+.c1 .line { display:flex; align-items:center; gap:14px; padding:14px 0; border-top:1px solid #7a7262; }
+.c1 .line:first-of-type { border-top:0; }
+.c1 .line .t { flex:1; } .c1 .line small { display:block; color:#e5dfd3; font-size:13px; }
+.c1 .opt { display:inline-flex; border-radius:10px; background:#464139; padding:3px; }
+.c1 .opt b { padding:5px 12px; border-radius:8px; font-weight:500; font-size:13px; }
+.c1 .opt b.on { background:#e1caa2; color:#332a1e; font-weight:600; }
+
+/* =========================================================
+   2 · PIT WALL. A race engineer's screen. Your session runs left to right
+   as live tracks (fps, frame time, ping, CPU); the systems sit below as
+   channel strips you switch like a mixing desk. Graphite, signal amber.
+   ========================================================= */
+.c2 { background:#2c2f33; color:#eef0f1; font-family:'Bahnschrift','Segoe UI',sans-serif; }
+.c2 .view { flex-direction:column; }
+.c2 .bar { display:flex; align-items:center; gap:18px; height:48px; padding:0 18px; background:#24272a; border-bottom:1px solid #43484e; font-size:13px; }
+.c2 .bar .logo { display:flex; gap:8px; align-items:center; font-weight:700; font-size:15px; letter-spacing:.3px; }
+.c2 .bar .logo svg { width:20px; height:20px; color:#f2b84b; }
+.c2 .bar nav { display:flex; gap:2px; }
+.c2 .bar nav b { padding:6px 12px; border-radius:4px; font-weight:400; color:#b7bec5; }
+.c2 .bar nav b.on { color:#eef0f1; background:#3a3e43; box-shadow:inset 0 -2px 0 #f2b84b; }
+.c2 .bar .r { margin-left:auto; display:flex; gap:16px; color:#b7bec5; }
+.c2 .live { display:flex; align-items:center; gap:8px; }
+.c2 .rec { width:8px; height:8px; border-radius:50%; background:#f2b84b; animation:blink 1.6s infinite; }
+@keyframes blink { 50% { opacity:.35; } }
+.c2 .head { display:flex; align-items:baseline; gap:20px; padding:16px 20px 8px; }
+.c2 .head h1 { font-size:24px; font-weight:600; letter-spacing:.2px; }
+.c2 .head .meta { color:#b7bec5; font-size:13px; }
+.c2 .head .meta b { color:#eef0f1; font-weight:600; }
+.c2 .tracks { flex:1; display:grid; grid-template-rows:repeat(4, 1fr); margin:0 20px; border:1px solid #43484e; border-radius:6px; overflow:hidden; background:#26292c; }
+.c2 .trk { display:grid; grid-template-columns:150px 1fr 110px; align-items:center; border-bottom:1px solid #383c41; }
+.c2 .trk:last-child { border-bottom:0; }
+.c2 .trk .lbl { padding:0 14px; font-size:13px; color:#b7bec5; }
+.c2 .trk .lbl b { display:block; color:#eef0f1; font-size:14px; font-weight:600; }
+.c2 .trk svg { width:100%; height:100%; display:block; }
+.c2 .trk .val { padding:0 14px; text-align:right; font-size:24px; font-weight:600; font-variant-numeric:tabular-nums; }
+.c2 .trk .val small { font-size:12px; color:#b7bec5; font-weight:400; margin-left:3px; }
+.c2 .val.warn { color:#f2b84b; }
+.c2 .desk { display:grid; grid-template-columns:repeat(6, 1fr); gap:1px; margin:12px 20px 18px; background:#43484e; border:1px solid #43484e; border-radius:6px; overflow:hidden; }
+.c2 .ch { display:flex; flex-direction:column; gap:8px; padding:12px; background:#30343a; min-height:150px; }
+.c2 .ch h4 { font-size:13px; font-weight:600; display:flex; justify-content:space-between; align-items:center; }
+.c2 .ch p { font-size:12.5px; color:#b7bec5; font-family:'Segoe UI',sans-serif; }
+.c2 .led { width:10px; height:10px; border-radius:2px; background:#5a6067; }
+.c2 .led.on { background:#7bd88f; box-shadow:0 0 8px #7bd88f; } .c2 .led.amb { background:#f2b84b; box-shadow:0 0 8px #f2b84b; }
+.c2 .fader { margin-top:auto; height:30px; border-radius:4px; background:#24272a; border:1px solid #4a4f55; display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:600; }
+.c2 .fader.on { background:#f2b84b; color:#24272a; border-color:#f2b84b; }
+.c2 .fader.lock { border-style:dashed; color:#b7bec5; }
+.c2 .grid2 { flex:1; display:grid; grid-template-columns:320px 1fr; gap:16px; padding:6px 20px 18px; min-height:0; }
+.c2 .plist { border:1px solid #43484e; border-radius:6px; background:#26292c; overflow:hidden; }
+.c2 .pg { display:flex; justify-content:space-between; align-items:center; padding:14px; border-bottom:1px solid #383c41; }
+.c2 .pg.on { background:#3a3e43; box-shadow:inset 3px 0 0 #f2b84b; }
+.c2 .pg small { display:block; color:#b7bec5; font-family:'Segoe UI'; font-size:12.5px; }
+.c2 .setup { border:1px solid #43484e; border-radius:6px; background:#26292c; padding:16px 18px; display:grid; grid-template-columns:1fr 1fr; gap:4px 28px; align-content:start; }
+.c2 .setup h3 { grid-column:1/-1; font-size:18px; font-weight:600; margin-bottom:8px; }
+.c2 .kv { display:flex; justify-content:space-between; align-items:center; height:44px; border-bottom:1px solid #383c41; font-size:13.5px; }
+.c2 .kv span:last-child { color:#f2b84b; }
+.c2 .kv span.dim { color:#b7bec5; }
+
+/* =========================================================
+   3 · LOADOUT. Borrowed from game menus: each game is a loadout. Pick a game
+   on the left; its slots (boost, bypass, overlay, crosshair, sound, screen)
+   are equipped in the middle; the right panel shows what the slot does.
+   Warm Stone, deeper wells, big type.
+   ========================================================= */
+.c3 { background:#4a453d; color:#faf7f0; }
+.c3 .view { flex-direction:row; }
+.c3 .roster { width:280px; background:#3f3a33; display:flex; flex-direction:column; padding:18px 14px; gap:6px; }
+.c3 .roster .logo { display:flex; gap:8px; align-items:center; font-weight:700; padding:0 8px 14px; }
+.c3 .roster .logo svg { width:22px; height:22px; }
+.c3 .plate { display:flex; flex-direction:column; gap:2px; text-align:left; border:0; background:transparent; border-radius:12px; padding:12px 14px; }
+.c3 .plate b { font:700 20px/1.1 'Segoe UI Variable Display','Segoe UI'; letter-spacing:-.3px; }
+.c3 .plate small { color:#d9d0c0; font-size:12.5px; }
+.c3 .plate.on { background:#615b50; box-shadow:inset 4px 0 0 #e1caa2; }
+.c3 .plate:hover:not(.on) { background:#4a453d; }
+.c3 .roster .add { margin-top:6px; border:1px dashed #948a78; background:transparent; border-radius:12px; padding:12px; color:#e5dfd3; }
+.c3 .roster .bottom { margin-top:auto; display:flex; gap:6px; flex-direction:column; font-size:13px; color:#e5dfd3; }
+.c3 .roster .bottom button { border:0; background:transparent; text-align:left; padding:8px 10px; border-radius:8px; display:flex; gap:10px; align-items:center; }
+.c3 .roster .bottom button:hover { background:#4a453d; }
+.c3 .stagec { flex:1; display:flex; flex-direction:column; padding:26px 30px; min-width:0; }
+.c3 .stagec .hd { display:flex; align-items:flex-end; gap:20px; }
+.c3 .stagec h1 { font:700 46px/1 'Segoe UI Variable Display','Segoe UI'; letter-spacing:-1.2px; }
+.c3 .stagec .hd p { color:#e5dfd3; }
+.c3 .play { margin-left:auto; display:flex; gap:10px; align-items:center; }
+.c3 .bigbtn { height:48px; padding:0 26px; border-radius:12px; border:0; background:#e1caa2; color:#332a1e; font-weight:700; font-size:16px; display:inline-flex; gap:10px; align-items:center; }
+.c3 .bigbtn.lock { background:transparent; color:#e5dfd3; box-shadow:inset 0 0 0 1.5px #948a78; border:0; }
+.c3 .ready { margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; font-size:13px; }
+.c3 .ready > span { display:inline-flex; align-items:center; gap:6px; background:#3f3a33; padding:5px 10px; border-radius:8px; }
+.c3 .dot { width:8px; height:8px; border-radius:50%; background:#9be3a8; } .c3 .dot.w { background:#ffd27a; }
+.c3 .slots { margin-top:26px; display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; }
+.c3 .slot { position:relative; text-align:left; border:0; border-radius:16px; background:#615b50; padding:16px; min-height:128px; display:flex; flex-direction:column; gap:4px; transition:transform .1s; }
+.c3 .slot:active { transform:scale(.985); }
+.c3 .slot .ic { display:grid; place-items:center; width:40px; height:40px; border-radius:10px; background:#3f3a33; color:#e1caa2; margin-bottom:6px; }
+.c3 .slot b { font-size:16px; } .c3 .slot small { color:#e5dfd3; font-size:13px; }
+.c3 .slot.sel { box-shadow:inset 0 0 0 2px #e1caa2; }
+.c3 .slot.empty { background:transparent; box-shadow:inset 0 0 0 1.5px #7a7262; color:#d9d0c0; }
+.c3 .slot .tag { position:absolute; top:14px; right:14px; font-size:12px; padding:2px 8px; border-radius:6px; background:#3f3a33; color:#e5dfd3; }
+.c3 .detail { width:320px; background:#56504a; padding:24px 22px; display:flex; flex-direction:column; gap:12px; }
+.c3 .detail h3 { font:600 20px 'Segoe UI Variable Display','Segoe UI'; }
+.c3 .choice { border:0; text-align:left; border-radius:12px; background:#4a453d; padding:12px 14px; }
+.c3 .choice small { display:block; color:#e5dfd3; font-size:13px; }
+.c3 .choice.on { box-shadow:inset 0 0 0 2px #e1caa2; }
+.c3 .home3 { flex:1; display:flex; flex-direction:column; padding:26px 30px; }
+
+/* =========================================================
+   4 · FIELD GUIDE. Vizor as a printed manual that does the work: one
+   readable column, a "before you play" checklist, every fix written as a
+   step with its button. Warm paper (not white), ink green, a serif for
+   headings. Light, but toned down: page #e6dfd2, not #fff.
+   ========================================================= */
+.c4 { background:#e6dfd2; color:#26231e; }
+.c4 .view { flex-direction:row; }
+.c4 .toc { width:250px; padding:28px 22px; border-right:1px solid #cbc2b2; display:flex; flex-direction:column; gap:4px; font-size:14px; }
+.c4 .toc .logo { display:flex; gap:8px; align-items:center; font-weight:700; margin-bottom:22px; }
+.c4 .toc .logo svg { width:22px; height:22px; color:#2f5d50; }
+.c4 .toc h5 { font:600 13px 'Segoe UI'; color:#6a6256; margin:14px 0 4px; }
+.c4 .toc a { color:#3d3830; text-decoration:none; padding:5px 0; display:flex; gap:10px; align-items:baseline; }
+.c4 .toc a .n { width:20px; color:#8a8172; font-variant-numeric:tabular-nums; }
+.c4 .toc a.on { color:#2f5d50; font-weight:600; }
+.c4 .page { flex:1; overflow:auto; padding:40px 56px; }
+.c4 .col { max-width:680px; }
+.c4 h1 { font:600 40px/1.1 Georgia,'Cambria',serif; letter-spacing:-.5px; }
+.c4 .lede { font-size:17px; line-height:1.55; color:#4a443a; margin-top:10px; max-width:58ch; }
+.c4 h2 { font:600 22px Georgia,'Cambria',serif; margin:34px 0 10px; }
+.c4 .check { display:grid; grid-template-columns:28px 1fr auto; gap:14px; align-items:start; padding:16px 0; border-top:1px solid #cbc2b2; }
+.c4 .box { width:22px; height:22px; border-radius:6px; border:2px solid #8a8172; display:grid; place-items:center; margin-top:1px; }
+.c4 .box.done { background:#2f5d50; border-color:#2f5d50; color:#fff; }
+.c4 .check b { font-size:15.5px; } .c4 .check p { color:#4a443a; margin-top:2px; font-size:14.5px; line-height:1.5; }
+.c4 .check.done b { color:#6a6256; text-decoration:line-through; text-decoration-color:#a49a89; }
+.c4 .ink { border:0; background:#2f5d50; color:#fff; padding:8px 14px; border-radius:8px; font-weight:600; white-space:nowrap; }
+.c4 .ink.out { background:transparent; color:#2f5d50; box-shadow:inset 0 0 0 1.5px #2f5d50; }
+.c4 .ink.lock { background:transparent; color:#6a6256; box-shadow:inset 0 0 0 1.5px #a49a89; border:0; }
+.c4 .note { margin-top:26px; padding:14px 16px; border-left:3px solid #2f5d50; background:#ddd5c6; font-size:14px; color:#3d3830; }
+.c4 .margin { width:260px; padding:40px 24px; font-size:13px; color:#5a5348; border-left:1px solid #cbc2b2; }
+.c4 .margin h6 { font:600 13px 'Segoe UI'; color:#26231e; margin-bottom:6px; }
+.c4 .margin p + h6 { margin-top:18px; }
+.c4 .steps { counter-reset:s; }
+.c4 .step { counter-increment:s; display:grid; grid-template-columns:36px 1fr; gap:14px; padding:16px 0; border-top:1px solid #cbc2b2; }
+.c4 .step::before { content:counter(s); font:600 22px Georgia,serif; color:#2f5d50; }
+.c4 .seg4 { display:inline-flex; margin-top:10px; border-radius:8px; box-shadow:inset 0 0 0 1.5px #8a8172; padding:2px; }
+.c4 .seg4 b { padding:5px 12px; border-radius:6px; font-weight:500; font-size:13.5px; }
+.c4 .seg4 b.on { background:#2f5d50; color:#fff; font-weight:600; }
+
+/* =========================================================
+   5 · DECK. A control deck like a streaming keypad: every action is a big
+   square key with its state lit. Keys group into pages (Play, Boost, Sound,
+   Screen); a game gets its own page that appears when it runs.
+   Mid slate, keys lit in state colours.
+   ========================================================= */
+.c5 { background:#3b4250; color:#eef1f6; }
+.c5 .view { flex-direction:column; }
+.c5 .top { display:flex; align-items:center; gap:16px; padding:16px 24px; }
+.c5 .top .logo { display:flex; gap:8px; align-items:center; font-weight:700; }
+.c5 .top .logo svg { width:22px; height:22px; }
+.c5 .pages { display:flex; gap:6px; margin-left:22px; }
+.c5 .pages b { width:auto; padding:6px 14px; border-radius:18px; font-weight:500; background:#465062; color:#cdd4df; font-size:13px; }
+.c5 .pages b.on { background:#eef1f6; color:#2a3040; font-weight:600; }
+.c5 .top .r { margin-left:auto; font-size:13px; color:#cdd4df; display:flex; gap:10px; align-items:center; }
+.c5 .deckwrap { flex:1; display:grid; place-items:center; padding:10px 24px 24px; }
+.c5 .deck { display:grid; grid-template-columns:repeat(5, 150px); grid-auto-rows:150px; gap:16px; padding:22px; border-radius:26px; background:#2f3542; box-shadow:inset 0 2px 0 rgba(255,255,255,.04), 0 30px 60px -30px rgba(0,0,0,.7); }
+.c5 .key { position:relative; border:0; border-radius:20px; background:linear-gradient(#4a5366, #424a5b); box-shadow:0 4px 0 #262b36, inset 0 1px 0 rgba(255,255,255,.08); display:flex; flex-direction:column; justify-content:space-between; padding:14px; text-align:left; transition:transform .08s, box-shadow .08s; }
+.c5 .key:active { transform:translateY(3px); box-shadow:0 1px 0 #262b36; }
+.c5 .key .ic { width:30px; height:30px; }
+.c5 .key b { font-size:15px; line-height:1.15; }
+.c5 .key small { display:block; font-size:12px; color:#cdd4df; margin-top:2px; }
+.c5 .key .lamp { position:absolute; top:14px; right:14px; width:10px; height:10px; border-radius:50%; background:#6a7385; }
+.c5 .key.on { background:linear-gradient(#3f6b57, #375d4c); } .c5 .key.on .lamp { background:#8ef0b0; box-shadow:0 0 10px #8ef0b0; }
+.c5 .key.warn .lamp { background:#ffcf6e; box-shadow:0 0 10px #ffcf6e; }
+.c5 .key.lock { background:transparent; box-shadow:inset 0 0 0 2px #59627a; color:#cdd4df; }
+.c5 .key.wide { grid-column:span 2; }
+.c5 .key.big { background:linear-gradient(#e7d3ab, #d9c193); color:#2f2a20; box-shadow:0 4px 0 #9c8a63; }
+.c5 .key.big small { color:#5a5040; }
+.c5 .key .num { font:600 34px/1 'Bahnschrift','Segoe UI'; font-variant-numeric:tabular-nums; }
+.c5 .hint { margin-top:16px; text-align:center; font-size:12.5px; color:#cdd4df; }
+</style>
+</head>
+<body data-c="1" data-v="home">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="v" viewBox="0 0 24 24"><path d="M3 5h4.2L12 15l4.8-10H21l-7.4 15h-3.2z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="pad" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 12.5h.01"/></symbol>
+  <symbol id="rocket" viewBox="0 0 24 24"><path d="M5 15c-1.5 1.3-2 5-2 5s3.7-.5 5-2M14 4c3-1.5 6-1 6-1s.5 3-1 6l-7 7-5-5zM9 11H5l2-4h5M13 15v4l4-2v-5"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></symbol>
+  <symbol id="screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+  <symbol id="gauge" viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-5"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></symbol>
+  <symbol id="sound" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></symbol>
+  <symbol id="steth" viewBox="0 0 24 24"><path d="M6 3v5a4 4 0 0 0 8 0V3M10 12v3a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="11" r="2"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
+
+<form class="picker" aria-label="Preview controls">
+  <h1>Vizor: five concepts</h1>
+  <fieldset><legend>Concept</legend>
+    <label><input type="radio" name="c" value="1" checked><span>1 · Ask</span></label>
+    <label><input type="radio" name="c" value="2"><span>2 · Pit wall</span></label>
+    <label><input type="radio" name="c" value="3"><span>3 · Loadout</span></label>
+    <label><input type="radio" name="c" value="4"><span>4 · Field guide</span></label>
+    <label><input type="radio" name="c" value="5"><span>5 · Deck</span></label>
+  </fieldset>
+  <fieldset><legend>Screen</legend>
+    <label><input type="radio" name="v" value="home" checked><span>Home</span></label>
+    <label><input type="radio" name="v" value="game"><span>A game's setup</span></label>
+  </fieldset>
+</form>
+
+<div class="brief">
+  <div data-for="1"><h2>1 · Ask</h2><p>Feel: you don't learn where things are, you say what you want. No sidebar. The home screen is one sentence about your PC and a question bar; Vizor answers with the 3 actions that fit.</p>
+    <dl><dt>Replaces</dt><dd>The sidebar, the page list and the Dashboard. Pages still exist, but you reach them from an answer or from "All pages" at the top. Built on the search Vizor already has (154 destinations).</dd>
+    <dt>Palette</dt><dd>Warm Stone, unchanged.</dd><dt>Best for</dt><dd>New users and people who said "I always get confused". Weak for people who like to browse.</dd>
+    <dt>Size</dt><dd>A new home and answer cards, plus the shell without a sidebar. The pages themselves stay. About 50–70 files, 50–70 h.</dd></dl></div>
+  <div data-for="2"><h2>2 · Pit wall</h2><p>Feel: a race engineer's screen. Your session runs left to right as live tracks (fps, frame time, ping, CPU), and the systems sit below as channel strips you switch like a mixing desk.</p>
+    <dl><dt>Replaces</dt><dd>Cards with tracks and channel strips. Navigation becomes 5 tabs across the top. Sessions, the overlay data and the network monitor become the centre of the app instead of side pages.</dd>
+    <dt>Palette</dt><dd>New: graphite (#2c2f33) with signal amber. Needs your OK because it would replace Warm Stone as the default. It's mid-dark, not black.</dd><dt>Best for</dt><dd>People who watch numbers. Too much for a first-time user in Basic.</dd>
+    <dt>Size</dt><dd>Live charts with real data, a new shell and every page restyled. About 90–120 files, 90–120 h.</dd></dl></div>
+  <div data-for="3"><h2>3 · Loadout</h2><p>Feel: a game menu. Each game is a loadout. Pick a game on the left, and its slots (boost, bypass, overlay, crosshair, sound, screen) are equipped in the middle. The right panel shows what the chosen slot does.</p>
+    <dl><dt>Replaces</dt><dd>The Games page becomes the app. Global pages (Audio, Screen, Bypass…) become the slot editors. Doctor and Settings move to the bottom of the roster.</dd>
+    <dt>Palette</dt><dd>Warm Stone with deeper wells. Big display type for game names.</dd><dt>Best for</dt><dd>Players who think per game. Weaker for things that aren't about one game (battery, tools).</dd>
+    <dt>Size</dt><dd>A new shell, the roster, slot components, and pages split into slot editors. About 80–110 files, 80–110 h.</dd></dl></div>
+  <div data-for="4"><h2>4 · Field guide</h2><p>Feel: a well-written manual that does the work. One readable column, a "before you play" checklist, and every fix written as a step with its button beside it. A margin column explains terms.</p>
+    <dl><dt>Replaces</dt><dd>Cards and tiles with text and checklists. The sidebar becomes a numbered contents list. Doctor findings become steps.</dd>
+    <dt>Palette</dt><dd>New: warm paper (#e6dfd2, toned down, not white), ink green and a serif for headings. Needs your OK. It's the brightest concept, so check it against "not too bright".</dd><dt>Best for</dt><dd>New users and Turkish (long text has room). Slow for experts.</dd>
+    <dt>Size</dt><dd>A new type system, the checklist and steps components, and every page rewritten as text. About 70–90 files, 70–90 h, plus a lot of new Turkish copy.</dd></dl></div>
+  <div data-for="5"><h2>5 · Deck</h2><p>Feel: a streaming keypad. Every action is a big square key with its state lit. Keys are grouped into pages (Play, Boost, Sound, Screen), and a game gets its own page while it runs.</p>
+    <dl><dt>Replaces</dt><dd>Pages full of settings with pages of keys. Every key opens its settings in a sheet. People can move keys and choose their own (like favourites, which you had before).</dd>
+    <dt>Palette</dt><dd>New: mid slate (#3b4250), with keys lit green, amber or locked. Needs your OK.</dd><dt>Best for</dt><dd>One-press use, and a second screen or small window. Weak for reading long explanations.</dd>
+    <dt>Size</dt><dd>The deck, key and sheet components, saved key layouts and the shell. About 70–100 files, 70–100 h.</dd></dl></div>
+</div>
+
+<div class="stage">
+
+<!-- 1 · ASK -->
+<div class="app c1">
+  <div class="view home">
+    <div class="top"><span class="logo"><svg><use href="#v"/></svg>Vizor</span><span class="r"><button class="ghost" type="button">All pages</button><button class="ghost" type="button">Settings</button></span></div>
+    <div class="center">
+      <p class="state">Your PC is ready, but <b>Valorant needs one fix</b> before it starts.</p>
+      <div class="ask"><svg class="i"><use href="#search"/></svg><span class="ph">What do you want to do?</span><kbd>Ctrl K</kbd></div>
+      <div class="sugs"><button class="sug" type="button">Fix Valorant</button><button class="sug" type="button">Boost Roblox</button><button class="sug" type="button">My mic sounds bad</button><button class="sug" type="button">Discord won't connect</button><button class="sug" type="button">Show FPS in game</button></div>
+      <div class="answers">
+        <button class="ans" type="button"><b>Turn on Secure Boot for Valorant</b><small>Vanguard refuses to start without it. Vizor shows you where the switch is.</small><span class="go">Show me how</span></button>
+        <button class="ans" type="button"><b>Play Roblox with boost</b><small>Safe boost and the Roblox bypass start with the game.</small><span class="go">Play Roblox</span></button>
+        <button class="ans" type="button"><b>Update the graphics driver</b><small>566.03 is out; you have 560.94.</small><span class="go locked">Needs the admin helper</span></button>
+      </div>
+    </div>
+    <p class="foot">Everything Vizor changes is undone when the game closes.</p>
+  </div>
+  <div class="view game">
+    <div class="top"><span class="logo"><svg><use href="#v"/></svg>Vizor</span><span class="r"><button class="ghost" type="button">All pages</button><button class="ghost" type="button">Settings</button></span></div>
+    <div class="center" style="padding-top:28px">
+      <div class="ask"><svg class="i"><use href="#search"/></svg><span>set up roblox</span><kbd>Esc</kbd></div>
+      <div class="sheet">
+        <h3>Roblox, when you play it</h3>
+        <div class="line"><div class="t">How hard to boost<small>Safe changes only the power setting and the game.</small></div><span class="opt"><b class="on">Safe</b><b>Competitive</b></span></div>
+        <div class="line"><div class="t">Start the bypass with it<small>Uses the Roblox profile. Stops 30 seconds after you quit.</small></div><span class="opt"><b class="on">Yes</b><b>No</b></span></div>
+        <div class="line"><div class="t">Show FPS in the corner<small>Ctrl + Shift + O hides it.</small></div><span class="opt"><b>Yes</b><b class="on">No</b></span></div>
+        <div class="line"><div class="t">Anything else?<small>Resolution, crosshair, output device and 7 more.</small></div><button class="sug" type="button">Add a change</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 2 · PIT WALL -->
+<div class="app c2">
+  <div class="view home">
+    <div class="bar"><span class="logo"><svg><use href="#v"/></svg>VIZOR</span><nav><b class="on">Live</b><b>Games</b><b>Sound</b><b>Screen</b><b>Health</b></nav><span class="r"><span class="live"><span class="rec"></span>Roblox running · 48:12</span><span>Ctrl K</span><span>Settings</span></span></div>
+    <div class="head"><h1>Roblox · session</h1><span class="meta">Boost <b>Competitive</b> · Bypass <b>on</b> · Overlay <b>shown</b></span></div>
+    <div class="tracks">
+      <div class="trk"><div class="lbl"><b>Frame rate</b>fps, last 10 min</div><svg viewBox="0 0 600 60" preserveAspectRatio="none"><polyline fill="none" stroke="#7bd88f" stroke-width="2" points="0,22 30,18 60,20 90,16 120,24 150,19 180,21 210,17 240,40 270,22 300,18 330,20 360,16 390,19 420,21 450,18 480,20 510,17 540,19 570,18 600,20"/></svg><div class="val">141<small>fps</small></div></div>
+      <div class="trk"><div class="lbl"><b>Frame time</b>1% low 96 fps</div><svg viewBox="0 0 600 60" preserveAspectRatio="none"><polyline fill="none" stroke="#9fb4c8" stroke-width="2" points="0,40 60,41 120,39 180,40 240,12 270,38 330,40 390,41 450,39 510,40 600,40"/></svg><div class="val warn">1 spike</div></div>
+      <div class="trk"><div class="lbl"><b>Ping</b>to game server</div><svg viewBox="0 0 600 60" preserveAspectRatio="none"><polyline fill="none" stroke="#f2b84b" stroke-width="2" points="0,34 60,33 120,35 180,34 240,33 300,35 360,34 420,33 480,34 540,35 600,34"/></svg><div class="val">23<small>ms</small></div></div>
+      <div class="trk"><div class="lbl"><b>Limit</b>CPU or graphics card</div><svg viewBox="0 0 600 60" preserveAspectRatio="none"><polyline fill="none" stroke="#c9a2ff" stroke-width="2" points="0,30 60,28 120,31 180,26 240,18 300,29 360,27 420,30 480,28 540,29 600,27"/></svg><div class="val">GPU<small>bound</small></div></div>
+    </div>
+    <div class="desk">
+      <div class="ch"><h4>Boost <span class="led on"></span></h4><p>Competitive. 3 apps slowed down.</p><span class="fader on">On</span></div>
+      <div class="ch"><h4>Bypass <span class="led on"></span></h4><p>Roblox profile.</p><span class="fader on">On</span></div>
+      <div class="ch"><h4>Overlay <span class="led on"></span></h4><p>FPS, ping, CPU/GPU limit.</p><span class="fader on">Shown</span></div>
+      <div class="ch"><h4>Crosshair <span class="led"></span></h4><p>Hidden.</p><span class="fader">Show</span></div>
+      <div class="ch"><h4>Mic <span class="led"></span></h4><p>Off. Preset Clear.</p><span class="fader">Start</span></div>
+      <div class="ch"><h4>Driver <span class="led amb"></span></h4><p>566.03 out, you have 560.94.</p><span class="fader lock">Needs helper</span></div>
+    </div>
+  </div>
+  <div class="view game">
+    <div class="bar"><span class="logo"><svg><use href="#v"/></svg>VIZOR</span><nav><b>Live</b><b class="on">Games</b><b>Sound</b><b>Screen</b><b>Health</b></nav><span class="r"><span>Ctrl K</span><span>Settings</span></span></div>
+    <div class="head"><h1>Games</h1><span class="meta">2 games · last played <b>Roblox</b></span></div>
+    <div class="grid2">
+      <div class="plist"><div class="pg on"><div>Roblox<small>48 min · 141 fps avg</small></div><span class="led on"></span></div><div class="pg"><div>Valorant<small>Secure Boot is off</small></div><span class="led amb"></span></div><div class="pg"><div>ELDEN RING<small>Not set up yet</small></div><span class="led"></span></div></div>
+      <div class="setup"><h3>Roblox setup</h3>
+        <div class="kv"><span>Boost</span><span>Competitive</span></div><div class="kv"><span>Bypass on start</span><span>Roblox profile</span></div>
+        <div class="kv"><span>Overlay on start</span><span>FPS, ping</span></div><div class="kv"><span>Resolution</span><span>1720 × 1080 stretched</span></div>
+        <div class="kv"><span>Crosshair</span><span class="dim">No change</span></div><div class="kv"><span>Output device</span><span class="dim">No change</span></div>
+        <div class="kv"><span>NVIDIA low latency</span><span class="dim">Driver default</span></div><div class="kv"><span>Max frame rate</span><span class="dim">Driver default</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3 · LOADOUT -->
+<div class="app c3">
+  <div class="view game">
+    <div class="roster"><span class="logo"><svg><use href="#v"/></svg>Vizor</span>
+      <button class="plate on" type="button"><b>Roblox</b><small>Ready · Safe boost</small></button>
+      <button class="plate" type="button"><b>Valorant</b><small>1 fix needed</small></button>
+      <button class="plate" type="button"><b>ELDEN RING</b><small>Nothing equipped</small></button>
+      <button class="add" type="button">+ Add a game</button>
+      <div class="bottom"><button type="button"><svg class="i"><use href="#steth"/></svg>Doctor</button><button type="button"><svg class="i"><use href="#gear"/></svg>Settings</button></div>
+    </div>
+    <div class="stagec">
+      <div class="hd"><div><h1>Roblox</h1><p>Not running. Everything below starts with the game and is undone when it closes.</p></div>
+        <div class="play"><button class="bigbtn" type="button"><svg class="i"><use href="#play"/></svg>Play</button></div></div>
+      <div class="ready"><span><span class="dot"></span>PC checks passed</span><span><span class="dot"></span>Bypass files OK</span><span><span class="dot w"></span>Admin helper off: some slots limited</span></div>
+      <div class="slots">
+        <button class="slot sel" type="button"><span class="ic"><svg class="i"><use href="#rocket"/></svg></span><b>Boost</b><small>Safe</small><span class="tag">equipped</span></button>
+        <button class="slot" type="button"><span class="ic"><svg class="i"><use href="#shield"/></svg></span><b>Bypass</b><small>Roblox profile</small><span class="tag">equipped</span></button>
+        <button class="slot" type="button"><span class="ic"><svg class="i"><use href="#screen"/></svg></span><b>Screen</b><small>1720 × 1080 stretched</small><span class="tag">equipped</span></button>
+        <button class="slot empty" type="button"><span class="ic"><svg class="i"><use href="#gauge"/></svg></span><b>Overlay</b><small>Empty: pick what to show</small></button>
+        <button class="slot empty" type="button"><span class="ic"><svg class="i"><use href="#cross"/></svg></span><b>Crosshair</b><small>Empty</small></button>
+        <button class="slot empty" type="button"><span class="ic"><svg class="i"><use href="#sound"/></svg></span><b>Sound</b><small>Empty: output, Game EQ, voice</small></button>
+      </div>
+    </div>
+    <div class="detail"><h3>Boost slot</h3><p style="color:#e5dfd3;font-size:13.5px">How far Vizor tunes the PC while Roblox runs.</p>
+      <button class="choice on" type="button">Safe<small>Only the power setting and the game itself.</small></button>
+      <button class="choice" type="button">Competitive<small>Safe, plus background apps in efficiency mode.</small></button>
+      <button class="choice" type="button">Custom<small>Choose each switch yourself.</small></button>
+    </div>
+  </div>
+  <div class="view home">
+    <div class="roster"><span class="logo"><svg><use href="#v"/></svg>Vizor</span>
+      <button class="plate" type="button"><b>Roblox</b><small>Ready · Safe boost</small></button>
+      <button class="plate" type="button"><b>Valorant</b><small>1 fix needed</small></button>
+      <button class="plate" type="button"><b>ELDEN RING</b><small>Nothing equipped</small></button>
+      <button class="add" type="button">+ Add a game</button>
+      <div class="bottom"><button type="button"><svg class="i"><use href="#steth"/></svg>Doctor</button><button type="button"><svg class="i"><use href="#gear"/></svg>Settings</button></div>
+    </div>
+    <div class="home3">
+      <div class="stagec" style="padding:0"><div class="hd"><div><h1>Pick a game</h1><p>Each game keeps its own loadout. Your last one was Roblox, 48 min ago.</p></div>
+        <div class="play"><button class="bigbtn" type="button"><svg class="i"><use href="#play"/></svg>Play Roblox</button></div></div></div>
+      <div class="slots" style="grid-template-columns:repeat(2,1fr)">
+        <button class="slot" type="button"><span class="ic"><svg class="i"><use href="#pad"/></svg></span><b>Valorant needs one fix</b><small>Secure Boot is off, and Vanguard won't start without it.</small><span class="tag">fix</span></button>
+        <button class="slot" type="button"><span class="ic"><svg class="i"><use href="#screen"/></svg></span><b>Graphics driver 566.03</b><small>You have 560.94. Needs the admin helper.</small></button>
+        <button class="slot empty" type="button"><span class="ic"><svg class="i"><use href="#mic"/></svg></span><b>Your voice</b><small>Mic off. Preset Clear. Set it once, every game uses it.</small></button>
+        <button class="slot empty" type="button"><span class="ic"><svg class="i"><use href="#globe"/></svg></span><b>Connection</b><small>Fix my connection checks DNS and route.</small></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 4 · FIELD GUIDE -->
+<div class="app c4">
+  <div class="view home">
+    <nav class="toc" aria-label="Contents"><span class="logo"><svg><use href="#v"/></svg>Vizor</span>
+      <a class="on" href="#"><span class="n">1</span>Before you play</a><a href="#"><span class="n">2</span>Your games</a><a href="#"><span class="n">3</span>Your connection</a><a href="#"><span class="n">4</span>Your screen</a><a href="#"><span class="n">5</span>Your voice and sound</a><a href="#"><span class="n">6</span>Your devices</a>
+      <h5>Reference</h5><a href="#"><span class="n"></span>Settings</a><a href="#"><span class="n"></span>What changed, and undo</a></nav>
+    <div class="page"><div class="col">
+      <h1>Before you play</h1>
+      <p class="lede">Three of four checks are done. One thing stands between you and Valorant. Each step says what it does before you press anything.</p>
+      <h2>Checklist</h2>
+      <div class="check done"><span class="box done"><svg class="i" style="width:14px;height:14px"><use href="#check"/></svg></span><div><b>The PC passes Vizor's health check</b><p>87 checks passed this morning.</p></div><span></span></div>
+      <div class="check done"><span class="box done"><svg class="i" style="width:14px;height:14px"><use href="#check"/></svg></span><div><b>Your games are added</b><p>Roblox and Valorant.</p></div><span></span></div>
+      <div class="check"><span class="box"></span><div><b>Turn on Secure Boot for Valorant</b><p>Vanguard refuses to start without it. It's a switch in your PC's start-up settings; Vizor shows the way but never changes it for you.</p></div><button class="ink" type="button">Show me how</button></div>
+      <div class="check"><span class="box"></span><div><b>Let Vizor make changes for you</b><p>The admin helper changes power, priority and DNS without asking every time. Off in safe mode.</p></div><button class="ink lock" type="button">Off in safe mode</button></div>
+      <p class="note">Whatever Vizor changes while you play is put back when the game closes. "What changed, and undo" lists every change.</p>
+    </div></div>
+    <aside class="margin"><h6>Secure Boot</h6><p>A start-up setting that checks Windows hasn't been tampered with. Riot's Vanguard anti-cheat needs it.</p><h6>Admin helper</h6><p>A small Windows task Vizor sets up once, so it doesn't ask for permission every time.</p></aside>
+  </div>
+  <div class="view game">
+    <nav class="toc" aria-label="Contents"><span class="logo"><svg><use href="#v"/></svg>Vizor</span>
+      <a href="#"><span class="n">1</span>Before you play</a><a class="on" href="#"><span class="n">2</span>Your games</a><a href="#"><span class="n">3</span>Your connection</a><a href="#"><span class="n">4</span>Your screen</a><a href="#"><span class="n">5</span>Your voice and sound</a><a href="#"><span class="n">6</span>Your devices</a>
+      <h5>Reference</h5><a href="#"><span class="n"></span>Settings</a><a href="#"><span class="n"></span>What changed, and undo</a></nav>
+    <div class="page"><div class="col">
+      <h1>Setting up Roblox</h1>
+      <p class="lede">Three choices, in the order that matters most. You can stop after the first one.</p>
+      <div class="steps" style="margin-top:22px">
+        <div class="step"><div><b>Choose how hard Vizor works</b><p style="color:#4a443a;margin-top:2px">Safe changes only the power setting and the game. Competitive also slows background apps.</p><span class="seg4"><b class="on">Safe</b><b>Competitive</b></span></div></div>
+        <div class="step"><div><b>Start the bypass with Roblox</b><p style="color:#4a443a;margin-top:2px">If Roblox is blocked on your network, this gets it through. It stops 30 seconds after you quit.</p><span class="seg4"><b class="on">Yes</b><b>No</b></span></div></div>
+        <div class="step"><div><b>Anything else, only if you want</b><p style="color:#4a443a;margin-top:2px">Resolution, crosshair, sound device and 7 more.</p><button class="ink out" type="button" style="margin-top:10px">Add a change</button></div></div>
+      </div>
+      <div style="margin-top:22px;display:flex;gap:10px"><button class="ink" type="button">Play Roblox</button></div>
+    </div></div>
+    <aside class="margin"><h6>Bypass</h6><p>Gets games and Discord through when your internet provider blocks them. Vizor uses a tool called Zapret for this.</p><h6>Competitive</h6><p>Puts background apps in Windows' efficiency mode so they use less of the processor.</p></aside>
+  </div>
+</div>
+
+<!-- 5 · DECK -->
+<div class="app c5">
+  <div class="view home">
+    <div class="top"><span class="logo"><svg><use href="#v"/></svg>Vizor</span><span class="pages"><b class="on">Play</b><b>Boost</b><b>Sound</b><b>Screen</b><b>Roblox</b></span><span class="r">Ctrl K · Settings</span></div>
+    <div class="deckwrap"><div>
+      <div class="deck">
+        <button class="key big wide" type="button"><svg class="i ic"><use href="#play"/></svg><span><b>Play Roblox</b><small>Safe boost and bypass start with it</small></span></button>
+        <button class="key warn" type="button"><span class="lamp"></span><svg class="i ic"><use href="#pad"/></svg><span><b>Valorant</b><small>1 fix needed</small></span></button>
+        <button class="key" type="button"><span class="lamp"></span><svg class="i ic"><use href="#steth"/></svg><span><b>Check my PC</b><small>87 passed</small></span></button>
+        <button class="key" type="button"><span class="lamp"></span><svg class="i ic"><use href="#globe"/></svg><span><b>Fix my connection</b></span></button>
+        <button class="key on" type="button"><span class="lamp"></span><svg class="i ic"><use href="#shield"/></svg><span><b>Bypass</b><small>On · Roblox</small></span></button>
+        <button class="key" type="button"><span class="lamp"></span><svg class="i ic"><use href="#gauge"/></svg><span><b>FPS overlay</b><small>Hidden</small></span></button>
+        <button class="key" type="button"><span class="lamp"></span><svg class="i ic"><use href="#cross"/></svg><span><b>Crosshair</b><small>Hidden</small></span></button>
+        <button class="key" type="button"><span class="lamp"></span><svg class="i ic"><use href="#mic"/></svg><span><b>Mic</b><small>Off · Clear</small></span></button>
+        <button class="key lock" type="button"><svg class="i ic"><use href="#lock"/></svg><span><b>Driver 566.03</b><small>Needs the admin helper</small></span></button>
+        <button class="key" type="button"><span class="lamp"></span><svg class="i ic"><use href="#stop"/></svg><span><b>Stop all sounds</b></span></button>
+        <button class="key" type="button"><span class="lamp"></span><svg class="i ic"><use href="#eye"/></svg><span><b>Eye protection</b><small>Off</small></span></button>
+        <button class="key" type="button"><span class="lamp"></span><span class="num">23<small style="display:inline;font-size:12px"> ms</small></span><span><b>Ping</b></span></button>
+        <button class="key" type="button" style="box-shadow:inset 0 0 0 2px #59627a;background:transparent"><svg class="i ic"><use href="#plus"/></svg><span><b>Add a key</b></span></button>
+      </div>
+      <p class="hint">Click a key to switch it. Right-click opens its settings. Drag to rearrange.</p></div></div>
+  </div>
+  <div class="view game">
+    <div class="top"><span class="logo"><svg><use href="#v"/></svg>Vizor</span><span class="pages"><b>Play</b><b>Boost</b><b>Sound</b><b>Screen</b><b class="on">Roblox</b></span><span class="r">Ctrl K · Settings</span></div>
+    <div class="deckwrap"><div>
+      <div class="deck">
+        <button class="key big wide" type="button"><svg class="i ic"><use href="#play"/></svg><span><b>Play Roblox</b><small>Not running</small></span></button>
+        <button class="key lock" type="button"><svg class="i ic"><use href="#lock"/></svg><span><b>Boost now</b><small>Start the game first</small></span></button>
+        <button class="key on" type="button"><span class="lamp"></span><svg class="i ic"><use href="#rocket"/></svg><span><b>Boost preset</b><small>Safe</small></span></button>
+        <button class="key on" type="button"><span class="lamp"></span><svg class="i ic"><use href="#shield"/></svg><span><b>Bypass on start</b><small>Roblox profile</small></span></button>
+        <button class="key on" type="button"><span class="lamp"></span><svg class="i ic"><use href="#screen"/></svg><span><b>Stretched</b><small>1720 × 1080</small></span></button>
+        <button class="key" type="button"><span class="lamp"></span><svg class="i ic"><use href="#gauge"/></svg><span><b>Overlay on start</b><small>Off</small></span></button>
+        <button class="key" type="button"><span class="lamp"></span><svg class="i ic"><use href="#cross"/></svg><span><b>Crosshair</b><small>No change</small></span></button>
+        <button class="key" type="button"><span class="lamp"></span><svg class="i ic"><use href="#sound"/></svg><span><b>Sound device</b><small>No change</small></span></button>
+        <button class="key" type="button" style="box-shadow:inset 0 0 0 2px #59627a;background:transparent"><svg class="i ic"><use href="#plus"/></svg><span><b>More options</b><small>7 left</small></span></button>
+      </div>
+      <p class="hint">This page appears by itself while Roblox runs, and leaves when it closes.</p></div></div>
+  </div>
+</div>
+
+</div>
+<script>
+// Preview controls only
+const form = document.querySelector('.picker')
+const apply = () => {
+  const f = new FormData(form)
+  document.body.dataset.c = f.get('c')
+  document.body.dataset.v = f.get('v')
+  for (const d of document.querySelectorAll('.brief > div')) d.style.display = d.dataset.for === f.get('c') ? 'block' : 'none'
+}
+form.addEventListener('change', apply)
+apply()
+</script>
+</body>
+</html>
