@@ -4,9 +4,18 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
-## 2.4.43 - 2026-12-13
+## 3.8.86 - 2026-12-14
 
-Her sayfada daha düzenli bir görünüm, bas-başlat hızlandırma düğmesi ve oyununuzu neyin takılttığını bulan araçlar.
+Yeniden tasarlanan Vizor: her sayfada canlı durum çubuğu, nadir seçenekleri katlanmış daha sade sayfalar, bas-başlat hızlandırma düğmesi ve oyununuzu neyin takılttığını bulan araçlar. Sürüm 2.4'ten 3.8'e atlıyor, çünkü Vizor'un sürümü ilk sürümden bu yana yapılan her değişikliği sayar ve bu güncellemede çok sayıda değişiklik var.
+
+### Daha sade sayfalar
+- Her sayfanın üstündeki canlı durum çubuğu çalışan oyunu, FPS'i, mikrofonunuzu, bypass'ı ve son Doktor sonucunu gösterir. Sayfasını açmak için bir parçaya tıklayın. Ayarlar › Görünüm › Canlı durum çubuğu'ndan Tam, Kompakt veya Gizli'yi seçin.
+- Nadir seçenekler, bir bölümün sonundaki "Diğer seçenekler" altında, içindeki seçenek sayısıyla birlikte durur. Seçeneklerden birine bakılması gerektiğinde kendiliğinden açılır. Hangi seçeneklerin var olduğuna yine Temel ve Gelişmiş karar verir.
+- Yan menüde renkli grup simgeleri var ve Doktor'un sonucu görünür.
+- Ana sayfa, bilgisayarınızın ne kadar hazır olduğunu bir halka olarak, düzeltmeleri altında ve oyunlarınızı kısa satırlar olarak gösterir.
+- Her oyunun kendi sayfası var (Oyunlar › oyun): üstte Oyna ve Hızlandır, kart olarak hızlandırma ön ayarları ve gerdirilmiş çözünürlüklerin önizlemesi.
+- Ses'in tüm grupları için tek bir yan liste var. Doktor önce düzeltilecekleri, her birini ne yapmanız gerektiği ve bir düzeltme düğmesiyle listeler; yalnızca Vizor dışında düzeltilebilen bir denetim bunu belirtir. Geçen denetimler katlanır (Gelişmiş) ve geçmiş denetimler saklanır.
+- Düzeltildi: kurulumun mikrofon adımını açmak artık Vizor'un başka yerlerindeki mikrofon düzeyi göstergelerini durdurmuyor.
 
 ### Yeni görünüm
 - Her sayfanın yeni, daha düzenli bir yerleşimi var: üstte bir durum kartı, tek sütunda hizalanmış ayarlar, ayar başına tek kısa satır (ayrıntılar Daha fazla altında) ve uzun sayfalarda yan menüler.
@@ -37,7 +46,7 @@ Her sayfada daha düzenli bir görünüm, bas-başlat hızlandırma düğmesi ve
 - Bazı özellikler aligorgu10'un Pivot uygulamasından esinlenmiştir. Teşekkürler!
 
 ### Kurulum veya yükseltme
-2.4.37 veya daha yenisine sahipseniz Vizor bu güncellemeyi kendisi önerir: kurmak için Yeniden başlat'a tıklayın. Aksi halde aşağıdan **Vizor-Setup-2.4.43.exe** dosyasını indirin (64 bit Windows 11). Henüz kod imzalı değildir, bu yüzden SmartScreen uyarabilir: Ek bilgi › Yine de çalıştır.
+2.4.37 veya daha yenisine sahipseniz Vizor bu güncellemeyi kendisi önerir: kurmak için Yeniden başlat'a tıklayın. Aksi halde aşağıdan **Vizor-Setup-3.8.86.exe** dosyasını indirin (64 bit Windows 11). Henüz kod imzalı değildir, bu yüzden SmartScreen uyarabilir: Ek bilgi › Yine de çalıştır.
 
 ## 2.4.41 - 2026-12-07
 

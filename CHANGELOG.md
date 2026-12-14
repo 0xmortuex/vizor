@@ -5,9 +5,18 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
-## 2.4.43 - 2026-12-13
+## 3.8.86 - 2026-12-14
 
-A cleaner look on every page, a push-to-start boost button, and tools that find what makes your game stutter.
+A redesigned Vizor: a live status bar on every page, simpler pages with rare options folded away, a push-to-start boost button, and tools that find what makes your game stutter. The version jumps from 2.4 to 3.8 because Vizor's version counts every change since the first release, and this update has a lot of them.
+
+### Simpler pages
+- A live status bar above every page shows the running game, FPS, your microphone, the bypass and the last Doctor result. Click a part to open its page. Choose Full, Compact or Hidden under Settings › Appearance › Live status bar.
+- Rare options sit under "More options" at the end of a section, with the number of options inside. It opens by itself when one of them needs a look. Basic and Advanced still decide which options exist.
+- The side menu has coloured group icons and shows the Doctor's result.
+- Home shows how ready your PC is as a ring, with the fixes below it, and your games as short rows.
+- Every game has its own page (Games › the game) with Play and Boost at the top, the boost presets as cards, and a preview of stretched resolutions.
+- Audio has one side list for all its groups. The Doctor lists what to fix first, each with what to do and a fix button; a check that can only be fixed outside Vizor says so. Passed checks are folded (Advanced), and past check-ups are kept.
+- Fixed: opening the microphone step of the setup no longer stopped the microphone level meters elsewhere in Vizor.
 
 ### New look
 - Every page has a new, tidier layout: a status card at the top, settings lined up in one column, one short line per setting with details under More, and side menus on long pages.
@@ -38,7 +47,7 @@ A cleaner look on every page, a push-to-start boost button, and tools that find 
 - Some features are inspired by Pivot by aligorgu10. Thanks!
 
 ### Install or upgrade
-If you have 2.4.37 or newer, Vizor offers this update by itself: click Restart to install. Otherwise download **Vizor-Setup-2.4.43.exe** below (64-bit Windows 11). Not code-signed yet, so SmartScreen may warn: More info › Run anyway.
+If you have 2.4.37 or newer, Vizor offers this update by itself: click Restart to install. Otherwise download **Vizor-Setup-3.8.86.exe** below (64-bit Windows 11). Not code-signed yet, so SmartScreen may warn: More info › Run anyway.
 
 ## 2.4.41 - 2026-12-07
 
