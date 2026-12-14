@@ -68,13 +68,6 @@
   margin: 0;
 }
 
-.boostui-section {
-  margin-top: 26px;
-}
-.boostui-section > .section-header,
-.boostui-section > .ds-section-header {
-  margin-bottom: 12px;
-}
 .boostui-stack {
   display: flex;
   flex-direction: column;

@@ -1,17 +1,19 @@
 /**
- * adshide: the "Hide while aiming" card on the Crosshair page. The switch and the button are Basic; the
- * mode and the delay are Advanced. The work happens in the main process (src/main/crosshair/ads-hide.ts).
+ * adshide: the Crosshair page's Options list. "Hide while aiming" and the aim button are Basic; the delay, the
+ * mode and the crosshair settings (CrosshairSettings.tsx) are Advanced rows in one fold, so at Basic the fold
+ * hides itself. The work happens in the main process (src/main/crosshair/ads-hide.ts).
  */
 import type { ReactNode } from 'react'
-import { Crosshair } from 'lucide-react'
 import { ADS_BUTTONS, ADS_DELAY_LIMITS, ADS_MODES, DEFAULT_ADS_HIDE, type AdsHideSettings } from '../../../../shared/crosshair-schema'
 import { invoke } from '../../api'
 import { useI18n } from '../../i18n'
+import { Level } from '../../levels'
 import { useApp } from '../../state'
 import { Card, Segmented, Switch } from '../../components/ui'
-import { Rows, SettingRow, StatusChip } from '../../components/ds'
+import { Fold, Rows, SettingRow, StatusChip } from '../../components/ds'
+import { CrosshairSettings } from './CrosshairSettings'
 
-export function AdsHideCard(): ReactNode {
+export function CrosshairOptions(): ReactNode {
   const { t } = useI18n()
   const { data, status, run } = useApp()
   const s = data.settings.crosshair
@@ -32,21 +34,26 @@ export function AdsHideCard(): ReactNode {
     <StatusChip tone="info">{t('adshide.card.idle')}</StatusChip>
   )
   return (
-    <Card title={t('adshide.card.title')} icon={Crosshair} className="span-all" searchId="adshide.card" actions={chip}>
-      {/* pdisplay: setting rows with every control in the right-hand column */}
-      <Rows>
-        <SettingRow title={t('adshide.card.enable')} help={t('adshide.card.enableDesc')} searchId="adshide.enable">
-          <Switch checked={a.enabled} label={t('adshide.card.enable')} onChange={(enabled) => save({ enabled })} />
-        </SettingRow>
-        <SettingRow title={t('adshide.card.button')} desc={t('adshide.card.buttonHint')}>
-          <select id="ads-button" className="input" aria-label={t('adshide.card.button')} value={a.button} disabled={!a.enabled} onChange={(e) => save({ button: e.target.value as AdsHideSettings['button'] })}>
-            {ADS_BUTTONS.map((b) => (
-              <option key={b} value={b}>
-                {t(`adshide.button.${b}`)}
-              </option>
-            ))}
-          </select>
-        </SettingRow>
+    <>
+      <Card>
+        <Rows>
+          <SettingRow title={t('adshide.card.enable')} help={t('adshide.card.enableDesc')} searchId="adshide.enable">
+            {chip}
+            <Switch checked={a.enabled} label={t('adshide.card.enable')} onChange={(enabled) => save({ enabled })} />
+          </SettingRow>
+          <SettingRow title={t('adshide.card.aimButton')} desc={t('adshide.card.buttonHint')}>
+            <select id="ads-button" className="input" aria-label={t('adshide.card.aimButton')} value={a.button} disabled={!a.enabled} onChange={(e) => save({ button: e.target.value as AdsHideSettings['button'] })}>
+              {ADS_BUTTONS.map((b) => (
+                <option key={b} value={b}>
+                  {t(`adshide.button.${b}`)}
+                </option>
+              ))}
+            </select>
+          </SettingRow>
+        </Rows>
+      </Card>
+      {/* planc step 6a: "More options (n)": only SettingRows in here (the fold counts them); all Advanced */}
+      <Fold id="crosshair.options">
         <SettingRow title={t('adshide.card.delay')} help={t('adshide.card.delayHint')} min="advanced" searchId="adshide.delay">
           <input id="ads-delay" className="input" type="number" aria-label={t('adshide.card.delay')} min={ADS_DELAY_LIMITS.min} max={ADS_DELAY_LIMITS.max} step={10} value={a.delayMs} disabled={!a.enabled} onChange={(e) => delay(e.target.value)} />
         </SettingRow>
@@ -58,7 +65,11 @@ export function AdsHideCard(): ReactNode {
             onChange={(mode) => save({ mode })}
           />
         </SettingRow>
-      </Rows>
-    </Card>
+        {/* not mounted at Basic, so it does not ask for the display list there */}
+        <Level min="advanced">
+          <CrosshairSettings />
+        </Level>
+      </Fold>
+    </>
   )
 }

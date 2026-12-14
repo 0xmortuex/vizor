@@ -1,5 +1,5 @@
-import { Level, useLevel } from '../levels'
-import { BigToggleCard, SectionHeader } from '../components/ds'
+import { useLevel } from '../levels'
+import { CardGrid, Fold, Page, PageHeader, Rows, Section, SettingRow } from '../components/ds'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Eye, ListChecks, Plus, Rocket, Search, Undo2, X } from 'lucide-react'
 import type { BoostConfig, GameProfile } from '../../../shared/schemas'
@@ -7,7 +7,7 @@ import type { BoostPlan, ProcessGroup } from '../../../shared/types'
 import { invoke, on } from '../api'
 import { useApp } from '../state'
 import { useT } from '../i18n'
-import { AsyncButton, Badge, Button, Card, Modal, Notice, PageHead, Segmented, Spinner, SwitchRow } from '../components/ui'
+import { AsyncButton, Badge, Button, Card, Modal, Notice, Segmented, Spinner, Switch } from '../components/ui'
 import { boostSummaryLines, resolveBoostGameId } from './boost-logic'
 // boost2: begin
 import { AdvancedBoost, PlanList, useAdvancedModel } from './Boost2'
@@ -71,30 +71,29 @@ function ProcessPicker({ title, exclude, onPick, onClose }: { title: string; exc
 function AppList({ label, names, onRemove, onAdd }: { label: string; names: string[]; onRemove: (n: string) => void; onAdd: () => void }): ReactNode {
   const t = useT()
   return (
-    <div className="stack tight">
-      <div className="row between">
-        <span className="small muted" style={{ fontWeight: 600 }}>
-          {label}
-        </span>
-        <Button size="small" icon={Plus} onClick={onAdd}>
-          {t('boost.apps.add')}
-        </Button>
-      </div>
-      {names.length === 0 ? (
-        <span className="faint small">{t('boost.apps.empty')}</span>
-      ) : (
-        <div className="chips">
-          {names.map((n) => (
-            <span key={n} className="chip">
-              {n}
-              <button type="button" aria-label={t('boost.apps.remove', { name: n })} onClick={() => onRemove(n)}>
-                <X size={13} aria-hidden="true" />
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
-    </div>
+    <SettingRow
+      min="advanced"
+      title={label}
+      desc={names.length === 0 ? t('boost.apps.empty') : undefined}
+      extra={
+        names.length > 0 && (
+          <div className="chips">
+            {names.map((n) => (
+              <span key={n} className="chip">
+                {n}
+                <button type="button" aria-label={t('boost.apps.remove', { name: n })} onClick={() => onRemove(n)}>
+                  <X size={13} aria-hidden="true" />
+                </button>
+              </span>
+            ))}
+          </div>
+        )
+      }
+    >
+      <Button size="small" icon={Plus} onClick={onAdd}>
+        {t('boost.apps.add')}
+      </Button>
+    </SettingRow>
   )
 }
 
@@ -220,19 +219,19 @@ export function BoostPage(): ReactNode {
 
   if (!game) {
     return (
-      <div className="page">
-        <PageHead title={t('boost.page.title')} />
+      <Page className="boostui-page">
+        <PageHeader title={t('boost.page.title')} description={t('boost.page.sub')} />
         <div className="empty">{t('boost.page.empty')}</div>
-      </div>
+      </Page>
     )
   }
   const bc = game.boost
   const tweaks = advanced.snap.value && advanced.snap.value.gameId === gameId ? advanced.snap.value.config.tweaks : null
   return (
-    <div className="page boostui-page">
-      <PageHead
+    <Page className="boostui-page">
+      <PageHeader
         title={t('boost.page.title')}
-        sub={t('boost.page.sub')}
+        description={t('boost.page.sub')}
         actions={
           options.length > 1 ? (
             <div id={GUIDE_TARGETS.game} tabIndex={-1}>
@@ -245,10 +244,46 @@ export function BoostPage(): ReactNode {
       {/* boostui: the engine-start button, the game's state, "Auto boost when a game opens" and the Recommended setup */}
       <BoostHero game={game} model={advanced} saveBoost={saveAsync} />
 
+      {/* boostui: the game's own options; the rare ones (Advanced) in one fold */}
+      <Section title={t('boostui.sec.options')} sub={t('boostui.sec.optionsSub')}>
+        <Card>
+          <Rows>
+            <SettingRow searchId="p.perf.boost.boost.settings.enable" title={t('boost.settings.enable')} desc={t('boost.settings.enableDesc', { exe: game.exe })}>
+              <Switch label={t('boost.settings.enable')} checked={bc.enabled} onChange={(v) => save({ ...bc, enabled: v, auto: v ? bc.auto : false })} />
+            </SettingRow>
+            <SettingRow searchId="p.perf.boost.boost.settings.auto" title={t('boost.settings.auto')} desc={previewed.has(gameId) || bc.auto ? t('boost.settings.autoDesc') : t('boost.settings.autoNeedsPreview')}>
+              <Switch label={t('boost.settings.auto')} checked={bc.auto} disabled={!bc.enabled || (!previewed.has(gameId) && !bc.auto)} onChange={(v) => save({ ...bc, auto: v })} />
+            </SettingRow>
+          </Rows>
+        </Card>
+        {/* planc: "More options (n)": only SettingRows in here (the fold counts them); all of them are Advanced */}
+        <Fold id="boost.options">
+          <AppList label={t('boost.settings.closeApps')} names={bc.closeApps} onAdd={() => setPicker('close')} onRemove={(n) => save({ ...bc, closeApps: bc.closeApps.filter((x) => x !== n) })} />
+          <SettingRow min="advanced" searchId="p.perf.boost.boost.settings.relaunch" title={t('boost.settings.relaunch')}>
+            <Switch label={t('boost.settings.relaunch')} checked={bc.relaunchClosed} onChange={(v) => save({ ...bc, relaunchClosed: v })} />
+          </SettingRow>
+          <AppList label={t('boost.settings.suspendApps')} names={bc.suspendApps} onAdd={() => setPicker('suspend')} onRemove={(n) => save({ ...bc, suspendApps: bc.suspendApps.filter((x) => x !== n) })} />
+          <SettingRow min="advanced" searchId="p.perf.boost.boost.settings.priority" title={t('boost.settings.priority')} desc={t('boost.settings.priorityDesc')}>
+            <Switch label={t('boost.settings.priority')} checked={bc.raisePriority} onChange={(v) => save({ ...bc, raisePriority: v })} />
+          </SettingRow>
+          <SettingRow min="advanced" title={t('boost.settings.powerPlan')} desc={t('boost.settings.powerPlanDesc')}>
+            <Segmented
+              label={t('boost.settings.powerPlanLabel')}
+              value={bc.powerPlan}
+              onChange={(v) => save({ ...bc, powerPlan: v })}
+              options={[
+                { value: 'none', label: t('boost.settings.power.none') },
+                { value: 'high', label: t('boost.settings.power.high') },
+                { value: 'ultimate', label: t('boost.settings.power.ultimate') }
+              ]}
+            />
+          </SettingRow>
+        </Fold>
+      </Section>
+
       {/* boostui: what the boost does now (the summary, the tweaks, the preview) */}
-      <section className="boostui-section">
-        <SectionHeader title={t('boostui.sec.does')} sub={t('boostui.sec.doesSub', { game: game.name })} />
-        <div className="grid cols-2">
+      <Section title={t('boostui.sec.does')} sub={t('boostui.sec.doesSub', { game: game.name })}>
+        <CardGrid columns={2}>
           <Card title={t('boostui.does.title')} icon={ListChecks} searchId="boost.basicTweaks">
             <div className="stack boostui-does">
               <div>
@@ -335,79 +370,29 @@ export function BoostPage(): ReactNode {
               </div>
             )}
           </Card>
-        </div>
-      </section>
-
-      {/* boostui: the game's own options */}
-      <section className="boostui-section">
-        <SectionHeader title={t('boostui.sec.options')} sub={t('boostui.sec.optionsSub')} />
-        <Card title={t('boost.settings.title', { game: game.name })} icon={Rocket}>
-          <div className="stack">
-            <BigToggleCard searchId="p.perf.boost.boost.settings.enable" title={t('boost.settings.enable')} desc={t('boost.settings.enableDesc', { exe: game.exe })} checked={bc.enabled} onChange={(v) => save({ ...bc, enabled: v, auto: v ? bc.auto : false })} />
-            <SwitchRow searchId="p.perf.boost.boost.settings.auto"
-              title={t('boost.settings.auto')}
-              desc={previewed.has(gameId) || bc.auto ? t('boost.settings.autoDesc') : t('boost.settings.autoNeedsPreview')}
-              checked={bc.auto}
-              disabled={!bc.enabled || (!previewed.has(gameId) && !bc.auto)}
-              onChange={(v) => save({ ...bc, auto: v })}
-            />
-            <Level min="advanced"><div className="grid cols-2 boostui-options">
-              <div className="stack">
-                <AppList label={t('boost.settings.closeApps')} names={bc.closeApps} onAdd={() => setPicker('close')} onRemove={(n) => save({ ...bc, closeApps: bc.closeApps.filter((x) => x !== n) })} />
-                <SwitchRow searchId="p.perf.boost.boost.settings.relaunch" title={t('boost.settings.relaunch')} checked={bc.relaunchClosed} onChange={(v) => save({ ...bc, relaunchClosed: v })} />
-                <AppList label={t('boost.settings.suspendApps')} names={bc.suspendApps} onAdd={() => setPicker('suspend')} onRemove={(n) => save({ ...bc, suspendApps: bc.suspendApps.filter((x) => x !== n) })} />
-              </div>
-              <div className="stack">
-                <SwitchRow searchId="p.perf.boost.boost.settings.priority" title={t('boost.settings.priority')} desc={t('boost.settings.priorityDesc')} checked={bc.raisePriority} onChange={(v) => save({ ...bc, raisePriority: v })} />
-                <div className="switch-row">
-                  <div className="text">
-                    <span>{t('boost.settings.powerPlan')}</span>
-                    <span className="desc">{t('boost.settings.powerPlanDesc')}</span>
-                  </div>
-                  <Segmented
-                    label={t('boost.settings.powerPlanLabel')}
-                    value={bc.powerPlan}
-                    onChange={(v) => save({ ...bc, powerPlan: v })}
-                    options={[
-                      { value: 'none', label: t('boost.settings.power.none') },
-                      { value: 'high', label: t('boost.settings.power.high') },
-                      { value: 'ultimate', label: t('boost.settings.power.ultimate') }
-                    ]}
-                  />
-                </div>
-              </div>
-            </div></Level>
-          </div>
-        </Card>
-      </section>
+        </CardGrid>
+      </Section>
 
       {/* boostui: background apps (cpulimit: for every game; uses this page's process picker) */}
-      <section className="boostui-section">
-        <SectionHeader title={t('boostui.sec.background')} sub={t('boostui.sec.backgroundSub')} />
+      <Section title={t('boostui.sec.background')} sub={t('boostui.sec.backgroundSub')}>
         <CpuLimitCard picker={(p) => <ProcessPicker {...p} />} />
-      </section>
+      </Section>
 
       {/* boostui: scheduling (schedab) */}
-      <Level min="advanced">
-        <section className="boostui-section">
-          <SectionHeader title={t('boostui.sec.scheduling')} sub={t('boostui.sec.schedulingSub')} />
-          <SchedCard gameId={gameId} gameName={game.name} />
-        </section>
-      </Level>
+      <Section min="advanced" title={t('boostui.sec.scheduling')} sub={t('boostui.sec.schedulingSub')}>
+        <SchedCard gameId={gameId} gameName={game.name} />
+      </Section>
 
       {/* boostui: tuning (guide, boost2, tune, bottleneck, setup) */}
-      <Level min="advanced">
-        <section className="boostui-section">
-          <SectionHeader title={t('boostui.sec.tuning')} sub={t('boostui.sec.tuningSub', { game: game.name })} />
-          <div className="boostui-stack">
-            <BoostGuide game={game} gameCount={options.length} model={advanced} saveBoost={saveAsync} />
-            <div data-search-id="boost.tuning"><AdvancedBoost gameId={gameId} gameName={game.name} model={advanced} /></div>
-            <AutoTuneCard gameId={gameId} gameName={game.name} />
-            <BottleneckForGame gameId={gameId} gameName={game.name} />
-            <SetupChecksCard />
-          </div>
-        </section>
-      </Level>
+      <Section min="advanced" title={t('boostui.sec.tuning')} sub={t('boostui.sec.tuningSub', { game: game.name })}>
+        <div className="boostui-stack">
+          <BoostGuide game={game} gameCount={options.length} model={advanced} saveBoost={saveAsync} />
+          <div data-search-id="boost.tuning"><AdvancedBoost gameId={gameId} gameName={game.name} model={advanced} /></div>
+          <AutoTuneCard gameId={gameId} gameName={game.name} />
+          <BottleneckForGame gameId={gameId} gameName={game.name} />
+          <SetupChecksCard />
+        </div>
+      </Section>
 
       {picker && (
         <ProcessPicker
@@ -420,6 +405,6 @@ export function BoostPage(): ReactNode {
           }}
         />
       )}
-    </div>
+    </Page>
   )
 }

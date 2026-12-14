@@ -263,8 +263,8 @@ export function BypassPage(): ReactNode {
                 >
                   <textarea id="bp-args" className="input" rows={9} spellCheck={false} value={draft.args} onChange={(e) => setDraft({ ...draft, args: e.target.value })} />
                 </Field>
-                <Level min="advanced"><div className="row between">
-                  <div className="btn-row">
+                <div className="row between">
+                  <Level min="advanced"><div className="btn-row">
                     <input aria-label={t('bypass.page.batAria')} className="input" style={{ width: 160 }} value={batName} onChange={(e) => setBatName(e.target.value)} />
                     <AsyncButton
                       icon={FileDown}
@@ -277,9 +277,10 @@ export function BypassPage(): ReactNode {
                     >
                       {t('bypass.page.loadBat')}
                     </AsyncButton>
-                  </div>
-                  <div className="btn-row">
-                    {!selected.builtIn && (
+                  </div></Level>
+                  {/* Save at every level: the name and arguments are editable at Basic; Load .bat and Delete stay Advanced */}
+                  <div className="btn-row" style={{ marginLeft: 'auto' }}>
+                    <Level min="advanced">{!selected.builtIn && (
                       <AsyncButton
                         variant="ghost"
                         icon={Trash}
@@ -292,7 +293,7 @@ export function BypassPage(): ReactNode {
                       >
                         {t('bypass.page.delete')}
                       </AsyncButton>
-                    )}
+                    )}</Level>
                     <AsyncButton
                       variant="primary"
                       icon={Save}
@@ -312,7 +313,7 @@ export function BypassPage(): ReactNode {
                       {t('common.save')}
                     </AsyncButton>
                   </div>
-                </div></Level>
+                </div>
               </div>
             </Card>
           )}

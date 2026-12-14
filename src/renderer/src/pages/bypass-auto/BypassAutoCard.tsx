@@ -8,7 +8,7 @@ import { BYPASS_AUTO_DEFAULT_PROFILE, BYPASS_AUTO_LABEL, type BypassAutoState, t
 import { invoke, on } from '../../api'
 import { useI18n } from '../../i18n'
 import { useApp } from '../../state'
-import { AsyncButton, Card, Notice, Switch } from '../../components/ui'
+import { AsyncButton, Notice, Switch } from '../../components/ui'
 import { HelpLine, Rows, SettingRow, StatusChip } from '../../components/ds' // pplay: HelpLine, Rows, SettingRow
 
 function TargetRow({ target, searchId, state, save }: { target: BypassAutoTarget; searchId: string; state: BypassAutoState; save: (patch: { enabled?: boolean; profileId?: string | null }) => void }): ReactNode {
@@ -83,45 +83,44 @@ export function BypassAutoCard(): ReactNode {
   }
 
   return (
-    <Card searchId="dashwarn.auto">{/* pplay: the section above carries the title */}
-      <div className="stack">
-        <div className="muted small">
-          <HelpLine text={t('dashwarn.auto.intro')} title={t('dashwarn.auto.title')} />
-        </div>
-        {error && (
-          <Notice tone="danger" title={t('dashwarn.auto.readFailed')}>
-            {error}
-          </Notice>
-        )}
-        {state?.loadError && (
-          <Notice tone="danger" title={t('dashwarn.auto.brokenTitle')}>
-            <p style={{ margin: '0 0 8px' }}>{state.loadError}</p>
-            <AsyncButton size="small" onRun={() => run(t('dashwarn.auto.resetRun'), async () => setState(await invoke('bypassauto:resetBroken')))}>
-              {t('dashwarn.auto.reset')}
-            </AsyncButton>
-          </Notice>
-        )}
-        {state && (
-          <>
-            {state.activeFor && (
-              <Notice tone="ok">
-                {state.stopAt
-                  ? t('dashwarn.auto.stopsAt', { name: BYPASS_AUTO_LABEL[state.activeFor], time: fmt.time(Date.parse(state.stopAt), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) })
-                  : t('dashwarn.auto.runningFor', { name: BYPASS_AUTO_LABEL[state.activeFor] })}
-              </Notice>
-            )}
-            <Rows>
-              <TargetRow target="roblox" searchId="dashwarn.auto.roblox" state={state} save={save('roblox')} />
-              <TargetRow target="discord" searchId="dashwarn.auto.discord" state={state} save={save('discord')} />
-              <SettingRow title={t('dashwarn.auto.signIn.title')} help={t('dashwarn.auto.signIn.desc')}>
-                <StatusChip tone={state.atSignIn === true ? 'on' : state.atSignIn === false ? 'off' : 'warn'}>
-                  {state.atSignIn === true ? t('dashwarn.auto.signIn.on') : state.atSignIn === false ? t('dashwarn.auto.signIn.off') : t('dashwarn.auto.signIn.unknown')}
-                </StatusChip>
-              </SettingRow>
-            </Rows>
-          </>
-        )}
+    // plan C: no Card frame (Rows draws its own); this div keeps the search / notice anchor. The section above carries the title.
+    <div className="stack" data-search-id="dashwarn.auto">
+      <div className="muted small">
+        <HelpLine text={t('dashwarn.auto.intro')} title={t('dashwarn.auto.title')} />
       </div>
-    </Card>
+      {error && (
+        <Notice tone="danger" title={t('dashwarn.auto.readFailed')}>
+          {error}
+        </Notice>
+      )}
+      {state?.loadError && (
+        <Notice tone="danger" title={t('dashwarn.auto.brokenTitle')}>
+          <p style={{ margin: '0 0 8px' }}>{state.loadError}</p>
+          <AsyncButton size="small" onRun={() => run(t('dashwarn.auto.resetRun'), async () => setState(await invoke('bypassauto:resetBroken')))}>
+            {t('dashwarn.auto.reset')}
+          </AsyncButton>
+        </Notice>
+      )}
+      {state && (
+        <>
+          {state.activeFor && (
+            <Notice tone="ok">
+              {state.stopAt
+                ? t('dashwarn.auto.stopsAt', { name: BYPASS_AUTO_LABEL[state.activeFor], time: fmt.time(Date.parse(state.stopAt), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) })
+                : t('dashwarn.auto.runningFor', { name: BYPASS_AUTO_LABEL[state.activeFor] })}
+            </Notice>
+          )}
+          <Rows>
+            <TargetRow target="roblox" searchId="dashwarn.auto.roblox" state={state} save={save('roblox')} />
+            <TargetRow target="discord" searchId="dashwarn.auto.discord" state={state} save={save('discord')} />
+            <SettingRow title={t('dashwarn.auto.signIn.title')} help={t('dashwarn.auto.signIn.desc')}>
+              <StatusChip tone={state.atSignIn === true ? 'on' : state.atSignIn === false ? 'off' : 'warn'}>
+                {state.atSignIn === true ? t('dashwarn.auto.signIn.on') : state.atSignIn === false ? t('dashwarn.auto.signIn.off') : t('dashwarn.auto.signIn.unknown')}
+              </StatusChip>
+            </SettingRow>
+          </Rows>
+        </>
+      )}
+    </div>
   )
 }
