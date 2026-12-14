@@ -189,8 +189,9 @@ nothing is rendered) and `searchId`.
 3. Use `SectionHeader`, `Tile`, `BigToggleCard`, `StatusChip` and `SettingRow` where they fit. Use
    only the theme variables.
 4. Check the page in at least one light theme, one dark theme, HUD, and Large size.
-5. Run `pnpm typecheck`, `pnpm lint` and `pnpm test`. Screenshots:
-   `node scripts/foundation-screenshots.mjs`, after `pnpm build:app`.
+5. Run `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm contrast`. Screenshots:
+   `node scripts/planc-screenshots.mjs --step <n>`, after `pnpm build:app` (safe mode, temp data, output in
+   `out/planc-screenshots`).
 
 ## Integrated page redesign
 
@@ -213,20 +214,30 @@ everything from `'../components/ds'`. The rules behind them (text diet split, su
 | Component | Use |
 | --- | --- |
 | `Page` | the page frame (`.page` + the container the grids measure). Use it instead of `<div className="page">`. |
-| `PageHeader` | `title`, `description` (one line), `actions` (right) |
+| `PageHeader` | `title`, `description` (one line), `actions` (right), `crumbs` (`{ label, onClick? }[]`, drawn from two on: a page inside a page, e.g. Games › a game, Library › a game; the first crumb goes back) |
 | `PageHero` | the big card at the top: `label` (landmark name), `tone` accent/ok/warn/danger, `icon` or `visual`, `eyebrow`, `title`, `status` (a chip), `actions` (right column), children (a line or two). `compact` is a one-line hero. |
 | `Section` | a group: `title` (shown in capitals with an accent mark), `sub` (one line), `actions`, `min`, `searchId` |
 | `CardGrid` | cards side by side, `columns` 1/2/3; fewer columns as the *page* gets narrow (container query). `className="span-all"` on a card takes the full row. Cards in a row share its height. |
 | `Rows` | setting rows in a card with a divider between them |
-| `SettingRow` | `title`, `desc` (one short line), `more` (long explanation behind "More"), or `help` (an existing long text: first sentence shown, the rest folded), `extra` (warning under the row, full width), the control as children (right-hand column) |
+| `SettingRow` | `title`, `desc` (one short line), `more` (long explanation behind "More"), or `help` (an existing long text: first sentence shown, the rest folded), `extra` (warning under the row, full width), the control as children (right-hand column). `icon` (a Lucide icon in a tinted badge on the left), `tint` (the badge colour, see Tints), `tone` `'warn' \| 'danger'` (the row has a problem; inside a `Fold` it opens the fold) |
+| `Fold` | "More options (n)": the rare rows of a section, at its end. `id` (page and section, e.g. `'games.boost'`) keeps it open or closed for the session. See below. |
 | `More` | the "More" disclosure (native `<details>`; a search hit inside opens it) |
 | `HelpLine` | an existing long text as one line + "More", outside a SettingRow |
 | `TileGrid` + `Tile` | as before; `Tile` now has `active` (accent glow) and shows its icon in a badge; `TileGrid columns="auto"` fits 5+ tiles in one row |
 | `SubNavViews` | a page with several groups: left sub-navigation (tabs on top when narrow), one group at a time. `views: { id, label, sub, icon, min?, content }[]`, `page`, `label`, `initial`. |
+| `Slider` | every range input (`components/controls.tsx`): an `<input type="range">` with the filled part drawn; same props as the input. Never a bare `type="range"`. |
+| `ReadyRing` | a "passed of total" ring: `passed`, `total` (null while unknown), `label`. Home and Doctor. |
+| `PresetCards` | a few presets as cards, a radio group (`label`, `options: { id, title, desc }[]`, `value` (null: a custom mix), `onChange`, `disabled`). One click = the same call the old buttons made. For six or more choices keep `Segmented`. |
+| `StretchPreview` | a picture of a resolution on the screen (`size`, `screen`, `label`). Display only. |
 
 **Tokens** (`layout.css`): spacing `--space-1`…`--space-6` = 4/8/12/16/24/32 px. Cards on a layout page
 use `--card-pad` (24 px) and `--card-radius` (`--radius-lg`). Sections are 32 px apart, a section head is
 12 px above its content, cards in a stack 16 px apart. Theme variables only, as everywhere.
+
+**Tints:** one colour per navigation group: `play performance display sound health settings`
+(`TINT_GROUPS`, `src/shared/themes.ts`). Each theme gets a shade with at least 3:1 against the card and
+against its own badge, as `--tint-<group>` and `--tint-<group>-bg`; `data-tint="<group>"` picks one. Used by
+the sidebar group icons and `SettingRow icon`. Never a fixed colour.
 
 **Alignment:** every control (switch, picker, hotkey field, button) sits in the right-hand column of its
 row, so their right edges line up down the card. Pickers never wrap into a column; hotkey fields are
@@ -237,6 +248,36 @@ and marked `data-reveal-view`. When a search result's anchor is in a hidden grou
 sends `vizor:reveal-view` to it and the group opens before the scroll and highlight. So anchors need no
 extra field. The chosen group is kept per page in `search/tabs.ts`: a search entry's `tab`, or
 `requestSearchTab('settings', 'general')` before `go('settings')`, opens a given group.
+
+### More options fold
+
+- The count is the `SettingRow`s rendered inside at the current level (they register through a context),
+  never text and never a fixed number. With none the fold is not drawn.
+- A row goes in only if the page's common job does not need it. Main actions (Play, Start/Stop, Fix) never.
+- A row with `tone` warn or danger opens the fold once and puts a "Something here needs a look" chip on its label.
+- At most one fold per section, always at its end.
+- The level still decides **whether** a row exists (`min`); the fold only decides **where**. At Advanced the
+  same fold shows more rows. Debug parts stay in their own `min="debug"` sections, never in a fold
+  (a single Debug row inside an Advanced fold, like the helper log in Settings, is the exception).
+- A small toolbar with a few rare actions (Soundboard) uses a `More` menu instead.
+
+### Live bar
+
+One row between the header and every page (`components/LiveBar.tsx`, rules in `src/shared/livebar.ts`):
+the running game, FPS, microphone, bypass, and the last Doctor result on the right. Each chip is a button
+that opens its page and has its whole state in its name ("Microphone: on"). The bar is a labelled
+`<section>`, not a live region.
+
+- `settings.liveBar`: `full` (absent), `compact` (icons with a state dot, no meter, no FPS) or `hidden` (no
+  bar, no subscriptions). Settings › Appearance, next to Navigation layout.
+- Every chip's tone comes from typed fields (`bypassTone`, `micTone`, `doctorTone`), never from text.
+- FPS shows only in `full`, while a game runs and the overlay is on. The mic meter runs only in `full`,
+  while the mic runs, no game runs and the window is shown (`meterOn`).
+- The last Doctor result is saved by main after every check-up and pushed as `doctor:last`; the bar never
+  runs the Doctor.
+- Mic levels: use `useMicMeters()` (`src/renderer/src/mic-meters.ts`). It counts subscribers in the window;
+  never call `mic:subscribe` yourself. A read of the state is `mic:snapshot`.
+- `scripts/planc-screenshots.mjs` fails when a chip's text is cut off (EN and TR, 980×640 and 1100×700).
 
 ### Text diet
 
@@ -250,7 +291,7 @@ extra field. The chosen group is kept per page in `search/tabs.ts`: a search ent
 ### Settings groups
 
 General (language, level, setup wizard, admin helper) · Appearance (theme, winter themes and snow,
-navigation layout, text and size) · Notifications · Startup & tray · Hotkeys · Integrations (OBS, CS2 kill
+navigation layout, live bar, text and size) · Notifications · Startup & tray · Hotkeys · Integrations (OBS, CS2 kill
 clips, Vex link) · Data & backup · Updates · Advanced (Advanced level: network monitoring, never touch,
 Zapret folder, Debug diagnostics) · About. Ids: `general appearance notifications startup hotkeys
 connections data updates advanced about`. A new setting goes into one of these views in
@@ -258,8 +299,9 @@ connections data updates advanced about`. A new setting goes into one of these v
 
 ### How to convert a page
 
-1. Replace `<div className="page">` + `PageHead` with `<Page>` + `<PageHeader title description>`. Cut the
-   description to one line.
+1. Use `<Page>` + `<PageHeader title description>`, never `<div className="page">` (the old `PageHead` is
+   gone; `tests/phealth-layout.test.ts` checks the converted pages). Cut the description to one line. A page
+   opened from another page (one game, one library entry) gets `crumbs` instead of a back button.
 2. If the page has one main status or action, put it in a `PageHero` (tone from the state; main button in
    `actions`). One hero per page, at the top.
 3. Group the rest into `Section`s (title + one-line `sub`). Typical order: everyday actions, live state,
@@ -268,19 +310,21 @@ connections data updates advanced about`. A new setting goes into one of these v
    `className="span-all"`. A section with one card needs no grid.
 5. Inside a card: `Rows` + `SettingRow` per setting (control as children). Swap `SwitchRow` for
    `SettingRow` + `Switch` where the text is long. Apply the text diet: `desc` one line, the rest in
-   `more`/`help`. A card title that only repeats the section title can go.
-6. Keep every `searchId` / `data-search-id` (the search test checks them); move them with the element.
-7. Check the page in dark, light, Warm Stone and Turkish (screenshots with your page's script, see
-   `scripts/layout-screenshots.mjs`), look at alignment and text length, and fix before you finish.
+   `more`/`help`. A card title that only repeats the section title can go. Give rows an `icon` where a
+   list of them is easier to scan with one; give a row with a problem its `tone`.
+6. Rare rows of a section go into one `Fold` at its end (rules above).
+7. Keep every `searchId` / `data-search-id` (the search test checks them); move them with the element.
+8. Check the page in dark, light, Warm Stone and Turkish (screenshots: add a `--step` block to
+   `scripts/planc-screenshots.mjs`), look at alignment and text length, and fix before you finish.
 
 ### Converted pages: Games, Network, Bypass (pplay)
 
 - **Games**: a "Now playing" hero (Add game on the right), then "Your games" with the filter as the section's
-  action. Every game is a card; an open game shows blocks with `GameBlockHead` (`pages/pplay/GameBlockHead.tsx`,
-  the Section look one step smaller): Boost, When the game starts, When I play this game, NVIDIA driver
-  settings, More options. Inside a block, `<div className="pplay-fields">` turns existing `Field`s (label,
-  control, hint) into setting rows with the control in the right-hand column (`games.css`); pass long hints as
-  `hint={<HelpLine text={…} />}`.
+  action: one card of compact rows, one per game. Open shows the game's own page (`games/<id>`, in
+  `pages/Games.tsx`): crumbs back to the list, a hero with Play and Boost, then the sections Boost
+  (`PresetCards`), When the game starts, When I play this game (`GameProfilePanel`, with its fold), NVIDIA
+  driver settings and This game. A search hit on a per-game setting opens that game's page.
+  `GameBlockHead` (`pages/pplay/GameBlockHead.tsx`) is left only in the NVIDIA card.
 - **Network**: "Fix my connection" is the hero. Basic: Your connection (status + DNS) and While you play
   (downloads). Advanced: a `SubNavViews` with the six groups; only the open group's content is mounted, so the
   live ping and the quality monitor still measure only while their group is on screen.
