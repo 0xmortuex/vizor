@@ -9,7 +9,7 @@
 // Step 3: the Games list as rows, a game's own page at Basic, its fold at Advanced, Turkish at 980x640, a light theme.
 // Step 4: Audio's side list; the Microphone view at Basic, its folds at Advanced, Voice changer, Limiter (fold at Advanced),
 // Turkish at 980x640, a light theme. Logs the rows in each fold.
-// Run: node scripts/planc-screenshots.mjs [--step 0|1|2|3|4|5] [--out <dir>]   (default step 1, out/planc-screenshots)
+// Run: node scripts/planc-screenshots.mjs [--step 0|1|2|3|4|5|6a] [--out <dir>]   (default step 1, out/planc-screenshots)
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -21,7 +21,7 @@ const i = process.argv.indexOf('--out')
 const outDir = i >= 0 ? process.argv[i + 1] : path.join(root, 'out', 'planc-screenshots')
 const si = process.argv.indexOf('--step')
 const step = si >= 0 ? process.argv[si + 1] : '1'
-if (!['0', '1', '2', '3', '4', '5'].includes(step)) throw new Error(`--step must be 0, 1, 2, 3, 4 or 5, got ${step}`)
+if (!['0', '1', '2', '3', '4', '5', '6a'].includes(step)) throw new Error(`--step must be 0, 1, 2, 3, 4, 5 or 6a, got ${step}`)
 const misfits = []
 fs.mkdirSync(outDir, { recursive: true })
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-planc-'))
@@ -276,6 +276,47 @@ try {
     await set({ language: 'en', theme: 'light-blue' })
     await top()
     await shot('doctor-en-lightblue')
+    await set({ theme: 'warm-stone' })
+  }
+
+  // step 6a: Game boost (rows + "More options" fold at Advanced), Bypass (Save at Basic), Overlay, Crosshair (Options fold)
+  if (step === '6a') {
+    const top = async () => win.evaluate(() => globalThis.document.getElementById('main')?.scrollTo(0, 0))
+    const scrollTo = async (sel) => win.evaluate((s) => globalThis.document.querySelector(s)?.scrollIntoView({ block: 'start' }), sel)
+    const foldRows = async () => win.evaluate(() => [...globalThis.document.querySelectorAll('.lyt-fold')].map((f) => f.querySelectorAll('.ds-setting-row').length))
+    const openFold = async () => {
+      await scrollTo('.lyt-fold')
+      if ((await win.locator('.lyt-fold').first().getAttribute('open')) === null) await win.locator('.lyt-fold > summary').first().click()
+      await sleep(600)
+    }
+    await set({ uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', language: 'en', theme: 'warm-stone', liveBar: 'full' })
+    for (const page of ['boost', 'bypass', 'overlay', 'crosshair']) {
+      await open(page)
+      await top()
+      await shot(`${page}-en-basic`)
+      await win.evaluate(() => globalThis.document.getElementById('main')?.scrollBy(0, 700))
+      await sleep(500)
+      await shot(`${page}-en-basic-lower`)
+      console.log(`${page} folds at Basic:`, (await foldRows()).join(', ') || 'none shown')
+    }
+    console.log('bypass Save buttons at Basic:', await (async () => { await open('bypass'); return win.getByRole('button', { name: 'Save', exact: true }).count() })())
+    await set({ uiLevel: 'advanced' })
+    for (const page of ['boost', 'crosshair']) {
+      await open(page)
+      await openFold()
+      await shot(`${page}-en-advanced-fold`)
+      console.log(`${page} fold rows at Advanced:`, (await foldRows()).join(', '))
+    }
+    await set({ uiLevel: 'basic', language: 'tr' })
+    for (const page of ['boost', 'overlay']) {
+      await open(page)
+      await top()
+      await shot(`${page}-tr-small`, 980, 640)
+    }
+    await set({ language: 'en', theme: 'light-blue' })
+    await open('boost')
+    await top()
+    await shot('boost-en-lightblue')
     await set({ theme: 'warm-stone' })
   }
 
