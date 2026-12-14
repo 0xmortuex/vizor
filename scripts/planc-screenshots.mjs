@@ -9,7 +9,7 @@
 // Step 3: the Games list as rows, a game's own page at Basic, its fold at Advanced, Turkish at 980x640, a light theme.
 // Step 4: Audio's side list; the Microphone view at Basic, its folds at Advanced, Voice changer, Limiter (fold at Advanced),
 // Turkish at 980x640, a light theme. Logs the rows in each fold.
-// Run: node scripts/planc-screenshots.mjs [--step 0|1|2|3|4|5|6a] [--out <dir>]   (default step 1, out/planc-screenshots)
+// Run: node scripts/planc-screenshots.mjs [--step 0|1|2|3|4|5|6a|6b] [--out <dir>]   (default step 1, out/planc-screenshots)
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -21,7 +21,7 @@ const i = process.argv.indexOf('--out')
 const outDir = i >= 0 ? process.argv[i + 1] : path.join(root, 'out', 'planc-screenshots')
 const si = process.argv.indexOf('--step')
 const step = si >= 0 ? process.argv[si + 1] : '1'
-if (!['0', '1', '2', '3', '4', '5', '6a'].includes(step)) throw new Error(`--step must be 0, 1, 2, 3, 4, 5 or 6a, got ${step}`)
+if (!['0', '1', '2', '3', '4', '5', '6a', '6b'].includes(step)) throw new Error(`--step must be 0, 1, 2, 3, 4, 5, 6a or 6b, got ${step}`)
 const misfits = []
 fs.mkdirSync(outDir, { recursive: true })
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-planc-'))
@@ -317,6 +317,59 @@ try {
     await open('boost')
     await top()
     await shot('boost-en-lightblue')
+    await set({ theme: 'warm-stone' })
+  }
+
+  // step 6b: Soundboard (toolbar More menu, overlay rows), Screen (folds), Gamma light (hotkey section), Network Basic (status rows)
+  if (step === '6b') {
+    const top = async () => win.evaluate(() => globalThis.document.getElementById('main')?.scrollTo(0, 0))
+    const scrollTo = async (sel) => win.evaluate((s) => globalThis.document.querySelector(s)?.scrollIntoView({ block: 'start' }), sel)
+    const foldRows = async () => win.evaluate(() => [...globalThis.document.querySelectorAll('.lyt-fold')].map((f) => f.querySelectorAll('.ds-setting-row').length))
+    await set({ uiLevel: 'basic', uiDebug: false, navLayout: 'grouped', language: 'en', theme: 'warm-stone', liveBar: 'full' })
+    await open('audio')
+    await win.locator('.audio-views .subnav-item[data-view="soundboard"]').click()
+    await sleep(1500)
+    await shot('soundboard-en-basic')
+    await win.locator('.snd-toolbar').scrollIntoViewIfNeeded()
+    await win.evaluate(() => globalThis.document.getElementById('main')?.scrollBy(0, 300))
+    await win.locator('.snd-more > summary').click()
+    await sleep(500)
+    await shot('soundboard-en-more-open')
+    await win.locator('.snd-more > summary').click()
+    await scrollTo('[data-search-id="sboverlay.toggle"]')
+    await shot('soundboard-en-overlay-rows')
+    await open('screen')
+    await top()
+    await shot('screen-en-basic')
+    console.log('screen folds at Basic:', (await foldRows()).join(', ') || 'none shown')
+    await open('network')
+    await top()
+    await shot('network-en-basic')
+    await set({ uiLevel: 'advanced' })
+    await open('screen')
+    await win.locator('.subnav-item[data-view="picture"]').click()
+    await sleep(800)
+    await scrollTo('.lyt-fold')
+    await shot('screen-en-advanced-filter-fold')
+    console.log('screen picture fold rows at Advanced:', (await foldRows()).join(', '))
+    await win.locator('.subnav-item[data-view="eye"]').click()
+    await sleep(800)
+    await scrollTo('.lyt-fold')
+    await shot('screen-en-advanced-eye-fold')
+    console.log('screen eye fold rows at Advanced:', (await foldRows()).join(', '))
+    await open('gamma')
+    await top()
+    await win.evaluate(() => globalThis.document.getElementById('main')?.scrollBy(0, 600))
+    await sleep(500)
+    await shot('gamma-en-advanced-lower')
+    await set({ uiLevel: 'basic', language: 'tr' })
+    await open('network')
+    await top()
+    await shot('network-tr-small', 980, 640)
+    await open('audio')
+    await shot('soundboard-tr-small', 980, 640)
+    await set({ language: 'en', theme: 'light-blue' })
+    await shot('soundboard-en-lightblue')
     await set({ theme: 'warm-stone' })
   }
 

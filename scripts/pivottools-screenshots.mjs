@@ -54,7 +54,7 @@ try {
   const show = async (anchor) => {
     // planc step 6b: a row in a closed "More options" fold is not visible; open its fold first
     await win.evaluate((a) => {
-      const fold = document.querySelector(`[data-search-id="${a}"]`)?.closest('details.lyt-fold')
+      const fold = globalThis.document.querySelector(`[data-search-id="${a}"]`)?.closest('details.lyt-fold')
       if (fold && !fold.open) fold.querySelector(':scope > summary').click()
     }, anchor)
     await win.locator(`[data-search-id="${anchor}"]`).first().scrollIntoViewIfNeeded()

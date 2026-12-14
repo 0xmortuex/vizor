@@ -16,6 +16,7 @@ import { Level } from '../../levels'
 import { SBO_MAX_PADS, SBO_OPACITY, SBO_PAD_MODES, SBO_POSITIONS, SBO_SIZES, type SboPatch, type SboSnapshot } from '../../../../shared/sboverlay'
 import type { SoundsSnapshot } from '../../../../shared/sounds'
 import { Slider } from '../../components/controls'
+import { splitHelp } from '../../../../shared/layout'
 
 type Run = <T>(label: string, action: () => Promise<T>, okText?: string) => Promise<T | undefined>
 
@@ -65,6 +66,7 @@ export function SbOverlayCard({ run, sounds }: { run: Run; sounds: SoundsSnapsho
   const f = snap.file
   const save = (patch: SboPatch): Promise<boolean> => take(t('sboverlay.run.save'), () => invoke('sboverlay:set', patch))
   const noFavourites = f.padMode === 'favourites' && !sounds.file.sounds.some((s) => s.favourite)
+  const keyHint = splitHelp(t('sboverlay.card.keyHint'))
 
   return (
     <div className="stack" style={{ gap: 16 }}>
@@ -95,9 +97,10 @@ export function SbOverlayCard({ run, sounds }: { run: Run; sounds: SoundsSnapsho
             searchId="sboverlay.key"
             icon={Keyboard}
             title={t('sboverlay.card.key')}
-            help={t('sboverlay.card.keyHint')}
+            desc={keyHint.line} // planc: one "More" for the hint's rest and the preview/fullscreen notes
             more={
               <div className="stack tight">
+                {keyHint.more && <span>{keyHint.more}</span>}
                 <span>{t('sboverlay.card.previewHint')}</span>
                 <span>
                   {t('sboverlay.card.fullscreen')} {t('sboverlay.card.focus')}

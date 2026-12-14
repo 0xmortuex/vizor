@@ -230,6 +230,7 @@ export function FilterCard({ state, setState }: { state: ScreenColorState; setSt
         searchId="p.display.screencolor.screen.filter.hotkey"
         title={t('screen.filter.hotkey')}
         desc={t('screen.lyt.hotkeyDesc')}
+        tone={state.hotkeyProblem ? 'warn' : undefined} // planc: a problem opens the fold
         extra={state.hotkeyProblem && <span className="small muted">{state.hotkeyProblem}</span>}
       >
         {state.file.hotkey !== null && (
