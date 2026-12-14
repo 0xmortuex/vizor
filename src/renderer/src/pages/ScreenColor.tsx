@@ -21,8 +21,8 @@ import { invoke } from '../api'
 import { errorMessage } from '../errors'
 import { useT } from '../i18n'
 import { useApp } from '../state'
-import { AsyncButton, Button, Card, Field, HotkeyInput, Notice, Segmented } from '../components/ui'
-import { Rows, SettingRow, StatusChip } from '../components/ds' // pdisplay
+import { AsyncButton, Button, Card, HotkeyInput, Notice, Segmented } from '../components/ui'
+import { Fold, Rows, SettingRow, StatusChip } from '../components/ds' // pdisplay; planc step 6b: Fold
 import './screen-color.css'
 import { Slider } from '../components/controls'
 
@@ -54,7 +54,8 @@ export function EyeCard({ state, setState, extraRows }: { state: ScreenColorStat
   const tint = `rgb(${Math.round(246 * r)}, ${Math.round(246 * g)}, ${Math.round(246 * b)})`
 
   return (
-    // pdisplay: rows with the controls on the right; the on/off key (pivottools) comes in as extraRows
+    // pdisplay: rows with the controls on the right; the on/off key (pivottools) comes in as extraRows (in the fold)
+    <>
     <Card searchId="p.display.screencolor.screen.eye.title">
       <div className="stack">
         {state.matrixProblem && <Notice tone="warn">{state.matrixProblem}</Notice>}
@@ -80,10 +81,6 @@ export function EyeCard({ state, setState, extraRows }: { state: ScreenColorStat
               }}
             />
           </SettingRow>
-          <SettingRow title={`${t('screen.eye.strength')}: ${level}`} desc={t('screen.eye.strengthHint')}>
-            <Slider id="eye-level" className="sc-range" min={0} max={100} step={1} value={level} aria-label={t('screen.eye.strength')} onChange={(e) => slide(Number(e.target.value))} />
-          </SettingRow>
-          {extraRows}
         </Rows>
         <div className="sc-eye-preview" aria-hidden="true">
           <div>
@@ -101,19 +98,21 @@ export function EyeCard({ state, setState, extraRows }: { state: ScreenColorStat
         </div>
       </div>
     </Card>
+    {/* planc step 6b: "More options (n)": only SettingRows in here (the fold counts them); all Advanced */}
+    <Fold id="screen.eye">
+      <SettingRow min="advanced" title={`${t('screen.eye.strength')}: ${level}`} desc={t('screen.eye.strengthHint')}>
+        <Slider id="eye-level" className="sc-range" min={0} max={100} step={1} value={level} aria-label={t('screen.eye.strength')} onChange={(e) => slide(Number(e.target.value))} />
+      </SettingRow>
+      {extraRows}
+    </Fold>
+    </>
   )
 }
 
 // ---- the picture filter ------------------------------------------------------------------------------------------
 
-function EngineMissing({ state, setState }: { state: ScreenColorState; setState: SetState }): ReactNode {
+function EngineMissing({ state }: { state: ScreenColorState }): ReactNode {
   const t = useT()
-  const { run } = useApp()
-  const [p, setP] = useState(state.file.enginePath ?? '')
-  const save = async (value: string | null): Promise<void> => {
-    const next = await run(t('screen.engine.run.path'), () => invoke('screen:enginePath', value))
-    if (next) setState(next)
-  }
   return (
     <div className="stack tight">
       {state.engine.path === null && (
@@ -129,19 +128,6 @@ function EngineMissing({ state, setState }: { state: ScreenColorState; setState:
         </Notice>
       )}
       {state.engine.error && <Notice tone="warn">{state.engine.error}</Notice>}
-      <Field min="advanced" searchId="p.display.screencolor.screen.engine.path" label={t('screen.engine.path')} htmlFor="sc-engine">
-        <div className="row">
-          <input id="sc-engine" className="input" style={{ flex: 1 }} value={p} placeholder="vizor-filter-engine.exe" onChange={(e) => setP(e.target.value)} />
-          <Button size="small" disabled={p.trim() === ''} onClick={() => void save(p.trim())}>
-            {t('screen.engine.save')}
-          </Button>
-          {state.file.enginePath !== null && (
-            <Button size="small" variant="ghost" onClick={() => void save(null).then(() => setP(''))}>
-              {t('screen.engine.clear')}
-            </Button>
-          )}
-        </div>
-      </Field>
       {state.engine.path !== null && (
         <Level min="debug"><p className="small muted">
           {t('screen.engine.found', { path: state.engine.path })}
@@ -149,6 +135,30 @@ function EngineMissing({ state, setState }: { state: ScreenColorState; setState:
         </p></Level>
       )}
     </div>
+  )
+}
+
+/** planc step 6b: the engine path as a row of the filter's "More options" fold. */
+function EnginePathRow({ state, setState }: { state: ScreenColorState; setState: SetState }): ReactNode {
+  const t = useT()
+  const { run } = useApp()
+  const [p, setP] = useState(state.file.enginePath ?? '')
+  const save = async (value: string | null): Promise<void> => {
+    const next = await run(t('screen.engine.run.path'), () => invoke('screen:enginePath', value))
+    if (next) setState(next)
+  }
+  return (
+    <SettingRow min="advanced" searchId="p.display.screencolor.screen.engine.path" title={t('screen.engine.path')}>
+      <input id="sc-engine" className="input" style={{ flex: 1 }} aria-label={t('screen.engine.path')} value={p} placeholder="vizor-filter-engine.exe" onChange={(e) => setP(e.target.value)} />
+      <Button size="small" disabled={p.trim() === ''} onClick={() => void save(p.trim())}>
+        {t('screen.engine.save')}
+      </Button>
+      {state.file.enginePath !== null && (
+        <Button size="small" variant="ghost" onClick={() => void save(null).then(() => setP(''))}>
+          {t('screen.engine.clear')}
+        </Button>
+      )}
+    </SettingRow>
   )
 }
 
@@ -162,6 +172,7 @@ export function FilterCard({ state, setState }: { state: ScreenColorState; setSt
   }
   return (
     // pdisplay: on/off, mode and key as rows; the safe-mode and anti-cheat notes under the row they belong to
+    <>
     <Card searchId="p.display.screencolor.screen.filter.title">
       <div className="stack">
         {state.safeMode && <Notice>{t('screen.filter.safeMode')}</Notice>}
@@ -208,28 +219,34 @@ export function FilterCard({ state, setState }: { state: ScreenColorState; setSt
               onChange={(m) => void act(t('screen.filter.run.mode'), () => invoke('screen:filterMode', m))}
             />
           </SettingRow>
-          <SettingRow
-            searchId="p.display.screencolor.screen.filter.hotkey"
-            title={t('screen.filter.hotkey')}
-            desc={t('screen.lyt.hotkeyDesc')}
-            extra={state.hotkeyProblem && <span className="small muted">{state.hotkeyProblem}</span>}
-          >
-            {state.file.hotkey !== null && (
-              <Button size="small" variant="ghost" onClick={() => void act(t('screen.filter.run.hotkey'), () => invoke('screen:filterHotkey', null))}>
-                {t('screen.filter.hotkeyClear')}
-              </Button>
-            )}
-            <HotkeyInput
-              value={state.file.hotkey ?? ''}
-              emptyText={t('screen.filter.hotkeyNone')}
-              label={t('screen.filter.hotkey')}
-              onChange={(accel) => void act(t('screen.filter.run.hotkey'), () => invoke('screen:filterHotkey', accel))}
-            />
-          </SettingRow>
         </Rows>
-        <EngineMissing state={state} setState={setState} />
+        <EngineMissing state={state} />
       </div>
     </Card>
+    {/* planc step 6b: "More options (n)": only SettingRows in here (the fold counts them); all Advanced */}
+    <Fold id="screen.filter">
+      <SettingRow
+        min="advanced"
+        searchId="p.display.screencolor.screen.filter.hotkey"
+        title={t('screen.filter.hotkey')}
+        desc={t('screen.lyt.hotkeyDesc')}
+        extra={state.hotkeyProblem && <span className="small muted">{state.hotkeyProblem}</span>}
+      >
+        {state.file.hotkey !== null && (
+          <Button size="small" variant="ghost" onClick={() => void act(t('screen.filter.run.hotkey'), () => invoke('screen:filterHotkey', null))}>
+            {t('screen.filter.hotkeyClear')}
+          </Button>
+        )}
+        <HotkeyInput
+          value={state.file.hotkey ?? ''}
+          emptyText={t('screen.filter.hotkeyNone')}
+          label={t('screen.filter.hotkey')}
+          onChange={(accel) => void act(t('screen.filter.run.hotkey'), () => invoke('screen:filterHotkey', accel))}
+        />
+      </SettingRow>
+      <EnginePathRow state={state} setState={setState} />
+    </Fold>
+    </>
   )
 }
 
