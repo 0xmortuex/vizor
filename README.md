@@ -2,7 +2,7 @@
 
 Game boost, screen controls, audio tools, network checks and PC health for Windows 11.
 
-Vizor puts the common controls first. **Basic** keeps each page focused; **Advanced** adds tuning; **Debug** adds logs and raw diagnostic data. The interface is available in English and Turkish.
+Vizor puts the common controls first. **Basic** keeps each page focused; **Advanced** adds tuning; **Debug** adds logs and raw diagnostic data. Rare options sit under **More options** at the end of a section. The interface is available in English and Turkish.
 
 ![Vizor with the Warm Stone theme](docs/screenshots/dashboard-basic-warm-stone.png)
 
@@ -34,7 +34,7 @@ Vizor keeps its data in `%APPDATA%\vizor`. On the first start of 2.4.37 or later
 
 An admin helper task registered before the copy still passes the old folder to the helper. Vizor reads the task's `--data-dir` and, when it differs, shows the reason on the helper card; run **Settings › Admin helper › Set up admin helper** once (one Windows prompt) to register it for the new folder. Vizor never re-registers it on its own. A bypass sign-in task registered earlier keeps reading its profiles from the old folder until autostart is turned off and on again; the Bypass page says so. Older backup files (`.gcc-backup.json`), crosshair files (`gcc-crosshair`), run cards (`gcc-runcard`) and `GCC-` share codes remain readable.
 
-Warm Stone is the default for new profiles. Existing profiles retain their saved appearance; select **Warm Stone** in **Settings › Theme and look › Theme** to use it.
+Warm Stone is the default for new profiles. Existing profiles retain their saved appearance; select **Warm Stone** in **Settings › Appearance › Theme** to use it.
 
 ## Navigation and search
 
@@ -46,7 +46,11 @@ Warm Stone is the default for new profiles. Existing profiles retain their saved
 | Sound | Audio |
 | Devices & health | Battery, Doctor, Tools, Sessions |
 
-Settings sits at the bottom of the navigation. The grouped sidebar is the default. **Settings › Theme and look › Navigation layout** also offers an icon rail with a section panel.
+Settings sits at the bottom of the navigation and is split into groups: General, Appearance, Notifications, Startup & tray, Hotkeys, Integrations, Data & backup, Updates and About. The grouped sidebar is the default. **Settings › Appearance › Navigation layout** also offers an icon rail with a section panel.
+
+A live status bar above every page shows the running game, FPS, the microphone, the bypass and the last Doctor result. Click a part to open its page. Choose Full, Compact or Hidden under **Settings › Appearance › Live status bar**.
+
+**More options (n)** at the end of a section holds that section's rare options and shows how many are inside. It opens by itself when one of them needs a look. Basic and Advanced still decide which options exist.
 
 The **Basic / Advanced** switch is in the sidebar footer and Settings. Debug is separate and only applies while Advanced is enabled. Library, Gamma light, Tools and Sessions are listed in Advanced and remain reachable through search in Basic.
 
@@ -56,15 +60,17 @@ Press **Ctrl+K** to search pages, settings, features and your games. A setting r
 
 ## Play and performance
 
-**Dashboard** shows readiness and common actions. Advanced adds connection graphs, recent sessions and additional status cards.
+**Dashboard** shows how ready the PC is as a ring, with the fixes below it, and your games as short rows. Advanced adds connection graphs, recent sessions and additional status cards.
 
-**Games** lists games in full-width rows. Boost applies the chosen Safe, Competitive or custom tweak selection immediately while the game runs; otherwise the button explains why it is disabled. Expand a row for presets, tweak switches, bypass and overlay. Crosshair and automatic boosting live under More options. Bypass, overlay and crosshair selections take effect at the next game start. **Library** detects installed games and presents available presets, their evidence and their limitations. A game without a matching preset can still have a basic profile.
+**Games** lists games as rows with Play, Boost and Open. Boost applies the chosen Safe, Competitive or custom tweak selection immediately while the game runs; otherwise the button explains why it is disabled. **Open** shows the game's own page (Games › the game) with Play and Boost at the top, the boost presets as cards, bypass and overlay choices, and a per-game profile with a preview of stretched resolutions. Automatic boosting and individual tweak switches are under the profile's More options; crosshair and anti-cheat choices are further down the page. Bypass, overlay and crosshair selections take effect at the next game start. **Library** detects installed games and presents available presets, their evidence and their limitations. A game without a matching preset can still have a basic profile.
 
-![Games rows in Warm Stone](docs/screenshots/games-rows-warm-stone.png)
+![Games list in Warm Stone](docs/screenshots/games-rows-warm-stone.png)
+
+![A game's own page](docs/screenshots/game-page-warm-stone.png)
 
 ![Library](docs/screenshots/library-advanced-warm-stone.png)
 
-**Game boost** separates reviewing changes from applying them. Basic shows the main switch, summary and preview controls. Recommended setup offers a starting point. Advanced exposes individual tweaks, the background-app picker, Auto-tune, Quick test and Compare; Debug adds raw settings and recorded values.
+**Game boost** separates reviewing changes from applying them. Basic shows a round push-to-start button that lights up while the boost is on, a summary and preview controls. Recommended setup offers a starting point. Advanced exposes individual tweaks, the background-app picker, Auto-tune, Quick test and Compare; Debug adds raw settings and recorded values.
 
 Closing an application differs from pausing it: review the list before applying. Some changes persist until you undo them, and the preview identifies those separately. A boost is not a promise of higher FPS—compare measurements on the same game and workload.
 
@@ -93,7 +99,7 @@ Detailed sliders, saved profiles and engine-path controls are advanced options. 
 
 ## Sound
 
-Audio brings together **Microphone**, **Soundboard**, **App volumes**, **Routing and devices**, **Hotkeys** and **Voice changer**. Routing and Hotkeys are advanced sections and are also reachable through search.
+Audio brings together **Microphone**, **Soundboard**, **App volumes**, **Routing and devices**, **Hotkeys** and **Voice changer** in one side list. Routing and Hotkeys are advanced sections and are also reachable through search.
 
 Microphone presets and device choices come first. Additional processing controls, startup behavior and engine import settings are under Advanced; live diagnostic details are under Debug. The input watcher can restart processing after a USB microphone disappears and returns.
 
@@ -107,7 +113,7 @@ The Voice changer section includes effects, devices, text-to-speech and saved ph
 
 **Battery** shows supported wireless devices, charge state, estimates and notifications. Advanced adds history charts. Support depends on the device's USB protocol.
 
-**Doctor** gives an overall result and puts issues that need attention first in Basic. Repair links open the relevant controls. Advanced adds passed checks, hardware health and backups; Debug adds capture diagnostics and report export. History tracks changes and restore actions.
+**Doctor** gives an overall result and lists what to fix first, each with what to do and a fix button; a check that can only be fixed outside Vizor says so. Advanced adds the folded passed checks, hardware health and backups; Debug adds capture diagnostics and report export. Past check-ups are kept, and History tracks changes and restore actions.
 
 ![Doctor](docs/screenshots/doctor-basic-warm-stone.png)
 
@@ -117,7 +123,7 @@ The Voice changer section includes effects, devices, text-to-speech and saved ph
 
 ## Appearance
 
-Warm Stone uses medium-tone brown-gray surfaces, warm ivory text and muted sand accents. Other themes remain selectable. Settings offers theme, navigation layout and interface size; Advanced adds fonts and Soft/HUD styles. Contrast tests cover text and component boundaries.
+Warm Stone uses medium-tone brown-gray surfaces, warm ivory text and muted sand accents. Other themes remain selectable, including Winter, Christmas and Ice with snow inside the Vizor window. Settings › Appearance offers theme, navigation layout, interface size and the live status bar; Advanced adds fonts and Soft/HUD styles. Contrast tests cover text and component boundaries.
 
 The [offline theme picker](docs/theme-picker.html) previews colors without changing the installed application. The approved Visor V mark is available as [SVG](resources/vizor-logo.svg); `pnpm icons` regenerates the app and tray PNGs from the shared geometry.
 
@@ -150,6 +156,7 @@ pnpm build:app
 | `pnpm build` | SHA-256-verified engines, application build and installer in `dist/vizor`. |
 | `pnpm test` | Vitest suite. Timing-sensitive Windows process and capture tests may need isolated reruns. |
 | `pnpm contrast` | Theme contrast checks. |
+| `node scripts/readme-screenshots.mjs` | The README pictures in `docs/screenshots`, from a safe-mode instance; build first. |
 | `node scripts/redesign-screenshots.mjs --out <folder>` | Safe-mode page captures; build first. |
 | `node scripts/theme-picker.mjs` | Offline theme-review HTML. |
 | `pnpm icons` | Reproducible app, tray and SVG logo assets. |
