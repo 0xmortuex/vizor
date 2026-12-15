@@ -198,7 +198,7 @@ export const ui = {
   'wizard.language.title': 'Which language would you like?',
   'wizard.language.text': 'You can change it any time in Settings.',
   'wizard.look.title': 'Pick your look',
-  'wizard.look.text': 'A colour theme and how the pages are listed. Both change at once and can be changed later in Settings › Theme and look.',
+  'wizard.look.text': 'A colour theme and how the pages are listed. Both change at once and can be changed later in Settings › Appearance.',
   'wizard.look.preview': 'Preview of the layout',
   'wizard.level.title': 'How much do you want to see?',
   'wizard.level.text': 'You can switch any time at the bottom of the sidebar.',

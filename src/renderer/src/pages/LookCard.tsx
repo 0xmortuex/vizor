@@ -72,7 +72,7 @@ export function ThemePicker({ which = 'all' }: { which?: 'all' | 'main' | 'winte
         {THEME_IDS.filter((id) => !isWinterTheme(id)).map(card)}
       </div>
       {which === 'all' && (
-        <>
+        <div className="look-section">
           {/* pivotlook: begin (the winter themes in their own group; snow falls with them by default) */}
           <div className="text">
             <span>{t('pivotlook.winter.title')}</span>
@@ -80,7 +80,7 @@ export function ThemePicker({ which = 'all' }: { which?: 'all' | 'main' | 'winte
           </div>
           {winter}
           {/* pivotlook: end */}
-        </>
+        </div>
       )}
     </>
   )

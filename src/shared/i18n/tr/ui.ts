@@ -195,7 +195,7 @@ export const ui = {
   'wizard.language.title': 'Hangi dili kullanmak istersiniz?',
   'wizard.language.text': 'Dili istediğiniz zaman Ayarlar\'dan değiştirebilirsiniz.',
   'wizard.look.title': 'Görünümünüzü seçin',
-  'wizard.look.text': 'Bir renk teması ve sayfaların nasıl listeleneceği. İkisi de hemen değişir; daha sonra Ayarlar › Tema ve görünüm\'den değiştirebilirsiniz.',
+  'wizard.look.text': 'Bir renk teması ve sayfaların nasıl listeleneceği. İkisi de hemen değişir; daha sonra Ayarlar › Görünüm\'den değiştirebilirsiniz.',
   'wizard.look.preview': 'Düzenin önizlemesi',
   'wizard.level.title': 'Ne kadarını görmek istersiniz?',
   'wizard.level.text': 'İstediğiniz zaman kenar çubuğunun altından değiştirebilirsiniz.',
