@@ -38,9 +38,9 @@ describe('the admin-only folders (DACL read back as SDDL)', () => {
     expect(lockDownGrants(true)).toEqual(['*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-32-545:(OI)(CI)RX'])
   })
 
-  // The folders above Vizor-helper, as Windows sets them: users may add folders to C:\ but not rename or delete.
+  // The folders above Vizor-helper, as Windows sets them (C:\\ read from a real Windows 11 PC): users may add folders to C:\ but not rename or delete.
   const ABOVE: Record<string, string[]> = {
-    'C:\\': ['O:SYD:(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICIIO;GA;;;CO)(A;OICI;0x1200a9;;;BU)(A;CI;LC;;;AU)(A;OICIIO;SDGXGWGR;;;AU)'],
+    'C:\\': ['O:S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464G:S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464D:PAI(A;;LC;;;AU)(A;OICIIO;SDGXGWGR;;;AU)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)(A;;0x1000a1;;;S-1-15-3-65536-1888954469-739942743-1668119174-2468466756-4239452838-1296943325-355587736-700089176)'],
     'C:\\PF': [LOCKED]
   }
   const fakeDirs = (sddl: Record<string, string[]>, existing: string[] = []): SecureDirDeps & { hardened: string[]; made: string[] } => {
