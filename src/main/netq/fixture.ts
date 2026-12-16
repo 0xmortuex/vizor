@@ -31,7 +31,13 @@ export const netqFixtureSchema = z
       .object({
         interfaces: z.array(z.array(z.string().max(300)).min(1).max(60)).min(1).max(120),
         networks: z.array(z.string().max(300)).max(400).optional(),
-        powerSaving: z.object({ ac: z.number().int().min(0).max(3), dc: z.number().int().min(0).max(3) }).strict().optional()
+        powerSaving: z.object({ ac: z.number().int().min(0).max(3), dc: z.number().int().min(0).max(3) }).strict().optional(),
+        // wifiscan: begin
+        /** Windows Location on / off (absent: on). */
+        locationOn: z.boolean().optional(),
+        /** Past ping times, one per second ending at start-up (null = lost), with as many past Wi-Fi readings, so the lag card has data at once. */
+        pastPings: z.array(z.number().min(0).max(10000).nullable()).min(30).max(1800).optional()
+        // wifiscan: end
       })
       .strict()
       .optional(),

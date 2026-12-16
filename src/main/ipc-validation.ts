@@ -278,6 +278,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   'netq:dnsBench': none,
   'netq:doctor': none,
   'netq:wifi': none, // wifi
+  'netq:wifiScanPause': z.tuple([z.boolean()]), // wifiscan
   'netq:pingHours': none, // pinghours
   // netq: end
   // isp: begin

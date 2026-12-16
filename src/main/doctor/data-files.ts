@@ -36,6 +36,7 @@ import { SCENES_FILE, SCENES_FILE_VERSION, scenesFileSchema, MAX_SCENES } from '
 import { MAX_PROFILES, PROFILES_FILE, PROFILES_FILE_VERSION, profilesFileSchema } from '../../shared/profiles' // profiles
 import { OPTIMIZE_FILE, OPTIMIZE_FILE_VERSION, optimizeFileSchema } from '../../shared/optimize' // optimize
 import { DLPAUSE_FILE, DLPAUSE_FILE_VERSION, dlPauseFileSchema } from '../../shared/dlpause' // dlpause
+import { WIFISCAN_FILE, WIFISCAN_FILE_VERSION, wifiScanFileSchema } from '../../shared/wifi' // wifiscan
 import { CS2CLIPS_FILE, CS2CLIPS_FILE_VERSION, cs2ClipsFileSchema } from '../../shared/cs2clips' // cs2clips
 import { isInEffect as msiInEffect, MSIMODE_FILE, MSIMODE_FILE_VERSION, msiModeFileSchema } from '../../shared/msimode' // msimode
 import { APPOUT_FILE, APPOUT_FILE_VERSION, appOutFileSchema } from '../../shared/appout' // appout
@@ -704,6 +705,22 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // dlpause: end
+  // wifiscan: begin
+  {
+    name: WIFISCAN_FILE,
+    get label(): string {
+      return t('network.ws.scan.files.label')
+    },
+    required: false,
+    currentVersion: WIFISCAN_FILE_VERSION,
+    describe(_v, raw) {
+      const d = wifiScanFileSchema.parse(raw)
+      const lines = [t(d.enabled ? 'network.ws.scan.files.on' : 'network.ws.scan.files.off')]
+      if (d.active) lines.push(t('network.ws.scan.files.active', { game: d.active.gameName }))
+      return lines
+    }
+  },
+  // wifiscan: end
   // cs2clips: begin
   {
     name: CS2CLIPS_FILE,

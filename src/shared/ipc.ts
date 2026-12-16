@@ -309,6 +309,8 @@ export interface NetqInvokeMap {
   // wifi: begin
   /** The Wi-Fi shield's current picture (read-only; refreshed by the monitor loop, never by this call). */
   'netq:wifi': { args: []; result: WifiSnapshot }
+  /** wifiscan: "Pause scanning while I play" on or off (off while paused turns scanning back on now). */
+  'netq:wifiScanPause': { args: [boolean]; result: WifiSnapshot }
   // wifi: end
   /** pinghours: ping by time of day over the last 30 days (read only). */
   'netq:pingHours': { args: []; result: PingHoursSnapshot }
@@ -326,6 +328,7 @@ export const NETQ_INVOKE_CHANNELS = [
   'netq:dnsBench',
   'netq:doctor',
   'netq:wifi', // wifi
+  'netq:wifiScanPause', // wifiscan
   'netq:pingHours' // pinghours
 ] as const satisfies readonly (keyof NetqInvokeMap)[]
 export type NetqChannel = (typeof NETQ_INVOKE_CHANNELS)[number]
