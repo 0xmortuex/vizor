@@ -115,8 +115,9 @@ Errors go through `run`, which shows an error toast.
 3. Level
 4. Requirements (VB-Cable, admin helper, Zapret only if needed, LibreHardwareMonitor info)
 5. Games (detect, then tick)
-6. Startup (start with Windows, mic auto-start)
-7. Done (summary, with "finish later" links)
+6. Game saves (back up saves after each session: sets the Settings switch; the copies folder)
+7. Startup (start with Windows, mic auto-start)
+8. Done (summary, with "finish later" links)
 
 **Controls:** every step can be skipped. There are progress dots and Back / Next. Esc closes the
 wizard. The step installers reuse the existing ones: `DependencyCard`, `helper:install`,

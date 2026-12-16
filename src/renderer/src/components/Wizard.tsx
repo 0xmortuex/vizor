@@ -29,6 +29,7 @@ import { StatusChip } from './ds'
 import { AsyncButton, Button, CheckRow, Spinner, SwitchRow } from './ui'
 import { SHOW_WIZARD_EVENT } from './wizard-events'
 import { Logo } from './Shell'
+import { SavesWizardStep } from '../pages/saves/SavesUi' // saves
 import './wizard.css'
 
 interface WizardCtx {
@@ -276,6 +277,15 @@ function StepBody({ step, titleId, heading, state, setState }: { step: WizardSte
           <GamesStep />
         </>
       )
+    // saves: begin (the answer sets the Settings switch, then the wizard moves on)
+    case 'saves':
+      return (
+        <>
+          {head(t('saves.wizard.title'), t('saves.wizard.text'))}
+          <SavesWizardStep onAnswered={() => setState(nextStep(state))} />
+        </>
+      )
+    // saves: end
     case 'startup':
       return (
         <>

@@ -69,6 +69,7 @@ import { autoBackupIpcArgSchemas } from './settings-backup/auto-ipc' // autoback
 import { startOptsIpcArgSchemas } from './startopts/ipc-schemas' // startopts: import
 import { vexLinkIpcArgSchemas } from './vexbridge/ipc-schemas' // bridge: import
 import { dlPauseIpcArgSchemas } from './dlpause/ipc-schemas' // dlpause: import
+import { savesIpcArgSchemas } from './saves/ipc-schemas' // saves: import
 import { msiModeIpcArgSchemas } from './msimode/ipc-schemas' // msimode: import
 import { appOutIpcArgSchemas } from './appout/ipc-schemas' // appout: import
 import { pttIpcArgSchemas } from './ptt/ipc-schemas' // ptt: import
@@ -252,6 +253,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...startOptsIpcArgSchemas, // startopts: registered here
   ...vexLinkIpcArgSchemas, // bridge: registered here
   ...dlPauseIpcArgSchemas, // dlpause: registered here
+  ...savesIpcArgSchemas, // saves: registered here
   ...msiModeIpcArgSchemas, // msimode: registered here
   ...appOutIpcArgSchemas, // appout: registered here
   ...pttIpcArgSchemas, // ptt: registered here

@@ -38,6 +38,7 @@ import './entries-obs' // obs: Settings › OBS Studio
 import './entries-noise' // noise: noise suppression on the Voice changer tab
 import './entries-dfn' // dfn: Standard or Strong (AI) noise suppression, and Strong's limit
 import './entries-dlpause' // dlpause: Pause downloads while I play
+import './entries-saves' // saves: game save backup
 import './entries-latbadge' // latbadge: latency badges of the overlay
 import './entries-bound' // bound: CPU/GPU limit badge, recap limit timeline and stutter score
 import './entries-cs2clips' // cs2clips: Settings › CS2 kill clips

@@ -82,6 +82,7 @@ import { layout } from './layout' // layout
 import { psound } from './psound' // psound
 import { pplay } from './pplay' // pplay
 import { phealth } from './phealth' // phealth
+import { saves } from './saves' // saves
 
 export const en = {
   common,
@@ -167,4 +168,5 @@ export const en = {
   psound, // psound
   pplay, // pplay
   phealth, // phealth
+  saves, // saves
 } as const

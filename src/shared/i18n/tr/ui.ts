@@ -190,6 +190,7 @@ export const ui = {
   'wizard.step.level': 'Ayrıntı düzeyi',
   'wizard.step.requirements': 'Gereksinimler',
   'wizard.step.games': 'Oyunlarınız',
+  'wizard.step.saves': 'Oyun kayıtları',
   'wizard.step.startup': 'Başlangıç',
   'wizard.step.done': 'Bitti',
   'wizard.language.title': 'Hangi dili kullanmak istersiniz?',

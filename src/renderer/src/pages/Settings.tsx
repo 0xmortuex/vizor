@@ -32,6 +32,7 @@ import { Cs2ClipsCard } from './cs2clips/Cs2ClipsCard' // cs2clips
 import { SelfUsageLine } from './SelfUsageLine' // light
 import { VexLinkCard } from './vexlink/VexLinkCard' // bridge
 import { AboutCard } from './pivotlook/AboutCard' // pivotlook
+import { SavesSettingsCard } from './saves/SavesUi' // saves
 import { helperBasicActions, helperSummaryKey, hotkeyConflict, normalizeZapretDir, zapretDirProblem, type HotkeyOwner } from './settings-logic'
 
 /*
@@ -309,6 +310,7 @@ function DataView(): ReactNode {
       <Section title={t('layout.data.sec.backup')} sub={t('layout.data.sec.backupSub')}>
         <BackupCard where="settings" /> {/* backup */}
       </Section>
+      <SavesSettingsCard /> {/* saves: game save backups */}
       <Section min="advanced" title={t('layout.data.sec.records')} sub={t('layout.data.sec.recordsSub')}>
         {/* restore: begin */}
         <Card searchId="p.settings.settings.settings.history.title" title={t('settings.history.title')} icon={History}>

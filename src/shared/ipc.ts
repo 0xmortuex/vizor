@@ -1032,6 +1032,26 @@ export const DLPAUSE_INVOKE_CHANNELS = ['dlpause:get', 'dlpause:set', 'dlpause:o
 export type DlPauseChannel = (typeof DLPAUSE_INVOKE_CHANNELS)[number]
 // dlpause: end (types)
 
+// saves: begin (types; merged into InvokeMap by this interface declaration)
+import type { GameSaves, SaveFileKind, SavesListState, SavesSnapshot } from './saves'
+
+export interface InvokeMap {
+  /** Game save backups: the save list's state and the copies folder in use. */
+  'saves:get': { args: []; result: SavesSnapshot }
+  /** Download the save list when it is missing, check it again when a week old (safe mode: the fixture). */
+  'saves:loadList': { args: []; result: SavesListState }
+  /** One game: its save folders found now and its copies. */
+  'saves:game': { args: [string]; result: GameSaves }
+  /** Pick the copies folder (a folder dialog). Null: cancelled. */
+  'saves:pickFolder': { args: []; result: string | null }
+  /** Put back the chosen kinds of a copy (game id, copy id, kinds): a safety copy of the files it overwrites first. Refused while the game runs. */
+  'saves:restore': { args: [string, string, SaveFileKind[]]; result: GameSaves }
+}
+
+export const SAVES_INVOKE_CHANNELS = ['saves:get', 'saves:loadList', 'saves:game', 'saves:pickFolder', 'saves:restore'] as const satisfies readonly (keyof InvokeMap)[]
+export type SavesChannel = (typeof SAVES_INVOKE_CHANNELS)[number]
+// saves: end (types)
+
 // msimode: begin (types; merged into InvokeMap by this interface declaration)
 import type { MsiApplyResult, MsiPlan, MsiSnapshot } from './msimode'
 
@@ -1953,6 +1973,7 @@ export const INVOKE_CHANNELS = [
   ...STARTOPTS_INVOKE_CHANNELS, // startopts: registered here
   ...VEXLINK_INVOKE_CHANNELS, // bridge: registered here
   ...DLPAUSE_INVOKE_CHANNELS, // dlpause: registered here
+  ...SAVES_INVOKE_CHANNELS, // saves: registered here
   ...MSIMODE_INVOKE_CHANNELS, // msimode: registered here
   ...APPOUT_INVOKE_CHANNELS, // appout: registered here
   ...PTT_INVOKE_CHANNELS, // ptt: registered here

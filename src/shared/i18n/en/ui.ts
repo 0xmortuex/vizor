@@ -193,6 +193,7 @@ export const ui = {
   'wizard.step.level': 'Detail level',
   'wizard.step.requirements': 'Requirements',
   'wizard.step.games': 'Your games',
+  'wizard.step.saves': 'Game saves',
   'wizard.step.startup': 'Startup',
   'wizard.step.done': 'Done',
   'wizard.language.title': 'Which language would you like?',

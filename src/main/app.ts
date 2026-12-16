@@ -306,6 +306,12 @@ import { sessionHooksWithDlPause } from './dlpause/hooks'
 import { createDlPauseHandlers } from './dlpause/handlers'
 import { DLPAUSE_FILE, STEAM_DOWNLOADS_URL } from '../shared/dlpause'
 // dlpause: end (imports)
+// saves: begin (imports)
+import { SavesService } from './saves/service'
+import { sessionHooksWithSaves } from './saves/hooks'
+import { createSavesHandlers } from './saves/handlers'
+import { savesOf } from '../shared/saves'
+// saves: end (imports)
 // msimode: begin (imports)
 import { MsiModeService } from './msimode/service'
 import { realMsiBackend } from './msimode/registry'
@@ -1685,6 +1691,33 @@ export async function startApp(): Promise<void> {
     changed: () => controller.notifyChanged()
   })
   // dlpause: end
+  // saves: begin (game save backups after each session; the save list is downloaded only when asked for. Safe mode: VIZOR_SAVES_MANIFEST_FIXTURE=<file.yaml> and folders next to it, copies inside the data folder)
+  const saves = new SavesService({
+    dataDir,
+    safeMode,
+    fixtureManifest: safeMode ? (process.env['VIZOR_SAVES_MANIFEST_FIXTURE'] ?? null) : null,
+    fetch: (url, init) => net.fetch(url, { headers: init.headers, credentials: 'omit', cache: 'no-store' }),
+    now: () => Date.now(),
+    folders: {
+      home: os.homedir(),
+      osUserName: os.userInfo().username,
+      appData: app.getPath('appData'),
+      localAppData: process.env['LOCALAPPDATA'] ?? '',
+      documents: app.getPath('documents'),
+      public: process.env['PUBLIC'] ?? '',
+      programData: process.env['ProgramData'] ?? '',
+      winDir: process.env['windir'] ?? ''
+    },
+    settings: () => savesOf(store.get().settings),
+    games: () => store.get().games,
+    steamAppIdFor: (game) => (game.presetId ? (library.snapshot().presets.find((p) => p.id === game.presetId)?.steamAppId ?? null) : null),
+    installDirsFor: (game) => (game.presetId ? library.installDirsFor(game.presetId) : Promise.resolve([])),
+    storeRoots: async () => (await library.detectionNow()).steam.libraries,
+    isRunning: (game) => controller.runningGames().some((g) => g.gameId === game.id),
+    report: (m) => controller.reportError(m),
+    notice: (title, body) => recordNotice('info', title, body)
+  })
+  // saves: end
   // msimode: begin (the MSI mode card in Doctor: reads PCI devices; a switch only on a click, after a restore point, through the admin helper, journal first. Safe mode: made-up devices in memory)
   let msimodeSeq = 0
   const msiMode = new MsiModeService({
@@ -1782,7 +1815,7 @@ export async function startApp(): Promise<void> {
     readDns,
     fpsTarget: fpsTargetProbe,
     crosshair: crosshairService,
-    sessions: sessionHooksWithCpuLimit(sessionHooksWithDlPause(recapSessionHooks, dlPause, (m) => controller.reportError(m)), cpuLimit, (m) => controller.reportError(m)), // cpulimit: background caps // sessions: history (blackbox: listening; diary: start facts; recap: the recap after each game; dlpause: the download limit)
+    sessions: sessionHooksWithSaves(sessionHooksWithCpuLimit(sessionHooksWithDlPause(recapSessionHooks, dlPause, (m) => controller.reportError(m)), cpuLimit, (m) => controller.reportError(m)), saves, (m) => controller.reportError(m)), // cpulimit: background caps // sessions: history (blackbox: listening; diary: start facts; recap: the recap after each game; dlpause: the download limit; saves: the save backup)
     advanced: quickTest.wrapHooks(tune.wrapHooks(advanced, () => store.get().games)), // boost2: advanced boost (tune: Auto-tune decides the start of the games it tunes; quick: a game exit ends a Quick test first)
     frames: framesWithBound(frames, boundRuns), // extras: frame summary; bound: the recap's CPU/GPU states listen too
     display, // extras: display refresh rate
@@ -4022,6 +4055,14 @@ export async function startApp(): Promise<void> {
       await shell.openExternal(STEAM_DOWNLOADS_URL)
     }),
     // dlpause: end
+    // saves: begin
+    ...createSavesHandlers(saves, async () => {
+      if (safeMode) throw new Error(t('main.safe.fileDialogs'))
+      const opts: Electron.OpenDialogOptions = { title: t('saves.pick.title'), defaultPath: saves.dir(), properties: ['openDirectory', 'createDirectory'] }
+      const r = mainWindow && !mainWindow.isDestroyed() ? await dialog.showOpenDialog(mainWindow, opts) : await dialog.showOpenDialog(opts)
+      return r.canceled ? null : (r.filePaths[0] ?? null)
+    }),
+    // saves: end
     // msimode: begin
     ...createMsiModeHandlers(msiMode, async () => {
       if (safeMode) throw new Error(t('msimode.err.safeModeShow'))
@@ -4696,6 +4737,8 @@ export async function startApp(): Promise<void> {
     controller.reportError(t('dlpause.err.restore', { error: (err as Error).message }))
   }
   // dlpause: end
+  // saves: the save list is checked again when a week old (only while backups are on; never in safe mode)
+  if (savesOf(store.get().settings).on && !safeMode) saves.loadList().catch((err: unknown) => controller.reportError(t('saves.err.listFailed', { error: (err as Error).message })))
   // ptt: begin (a mute the last run left on is put back, then push to talk starts when it is on)
   try {
     for (const p of await ptt.recoverOnStartup()) controller.reportError(p)

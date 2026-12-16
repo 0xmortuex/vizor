@@ -5,7 +5,7 @@
  * (tests/wizard.test.ts).
  */
 
-export const WIZARD_STEPS = ['language', 'look', 'level', 'requirements', 'games', 'startup', 'done'] as const
+export const WIZARD_STEPS = ['language', 'look', 'level', 'requirements', 'games', 'saves', 'startup', 'done'] as const
 export type WizardStepId = (typeof WIZARD_STEPS)[number]
 
 /** What guide.json remembers: 'banner' = an existing install was offered the wizard by a banner. */
