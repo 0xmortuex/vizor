@@ -81,7 +81,7 @@ import { DISPLAY_FILE, DISPLAY_FILE_VERSION, displayFileSchema, NOTIFICATIONS_FI
 import { NL_FILE, NL_FILE_VERSION, nlFileSchema } from '../../shared/nlcontrol' // nlcontrol
 import { RECAP_FILE, RECAP_FILE_VERSION, recapFileSchema } from '../../shared/recap' // recap
 import { DEVWATCH_FILE, DEVWATCH_FILE_VERSION, devWatchFileSchema, isFixInEffect } from '../../shared/devwatch' // devwatch
-import { MOUSECHECK_FILE, MOUSECHECK_FILE_VERSION, mouseCheckFileSchema } from '../../shared/mousecheck' // mousecheck
+import { MOUSECHECK_FILE, MOUSECHECK_FILE_VERSION, MOUSECHECK_MIGRATIONS, mouseCheckFileSchema } from '../../shared/mousecheck' // mousecheck
 import { OLDAPP_FILE, OLDAPP_FILE_VERSION, oldAppFileSchema } from '../../shared/oldapp' // oldapp
 import { DRIVER_FILE, DRIVER_FILE_VERSION, driverFileSchema } from '../../shared/driver' // driver
 import { AUTO_BACKUP_FILE, AUTO_BACKUP_FILE_VERSION, autoBackupFileSchema } from '../../shared/auto-backup' // autobackup
@@ -971,9 +971,16 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     },
     required: false,
     currentVersion: MOUSECHECK_FILE_VERSION,
-    describe(_v, raw) {
-      const d = mouseCheckFileSchema.parse(raw)
-      return [d.last ? t('mousecheck.files.last', { hz: d.last.hz }) : t('mousecheck.files.none')]
+    describe(v, raw) {
+      // An older file is upgraded by the app at its next start (with its own copy), so it is valid here too.
+      let upgraded: unknown = raw
+      for (let at = v; at < MOUSECHECK_FILE_VERSION; at++) {
+        const step = MOUSECHECK_MIGRATIONS[at]
+        if (!step) throw new Error(t('doctor.files.noUpgrade', { version: at }))
+        upgraded = step(upgraded)
+      }
+      const d = mouseCheckFileSchema.parse(upgraded)
+      return [d.last ? t('mousecheck.files.last', { hz: d.last.hz }) : t('mousecheck.files.none'), d.pad ? t('mousecheck.files.pad') : t('mousecheck.files.padNone')]
     }
   },
   // mousecheck: end

@@ -1363,7 +1363,8 @@ export interface EventMap {
 }
 // micdoc: end (types)
 // mousecheck: begin (types; Doctor › Mouse & controller)
-import type { MouseCheckState, MouseRate } from './mousecheck'
+import type { MouseCheckState, MouseRate, PadResult } from './mousecheck'
+import type { PadRaw } from './qp-pad'
 
 export interface InvokeMap {
   /** The last mouse test (mouse-check.json). */
@@ -1372,9 +1373,13 @@ export interface InvokeMap {
   'mousecheck:save': { args: [rate: MouseRate]; result: MouseCheckState }
   /** The XInput slots (0-3) with a controller connected; raises when XInput cannot be read. */
   'mousecheck:pads': { args: []; result: number[] }
+  /** One controller slot now (polled by the controller test while a step runs), null when unplugged. */
+  'mousecheck:padRead': { args: [slot: number]; result: PadRaw | null }
+  /** Keep a controller test worked out in the renderer (the time is stamped by main). */
+  'mousecheck:savePad': { args: [result: PadResult]; result: MouseCheckState }
 }
 
-export const MOUSECHECK_INVOKE_CHANNELS = ['mousecheck:get', 'mousecheck:save', 'mousecheck:pads'] as const satisfies readonly (keyof InvokeMap)[]
+export const MOUSECHECK_INVOKE_CHANNELS = ['mousecheck:get', 'mousecheck:save', 'mousecheck:pads', 'mousecheck:padRead', 'mousecheck:savePad'] as const satisfies readonly (keyof InvokeMap)[]
 export type MouseCheckChannel = (typeof MOUSECHECK_INVOKE_CHANNELS)[number]
 // mousecheck: end (types)
 

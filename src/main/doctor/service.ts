@@ -55,6 +55,7 @@ export interface DoctorReaders {
   // devwatch: end
   micdoc?(): Promise<DoctorCheck> // micdoc: "Windows audio is broken for this mic" (optional so a test without it still builds)
   mouseCheck?(): DoctorCheck // mousecheck: the last mouse test (optional so a test without it still builds)
+  padCheck?(): DoctorCheck | null // mousecheck: the last controller test; null when the mouse row already reports an unreadable file
   // blackbox: begin (the PC Black Box row; optional so a test without it still builds)
   blackbox?(): BlackBoxFacts
   // blackbox: end
@@ -202,6 +203,11 @@ export class DoctorService {
       const m = r.mouseCheck()
       report.checks.push(m)
       report.counts[m.status] += 1
+    }
+    const p = r.padCheck?.() ?? null
+    if (p) {
+      report.checks.push(p)
+      report.counts[p.status] += 1
     }
     // mousecheck: end
     // blackbox: begin (read-only)
