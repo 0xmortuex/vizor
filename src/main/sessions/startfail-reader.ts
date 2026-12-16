@@ -67,7 +67,7 @@ function withFile<T>(file: string, fn: (read: ReadAt) => T): T {
 
 export interface DllLookup {
   /** The program's imports (raises when it is not an x86/x64 program). */
-  imports: (file: string) => { bits: Bits; dlls: string[] }
+  imports: (file: string) => { bits: Bits; dlls: string[]; delayed: string[] }
   exists: (file: string) => boolean
   /** %SystemRoot%, e.g. C:\Windows. */
   windowsDir: string
@@ -97,7 +97,12 @@ const MAX_OWN_DLLS = 64
  * probing folder are reported missing, upgrade if a real game shows that.
  */
 export function missingDlls(l: DllLookup, exe: string, extra: readonly string[]): { bits: Bits; missing: string[] } {
-  const { bits, dlls } = l.imports(exe)
+  const own = (file: string): { bits: Bits; dlls: string[] } => {
+    const r = l.imports(file)
+    // delay-loaded DLLs can be optional (loaded only if present): only the Microsoft runtimes among them count
+    return { bits: r.bits, dlls: [...r.dlls, ...r.delayed.filter((n) => runtimeFor(n) !== null)] }
+  }
+  const { bits, dlls } = own(exe)
   const gameDir = path.dirname(exe)
   const systemDir = path.join(l.windowsDir, bits === 64 ? 'System32' : 'SysWOW64')
   const dirs = [gameDir, systemDir, l.windowsDir, ...l.pathDirs]
@@ -120,7 +125,7 @@ export function missingDlls(l: DllLookup, exe: string, extra: readonly string[])
       if (at === null) missing.push(key)
       else if (deeper && path.dirname(at).toLowerCase() === gameDir.toLowerCase() && opened < MAX_OWN_DLLS) {
         opened++
-        visit(l.imports(at).dlls, false)
+        visit(own(at).dlls, false)
       }
     }
   }
@@ -140,14 +145,16 @@ export interface StartFailDeps {
 export async function findStartFail(d: StartFailDeps, rec: SessionRecord, exePath: string | null): Promise<StartFailInfo | null> {
   const trigger = startFailTrigger(rec)
   if (trigger === null) return null
-  const start = Date.parse(rec.startedAt)
-  const stdout = await d.run(popupEventsScript(start - 10_000, Math.min(Date.parse(rec.endedAt), start + POPUP_WINDOW_MS) + 10_000), 15_000)
-  const named = popupDlls(parsePopupEvents(stdout), rec.exe)
-  if (trigger === 'popup' && named === null) return null
   if (exePath === null) {
     d.log(`start check: ${rec.gameName} (${rec.exe}) closed right after starting, but its program path was not read at the start; not checked`)
     return null
   }
+  const start = Date.parse(rec.startedAt)
+  const from = start - 10_000
+  const to = Math.min(Date.parse(rec.endedAt), start + POPUP_WINDOW_MS) + 10_000
+  const stdout = await d.run(popupEventsScript(from, to), 15_000)
+  const named = popupDlls(parsePopupEvents(stdout), rec.exe, from, to)
+  if (trigger === 'popup' && named === null) return null
   const { bits, missing } = missingDlls(d.lookup(), exePath, named ?? [])
   if (missing.length === 0) return null
   return { at: new Date(d.now()).toISOString(), bits, missing: missing.slice(0, 32).map((dll) => ({ dll: dll.slice(0, 260), runtime: runtimeFor(dll) })) }

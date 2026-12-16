@@ -7,15 +7,17 @@ import { isResolvedByWindows, popupDlls, readPeImports, runtimeFor, runtimesOf, 
 import { findStartFail, missingDlls, parsePopupEvents, parseStartFailFixture, startFailFinder, type DllLookup } from '../src/main/sessions/startfail-reader'
 import { emptyApplied, type SessionRecord } from '../src/shared/sessions'
 
-/** A tiny PE with one section holding the import table. */
-function buildPe(bits: Bits, dlls: readonly string[], machine = bits === 64 ? 0x8664 : 0x14c): Uint8Array {
+/** A tiny PE with one section holding the import table (and the delay-load table when `delayed` is given). */
+function buildPe(bits: Bits, dlls: readonly string[], machine = bits === 64 ? 0x8664 : 0x14c, delayed: readonly string[] = []): Uint8Array {
   const optSize = bits === 64 ? 240 : 224
   const secTable = 0x40 + 24 + optSize
   const raw = 0x200
   const va = 0x1000
   const descBytes = (dlls.length + 1) * 20
-  const names = dlls.map((d) => Buffer.from(`${d}\0`, 'latin1'))
-  const secSize = descBytes + names.reduce((n, b) => n + b.length, 0)
+  const delayBytes = delayed.length > 0 ? (delayed.length + 1) * 32 : 0
+  const all = [...dlls, ...delayed]
+  const names = all.map((d) => Buffer.from(`${d}\0`, 'latin1'))
+  const secSize = descBytes + delayBytes + names.reduce((n, b) => n + b.length, 0)
   const buf = Buffer.alloc(raw + secSize)
   buf.write('MZ', 0, 'latin1')
   buf.writeUInt32LE(0x40, 0x3c)
@@ -29,14 +31,20 @@ function buildPe(bits: Bits, dlls: readonly string[], machine = bits === 64 ? 0x
   buf.writeUInt32LE(16, countAt)
   buf.writeUInt32LE(va, countAt + 4 + 8) // import directory RVA
   buf.writeUInt32LE(descBytes, countAt + 4 + 12)
+  if (delayed.length > 0) buf.writeUInt32LE(va + descBytes, countAt + 4 + 13 * 8) // delay import directory RVA
   buf.write('.idata', secTable, 'latin1')
   buf.writeUInt32LE(secSize, secTable + 8)
   buf.writeUInt32LE(va, secTable + 12)
   buf.writeUInt32LE(secSize, secTable + 16)
   buf.writeUInt32LE(raw, secTable + 20)
-  let nameAt = descBytes
-  dlls.forEach((_, i) => {
-    buf.writeUInt32LE(va + nameAt, raw + i * 20 + 12)
+  let nameAt = descBytes + delayBytes
+  all.forEach((_, i) => {
+    if (i < dlls.length) buf.writeUInt32LE(va + nameAt, raw + i * 20 + 12)
+    else {
+      const at = raw + descBytes + (i - dlls.length) * 32
+      buf.writeUInt32LE(1, at) // attributes: RVA-based
+      buf.writeUInt32LE(va + nameAt, at + 4)
+    }
     ;(names[i] as Buffer).copy(buf, raw + nameAt)
     nameAt += (names[i] as Buffer).length
   })
@@ -50,15 +58,23 @@ const reader =
 
 describe('the PE import parser', () => {
   it('reads the imported DLLs and the bitness of a 32- and a 64-bit program', () => {
-    expect(readPeImports(reader(buildPe(32, ['KERNEL32.dll', 'VCRUNTIME140.dll'])))).toEqual({ bits: 32, dlls: ['KERNEL32.dll', 'VCRUNTIME140.dll'] })
-    expect(readPeImports(reader(buildPe(64, ['d3dx9_43.dll'])))).toEqual({ bits: 64, dlls: ['d3dx9_43.dll'] })
-    expect(readPeImports(reader(buildPe(64, [])))).toEqual({ bits: 64, dlls: [] })
+    expect(readPeImports(reader(buildPe(32, ['KERNEL32.dll', 'VCRUNTIME140.dll'])))).toEqual({ bits: 32, dlls: ['KERNEL32.dll', 'VCRUNTIME140.dll'], delayed: [] })
+    expect(readPeImports(reader(buildPe(64, ['d3dx9_43.dll'])))).toEqual({ bits: 64, dlls: ['d3dx9_43.dll'], delayed: [] })
+    expect(readPeImports(reader(buildPe(64, [])))).toEqual({ bits: 64, dlls: [], delayed: [] })
+    expect(readPeImports(reader(buildPe(64, ['KERNEL32.dll'], 0x8664, ['XINPUT1_3.dll', 'nvapi64.dll'])))).toEqual({ bits: 64, dlls: ['KERNEL32.dll'], delayed: ['XINPUT1_3.dll', 'nvapi64.dll'] })
   })
 
   it('raises on what is not an x86/x64 Windows program', () => {
     expect(() => readPeImports(reader(Buffer.from('hello')))).toThrow(/cut short/)
     expect(() => readPeImports(reader(Buffer.alloc(256)))).toThrow(/no MZ header/)
     expect(() => readPeImports(reader(buildPe(64, ['a.dll'], 0xaa64)))).toThrow(/only x86 and x64/)
+    // a name that is a path, not a file name
+    expect(() => readPeImports(reader(buildPe(64, ['..\\..\\evil.dll'])))).toThrow(/not a file name/)
+    // the import table pointed past the bytes the file holds (memory-only part of the section)
+    const pe = Buffer.from(buildPe(64, ['a.dll']))
+    pe.writeUInt32LE(0x10000, 0x40 + 24 + 240 + 8) // VirtualSize far larger than the raw data
+    pe.writeUInt32LE(0x1000 + 0x8000, 0x40 + 24 + 108 + 4 + 8)
+    expect(() => readPeImports(reader(pe))).toThrow(/not in the file/)
   })
 
   it.runIf(process.platform === 'win32')('reads a real Windows program (read only)', () => {
@@ -142,14 +158,20 @@ describe('the quick-exit rule', () => {
 })
 
 describe("Windows' missing-DLL popup", () => {
-  const ev = (caption: string, message: string) => ({ at: START, props: [caption, message] })
+  const ev = (caption: string, message: string, at = START) => ({ at, props: [caption, message] })
+  const T0 = Date.parse(START) - 10_000
+  const T1 = Date.parse(START) + 60_000
   it('takes the DLL names of the game’s popup, in any language', () => {
-    expect(popupDlls([ev('Game.exe - System Error', 'The code execution cannot proceed because VCRUNTIME140.dll was not found.')], 'game.exe')).toEqual(['vcruntime140.dll'])
-    expect(popupDlls([ev('game.exe - Sistem Hatası', 'MSVCP140.dll bulunamadığından kod yürütme işlemine devam edilemiyor.')], 'game.exe')).toEqual(['msvcp140.dll'])
+    expect(popupDlls([ev('Game.exe - System Error', 'The code execution cannot proceed because VCRUNTIME140.dll was not found.')], 'game.exe', T0, T1)).toEqual(['vcruntime140.dll'])
+    expect(popupDlls([ev('game.exe - Sistem Hatası', 'MSVCP140.dll bulunamadığından kod yürütme işlemine devam edilemiyor.')], 'game.exe', T0, T1)).toEqual(['msvcp140.dll'])
+  })
+  it('ignores another program whose name starts the same, and popups outside the session', () => {
+    expect(popupDlls([ev('game.exe.backup - System Error', 'x.dll was not found')], 'game.exe', T0, T1)).toBeNull()
+    expect(popupDlls([ev('game.exe - System Error', 'x.dll was not found', '2026-01-01T00:00:00.000Z')], 'game.exe', T0, T1)).toBeNull()
   })
   it('ignores other programs and popups that name no DLL', () => {
-    expect(popupDlls([ev('other.exe - System Error', 'x.dll was not found')], 'game.exe')).toBeNull()
-    expect(popupDlls([ev('game.exe - Application Error', 'The application was unable to start correctly (0xc000007b).')], 'game.exe')).toBeNull()
+    expect(popupDlls([ev('other.exe - System Error', 'x.dll was not found')], 'game.exe', T0, T1)).toBeNull()
+    expect(popupDlls([ev('game.exe - Application Error', 'The application was unable to start correctly (0xc000007b).')], 'game.exe', T0, T1)).toBeNull()
   })
   it('parses the reader output and raises on anything else', () => {
     expect(parsePopupEvents('')).toEqual([])
@@ -163,7 +185,7 @@ describe('the missing-DLL search', () => {
     imports: (f) => {
       const dlls = files[f.toLowerCase()]
       if (!dlls) throw new Error(`no such program ${f}`)
-      return { bits, dlls: [...dlls] }
+      return { bits, dlls: [...dlls], delayed: [] }
     },
     exists: (f) => present.includes(f.toLowerCase()) || f.toLowerCase() in files,
     windowsDir: 'c:\\windows',

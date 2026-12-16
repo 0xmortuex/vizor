@@ -56,6 +56,8 @@ export interface PeImports {
   bits: Bits
   /** The imported DLL names as written in the file. */
   dlls: string[]
+  /** The delay-loaded DLL names (loaded on first use, so some are optional). */
+  delayed: string[]
 }
 
 const MAX_SECTIONS = 96
@@ -85,16 +87,22 @@ export function readPeImports(read: ReadAt): PeImports {
   const magic = opt.getUint16(0, true)
   if (magic !== (bits === 64 ? 0x20b : 0x10b)) throw new Error(`not a Windows program: optional header 0x${magic.toString(16)} for ${bits}-bit`)
   const countAt = bits === 64 ? 108 : 92
-  if (opt.getUint32(countAt, true) < 2) return { bits, dlls: [] }
-  const importRva = opt.getUint32(countAt + 4 + 8, true) // data directory 1 (imports): RVA, size
-  if (importRva === 0) return { bits, dlls: [] }
+  const dirCount = opt.getUint32(countAt, true)
+  const dirRva = (i: number): number => (dirCount > i && countAt + 4 + i * 8 + 4 <= optSize ? opt.getUint32(countAt + 4 + i * 8, true) : 0)
+  const importRva = dirRva(1) // data directory 1: imports
+  const delayRva = dirRva(13) // data directory 13: delay-loaded imports
+  if (importRva === 0 && delayRva === 0) return { bits, dlls: [], delayed: [] }
 
   const table = view(read, optAt + optSize, sections * 40, 'section table')
   const toOffset = (rva: number): number => {
     for (let i = 0; i < sections; i++) {
       const va = table.getUint32(i * 40 + 12, true)
       const size = Math.max(table.getUint32(i * 40 + 8, true), table.getUint32(i * 40 + 16, true))
-      if (rva >= va && rva < va + size) return rva - va + table.getUint32(i * 40 + 20, true)
+      if (rva >= va && rva < va + size) {
+        // only bytes the file really holds: past the section's raw data is memory-only (zeros), not file data
+        if (rva - va >= table.getUint32(i * 40 + 16, true)) throw new Error(`not a Windows program: address 0x${rva.toString(16)} is not in the file`)
+        return rva - va + table.getUint32(i * 40 + 20, true)
+      }
     }
     throw new Error(`not a Windows program: address 0x${rva.toString(16)} is in no section`)
   }
@@ -102,19 +110,36 @@ export function readPeImports(read: ReadAt): PeImports {
     const b = read(toOffset(rva), 260)
     const end = b.indexOf(0)
     if (end <= 0) throw new Error('not a Windows program: an imported DLL has no name')
-    return String.fromCharCode(...b.subarray(0, end))
+    const n = String.fromCharCode(...b.subarray(0, end))
+    // a plain file name only: never a path that could lead the search out of the folders it looks in
+    if (!/^[\w.+-]+$/.test(n) || /^\.+$/.test(n)) throw new Error('not a Windows program: an imported DLL name is not a file name')
+    return n
   }
 
   const dlls: string[] = []
-  const at = toOffset(importRva)
-  for (let i = 0; ; i++) {
-    if (i >= MAX_IMPORTS) throw new Error(`not a Windows program: over ${MAX_IMPORTS} imported DLLs`)
-    const d = view(read, at + i * 20, 20, 'import table')
-    const nameRva = d.getUint32(12, true)
-    if (nameRva === 0) break
-    dlls.push(name(nameRva))
+  if (importRva !== 0) {
+    const at = toOffset(importRva)
+    for (let i = 0; ; i++) {
+      if (i >= MAX_IMPORTS) throw new Error(`not a Windows program: over ${MAX_IMPORTS} imported DLLs`)
+      const d = view(read, at + i * 20, 20, 'import table')
+      const nameRva = d.getUint32(12, true)
+      if (nameRva === 0) break
+      dlls.push(name(nameRva))
+    }
   }
-  return { bits, dlls }
+  const delayed: string[] = []
+  if (delayRva !== 0) {
+    const at = toOffset(delayRva)
+    for (let i = 0; ; i++) {
+      if (i >= MAX_IMPORTS) throw new Error(`not a Windows program: over ${MAX_IMPORTS} delay-loaded DLLs`)
+      const d = view(read, at + i * 32, 32, 'delay import table')
+      const nameRva = d.getUint32(4, true)
+      if (nameRva === 0) break
+      // shortcut: old-style entries (attribute bit 0 clear) hold addresses, not RVAs, and are skipped; upgrade if a game built before VC 7 shows up
+      if ((d.getUint32(0, true) & 1) === 1) delayed.push(name(nameRva))
+    }
+  }
+  return { bits, dlls, delayed }
 }
 
 // ---- which DLL comes from which Microsoft package ---------------------------------------------------
@@ -188,12 +213,16 @@ export interface RawPopupEvent {
  * The DLL names Windows' popup named for `exe` (the message is in the PC's language; the file names are not),
  * or null when no popup was about this program's missing DLL.
  */
-export function popupDlls(events: readonly RawPopupEvent[], exe: string): string[] | null {
+export function popupDlls(events: readonly RawPopupEvent[], exe: string, from: number, to: number): string[] | null {
   const want = exe.toLowerCase()
   let found: string[] | null = null
   for (const e of events) {
     const [caption = '', message = ''] = e.props
-    if (!caption.toLowerCase().startsWith(want)) continue
+    const at = Date.parse(e.at)
+    if (!(at >= from && at <= to)) continue
+    const c = caption.toLowerCase()
+    // the caption is "<exe> - <title>": the exe name must end where the caption's name does (not game.exe.backup)
+    if (c !== want && !c.startsWith(`${want} `)) continue
     const names = [...message.matchAll(/([\w.+-]+\.dll)\b/gi)].map((m) => (m[1] as string).toLowerCase())
     if (names.length === 0) continue
     found = [...new Set([...(found ?? []), ...names])]
