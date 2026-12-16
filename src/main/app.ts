@@ -2483,10 +2483,12 @@ export async function startApp(): Promise<void> {
   weeklyTimer.unref()
   // weekly: end
   // drift: end
-  // mousecheck: begin (the last mouse test, measured in the renderer; controllers read through XInput, read only. Safe mode: no controller)
+  // mousecheck: begin (the last mouse test, measured in the renderer; controllers read through XInput, read only. Safe mode: no controller, or a resting one with VIZOR_PAD_FAKE=connected)
+  const mouseCheckPadFake = new FakePadSource()
+  if (process.env['VIZOR_PAD_FAKE'] === 'connected') mouseCheckPadFake.slots[0] = idlePad()
   const mouseCheck = new MouseCheckService({
     filePath: path.join(dataDir, MOUSECHECK_FILE),
-    pads: safeMode ? new FakePadSource() : new XInputPadSource(),
+    pads: safeMode ? mouseCheckPadFake : new XInputPadSource(),
     now: () => new Date(),
     log: (line) => helperLog.info(line)
   })
@@ -2601,6 +2603,7 @@ export async function startApp(): Promise<void> {
         return micDoc.doctorCheck()
       }, // micdoc
       mouseCheck: () => mouseCheck.doctorCheck(), // mousecheck
+      padCheck: () => mouseCheck.padDoctorCheck(), // mousecheck: the controller test
       ...(dataMove ? { dataFolder: () => dataDirCheck(dataMove) } : {}), // rename
       autoBackup: () => autoBackup.doctorCheck(), // autobackup
       freeSpace: () => {
