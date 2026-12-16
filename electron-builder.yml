@@ -37,6 +37,13 @@ nsis:
   createDesktopShortcut: true
   artifactName: ${productName}-Setup-${version}.${ext}
 npmRebuild: false
+# The elevated helper trusts a pipe server that is Vizor.exe: the packaged exe must not run other code as
+# plain Node (ELECTRON_RUN_AS_NODE), take NODE_OPTIONS, or open an inspector (--inspect). The safe-mode
+# script engine runs in a utility process instead (src/main/mic/utility-engine.ts). tests/fuses.test.ts.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
 # whatsnew: begin
 # Where the in-app updater looks (src/shared/updates.ts UPDATE_FEED says the same). Also makes electron-builder
 # write resources/app-update.yml and latest.yml. `pnpm build` passes --publish never: nothing is uploaded.

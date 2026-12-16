@@ -30,7 +30,8 @@ export interface AutostartLaunch {
   appPath: string | null
   dataDir: string
   zapretDir: string
-  winwsSha256: string
+  /** The pin of winws.exe and the libraries and drivers next to it (winws-gate manifestPin). */
+  zapretPin: string
 }
 
 export class AutostartError extends Error {
@@ -44,7 +45,7 @@ export function buildBypassTaskArguments(launch: AutostartLaunch, profileId: str
     HELPER_FLAG,
     `--data-dir=${launch.dataDir}`,
     `--zapret-dir=${launch.zapretDir}`,
-    `--winws-sha256=${launch.winwsSha256}`,
+    `--zapret-pin=${launch.zapretPin}`,
     `${START_BYPASS_FLAG}=${profileId}`
   ]
   return args.map(quoteArg).join(' ')
@@ -52,7 +53,7 @@ export function buildBypassTaskArguments(launch: AutostartLaunch, profileId: str
 
 export function buildBypassTaskXml(launch: AutostartLaunch, profileId: string, userSid: string): string {
   if (!/^S-1-5-21(-\d+){3,4}$/.test(userSid)) throw new AutostartError(`unexpected user SID: ${userSid}`)
-  if (!/^[0-9a-f]{64}$/.test(launch.winwsSha256)) throw new AutostartError('winws hash must be 64 hex characters')
+  if (!/^[0-9a-f]{64}$/.test(launch.zapretPin)) throw new AutostartError('the Zapret pin must be 64 hex characters (a hash)')
   return [
     '<?xml version="1.0" encoding="UTF-16"?>',
     '<Task version="1.3" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">',
@@ -211,7 +212,10 @@ export async function readAutostartStatus(run: CommandRunner, recordedProfileId:
   // rename: begin
   const taskDir = parsed.arguments === null ? null : dataDirFromArguments(parsed.arguments)
   const oldDir = dataDir !== undefined && taskDir !== null && !samePath(taskDir, dataDir) ? t('datamove.autostart.oldDir', { taskDir, dir: dataDir }) : null
-  if (parsed.profileId) return { registered: true, profileId: parsed.profileId, profileSource: 'task', detail: oldDir }
+  // A task an older version made pins only winws.exe: this version's helper refuses it at sign-in.
+  const outdated = parsed.arguments?.includes('--winws-sha256=') === true ? t('bypass.autostartMain.outdatedPin') : null
+  const detail = [oldDir, outdated].filter((d) => d !== null).join(' ') || null
+  if (parsed.profileId) return { registered: true, profileId: parsed.profileId, profileSource: 'task', detail }
   // rename: end
   return {
     registered: true,

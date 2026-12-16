@@ -38,7 +38,7 @@ function make(opts: { noOutputMs?: number; listing?: string; pidAlive?: (pid: nu
   let lists = 0
   const h = new HelperHandlers({
     zapretDir: 'C:\\z',
-    winwsSha256: '',
+    zapretPin: '',
     elevated: true,
     emit: (e) => events.push(e),
     log: (l) => hostLog.push(l),
@@ -117,7 +117,7 @@ describe('live capture session lifecycle', () => {
     const t = make()
     const failing = new HelperHandlers({
       zapretDir: 'C:\\z',
-      winwsSha256: '',
+      zapretPin: '',
       elevated: true,
       emit: (e) => t.events.push(e),
       presentMon: { sourceFile: 'C:\\a\\PresentMon.exe', prepare: () => Promise.resolve('C:\\h\\PresentMon-2.6.0.exe') },
@@ -173,7 +173,7 @@ describe('sweep', () => {
     const events: HelperEvent[] = []
     const h = new HelperHandlers({
       zapretDir: 'C:\\z',
-      winwsSha256: '',
+      zapretPin: '',
       elevated: true,
       emit: (e) => events.push(e),
       fpsHooks: { logman: () => Promise.reject(new Error('logman.exe failed: Access is denied')) }

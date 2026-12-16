@@ -1,7 +1,8 @@
 /**
- * Small rotating log shared by the app and the helper:
- * %APPDATA%\vizor\helper.log. The elevated helper has no
- * window, so this file is the only way to see why it did not connect.
+ * Small rotating log. The app writes %APPDATA%\vizor\helper.log; the
+ * elevated helper writes its own in an admin-only folder
+ * (%ProgramFiles%\Vizor-helper\logs, see src/helper/admin-folder.ts). The helper has no
+ * window, so its file is the only way to see why it did not connect.
  * It never holds the session token: 64-digit hex strings are masked.
  */
 import fs from 'node:fs'

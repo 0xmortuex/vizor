@@ -46,6 +46,8 @@ export interface HelperConnectionDeps {
   /** The app's data folder, compared with taskDataDir. */
   dataDir?: string
   // rename: end
+  /** Why this app's exe must not run as the helper (normal programs can change it), or null. Checked before every start. */
+  installProblem?: () => string | null
 }
 
 // rename: begin
@@ -116,7 +118,7 @@ export class HelperConnection extends EventEmitter<{ status: []; event: [HelperE
   async refresh(): Promise<void> {
     if (this.deps.safeMode || this.isConnected() || this.pending) return
     const installed = await this.deps.isInstalled()
-    const problem = installed ? await this.dataDirProblem() : null // rename
+    const problem = installed ? (this.deps.installProblem?.() ?? (await this.dataDirProblem())) : null // rename
     if (problem) return this.set({ state: 'error', message: problem }) // rename
     this.set({ state: installed ? 'installed' : 'not-installed', message: null })
   }
@@ -149,7 +151,7 @@ export class HelperConnection extends EventEmitter<{ status: []; event: [HelperE
       throw new HelperUnavailableError(t('main.helper.notSetUp'))
     }
     // rename: begin
-    const problem = await this.dataDirProblem()
+    const problem = this.deps.installProblem?.() ?? (await this.dataDirProblem())
     if (problem) {
       this.set({ state: 'error', message: problem })
       throw new HelperUnavailableError(problem)

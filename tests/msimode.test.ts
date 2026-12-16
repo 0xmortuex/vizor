@@ -267,7 +267,7 @@ describe('the helper commands', () => {
   })
 
   function handlers(run: (script: string, timeoutMs: number) => Promise<string>): HelperHandlers {
-    return new HelperHandlers({ zapretDir: null, winwsSha256: null, elevated: true, emit: () => undefined, msiRun: run })
+    return new HelperHandlers({ zapretDir: null, zapretPin: null, elevated: true, emit: () => undefined, msiRun: run })
   }
 
   it('runs only the fixed scripts and returns what they read back', async () => {

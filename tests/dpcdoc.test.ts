@@ -490,7 +490,7 @@ describe('dpcdoc: the admin helper side', () => {
     expect(helperCommandSchema.safeParse({ type: 'dpcdoc.stop', file: 'C:\\x.etl' }).success).toBe(false)
     expect(helperCommandSchema.safeParse({ type: 'dpcdoc.cancel' }).success).toBe(true)
     const h = fakeHelper()
-    const handlers = new HelperHandlers({ zapretDir: null, winwsSha256: null, elevated: true, emit: () => undefined, dpcDoc: h.deps })
+    const handlers = new HelperHandlers({ zapretDir: null, zapretPin: null, elevated: true, emit: () => undefined, dpcDoc: h.deps })
     await expect(handlers.handle({ type: 'dpcdoc.start', seconds: 30 })).resolves.toEqual({ startedAt: 1000 })
     await expect(handlers.handle({ type: 'dpcdoc.stop' })).resolves.toEqual(FIXTURE_RAW)
     await expect(handlers.handle({ type: 'dpcdoc.cancel' })).resolves.toEqual({ cancelled: false })

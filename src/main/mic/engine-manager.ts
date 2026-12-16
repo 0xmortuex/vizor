@@ -31,6 +31,11 @@ export interface LaunchSpec {
   command: string
   args: string[]
   env?: NodeJS.ProcessEnv
+  /**
+   * args[0] is a JavaScript engine (safe mode and tests only) and command is the Node binary to run it with.
+   * The app never spawns that itself: it runs the script in an Electron utility process (utility-engine.ts).
+   */
+  script?: boolean
 }
 
 export interface EngineManagerOptions {

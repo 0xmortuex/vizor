@@ -158,19 +158,24 @@ export function validateWinwsArgs(args: readonly string[], zapretDir: string): s
   })
 }
 
+/** Replaces the value of every option that names a file, in arguments as validateWinwsArgs returned them. */
+export function mapWinwsFileArgs(args: readonly string[], fn: (file: string, option: string) => string): string[] {
+  return args.map((arg) => {
+    const m = OPTION_RE.exec(arg)
+    const option = m?.[1]
+    const value = m?.[2]
+    if (option === undefined || value === undefined) return arg
+    if (PATH_OPTIONS.has(option) || (PATH_OR_HEX_OPTIONS.has(option) && !HEX_VALUE.test(value))) return `--${option}=${fn(value, option)}`
+    return arg
+  })
+}
+
 export interface WinwsCommand {
   exe: string
   cwd: string
   args: string[]
 }
 
-export function buildWinwsCommand(zapretDir: string, args: readonly string[]): WinwsCommand {
-  return {
-    exe: winwsExePath(zapretDir),
-    cwd: winwsBinDir(zapretDir),
-    args: validateWinwsArgs(args, zapretDir)
-  }
-}
 
 /** Split a command line into tokens, honouring double quotes (quotes are removed). */
 export function tokenizeCommandLine(line: string): string[] {

@@ -57,11 +57,11 @@ function helperEnv(): NodeJS.ProcessEnv {
   return env
 }
 
-function spawnHelper(dataDir: string): { child: ChildProcess; exited: Promise<number | null> } {
+function spawnHelper(dataDir: string, installCheck = false): { child: ChildProcess; exited: Promise<number | null> } {
   const child = spawn(
     process.execPath,
-    [runnerFile, '--admin-helper', `--data-dir=${dataDir}`, `--zapret-dir=${dataDir}`, `--winws-sha256=${'a'.repeat(64)}`],
-    { stdio: 'ignore', windowsHide: true, env: helperEnv() }
+    [runnerFile, '--admin-helper', `--data-dir=${dataDir}`, `--zapret-dir=${dataDir}`, `--zapret-pin=${'a'.repeat(64)}`],
+    { stdio: 'ignore', windowsHide: true, env: { ...helperEnv(), ...(installCheck ? { VIZOR_TEST_INSTALL_CHECK: '1' } : {}) } }
   )
   started.push(child)
   return { child, exited: new Promise((resolve) => child.once('exit', (code) => resolve(code))) }
@@ -95,6 +95,7 @@ describe('real helper process, non-elevated, over a real named pipe', () => {
 
     const log = fs.readFileSync(path.join(dataDir, 'helper.log'), 'utf8')
     expect(log).toContain('pipe connect attempt 1: connected')
+    expect(log).toContain(`pipe server is this app (PID ${process.pid})`) // checked for real: node.exe serves, node.exe connects
     expect(log).toContain('command winws.status: ok')
     expect(log).toContain('helper exiting with code 0')
     expect(log).not.toContain(session.token)
@@ -107,5 +108,15 @@ describe('real helper process, non-elevated, over a real named pipe', () => {
     expect(await exited).toBe(1)
     const log = fs.readFileSync(path.join(dataDir, 'helper.log'), 'utf8')
     expect(log).toMatch(/could not connect to the app's pipe/)
+  }, 40000)
+
+  it('refuses to run from a folder normal programs can change (the real permission check), before reading the session', async () => {
+    const dataDir = fs.mkdtempSync(path.join(workDir, 'data-'))
+    writeSession(dataDir, newSession())
+    const { exited } = spawnHelper(dataDir, true)
+    expect(await exited).toBe(1)
+    expect(fs.existsSync(path.join(dataDir, 'helper-session.json'))).toBe(true)
+    const log = fs.readFileSync(path.join(dataDir, 'helper.log'), 'utf8')
+    expect(log).toContain(`helper refused to run: ${runnerFile} can be changed by`)
   }, 40000)
 })

@@ -3,9 +3,14 @@ import path from 'node:path'
 
 export interface HelperArgs {
   dataDir: string
-  /** The pinned Zapret folder and winws.exe hash; both null when the helper was set up without Zapret. */
+  /**
+   * The pinned Zapret folder and the pin of winws.exe and every library and driver next to it (winws-gate
+   * manifestPin); both null when the helper was set up without Zapret.
+   */
   zapretDir: string | null
-  winwsSha256: string | null
+  zapretPin: string | null
+  /** The task carries an older version's --winws-sha256 (winws.exe only) instead: no pin, and the error says to set up again. */
+  outdatedPin: boolean
 }
 
 export function parseHelperArgs(argv: readonly string[]): HelperArgs {
@@ -17,13 +22,14 @@ export function parseHelperArgs(argv: readonly string[]): HelperArgs {
   }
   const dataDir = find('data-dir')
   if (dataDir === null) throw new Error('helper needs exactly one --data-dir=... argument')
-  const zapretDir = find('zapret-dir')
-  const winwsSha256 = find('winws-sha256')?.toLowerCase() ?? null
   if (!path.isAbsolute(dataDir)) throw new Error('--data-dir must be an absolute path')
-  if ((zapretDir === null) !== (winwsSha256 === null)) throw new Error('helper needs --zapret-dir=... and --winws-sha256=... together, or neither')
+  const zapretDir = find('zapret-dir')
+  const zapretPin = find('zapret-pin')?.toLowerCase() ?? null
+  if (zapretPin === null && find('winws-sha256') !== null) return { dataDir, zapretDir: null, zapretPin: null, outdatedPin: true }
+  if ((zapretDir === null) !== (zapretPin === null)) throw new Error('helper needs --zapret-dir=... and --zapret-pin=... together, or neither')
   if (zapretDir !== null && !path.isAbsolute(zapretDir)) throw new Error('--zapret-dir must be an absolute path')
-  if (winwsSha256 !== null && !/^[0-9a-f]{64}$/.test(winwsSha256)) throw new Error('--winws-sha256 must be 64 hex characters')
-  return { dataDir, zapretDir, winwsSha256 }
+  if (zapretPin !== null && !/^[0-9a-f]{64}$/.test(zapretPin)) throw new Error('--zapret-pin must be 64 hex characters')
+  return { dataDir, zapretDir, zapretPin, outdatedPin: false }
 }
 
 /** `whoami /groups /fo csv /nh` lists S-1-16-12288 (High Mandatory Level) when elevated. */

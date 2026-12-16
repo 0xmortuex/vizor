@@ -1,8 +1,8 @@
 /**
  * What the elevated helper actually does for each allowed command.
  * Inputs were already schema-checked by the server; winws arguments are
- * re-validated against the allow-list and winws.exe must match the hash
- * pinned in the helper task (see verifyPinnedWinws).
+ * re-validated against the allow-list, and winws runs only from a verified
+ * admin-only copy of the files pinned in the helper task (see winwsGateDeps).
  */
 import { spawn, type ChildProcess } from 'node:child_process'
 import fs from 'node:fs'
@@ -11,10 +11,12 @@ import readline from 'node:readline'
 import path from 'node:path'
 import type { HelperCommand, HelperEvent, HelperResults, WinwsStatus } from '../main/helper/protocol'
 import type { FpsTestRaw } from '../shared/fps-diag'
-import { buildWinwsCommand, winwsExePath } from '../main/bypass/winws-args'
+import { MAX_WINWS_DATA_BYTES, prepareWinws, type WinwsGateDeps } from '../main/bypass/winws-gate'
+import { readFileNoLinks } from '../main/helper/safe-file'
+import { helperAdminRoot, secureAdminDir } from './admin-folder'
 import { listProcesses } from '../main/processes/list'
 import { ExecError, explainWindowsCode, runFile, runPowerShell } from '../main/exec'
-import { buildResetDnsScript, buildSetDnsScript } from '../main/network/dns'
+import { buildResetDnsScript, buildSetDnsScript, isOfferedDns } from '../main/network/dns'
 import { sha256File } from '../main/helper/setup'
 import {
   LIVE_SESSION_NAME,
@@ -69,6 +71,7 @@ import { readDpcTrace } from './etl-read'
 import { lockDownDirectory } from './presentmon-deps'
 // dpcdoc: end
 import { deleteAsHelper, nvCacheDir } from '../main/tools/cleaner' // shadercache
+import { deleteFileNoLinks } from '../main/helper/safe-file' // shadercache
 
 /** A live capture that is still silent after this long gets the trace-session check. */
 const NO_OUTPUT_CHECK_MS = 8000
@@ -88,27 +91,21 @@ export function describeLogmanFailure(err: unknown): string {
   return (err as Error).message
 }
 
-/**
- * The bypass gate: winws.exe in the PINNED Zapret folder must have the PINNED SHA-256. Both come
- * from the helper task's arguments, which only an elevated process can change (setup, or the
- * re-registration a Zapret import triggers with one admin prompt). Returns the pinned folder.
- */
-export function verifyPinnedWinws(zapretDir: string | null, winwsSha256: string | null): string {
-  if (zapretDir === null || winwsSha256 === null) {
-    throw new Error(
-      'No winws.exe is pinned in the admin helper, so it will not start the bypass. Import Zapret on the Bypass page ("Zapret in the app" > Zapret files); with the helper set up, the import pins the new winws.exe with one admin prompt.'
-    )
+/** The real disk operations behind the winws gate (src/main/bypass/winws-gate.ts holds the rules). */
+export function winwsGateDeps(targetRoot: string = path.join(helperAdminRoot(), 'zapret')): WinwsGateDeps {
+  return {
+    targetRoot,
+    list: (dir) => fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name),
+    exists: (file) => fs.existsSync(file),
+    copy: (from, to) => fs.copyFileSync(from, to),
+    rename: (from, to) => fs.renameSync(from, to),
+    remove: (file) => fs.rmSync(file, { force: true }),
+    removeDir: (dir) => fs.rmSync(dir, { recursive: true, force: true }),
+    writeFile: (file, data) => fs.writeFileSync(file, data),
+    sha256: sha256File,
+    secureDir: (dir) => secureAdminDir(dir, false),
+    readData: (file) => readFileNoLinks(file, MAX_WINWS_DATA_BYTES)
   }
-  const exe = winwsExePath(zapretDir)
-  if (!fs.existsSync(exe)) {
-    throw new Error(`The winws.exe pinned in the admin helper is missing (${exe}). Import Zapret again on the Bypass page.`)
-  }
-  if (sha256File(exe) !== winwsSha256) {
-    throw new Error(
-      'winws.exe differs from the file pinned in the admin helper. If you updated Zapret, import it again on the Bypass page (or run the helper setup again in Settings if you use your own Zapret folder).'
-    )
-  }
-  return zapretDir
 }
 
 /** Whether a PID is a running process (signal 0; EPERM means it exists). */
@@ -132,7 +129,12 @@ export const PRIORITY_VALUES: Record<PriorityLevel, number> = {
 export interface HandlerContext {
   /** Pinned in the helper task (only an elevated process can change it); both null when no Zapret was pinned. */
   zapretDir: string | null
-  winwsSha256: string | null
+  /** The pin of winws.exe and the libraries and drivers next to it (winws-gate manifestPin). */
+  zapretPin: string | null
+  /** The task carries an older version's winws-only pin: winws.start says to set the helper up again. */
+  outdatedPin?: boolean
+  /** Replaces the real winws gate's disk operations (tests). */
+  winwsGate?: WinwsGateDeps
   elevated: boolean
   emit: (event: HelperEvent) => void
   /** The helper's own log file (helper.log): every FPS capture line is written here as well, so a failure is readable from disk. */
@@ -209,7 +211,9 @@ const helperDeleteIo = {
     const s = await fs.promises.lstat(p)
     return { size: s.size, isFile: s.isFile(), isLink: s.isSymbolicLink() }
   },
-  unlink: (p: string) => fs.promises.unlink(p),
+  // Deleted through a handle checked not to be (or be reached through) a link or junction: closes the gap
+  // between deleteAsHelper's checks and the delete, in which NV_Cache or a folder above could be swapped.
+  unlink: (p: string) => Promise.resolve().then(() => void deleteFileNoLinks(p)),
   realpath: (p: string) => fs.realpathSync.native(p)
 }
 
@@ -295,6 +299,7 @@ export class HelperHandlers {
       }
       // boost2: end
       case 'dns.set':
+        if (!isOfferedDns(cmd.servers)) throw new Error(`refused: ${cmd.servers.join(', ')} is not one of the DNS presets Vizor offers`)
         await runPowerShell(buildSetDnsScript(cmd.interfaceIndex, cmd.servers))
         return {}
       case 'dns.reset':
@@ -520,10 +525,15 @@ export class HelperHandlers {
     if (others.length > 0) {
       throw new Error(`winws.exe is already running outside the app (PID ${others.map((p) => p.pid).join(', ')}); not starting a second one`)
     }
-    // Checked right before the start, against the pin in the helper task (not against anything the app sends).
-    const zapretDir = verifyPinnedWinws(this.ctx.zapretDir, this.ctx.winwsSha256)
-    const cmd = buildWinwsCommand(zapretDir, args)
-    const child = spawn(cmd.exe, cmd.args, { cwd: cmd.cwd, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+    // Checked right before the start, against the pin in the helper task (not against anything the app sends),
+    // on the admin-only copy that is then run.
+    const pin = { zapretDir: this.ctx.zapretDir, zapretPin: this.ctx.zapretPin, outdated: this.ctx.outdatedPin === true }
+    const cmd = await prepareWinws(this.ctx.winwsGate ?? winwsGateDeps(), pin, args)
+    this.ctx.log?.(`winws: running the verified copy ${cmd.exe}`)
+    // A library winws does not find next to it must not be looked for in the user's PATH folders.
+    const systemRoot = process.env['SystemRoot'] ?? 'C:\\Windows'
+    const env = { ...process.env, PATH: `${path.join(systemRoot, 'System32')};${systemRoot}` }
+    const child = spawn(cmd.exe, cmd.args, { cwd: cmd.cwd, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
     await new Promise<void>((resolve, reject) => {
       child.once('spawn', () => resolve())
       child.once('error', reject)

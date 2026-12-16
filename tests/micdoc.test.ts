@@ -211,7 +211,7 @@ describe('the helper\'s audio.restartServices', () => {
     const logs: string[] = []
     const h = new HelperHandlers({
       zapretDir: null,
-      winwsSha256: null,
+      zapretPin: null,
       elevated: true,
       emit: () => undefined,
       log: (l) => logs.push(l),

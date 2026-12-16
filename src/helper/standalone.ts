@@ -79,7 +79,12 @@ export async function runStandaloneBypass(args: HelperArgs, profileId: string, d
       await finish(1, 'unknown profile')
       return
     }
-    if (args.zapretDir === null || args.winwsSha256 === null) {
+    if (args.outdatedPin) {
+      log.error('this sign-in task was made by an older version of Vizor, which pinned only winws.exe; set up the admin helper again in Settings, then turn autostart off and on again')
+      await finish(1, 'outdated pin')
+      return
+    }
+    if (args.zapretDir === null || args.zapretPin === null) {
       log.error('no winws.exe is pinned in this task; import Zapret in the app, then turn autostart off and on again')
       await finish(1, 'no winws pinned')
       return
@@ -104,7 +109,7 @@ export async function runStandaloneBypass(args: HelperArgs, profileId: string, d
         else if (lines === MAX_LOGGED_WINWS_LINES + 1) log.info('winws output continues; further lines are not logged')
       } else if (e.type === 'winws.exit') resolveExit(e.code)
     }
-    actions = deps.createActions({ zapretDir: args.zapretDir, winwsSha256: args.winwsSha256, elevated, emit })
+    actions = deps.createActions({ zapretDir: args.zapretDir, zapretPin: args.zapretPin, elevated, emit, log: (line) => log.info(line) })
     const started = await actions.handle({ type: 'winws.start', args: profile.args })
     const pid = (started as { pid?: number }).pid
     log.info(`winws started with profile "${profile.name}"${pid ? ` (PID ${pid})` : ''}; staying alive as its owner`)

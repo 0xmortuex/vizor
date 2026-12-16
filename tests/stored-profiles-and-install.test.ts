@@ -4,6 +4,7 @@
  * elevated task (the launch spec: which program, which folder, which winws.exe hash).
  * Nothing here elevates, starts a task or touches the registry: only the pure parts are driven.
  */
+import { manifestPin } from '../src/main/bypass/winws-gate'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -58,6 +59,14 @@ describe('the profiles the helper reads at logon', () => {
     expect(() => readStoredProfiles(dir)).toThrow(/bypassProfiles\.0/)
   })
 
+  it('a data.json that is a link to another file is not read (the helper runs as admin)', () => {
+    const dir = tmp()
+    const other = path.join(dir, 'elsewhere.json')
+    fs.writeFileSync(other, JSON.stringify(legacyDefaultData()))
+    fs.linkSync(other, path.join(dir, 'data.json'))
+    expect(() => readStoredProfiles(dir)).toThrow(/hard link/)
+  })
+
   it('more profiles than the app allows raises', () => {
     const dir = tmp()
     const p = legacyDefaultData().bypassProfiles[0]
@@ -82,7 +91,7 @@ describe('the helper launch spec the install button uses', () => {
   it('sets up without Zapret: no winws.exe in the folder means no pin, and the task carries no Zapret arguments', () => {
     const zapret = tmp() // empty, like a fresh install's own (not yet imported) copy
     const spec = helperLaunchSpec(ctx(zapret))
-    expect(spec).toMatchObject({ zapretDir: null, winwsSha256: null, exePath: 'C:\\Apps\\Vizor\\Vizor.exe' })
+    expect(spec).toMatchObject({ zapretDir: null, zapretPin: null, exePath: 'C:\\Apps\\Vizor\\Vizor.exe' })
     const args = buildHelperArguments(spec)
     expect(args).toContain('--admin-helper')
     expect(args).not.toContain('--zapret-dir')
@@ -91,7 +100,7 @@ describe('the helper launch spec the install button uses', () => {
   })
 
   it('the folder from a fresh install that does not exist at all is fine too', () => {
-    expect(helperLaunchSpec(ctx(path.join(tmp(), 'zapret'))).winwsSha256).toBeNull()
+    expect(helperLaunchSpec(ctx(path.join(tmp(), 'zapret'))).zapretPin).toBeNull()
   })
 
   it('pins the winws.exe confirmed at import when the file still matches it', () => {
@@ -99,7 +108,7 @@ describe('the helper launch spec the install button uses', () => {
     const exe = winwsExePath(zapret)
     fs.mkdirSync(path.dirname(exe), { recursive: true })
     fs.writeFileSync(exe, 'imported winws')
-    expect(helperLaunchSpec(ctx(zapret, { importedWinwsSha256: sha('imported winws') })).winwsSha256).toBe(sha('imported winws'))
+    expect(helperLaunchSpec(ctx(zapret, { importedWinwsSha256: sha('imported winws') })).zapretPin).toBe(manifestPin([{ name: 'winws.exe', sha256: sha('imported winws') }]))
   })
 
   it('refuses to pin a winws.exe that differs from the one confirmed at import', () => {
@@ -115,13 +124,18 @@ describe('the helper launch spec the install button uses', () => {
     expect(() => helperLaunchSpec(ctx(zapret, { importedWinwsSha256: sha('imported winws') }))).toThrow(/missing from the app's Zapret copy/)
   })
 
-  it('carries the SHA-256 of the winws.exe that is there, so a swapped file is caught by the helper', () => {
+  it('carries the pin of winws.exe and every library and driver next to it, so a swapped file is caught by the helper', () => {
     const zapret = tmp()
     const exe = winwsExePath(zapret)
     fs.mkdirSync(path.dirname(exe), { recursive: true })
     fs.writeFileSync(exe, 'pretend winws')
+    fs.writeFileSync(path.join(path.dirname(exe), 'WinDivert.dll'), 'pretend dll')
+    fs.writeFileSync(path.join(path.dirname(exe), 'list.txt'), 'not pinned: data')
     const spec = helperLaunchSpec(ctx(zapret))
-    expect(spec.winwsSha256).toBe(crypto.createHash('sha256').update('pretend winws').digest('hex'))
+    const h = (text: string): string => crypto.createHash('sha256').update(text).digest('hex')
+    expect(spec.zapretPin).toBe(manifestPin([{ name: 'winws.exe', sha256: h('pretend winws') }, { name: 'WinDivert.dll', sha256: h('pretend dll') }]))
+    fs.writeFileSync(path.join(path.dirname(exe), 'WinDivert.dll'), 'swapped dll')
+    expect(helperLaunchSpec(ctx(zapret)).zapretPin).not.toBe(spec.zapretPin)
     expect(spec.zapretDir).toBe(zapret)
     expect(spec.exePath).toBe('C:\\Apps\\Vizor\\Vizor.exe')
   })

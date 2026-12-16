@@ -330,6 +330,18 @@ export const bypass = {
   // src/main/zapret/autostart.ts
   'autostartMain.noProfile': 'There is no stored bypass profile "{id}", so it cannot be started at sign-in.',
   'autostartMain.noPin': 'No winws.exe is pinned in the admin helper, so the bypass cannot be started at sign-in. Import Zapret on the Bypass page first.',
+  'autostartMain.outdatedPin':
+    'This sign-in task was made by an older version of Vizor, which pinned only winws.exe, so the bypass will not start at sign-in. Set up the admin helper again in Settings, then turn autostart off and on again.',
+  'gate.noPin':
+    'No winws.exe is pinned in the admin helper, so it will not start the bypass. Import Zapret on the Bypass page ("Zapret in the app" > Zapret files); with the helper set up, the import pins the new files with one admin prompt.',
+  'gate.outdatedPin':
+    'The admin helper was set up by an older version of Vizor, which pinned only winws.exe. This version checks every file winws loads, so it will not start the bypass until the helper is set up again: Settings > Admin helper > Set up again (one admin prompt). If you use bypass autostart, turn it off and on again afterwards.',
+  'gate.missing': 'winws.exe is missing from the Zapret folder pinned in the admin helper ({exe}). Import Zapret again on the Bypass page.',
+  'gate.changed':
+    'The Zapret files in {dir} (winws.exe or a library or driver next to it) differ from the ones pinned in the admin helper, so it will not start the bypass. If you updated Zapret, import it again on the Bypass page (or run the helper setup again in Settings if you use your own Zapret folder).',
+  'gate.copyChanged':
+    'The admin helper copied the Zapret files into its own folder, but the copy {file} does not match the pinned file, so it will not start the bypass. Try again; if it repeats, run the helper setup again in Settings.',
+  'gate.dataRefused': 'The admin helper will not give winws the file of --{option} ({file}): {error}',
   'autostartMain.notCreated': 'schtasks finished but the bypass task does not exist.',
   'autostartMain.notRemoved': 'The task "{task}" still exists after removal.',
   'autostartMain.unreadable': 'Could not read the task: {error}',

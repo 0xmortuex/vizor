@@ -318,6 +318,18 @@ export const bypass = {
 
   'autostartMain.noProfile': '"{id}" adlı kayıtlı bir Bypass profili yok, bu yüzden oturum açılışında başlatılamaz.',
   'autostartMain.noPin': 'Yönetici yardımcısında sabitlenmiş bir winws.exe yok, bu yüzden Bypass oturum açılışında başlatılamaz. Önce Bypass sayfasında Zapret\'i içe aktarın.',
+  'autostartMain.outdatedPin':
+    'Bu oturum açma görevi Vizor\'un yalnızca winws.exe\'yi sabitleyen eski bir sürümüyle oluşturulmuş, bu yüzden Bypass oturum açılışında başlamaz. Ayarlar\'da yönetici yardımcısını yeniden kurun, ardından otomatik başlatmayı kapatıp yeniden açın.',
+  'gate.noPin':
+    'Yönetici yardımcısında sabitlenmiş bir winws.exe yok, bu yüzden Bypass\'ı başlatmaz. Bypass sayfasında Zapret\'i içe aktarın ("Uygulamadaki Zapret" > Zapret dosyaları); yardımcı kuruluysa içe aktarma yeni dosyaları tek bir yönetici onayıyla sabitler.',
+  'gate.outdatedPin':
+    'Yönetici yardımcısı Vizor\'un yalnızca winws.exe\'yi sabitleyen eski bir sürümüyle kurulmuş. Bu sürüm winws\'in yüklediği her dosyayı denetler; yardımcı yeniden kurulana kadar Bypass\'ı başlatmaz: Ayarlar > Yönetici yardımcısı > Yeniden kur (tek yönetici onayı). Bypass otomatik başlatmayı kullanıyorsanız ardından kapatıp yeniden açın.',
+  'gate.missing': 'Yönetici yardımcısında sabitlenmiş Zapret klasöründe winws.exe yok ({exe}). Bypass sayfasında Zapret\'i yeniden içe aktarın.',
+  'gate.changed':
+    '{dir} içindeki Zapret dosyaları (winws.exe ya da yanındaki bir kütüphane veya sürücü) yönetici yardımcısında sabitlenenlerden farklı, bu yüzden Bypass başlatılmıyor. Zapret\'i güncellediyseniz Bypass sayfasında yeniden içe aktarın (kendi Zapret klasörünüzü kullanıyorsanız Ayarlar\'da yardımcı kurulumunu yeniden çalıştırın).',
+  'gate.copyChanged':
+    'Yönetici yardımcısı Zapret dosyalarını kendi klasörüne kopyaladı, ancak {file} kopyası sabitlenen dosyayla eşleşmiyor, bu yüzden Bypass başlatılmıyor. Yeniden deneyin; tekrarlarsa Ayarlar\'da yardımcı kurulumunu yeniden çalıştırın.',
+  'gate.dataRefused': 'Yönetici yardımcısı --{option} dosyasını ({file}) winws\'e vermiyor: {error}',
   'autostartMain.notCreated': 'schtasks bitti ama Bypass görevi yok.',
   'autostartMain.notRemoved': '"{task}" görevi kaldırıldıktan sonra hâlâ duruyor.',
   'autostartMain.unreadable': 'Görev okunamadı: {error}',

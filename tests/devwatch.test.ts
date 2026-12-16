@@ -115,7 +115,7 @@ describe('the helper command usbpower.set', () => {
   })
 
   function handlers(run: (script: string) => Promise<string>): HelperHandlers {
-    return new HelperHandlers({ zapretDir: null, winwsSha256: null, elevated: true, emit: () => undefined, usbPowerRun: run })
+    return new HelperHandlers({ zapretDir: null, zapretPin: null, elevated: true, emit: () => undefined, usbPowerRun: run })
   }
 
   it('runs only the fixed script for that id and returns what it read back', async () => {
