@@ -367,6 +367,11 @@ import { MicDocService, FIXTURE_REPORT, fakeRestartServices } from './micdoc/ser
 import { createMicDocHandlers } from './micdoc/handlers'
 import { ENDPOINT_SCAN_SCRIPT, fixtureScan, parseEndpointScan } from './micdoc/endpoint'
 // micdoc: end (imports)
+// mousecheck: begin (imports)
+import { MouseCheckService } from './mousecheck/service'
+import { createMouseCheckHandlers } from './mousecheck/handlers'
+import { MOUSECHECK_FILE } from '../shared/mousecheck'
+// mousecheck: end (imports)
 // dashwarn: begin (imports)
 import { BypassAutoService } from './bypass-auto/service'
 import { createBypassAutoHandlers } from './bypass-auto/handlers'
@@ -2449,6 +2454,14 @@ export async function startApp(): Promise<void> {
     log: (line) => helperLog.info(line)
   })
   // drift: end
+  // mousecheck: begin (the last mouse test, measured in the renderer; controllers read through XInput, read only. Safe mode: no controller)
+  const mouseCheck = new MouseCheckService({
+    filePath: path.join(dataDir, MOUSECHECK_FILE),
+    pads: safeMode ? new FakePadSource() : new XInputPadSource(),
+    now: () => new Date(),
+    log: (line) => helperLog.info(line)
+  })
+  // mousecheck: end
   // doctor: begin
   // Read-only checks, backup/restore of the app's own data files and a masked diagnostics report.
   // VIZOR_DOCTOR_DIR (safe mode only) replaces the file dialogs: reports and backups are written to / read from that folder.
@@ -2558,6 +2571,7 @@ export async function startApp(): Promise<void> {
         if (micDoc === null) throw new Error('micdoc: not started yet')
         return micDoc.doctorCheck()
       }, // micdoc
+      mouseCheck: () => mouseCheck.doctorCheck(), // mousecheck
       ...(dataMove ? { dataFolder: () => dataDirCheck(dataMove) } : {}), // rename
       autoBackup: () => autoBackup.doctorCheck(), // autobackup
       freeSpace: () => {
@@ -3821,6 +3835,7 @@ export async function startApp(): Promise<void> {
       await shell.openExternal('ms-settings:sound')
     }),
     // micdoc: end
+    ...createMouseCheckHandlers(mouseCheck), // mousecheck: handlers
     ...createBypassAutoHandlers(bypassAutoService), // dashwarn: handlers
     ...createBackupHandlers(settingsBackup), // backup: handlers
     ...createAutoBackupHandlers(autoBackup), // autobackup: handlers

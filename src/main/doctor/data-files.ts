@@ -81,6 +81,7 @@ import { DISPLAY_FILE, DISPLAY_FILE_VERSION, displayFileSchema, NOTIFICATIONS_FI
 import { NL_FILE, NL_FILE_VERSION, nlFileSchema } from '../../shared/nlcontrol' // nlcontrol
 import { RECAP_FILE, RECAP_FILE_VERSION, recapFileSchema } from '../../shared/recap' // recap
 import { DEVWATCH_FILE, DEVWATCH_FILE_VERSION, devWatchFileSchema, isFixInEffect } from '../../shared/devwatch' // devwatch
+import { MOUSECHECK_FILE, MOUSECHECK_FILE_VERSION, mouseCheckFileSchema } from '../../shared/mousecheck' // mousecheck
 import { OLDAPP_FILE, OLDAPP_FILE_VERSION, oldAppFileSchema } from '../../shared/oldapp' // oldapp
 import { DRIVER_FILE, DRIVER_FILE_VERSION, driverFileSchema } from '../../shared/driver' // driver
 import { AUTO_BACKUP_FILE, AUTO_BACKUP_FILE_VERSION, autoBackupFileSchema } from '../../shared/auto-backup' // autobackup
@@ -962,6 +963,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // devwatch: end
+  // mousecheck: begin
+  {
+    name: MOUSECHECK_FILE,
+    get label(): string {
+      return t('mousecheck.files.label')
+    },
+    required: false,
+    currentVersion: MOUSECHECK_FILE_VERSION,
+    describe(_v, raw) {
+      const d = mouseCheckFileSchema.parse(raw)
+      return [d.last ? t('mousecheck.files.last', { hz: d.last.hz }) : t('mousecheck.files.none')]
+    }
+  },
+  // mousecheck: end
   // oldapp: begin
   {
     name: OLDAPP_FILE,

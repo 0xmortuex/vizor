@@ -49,6 +49,7 @@ import { screenIpcArgSchemas } from './screen/ipc-schemas' // screen: import
 import { voiceFxIpcArgSchemas } from './voicefx/ipc-schemas' // voicefx: import
 import { teammatesIpcArgSchemas } from './teammates/handlers' // mate: import
 import { micdocIpcArgSchemas } from './micdoc/handlers' // micdoc: import
+import { mousecheckIpcArgSchemas } from './mousecheck/handlers' // mousecheck: import
 import { bypassAutoIpcArgSchemas } from './bypass-auto/handlers' // dashwarn
 import { pivotToolsIpcArgSchemas } from './pivottools/handlers' // pivottools
 import { sboIpcArgSchemas } from './sboverlay/ipc-schemas' // sboverlay: import
@@ -225,6 +226,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ...voiceFxIpcArgSchemas, // voicefx: registered here
   ...teammatesIpcArgSchemas, // mate: registered here
   ...micdocIpcArgSchemas, // micdoc: registered here
+  ...mousecheckIpcArgSchemas, // mousecheck: registered here
   ...bypassAutoIpcArgSchemas, // dashwarn: registered here
   ...pivotToolsIpcArgSchemas, // pivottools: registered here
   ...sboIpcArgSchemas, // sboverlay: registered here

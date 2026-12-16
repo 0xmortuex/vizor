@@ -4,7 +4,7 @@ import { requestSearchTab } from '../search/tabs'
 import { revealAnchor } from '../search/highlight'
 import { Page, PageHeader, PageHero, ReadyRing, Section, SubNavViews, type HeroTone, type SubView } from '../components/ds' // phealth; planc step 5: ReadyRing, Section
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Activity, Archive, Cpu, Headphones, History, Lock, RefreshCw, ScrollText, ShieldAlert, ShieldCheck, Stethoscope, TriangleAlert } from 'lucide-react' // phealth: group icons
+import { Activity, Archive, Cpu, Headphones, History, Lock, Mouse, RefreshCw, ScrollText, ShieldAlert, ShieldCheck, Stethoscope, TriangleAlert } from 'lucide-react' // phealth: group icons
 import { type CheckGroup, type CheckStatus, type DiagnosticsResult, type DoctorCheck, type DoctorReport } from '../../../shared/doctor'
 import { errorMessage, invoke, on } from '../api'
 import { useApp } from '../state'
@@ -26,6 +26,7 @@ import { MsiModeCard } from './msimode/MsiModeCard' // msimode
 import { BackupCard } from './backup/BackupCard' // backup
 import { DriftCard } from './drift/DriftCard' // drift
 import { DpcDocCard } from './dpcdoc/DpcDocCard' // dpcdoc
+import { MouseCheckView } from './mousecheck/MouseCheckView' // mousecheck
 import './doctor.css'
 
 const STATUS_TONE: Record<CheckStatus, 'ok' | 'warn' | 'danger'> = { pass: 'ok', warn: 'warn', fail: 'danger' }
@@ -255,6 +256,7 @@ export function DoctorPage(): ReactNode {
         </div>
       )
     },
+    { id: 'mouse', label: t('mousecheck.view.label'), sub: t('mousecheck.view.sub'), icon: Mouse, content: <MouseCheckView /> }, // mousecheck
     {
       id: 'pc',
       label: t('phealth.doc.view.pc'),

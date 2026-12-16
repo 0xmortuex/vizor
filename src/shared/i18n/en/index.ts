@@ -74,6 +74,7 @@ import { footeq } from './footeq' // footeq
 import { hpeq } from './hpeq' // hpeq
 import { drift } from './drift' // drift
 import { micdoc } from './micdoc' // micdoc
+import { mousecheck } from './mousecheck' // mousecheck
 import { pivotlook } from './pivotlook' // pivotlook
 import { pivottools } from './pivottools' // pivottools
 import { dashwarn } from './dashwarn' // dashwarn
@@ -155,6 +156,7 @@ export const en = {
   limiter, // limiter
   bound, // bound
   micdoc, // micdoc
+  mousecheck, // mousecheck
   footeq, // footeq
   hpeq, // hpeq
   drift, // drift

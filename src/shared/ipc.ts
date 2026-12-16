@@ -1358,6 +1358,21 @@ export interface EventMap {
   'micdoc:state': MicDocState
 }
 // micdoc: end (types)
+// mousecheck: begin (types; Doctor › Mouse & controller)
+import type { MouseCheckState, MouseRate } from './mousecheck'
+
+export interface InvokeMap {
+  /** The last mouse test (mouse-check.json). */
+  'mousecheck:get': { args: []; result: MouseCheckState }
+  /** Keep a mouse test measured in the renderer (the time is stamped by main). */
+  'mousecheck:save': { args: [rate: MouseRate]; result: MouseCheckState }
+  /** The XInput slots (0-3) with a controller connected; raises when XInput cannot be read. */
+  'mousecheck:pads': { args: []; result: number[] }
+}
+
+export const MOUSECHECK_INVOKE_CHANNELS = ['mousecheck:get', 'mousecheck:save', 'mousecheck:pads'] as const satisfies readonly (keyof InvokeMap)[]
+export type MouseCheckChannel = (typeof MOUSECHECK_INVOKE_CHANNELS)[number]
+// mousecheck: end (types)
 
 // dashwarn: begin (types; the bypass starts while Roblox or Discord runs, src/shared/bypass-auto.ts)
 import type { BypassAutoPatch, BypassAutoState } from './bypass-auto'
@@ -1903,6 +1918,7 @@ export const INVOKE_CHANNELS = [
   ...TEAMMATES_INVOKE_CHANNELS, // mate: registered here
   ...DRIFT_INVOKE_CHANNELS, // drift: registered here
   ...MICDOC_INVOKE_CHANNELS, // micdoc: registered here
+  ...MOUSECHECK_INVOKE_CHANNELS, // mousecheck: registered here
   ...BYPASSAUTO_INVOKE_CHANNELS, // dashwarn: registered here
   ...PIVOTTOOLS_INVOKE_CHANNELS, // pivottools: registered here
   // sounds: begin
