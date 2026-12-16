@@ -210,3 +210,49 @@ describe('a damaged or newer file', () => {
     expect(open().snapshot().loadError).toMatch(/sessions\.0\./)
   })
 })
+
+// startfail: begin
+describe('a game that did not start', () => {
+  const info = { at: new Date(T0).toISOString(), bits: 32 as const, missing: [{ dll: 'vcruntime140.dll', runtime: 'vc2015' as const }] }
+  function openWith(over: Partial<ConstructorParameters<typeof SessionsService>[0]>): SessionsService {
+    return new SessionsService({ filePath: file, safeMode: false, now: () => t, newId: () => `s-${seq++}`, emit: (s) => emitted.push(s), chooseExportPath: async () => null, ...over })
+  }
+  const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 0))
+
+  it('keeps what is missing on the session and tells, with the path read at the start', async () => {
+    const seen: (string | null)[] = []
+    const told: string[] = []
+    const s = openWith({
+      exePathAtStart: async () => 'C:\\g\\roblox.exe',
+      findStartFail: async (_rec, p) => {
+        seen.push(p)
+        return info
+      },
+      onStartFail: (rec) => told.push(rec.startFail?.missing[0]?.dll ?? '')
+    })
+    s.gameStarted(game(), emptyApplied())
+    t += 3000
+    s.gameExited(game(), emptyApplied(), [])
+    await settle()
+    expect(seen).toEqual(['C:\\g\\roblox.exe'])
+    expect(told).toEqual(['vcruntime140.dll'])
+    expect(s.snapshot().sessions[0]?.startFail).toEqual(info)
+    expect(JSON.parse(fs.readFileSync(file, 'utf8')).sessions[0].startFail).toEqual(info)
+  })
+
+  it('nothing found = nothing kept; a failed check is raised', async () => {
+    const problems: string[] = []
+    const s = openWith({ findStartFail: async () => null, reportProblem: (m) => problems.push(m) })
+    s.gameStarted(game(), emptyApplied())
+    s.gameExited(game(), emptyApplied(), [])
+    await settle()
+    expect(s.snapshot().sessions[0]?.startFail).toBeUndefined()
+    const bad = openWith({ exePathAtStart: () => Promise.reject(new Error('no access')), findStartFail: () => Promise.reject(new Error('bad exe')), reportProblem: (m) => problems.push(m) })
+    bad.gameStarted(game(), emptyApplied())
+    bad.gameExited(game(), emptyApplied(), [])
+    await settle()
+    expect(problems.join('\n')).toMatch(/no access/)
+    expect(problems.join('\n')).toMatch(/bad exe/)
+  })
+})
+// startfail: end

@@ -45,6 +45,7 @@ import type { IspReportOptions, IspReportResult, IspSnapshot, RouteRequest, Rout
 // sessions: begin
 import type { QuickActionId, QuickOwnId, QuickState } from './quick-actions'
 import type { SessionsSnapshot } from './sessions'
+import type { Bits, Runtime } from './startfail' // startfail
 import type { RegressionReport } from './regression' // regress
 import type { Forecast } from './forecast' // forecast
 // sessions: end
@@ -1640,6 +1641,8 @@ export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMa
   'sessions:verifyTarget': { args: [string]; result: VerifyAction | null }
   /** verify: open it (sessionId). Raises when there is none, and in safe mode. */
   'sessions:verifyFiles': { args: [string]; result: void }
+  /** startfail: open Microsoft's download page for a runtime package (runtime, bits). Raises in safe mode. */
+  'sessions:installRuntime': { args: [Runtime, Bits]; result: void }
   // sessions: end
   // diary: begin
   /** The Play Diary: notes, tags, feels and the facts read when sessions started (diary.json). */
@@ -2023,6 +2026,7 @@ export const INVOKE_CHANNELS = [
   'sessions:resetBroken',
   'sessions:verifyTarget', // verify
   'sessions:verifyFiles', // verify
+  'sessions:installRuntime', // startfail
   // sessions: end
   // diary: begin
   'diary:get',

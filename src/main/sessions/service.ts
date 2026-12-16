@@ -32,6 +32,7 @@ import { VersionedStore, type VersionedFileSpec } from '../versioned-store'
 import { recoverSessions, SessionTracker } from './tracker'
 import { isEmptyContext } from './context' // regress
 import { firstOnDriver, newDriverFor, type CrashInfo } from '../../shared/crash' // crash
+import type { StartFailInfo } from '../../shared/startfail' // startfail
 
 /** Upgrade steps from older sessions.json versions. */
 export const SESSIONS_MIGRATIONS: Record<number, (raw: unknown) => unknown> = {
@@ -117,6 +118,14 @@ export interface SessionsDeps {
   /** A crash was kept on this session. `firstSinceDriver`: its first crash since the graphics driver changed to this version. */
   onCrash?: (rec: SessionRecord, firstSinceDriver: string | null) => void,
   // crash: end
+  // startfail: begin
+  /** The running game's program path, read once at its start (the program may be gone when its session ends). */
+  exePathAtStart?: (game: GameProfile) => Promise<string | null>
+  /** Whether a game that just exited could not start for want of DLLs (read only), or null. */
+  findStartFail?: (rec: SessionRecord, exePath: string | null) => Promise<StartFailInfo | null>
+  /** A start failure was kept on this session. */
+  onStartFail?: (rec: SessionRecord) => void
+  // startfail: end
   /** warmup: a game started; true when its session is a warm-up (first after a shader clean or driver change). */
   warmupStart?: (game: GameProfile) => boolean
 }
@@ -131,6 +140,8 @@ export class SessionsService {
   private readonly contexts = new Map<string, SessionContext>()
   /** warmup: the running games whose session is a warm-up. */
   private readonly warmups = new Set<string>()
+  /** startfail: each running game's program path, as read at its start. */
+  private readonly startPaths = new Map<string, Promise<string | null>>()
 
   constructor(private readonly d: SessionsDeps) {
     this.store = VersionedStore.open(d.filePath, SESSIONS_SPEC)
@@ -175,6 +186,17 @@ export class SessionsService {
   gameStarted(game: GameProfile, applied: Applied): void {
     if (!this.tracker.start({ gameId: game.id, gameName: game.name, exe: game.exe }, applied)) return
     this.persist()
+    // startfail: the path is read now, while the program still runs; a failure is raised and the check skipped
+    const readPath = this.d.exePathAtStart
+    if (readPath) {
+      this.startPaths.set(
+        game.id,
+        readPath(game).catch((err: unknown) => {
+          this.d.reportProblem?.(t('sessions.startfail.failed', { detail: err instanceof Error ? err.message : String(err) }))
+          return null
+        })
+      )
+    }
     // warmup: asked once at the start; a failure is raised to the owner and the session is not marked
     if (this.d.warmupStart) {
       try {
@@ -209,7 +231,29 @@ export class SessionsService {
     const done = this.withContext(rec) // regress
     this.persist([done])
     this.lookForCrash(done) // crash
+    this.lookForStartFail(done) // startfail
   }
+
+  // startfail: begin
+  /** After the session is saved: a game that closed right after starting is checked for missing DLLs, kept on the session. */
+  private lookForStartFail(rec: SessionRecord): void {
+    const exePath = this.startPaths.get(rec.gameId) ?? Promise.resolve(null)
+    this.startPaths.delete(rec.gameId)
+    const find = this.d.findStartFail
+    if (!find) return
+    void exePath
+      .then((p) => find(rec, p))
+      .then((startFail) => {
+        if (!startFail) return
+        const s = this.store.get().sessions.find((x) => x.id === rec.id)
+        if (!s) return // the history was cleared meanwhile
+        this.store.update((f) => ({ ...f, sessions: f.sessions.map((x) => (x.id === rec.id ? { ...x, startFail } : x)) }))
+        this.d.emit(this.snapshot())
+        this.d.onStartFail?.({ ...s, startFail })
+      })
+      .catch((err: unknown) => this.d.reportProblem?.(t('sessions.startfail.failed', { detail: err instanceof Error ? err.message : String(err) })))
+  }
+  // startfail: end
 
   // crash: begin
   /** After the session is saved: ask Windows whether the game crashed, and keep what failed on the session. */
@@ -236,6 +280,7 @@ export class SessionsService {
   /** The app is quitting: every running game's session ends here, after everything was restored. */
   shutdown(problems: readonly string[], summaryFor?: (exe: string) => SessionSummary | null): void {
     const closed = this.tracker.endAll('app-quit', problems, summaryFor, (gameId) => this.takeIncidents(gameId))
+    this.startPaths.clear() // startfail: an app quit is never a start failure
     if (closed.length > 0) this.persist(closed.map((r) => this.withContext(r))) // regress
   }
 

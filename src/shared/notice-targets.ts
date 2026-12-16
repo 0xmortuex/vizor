@@ -29,6 +29,7 @@ export type NoticeAbout =
   | 'shader-driver' // shaderdriver: a new graphics driver; the old shader caches wait in the Cleaner
   | 'crash' // crash: a game crashed; the click opens its session in Sessions › History
   | 'shader-warmup' // warmup: a game's first launch after a shader clean or a driver update (its session is a warm-up)
+  | 'start-fail' // startfail: a game closed right after starting and needs a Microsoft runtime; the click opens its session
 
 export interface NoticeTarget {
   page: PageId
@@ -59,6 +60,7 @@ const TARGETS: Readonly<Record<NoticeAbout, { page: PageId; anchor?: string; per
   'shader-driver': { page: 'tools', anchor: 'p.devices.toolscleaner.tools.clean.junkTitle', perGame: false }, // shaderdriver: the note sits just above the junk card, which is always there
   crash: { page: 'sessions', perGame: false }, // crash: the click also names the session, which the page opens
   'shader-warmup': { page: 'sessions', perGame: false }, // warmup: the session gets the Warm-up chip in History
+  'start-fail': { page: 'sessions', perGame: false }, // startfail: the click also names the session, which the page opens
 }
 
 export const NOTICE_ABOUT = Object.keys(TARGETS) as NoticeAbout[]

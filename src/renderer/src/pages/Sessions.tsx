@@ -37,6 +37,7 @@ import { useI18n } from '../i18n'
 import './Sessions.css'
 import { WeeklyRecapCard } from './WeeklyRecapCard' // weekly
 import { causeAdvice, causeText, crashCause, crashDetails } from '../../../shared/crash' // crash
+import { missingText, runtimeName, runtimesOf, unknownDlls, type StartFailInfo } from '../../../shared/startfail' // startfail
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -108,6 +109,31 @@ function LeakRow({ note, streak }: { note: LeakNote; streak: number | null }): R
   )
 }
 // leak: end
+
+// startfail: begin
+/** Under the row of a game that did not start: what is missing, and Microsoft's installer for each known package. */
+function StartFailRow({ info }: { info: StartFailInfo }): ReactNode {
+  const { t } = useI18n()
+  const { run } = useApp()
+  const runtimes = runtimesOf(info)
+  const unknown = unknownDlls(info)
+  return (
+    <div className="sessions-startfail">
+      <div>
+        <div className="small">{t('sessions.startfail.missing', { what: missingText(t, info) })}</div>
+        {unknown.length > 0 && <div className="muted small">{t('sessions.startfail.unknown', { files: unknown.join(', ') })}</div>}
+      </div>
+      {runtimes.map((r) => (
+        <span key={r} title={t('sessions.startfail.installTitle')}>
+          <AsyncButton size="small" variant="primary" onRun={() => run(t('sessions.startfail.installRun'), () => invoke('sessions:installRuntime', r, info.bits), t('sessions.startfail.opened'))}>
+            {runtimes.length === 1 ? t('sessions.startfail.install') : t('sessions.startfail.installWhat', { name: runtimeName(t, r, info.bits) })}
+          </AsyncButton>
+        </span>
+      ))}
+    </div>
+  )
+}
+// startfail: end
 
 function Detail({ s, onShare, openIncidentId = null, streak = null }: { s: SessionRecord; onShare: (s: SessionRecord) => void; openIncidentId?: string | null; streak?: number | null }): ReactNode { // lagwhy: openIncidentId; leak: streak
   const { t, locale } = useI18n()
@@ -528,7 +554,10 @@ export function SessionsPage(): ReactNode {
                         <li key={s.id} id={`sess-${s.id}`} className="sessions-row">
                           <button type="button" className="sessions-row-head" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : s.id)}>
                             {expanded ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
-                            <span className="sessions-game">{s.gameName}</span>
+                            <span className="sessions-game">
+                              {s.gameName}
+                              {s.startFail && <> <Badge tone="warn">{t('sessions.startfail.chip')}</Badge></>} {/* startfail: beside the name, as in the mockup */}
+                            </span>
                             <span className="sessions-when muted small">{when(s.startedAt)}</span>
                             <span className="sessions-dur mono">{durationText(t, s.durationMs)}</span>
                             <span className="sessions-on muted small">{parts.length === 0 ? t('sessions.nothingApplied') : appliedShort(t, s.applied).join(', ')}</span>
@@ -539,6 +568,7 @@ export function SessionsPage(): ReactNode {
                             {s.warmup && <span title={t('sessions.warmup.chipTitle')}><Badge>{t('sessions.warmup.chip')}</Badge></span>} {/* warmup */}
                             <RestoreBadge s={s} />
                           </button>
+                          {s.startFail && <StartFailRow info={s.startFail} />} {/* startfail */}
                           {expanded && <Detail s={s} onShare={setSharingSession} openIncidentId={focusIncident} streak={leakStreak(snapshot.sessions, s.id)} />} {/* lagwhy: openIncidentId; leak: streak */}
                         </li>
                       )

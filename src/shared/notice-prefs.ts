@@ -48,6 +48,7 @@ export const NOTICE_PREFS: Readonly<Record<NoticeAbout, NoticePref>> = {
   'shader-driver': { group: 'devices', safety: false }, // shaderdriver
   crash: { group: 'games', safety: false }, // crash
   'shader-warmup': { group: 'games', safety: false }, // warmup
+  'start-fail': { group: 'games', safety: false }, // startfail
 }
 
 export const noticePrefsSchema = z

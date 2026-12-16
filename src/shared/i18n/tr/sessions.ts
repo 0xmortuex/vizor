@@ -348,4 +348,26 @@ export const sessions = {
   'warmup.toastBody.driver': 'Ekran kartı sürücüsü güncellendikten sonra {game} ilk kez açıldı: birkaç dakika biraz takılma bekleyin.',
   'warmup.err': 'Gölgelendirici ısınma işareti okunamadı veya kaydedilemedi: {error}',
   // warmup: end
+  // startfail: begin
+  'startfail.chip': 'Açılmadı',
+  'startfail.missing': 'Eksik: {what}',
+  'startfail.install': 'Yükle',
+  'startfail.installWhat': '{name} yükle',
+  'startfail.installTitle': 'Microsoft’un indirme sayfasını açar. Vizor yükleyicileri kendisi indirmez veya çalıştırmaz.',
+  'startfail.installRun': 'Microsoft’un indirme sayfasını aç',
+  'startfail.opened': 'Microsoft’un indirme sayfası açıldı',
+  'startfail.unknown': 'Vizor, {files} dosyasının hangi yükleyiciyle geldiğini bilmiyor.',
+  'startfail.notice.title': '{game} açılır açılmaz kapandı',
+  'startfail.notice.body': '{what} gerekiyor ve yüklü değil.',
+  'startfail.notice.bodyUnknown': '{files} gerekiyor ve bu dosya eksik. Vizor hangi yükleyiciyle geldiğini bilmiyor.',
+  'startfail.notice.install': 'Microsoft’tan yükle',
+  'startfail.notice.notNow': 'Şimdi değil',
+  'startfail.pkg.vc2015': 'Visual C++ 2015–2022 ({bits} bit)',
+  'startfail.pkg.vc2013': 'Visual C++ 2013 ({bits} bit)',
+  'startfail.pkg.vc2012': 'Visual C++ 2012 ({bits} bit)',
+  'startfail.pkg.vc2010': 'Visual C++ 2010 ({bits} bit)',
+  'startfail.pkg.directx': 'DirectX Son Kullanıcı Çalışma Zamanı',
+  'startfail.failed': 'Açılış denetimi: oyun denetlenemedi: {detail}',
+  'startfail.openFailed': 'Microsoft’un indirme sayfası açılamadı: {detail}',
+  // startfail: end
 } satisfies AreaTranslation<typeof en>

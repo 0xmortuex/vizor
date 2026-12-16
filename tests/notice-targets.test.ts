@@ -57,10 +57,10 @@ describe('notification click targets', () => {
 
 describe('ToastKeeper', () => {
   function fake(): ToastLike & { fire(e: 'click' | 'failed', err?: string): void; shown: boolean } {
-    const handlers: Record<string, ((ev: unknown, err: string) => void)[]> = {}
+    const handlers: Record<string, ((ev: never, err: string) => void)[]> = {}
     return {
       shown: false,
-      on(e: string, l: (ev: unknown, err: string) => void) {
+      on(e: string, l: (ev: never, err: string) => void) {
         ;(handlers[e] ??= []).push(l)
         return this
       },
@@ -68,7 +68,7 @@ describe('ToastKeeper', () => {
         this.shown = true
       },
       fire(e, err) {
-        for (const l of handlers[e] ?? []) l({}, err ?? '')
+        for (const l of handlers[e] ?? []) l({} as never, err ?? '')
       }
     }
   }

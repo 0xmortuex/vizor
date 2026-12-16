@@ -68,6 +68,8 @@ export const notifprefs = {
   'kind.crash.desc': 'Bir oyun çöktükten hemen sonra: Windows’un çökme kaydına göre neyin hata verdiği. Ayrıntılar Oturumlar › Geçmiş’teki oturumda kalır.', // crash
   'kind.shader-warmup.title': 'Gölgelendiriciler yeniden oluşturuluyor', // warmup
   'kind.shader-warmup.desc': 'Bir oyun, gölgelendirici temizliğinden veya ekran kartı sürücüsü güncellemesinden sonra ilk kez açıldığında: birkaç dakika biraz takılma bekleyin.', // warmup
+  'kind.start-fail.title': 'Oyun açılır açılmaz kapandı', // startfail
+  'kind.start-fail.desc': 'Bir oyun, ihtiyaç duyduğu bir Microsoft dosyası (Visual C++, DirectX) yüklü olmadığı için açılır açılmaz kapandığında. Yükle, Microsoft’un indirme sayfasını açar.', // startfail
   'ex.boost-ready.title': 'Örnek oyun başladı: hızlandırma hazır',
   'ex.boost-ready.body': 'Bu bir örnektir. Oyunu hızlandırmak için Vizor\'u açıp Uygula\'ya basın.',
   'ex.profile.title': 'Örnek oyun: profil uygulandı',
@@ -110,6 +112,8 @@ export const notifprefs = {
   'ex.crash.body': 'Bu bir örnektir. Hata nvwgf2umx.dll içinde oluştu. Olası neden: NVIDIA ekran kartı sürücüsü.', // crash
   'ex.shader-warmup.title': 'Gölgelendiriciler yeniden oluşturuluyor', // warmup
   'ex.shader-warmup.body': 'Bu bir örnektir. Gölgelendirici temizliğinden sonraki ilk açılış: birkaç dakika biraz takılma bekleyin.', // warmup
+  'ex.start-fail.title': 'Örnek oyun açılır açılmaz kapandı', // startfail
+  'ex.start-fail.body': 'Bu bir örnektir. Visual C++ 2015–2022 (32 bit) gerekiyor ve yüklü değil.', // startfail
   'search.title': 'Bildirimler',
   'search.kw': 'bildirimler, bildirim, uyarılar, açılır pencere, sessiz, bildirimleri kapat, zil'
 } satisfies AreaTranslation<typeof en>

@@ -350,4 +350,26 @@ export const sessions = {
   'warmup.toastBody.driver': 'First launch of {game} after a graphics driver update: expect some stutter for a few minutes.',
   'warmup.err': 'The shader warm-up mark could not be read or saved: {error}',
   // warmup: end
+  // startfail: begin (plan I, Start A: a game that closed right after starting for want of a Microsoft runtime)
+  'startfail.chip': "Didn't start",
+  'startfail.missing': 'Missing: {what}',
+  'startfail.install': 'Install',
+  'startfail.installWhat': 'Install {name}',
+  'startfail.installTitle': "Opens Microsoft's download page. Vizor never downloads or runs installers itself.",
+  'startfail.installRun': "Open Microsoft's download page",
+  'startfail.opened': "Microsoft's download page opened",
+  'startfail.unknown': 'Vizor does not know which installer has {files}.',
+  'startfail.notice.title': '{game} closed right after starting',
+  'startfail.notice.body': 'It needs {what}, and that is not installed.',
+  'startfail.notice.bodyUnknown': 'It needs {files}, and that file is missing. Vizor does not know which installer has it.',
+  'startfail.notice.install': 'Install from Microsoft',
+  'startfail.notice.notNow': 'Not now',
+  'startfail.pkg.vc2015': 'Visual C++ 2015–2022 ({bits}-bit)',
+  'startfail.pkg.vc2013': 'Visual C++ 2013 ({bits}-bit)',
+  'startfail.pkg.vc2012': 'Visual C++ 2012 ({bits}-bit)',
+  'startfail.pkg.vc2010': 'Visual C++ 2010 ({bits}-bit)',
+  'startfail.pkg.directx': 'DirectX End-User Runtime',
+  'startfail.failed': 'Start check: the game could not be checked: {detail}',
+  'startfail.openFailed': "Microsoft's download page could not be opened: {detail}",
+  // startfail: end
 } as const satisfies AreaCatalog
