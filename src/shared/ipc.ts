@@ -1029,7 +1029,7 @@ export type DlPauseChannel = (typeof DLPAUSE_INVOKE_CHANNELS)[number]
 // dlpause: end (types)
 
 // saves: begin (types; merged into InvokeMap by this interface declaration)
-import type { FoundSaveGame, GameSaves, SaveFileKind, SavesListState, SavesSnapshot } from './saves'
+import type { GameSaves, SaveFileKind, SavesListState, SavesSnapshot } from './saves'
 
 export interface InvokeMap {
   /** Game save backups: the save list's state and the copies folder in use. */
@@ -1038,15 +1038,13 @@ export interface InvokeMap {
   'saves:loadList': { args: []; result: SavesListState }
   /** One game: its save folders found now and its copies. */
   'saves:game': { args: [string]; result: GameSaves }
-  /** The person's games whose save files are found now (the wizard step). Reads only. */
-  'saves:found': { args: []; result: FoundSaveGame[] }
   /** Pick the copies folder (a folder dialog). Null: cancelled. */
   'saves:pickFolder': { args: []; result: string | null }
   /** Put back the chosen kinds of a copy (game id, copy id, kinds): a safety copy of the files it overwrites first. Refused while the game runs. */
   'saves:restore': { args: [string, string, SaveFileKind[]]; result: GameSaves }
 }
 
-export const SAVES_INVOKE_CHANNELS = ['saves:get', 'saves:loadList', 'saves:game', 'saves:found', 'saves:pickFolder', 'saves:restore'] as const satisfies readonly (keyof InvokeMap)[]
+export const SAVES_INVOKE_CHANNELS = ['saves:get', 'saves:loadList', 'saves:game', 'saves:pickFolder', 'saves:restore'] as const satisfies readonly (keyof InvokeMap)[]
 export type SavesChannel = (typeof SAVES_INVOKE_CHANNELS)[number]
 // saves: end (types)
 

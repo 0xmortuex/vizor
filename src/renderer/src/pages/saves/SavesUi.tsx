@@ -7,13 +7,13 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { FolderOpen, HardDriveDownload, RotateCcw } from 'lucide-react'
 import type { GameProfile } from '../../../../shared/schemas'
 import { agoText } from '../../../../shared/battery'
-import { gameSaveChoice, KEEP_COPIES, savesOf, withGameSaveChoice, type FoundSaveGame, type GameSaveChoice, type GameSaves, type SaveFileKind, type SavesSettings, type SavesSnapshot } from '../../../../shared/saves'
+import { gameSaveChoice, savesOf, withGameSaveChoice, type GameSaveChoice, type GameSaves, type SaveFileKind, type SavesSettings, type SavesSnapshot } from '../../../../shared/saves'
 import type { Translate } from '../../../../shared/i18n'
 import { invoke } from '../../api'
 import { useI18n } from '../../i18n'
 import { useApp } from '../../state'
 import { nodeMark, withNodes } from '../../overlay-view'
-import { AsyncButton, Badge, Button, Card, CheckRow, Modal, Notice, Spinner, SwitchRow } from '../../components/ui'
+import { AsyncButton, Badge, Button, Card, CheckRow, Modal, Notice, SwitchRow } from '../../components/ui'
 import { Rows, Section, SettingRow } from '../../components/ds'
 
 type Fmt = ReturnType<typeof useI18n>['fmt']
@@ -60,50 +60,26 @@ function ChangeFolderButton({ current, onChanged }: { current: SavesSettings; on
 
 // ---------------------------------------------------------------------------------------------- the wizard step
 
+/** The save list is downloaded only after "Yes" (in the background; a failure is shown as a toast). */
 export function SavesWizardStep({ onAnswered }: { onAnswered: () => void }): ReactNode {
   const { data, run } = useApp()
-  const { t, fmt } = useI18n()
+  const { t } = useI18n()
   const [snap, reload] = useSavesSnapshot()
-  const [found, setFound] = useState<FoundSaveGame[] | null>(null)
-  const [failed, setFailed] = useState<string | null>(null)
   const current = savesOf(data.settings)
-
-  useEffect(() => {
-    let live = true
-    void (async () => {
-      try {
-        await invoke('saves:loadList')
-        const f = await invoke('saves:found')
-        if (live) setFound(f)
-      } catch (err) {
-        if (live) setFailed((err as Error).message)
-      }
-    })()
-    return () => {
-      live = false
-    }
-  }, [])
 
   const answer = async (on: boolean): Promise<void> => {
     const r = await run(t('saves.wizard.run'), () => invoke('settings:update', { saves: { ...current, on } }))
-    if (r) onAnswered()
+    if (!r) return
+    if (on) void run(t('saves.settings.loadRun'), () => invoke('saves:loadList'))
+    onAnswered()
   }
-  const names = found?.slice(0, 3).map((g) => g.name).join(', ') ?? ''
-  const shown = found && found.length > 3 ? t('saves.wizard.more', { names, n: found.length - 3 }) : names
 
   return (
     <div className="stack">
-      {failed && <Notice tone="danger" title={t('saves.wizard.listFailed')}>{failed}</Notice>}
       <Card>
         <Rows>
           <SettingRow title={t('saves.wizard.where')} desc={snap?.dirLabel ?? ''}>
             <ChangeFolderButton current={current} onChanged={reload} />
-          </SettingRow>
-          <SettingRow
-            title={t('saves.wizard.found')}
-            desc={found === null ? (failed ? '' : t('saves.wizard.looking')) : found.length === 0 ? t('saves.wizard.noneFound') : t('saves.wizard.foundList', { names: shown, size: sizeText(found.reduce((s, g) => s + g.bytes, 0) * KEEP_COPIES, t, fmt) })}
-          >
-            {found === null && !failed ? <Spinner label={t('saves.wizard.looking')} /> : <span />}
           </SettingRow>
         </Rows>
       </Card>
@@ -267,7 +243,17 @@ export function GameSavesSection({ game, running }: { game: GameProfile; running
               className="input"
               aria-label={t('saves.game.choice')}
               value={choice}
-              onChange={(e) => void save(t('saves.game.saveRun'), withGameSaveChoice(current, game.id, e.target.value as GameSaveChoice))}
+              onChange={(e) => {
+                const next = e.target.value as GameSaveChoice
+                void (async () => {
+                  await save(t('saves.game.saveRun'), withGameSaveChoice(current, game.id, next))
+                  // turned on for this game: the save list is downloaded now (when missing), as for the switch
+                  if (next === 'on') {
+                    await run(t('saves.settings.loadRun'), () => invoke('saves:loadList'))
+                    await load()
+                  }
+                })()
+              }}
             >
               <option value="follow">{t('saves.game.follow', { state: current.on ? t('saves.game.followOn') : t('saves.game.followOff') })}</option>
               <option value="on">{t('saves.game.on')}</option>

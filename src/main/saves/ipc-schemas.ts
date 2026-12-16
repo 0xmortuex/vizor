@@ -12,7 +12,6 @@ export const savesIpcArgSchemas: { [C in SavesChannel]: z.ZodType<InvokeMap[C]['
   'saves:get': none,
   'saves:loadList': none,
   'saves:game': z.tuple([id]),
-  'saves:found': none,
   'saves:pickFolder': none,
   'saves:restore': z.tuple([id, copyId, z.array(z.enum(SAVE_FILE_KINDS)).min(1).max(SAVE_FILE_KINDS.length)])
 }

@@ -24,6 +24,9 @@ export const KEEP_COPIES = 5
 export const MAX_SAVE_FILE_BYTES = 256 * 1024 * 1024
 /** A save folder with more files than this is refused as a whole: the entry is almost surely too broad. */
 export const MAX_SAVE_FILES = 20_000
+/** A search for a game's files that reads more folder entries than this, or goes deeper, is stopped (refused). */
+export const MAX_WALK_ENTRIES = 100_000
+export const MAX_WALK_DEPTH = 32
 /** The list is checked again at most this often (with the ETag, so an unchanged list is not downloaded again). */
 export const MANIFEST_REFRESH_MS = 7 * 24 * 60 * 60 * 1000
 
@@ -338,6 +341,21 @@ export function segmentMatcher(segment: string): (name: string) => boolean {
   return (n) => rx.test(n)
 }
 
+/**
+ * Is `file` (a full Windows path without "." or "..") one an expanded path matches, or inside a folder it
+ * matches? Case-insensitive; ** stands for any number of folders.
+ */
+export function insideSavePattern(file: string, expanded: string): boolean {
+  const f = file.replace(/\\/g, '/').split('/')
+  const p = expanded.split('/')
+  const from = (i: number, j: number): boolean => {
+    if (j === p.length) return true
+    if (p[j] === '**') return from(i, j + 1) || (i < f.length && from(i + 1, j))
+    return i < f.length && segmentMatcher(p[j] as string)(f[i] as string) && from(i + 1, j + 1)
+  }
+  return from(0, 0)
+}
+
 // ---------------------------------------------------------------------------------------------- copies
 
 /** What a copied file is: a save, or one of the game's settings files (Ludusavi tag `config`). */
@@ -431,12 +449,5 @@ export interface GameSaves {
   folders: string[]
   copies: SaveCopy[]
   /** Disk used by all kept copies. */
-  bytes: number
-}
-
-export interface FoundSaveGame {
-  gameId: string
-  name: string
-  /** Size of the save files now. */
   bytes: number
 }

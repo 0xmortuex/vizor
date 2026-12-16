@@ -1,13 +1,15 @@
 /**
  * saves: game save backups (rules and shapes: src/shared/saves.ts).
  *
- *  - The save list (Ludusavi manifest) is downloaded when asked for (the wizard step, turning the feature on),
+ *  - The save list (Ludusavi manifest) is downloaded when asked for (the wizard's Yes, turning the feature on),
  *    then refreshed at most weekly with its ETag; the parsed part is cached in the data folder.
  *  - After a session the game's save files are copied into <folder>\<game id>\<time>\ (first as "<time>.partial",
  *    renamed when complete); the newest KEEP_COPIES are kept, older ones are deleted only after a new copy finished.
  *  - The game's settings files (Ludusavi tag `config`) go into the same copies, each file marked save or settings.
- *  - A restore puts back the kinds the person ticked: first the files it will overwrite are copied (the safety
- *    copy), then the chosen files are copied back.
+ *  - A restore puts back the kinds the person ticked, only into the game's save and settings folders as the save
+ *    list gives them now: first the files it will overwrite are copied (the safety copy), then the chosen files
+ *    are copied back.
+ *  - Links and junctions are never followed or copied; a search that reads too much is stopped.
  *  - Never while the game runs. A copy whose record cannot be read is listed as a problem and never deleted.
  *
  * Safe mode never downloads: VIZOR_SAVES_MANIFEST_FIXTURE=<file.yaml> is read instead, every placeholder stands
@@ -26,11 +28,14 @@ import {
   DEFAULT_SAVES_FOLDER_NAME,
   expandSavePath,
   friendlyFolder,
+  insideSavePattern,
   literalPrefix,
   MANIFEST_REFRESH_MS,
   matchSaveEntry,
   MAX_SAVE_FILE_BYTES,
   MAX_SAVE_FILES,
+  MAX_WALK_DEPTH,
+  MAX_WALK_ENTRIES,
   parseLudusaviManifest,
   SAVE_COPY_FILE,
   saveCopyFileSchema,
@@ -40,7 +45,6 @@ import {
   savesOnFor,
   segmentMatcher,
   storedPathFor,
-  type FoundSaveGame,
   type GameSaves,
   type SaveCopy,
   type SaveCopyFile,
@@ -106,6 +110,12 @@ interface FoundFile {
   kind: SaveFileKind
 }
 
+/** One search for a game's files: the folder entries read so far (bounded by MAX_WALK_ENTRIES). */
+interface Walk {
+  game: string
+  entries: number
+}
+
 const errCode = (err: unknown): string | undefined => (err as NodeJS.ErrnoException).code
 
 async function lstatOrNull(p: string): Promise<fs.Stats | null> {
@@ -114,6 +124,17 @@ async function lstatOrNull(p: string): Promise<fs.Stats | null> {
   } catch (err) {
     if (errCode(err) === 'ENOENT' || errCode(err) === 'ENOTDIR') return null
     throw err
+  }
+}
+
+/** The real path of `p` (links and junctions resolved); for a path that does not exist, its nearest existing folder's plus the rest. */
+async function realPathOf(p: string): Promise<string> {
+  try {
+    return await fs.promises.realpath(p)
+  } catch (err) {
+    const parent = path.win32.dirname(p)
+    if ((errCode(err) !== 'ENOENT' && errCode(err) !== 'ENOTDIR') || parent === p) throw err
+    return path.win32.join(await realPathOf(parent), path.win32.basename(p))
   }
 }
 
@@ -299,40 +320,51 @@ export class SavesService {
   }
 
   /** The paths an expanded pattern matches (files or folders); links and junctions are never followed. */
-  private async matchPattern(pattern: string): Promise<string[]> {
+  private async matchPattern(pattern: string, walk: Walk): Promise<string[]> {
     const segs = pattern.split('/')
     const prefix = literalPrefix(pattern)
-    if (!(await lstatOrNull(prefix))) return []
+    const st = await lstatOrNull(prefix)
+    // a junction reads as a link too (Node on Windows)
+    if (!st || st.isSymbolicLink()) return []
     let current = [prefix]
     for (let i = prefix.split('/').length; i < segs.length; i++) {
       const seg = segs[i] as string
       const next: string[] = []
       if (seg === '**') {
-        for (const c of current) next.push(c, ...(await this.subfolders(c)))
+        for (const c of current) next.push(c, ...(await this.subfolders(c, walk, 1)))
       } else {
         const match = segmentMatcher(seg)
-        for (const c of current) for (const e of await this.readDir(c)) if (!e.isSymbolicLink() && match(e.name)) next.push(`${c}/${e.name}`)
+        for (const c of current) for (const e of await this.readDir(c, walk)) if (!e.isSymbolicLink() && match(e.name)) next.push(`${c}/${e.name}`)
       }
       current = next
     }
     return current
   }
 
-  private async readDir(dir: string): Promise<fs.Dirent[]> {
+  private walkTooBig(walk: Walk): Error {
+    return new Error(t('saves.err.walkTooBig', { game: walk.game, max: MAX_WALK_ENTRIES, depth: MAX_WALK_DEPTH }))
+  }
+
+  private async readDir(dir: string, walk: Walk): Promise<fs.Dirent[]> {
+    let entries: fs.Dirent[]
     try {
-      return await fs.promises.readdir(dir, { withFileTypes: true })
+      entries = await fs.promises.readdir(dir, { withFileTypes: true })
     } catch (err) {
       if (errCode(err) === 'ENOENT' || errCode(err) === 'ENOTDIR') return []
       throw err
     }
+    walk.entries += entries.length
+    if (walk.entries > MAX_WALK_ENTRIES) throw this.walkTooBig(walk)
+    return entries
   }
 
-  private async subfolders(dir: string): Promise<string[]> {
+  private async subfolders(dir: string, walk: Walk, depth: number): Promise<string[]> {
+    if (depth > MAX_WALK_DEPTH) throw this.walkTooBig(walk)
     const out: string[] = []
-    for (const e of await this.readDir(dir)) {
+    for (const e of await this.readDir(dir, walk)) {
       if (!e.isDirectory() || e.isSymbolicLink()) continue
       const p = `${dir}/${e.name}`
-      out.push(p, ...(await this.subfolders(p)))
+      out.push(p, ...(await this.subfolders(p, walk, depth + 1)))
     }
     return out
   }
@@ -347,13 +379,15 @@ export class SavesService {
     const found = new Map<string, FoundFile>()
     const closeness = new Map<string, number>()
     const skipDir = this.dir()
-    const add = async (p: string, kind: SaveFileKind, close: number): Promise<void> => {
+    const walk: Walk = { game: game.name, entries: 0 }
+    const add = async (p: string, kind: SaveFileKind, close: number, depth: number): Promise<void> => {
       const win = path.win32.normalize(p)
       if (inside(win, skipDir)) return
       const st = await lstatOrNull(win)
       if (!st || st.isSymbolicLink()) return
       if (st.isDirectory()) {
-        for (const e of await this.readDir(win)) await add(path.win32.join(win, e.name), kind, close)
+        if (depth > MAX_WALK_DEPTH) throw this.walkTooBig(walk)
+        for (const e of await this.readDir(win, walk)) await add(path.win32.join(win, e.name), kind, close, depth + 1)
       } else if (st.isFile()) {
         const key = win.toLowerCase()
         if (close > (closeness.get(key) ?? -1)) {
@@ -364,7 +398,7 @@ export class SavesService {
       }
     }
     for (const [kind, paths] of [['save', entry.paths], ['config', entry.configPaths]] as const) {
-      for (const pattern of await this.patternsFor(game, entry, paths)) for (const p of await this.matchPattern(pattern)) await add(p, kind, literalPrefix(pattern).length)
+      for (const pattern of await this.patternsFor(game, entry, paths)) for (const p of await this.matchPattern(pattern, walk)) await add(p, kind, literalPrefix(pattern).length, 0)
     }
     return [...found.values()]
   }
@@ -414,8 +448,26 @@ export class SavesService {
     return out.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
   }
 
-  /** Copies the files into a new copy folder; null when there is nothing to copy. */
-  private async makeCopy(game: GameProfile, files: readonly FoundFile[], reason: SaveCopyFile['reason']): Promise<{ id: string; skipped: FoundFile[] } | null> {
+  /**
+   * Copies one file; its size, or null when the file changed during the copy (its size or time before and after
+   * differ, or the copy's size differs). A link is refused.
+   */
+  private async copyChecked(from: string, to: string): Promise<number | null> {
+    const before = await fs.promises.lstat(from)
+    if (before.isSymbolicLink()) throw new Error(t('saves.err.isLink', { file: from }))
+    await fs.promises.copyFile(from, to)
+    const after = await fs.promises.lstat(from)
+    const copied = await fs.promises.stat(to)
+    const same = after.isFile() && after.size === before.size && after.mtimeMs === before.mtimeMs && copied.size === before.size
+    return same ? before.size : null
+  }
+
+  /**
+   * Copies the files into a new copy folder; null when there is nothing to copy, id null when no file could be
+   * copied (all too big: no copy is made). A file that changes during its copy is tried once more, then the
+   * whole copy fails.
+   */
+  private async makeCopy(game: GameProfile, files: readonly FoundFile[], reason: SaveCopyFile['reason']): Promise<{ id: string | null; skipped: FoundFile[] } | null> {
     if (files.length === 0) return null
     const at = new Date(this.d.now())
     const gameDir = this.gameDir(game.id)
@@ -435,8 +487,13 @@ export class SavesService {
         const stored = storedPathFor(f.abs)
         const target = path.join(partial, ...stored.split('/'))
         await fs.promises.mkdir(path.dirname(target), { recursive: true })
-        await fs.promises.copyFile(f.abs, target)
-        kept.push({ original: f.abs, stored, bytes: f.bytes, kind: f.kind })
+        const bytes = (await this.copyChecked(f.abs, target)) ?? (await this.copyChecked(f.abs, target))
+        if (bytes === null) throw new Error(t('saves.err.changedDuringCopy', { file: f.abs }))
+        kept.push({ original: f.abs, stored, bytes, kind: f.kind })
+      }
+      if (kept.length === 0) {
+        fs.rmSync(partial, { recursive: true, force: true })
+        return { id: null, skipped }
       }
       const record: SaveCopyFile = {
         version: 1,
@@ -481,6 +538,21 @@ export class SavesService {
     return g
   }
 
+  /**
+   * Is `file` in one of the game's save or settings places (expanded paths), and not in the copies folder?
+   * Compared as written and then as real paths, so a link or junction inside a save folder cannot lead elsewhere.
+   */
+  private async inPlaceOf(file: string, places: readonly string[]): Promise<boolean> {
+    if (file.split(/[\\/]/).some((s) => s === '.' || s === '..')) return false
+    const win = path.win32.normalize(file)
+    if (inside(win, this.dir())) return false
+    const real = await realPathOf(win)
+    for (const place of places) {
+      if (insideSavePattern(win, place) && inside(real, await realPathOf(path.win32.normalize(literalPrefix(place))))) return true
+    }
+    return false
+  }
+
   /** After a session: the game's save files into a new copy (when its saves are backed up). */
   afterSession(game: GameProfile): Promise<void> {
     if (!savesOnFor(this.d.settings(), game.id)) return Promise.resolve()
@@ -490,8 +562,10 @@ export class SavesService {
       if (!entry) return
       const copy = await this.makeCopy(game, await this.saveFiles(game, entry), 'session')
       if (!copy) return
-      this.rotate(game.id)
       this.tellSkipped(game, copy.skipped)
+      // nothing copied: the earlier copies are all there is, so none is deleted
+      if (copy.id === null) throw new Error(t('saves.err.nothingCopied', { game: game.name, mb: Math.round(MAX_SAVE_FILE_BYTES / 1048576) }))
+      this.rotate(game.id)
     })
   }
 
@@ -510,21 +584,11 @@ export class SavesService {
     }
   }
 
-  /** The person's games whose save files are found now (the wizard step); the size counts their settings files too. */
-  async found(): Promise<FoundSaveGame[]> {
-    const out: FoundSaveGame[] = []
-    for (const game of this.d.games()) {
-      const entry = this.entryFor(game)
-      if (!entry) continue
-      const files = await this.saveFiles(game, entry)
-      if (files.some((f) => f.kind === 'save')) out.push({ gameId: game.id, name: game.name, bytes: files.reduce((s, f) => s + Math.min(f.bytes, MAX_SAVE_FILE_BYTES), 0) })
-    }
-    return out
-  }
-
   /**
-   * Puts back the chosen kinds of a copy: refused while the game runs; first a safety copy of exactly the files
-   * it will overwrite, then each chosen file of the copy over its original.
+   * Puts back the chosen kinds of a copy: refused while the game runs, and as a whole when a file would go
+   * anywhere but the game's save and settings folders as the save list gives them now (the copy's record may
+   * be damaged or edited); first a safety copy of exactly the files it will overwrite, then each chosen file of
+   * the copy over its original.
    */
   restore(gameId: string, copyId: string, kinds: readonly SaveFileKind[]): Promise<GameSaves> {
     return this.serial(async () => {
@@ -536,10 +600,17 @@ export class SavesService {
       const fx = this.fixtureDir
       const files = chosen.file.files.filter((f) => kinds.includes(copiedFileKind(f)))
       if (files.length === 0) throw new Error(t('saves.err.nothingChosen'))
+      const entry = this.entryFor(game)
+      if (!entry) throw new Error(t('saves.err.restoreNoPlace', { game: game.name }))
+      const places = await this.patternsFor(game, entry, [...entry.paths, ...entry.configPaths])
       for (const f of files) {
         const from = path.resolve(copyDir, ...f.stored.split('/'))
         if (!inside(from, copyDir) || !path.win32.isAbsolute(f.original) || !/^[A-Za-z]:\\/.test(f.original)) throw new Error(t('saves.err.badCopy', { folder: copyDir, detail: f.stored }))
+        const st = await lstatOrNull(from)
+        if (st?.isSymbolicLink()) throw new Error(t('saves.err.isLink', { file: from }))
+        if (!st?.isFile()) throw new Error(t('saves.err.badCopy', { folder: copyDir, detail: f.stored }))
         if (this.d.safeMode && (!fx || !inside(f.original, fx))) throw new Error(t('saves.err.safeRestore', { file: f.original }))
+        if (!(await this.inPlaceOf(f.original, places))) throw new Error(t('saves.err.restoreOutside', { file: f.original, game: game.name }))
       }
       // the safety copy: exactly the files that will be overwritten
       const now: FoundFile[] = []
