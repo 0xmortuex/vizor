@@ -24,7 +24,7 @@ export function checksToFix(checks: readonly DoctorCheck[]): DoctorCheck[] {
 export type ToolsTabId = 'cleaner' | 'space' | 'memory' | 'startup' | 'saferun'
 
 /** The label is a `doctor.fix.<label>` key. */
-export type FixLabel = 'openHelper' | 'openHotkeys' | 'openAudio' | 'openBypass' | 'openOverlay' | 'openBackup' | 'openBoost' | 'openCleaner' | 'openGames' | 'openCoreIsolation' | 'openDriver' // uxfix; driververdict
+export type FixLabel = 'openHelper' | 'openHotkeys' | 'openAudio' | 'openBypass' | 'openOverlay' | 'openBackup' | 'openBoost' | 'openCleaner' | 'openGames' | 'openCoreIsolation' | 'openDriver' | 'turnOffAccel' // uxfix; driververdict; mouseaccel
 
 export type DoctorFix =
   /** An installer card (components/DependencyCard) shown under the row. */
@@ -33,6 +33,8 @@ export type DoctorFix =
   | { kind: 'open'; page: NavPageId; label: FixLabel; anchor?: string; toolsTab?: ToolsTabId }
   /** uxfix: Windows Security's Core isolation page (opened, never changed), with a "Check again" next to it. */
   | { kind: 'core-isolation'; label: 'openCoreIsolation' }
+  /** mouseaccel: Vizor turns Windows' mouse acceleration off itself (undone in Doctor › History). */
+  | { kind: 'mouse-accel'; label: 'turnOffAccel' }
   /** planc step 5: done outside Vizor (a tool to close, a Windows or firmware setting); the page shows a disabled fix and why. */
   | { kind: 'outside' }
 
@@ -56,6 +58,8 @@ export function doctorFix(check: Pick<DoctorCheck, 'id' | 'group' | 'status'>): 
       return { kind: 'open', page: 'boost', label: 'openBoost' }
     case 'driver-verdict': // driververdict: the graphics driver card (Doctor › Stutter)
       return { kind: 'open', page: 'doctor', anchor: 'driver.card', label: 'openDriver' }
+    case 'mouse-accel': // mouseaccel
+      return { kind: 'mouse-accel', label: 'turnOffAccel' }
     case 'disk-space':
       return { kind: 'open', page: 'tools', toolsTab: 'cleaner', label: 'openCleaner' }
     // uxfix: begin (the anti-cheat rows: a button only where one helps)

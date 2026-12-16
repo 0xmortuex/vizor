@@ -66,7 +66,7 @@ import { realDetectFs, steamLibraryFolders } from './library/detect'
 import { fixtureDetectContext } from './library/fixture'
 import { LibraryService } from './library/service'
 import { readSteamPathFromRegistry } from './library/steam-registry'
-import { pidsWithVisibleWindow, processCreationTime, readForegroundWindow, readGammaRamp, snapshotProcesses, writeGammaRamp } from './native/win32'
+import { pidsWithVisibleWindow, processCreationTime, readForegroundWindow, readGammaRamp, readMouseParams, snapshotProcesses, writeGammaRamp, writeMouseParams } from './native/win32' // mouseaccel: readMouseParams, writeMouseParams
 import { OverlayKeeper, type KeeperDisplay } from './overlay/overlay-keeper'
 import { readUserNotificationState } from './native/notification-state'
 import type { TargetProbe } from './overlay/fps-target'
@@ -375,6 +375,7 @@ import { ENDPOINT_SCAN_SCRIPT, fixtureScan, parseEndpointScan } from './micdoc/e
 import { MouseCheckService } from './mousecheck/service'
 import { createMouseCheckHandlers } from './mousecheck/handlers'
 import { MOUSECHECK_FILE } from '../shared/mousecheck'
+import { MemoryMouseParams, MouseAccelService } from './mouseaccel/service' // mouseaccel
 // mousecheck: end (imports)
 // shaderdriver: begin (imports)
 import { ShaderDriverService } from './shaderdriver/service'
@@ -2575,6 +2576,13 @@ export async function startApp(): Promise<void> {
     now: () => new Date(),
     log: (line) => helperLog.info(line)
   })
+  // mouseaccel: Windows' "Enhance pointer precision" for this user, journal first; safe mode: in memory (starts on, like Windows)
+  const mouseAccel = new MouseAccelService({
+    backend: safeMode ? new MemoryMouseParams() : { read: readMouseParams, write: writeMouseParams },
+    recorder: journal,
+    log: (line) => helperLog.info(line),
+    changed: () => controller.notifyChanged()
+  })
   // mousecheck: end
   // doctor: begin
   // Read-only checks, backup/restore of the app's own data files and a masked diagnostics report.
@@ -2686,6 +2694,7 @@ export async function startApp(): Promise<void> {
         return micDoc.doctorCheck()
       }, // micdoc
       mouseCheck: () => mouseCheck.doctorCheck(), // mousecheck
+      mouseAccel: () => mouseAccel.doctorCheck(), // mouseaccel: only while it is on
       driverVerdict: () => driverVerdictCheck(t, driverVerdict(sessionsService.snapshot().sessions)), // driververdict: only when a game got clearly slower or faster
       padCheck: () => mouseCheck.padDoctorCheck(), // mousecheck: the controller test
       ...(dataMove ? { dataFolder: () => dataDirCheck(dataMove) } : {}), // rename
@@ -3987,7 +3996,7 @@ export async function startApp(): Promise<void> {
       await shell.openExternal('ms-settings:sound')
     }),
     // micdoc: end
-    ...createMouseCheckHandlers(mouseCheck), // mousecheck: handlers
+    ...createMouseCheckHandlers(mouseCheck, mouseAccel), // mousecheck: handlers; mouseaccel
     ...createShaderDriverHandlers(shaderDriver), // shaderdriver: handlers
     ...createBypassAutoHandlers(bypassAutoService), // dashwarn: handlers
     ...createBackupHandlers(settingsBackup), // backup: handlers
@@ -4696,6 +4705,7 @@ export async function startApp(): Promise<void> {
     restoreService.register(msiMode.owner()) // msimode: the MSI mode of one device
     restoreService.register(sched.owner()) // schedab: Win32PrioritySeparation
     restoreService.register(pivotToolsService.owner()) // pivottools: a screen resolution change
+    restoreService.register(mouseAccel.owner()) // mouseaccel: Enhance pointer precision
   }
   // scenes: a scene left on by a crash is left now (its display and colour steps were already put back above)
   try {

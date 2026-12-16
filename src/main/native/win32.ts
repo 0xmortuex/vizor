@@ -11,6 +11,7 @@
  *    parent PID that was reused by another program)
  *  - EnumWindows / IsWindowVisible / GetWindowRect / DwmGetWindowAttribute (read only: which PIDs own
  *    a real, visible, uncloaked top-level window)
+ *  - SystemParametersInfoW(SPI_GETMOUSE / SPI_SETMOUSE) (mouseaccel: Windows' "Enhance pointer precision")
  * Loaded lazily so tests and non-Windows tooling never touch it.
  */
 import koffi from 'koffi'
@@ -48,6 +49,7 @@ interface Bindings {
   NtSetTimerResolution: (desired: number, set: number, current: Uint32Array) => number
   NtQueryTimerResolution: (min: Uint32Array, max: Uint32Array, current: Uint32Array) => number
   // boost2: end
+  SystemParametersInfoW: (action: number, param: number, value: Int32Array, winIni: number) => number // mouseaccel
 }
 
 let bindings: Bindings | null = null
@@ -88,8 +90,9 @@ function load(): Bindings {
     GetProcessDefaultCpuSets: kernel32.func('int __stdcall GetProcessDefaultCpuSets(void *h, _Out_ uint32_t *ids, uint32_t count, _Out_ uint32_t *required)'),
     SetProcessDefaultCpuSets: kernel32.func('int __stdcall SetProcessDefaultCpuSets(void *h, uint32_t *ids, uint32_t count)'),
     NtSetTimerResolution: ntdll.func('int32_t __stdcall NtSetTimerResolution(uint32_t desired, uint8_t set, _Out_ uint32_t *current)'),
-    NtQueryTimerResolution: ntdll.func('int32_t __stdcall NtQueryTimerResolution(_Out_ uint32_t *min, _Out_ uint32_t *max, _Out_ uint32_t *current)')
+    NtQueryTimerResolution: ntdll.func('int32_t __stdcall NtQueryTimerResolution(_Out_ uint32_t *min, _Out_ uint32_t *max, _Out_ uint32_t *current)'),
     // boost2: end
+    SystemParametersInfoW: user32.func('int __stdcall SystemParametersInfoW(uint32_t action, uint32_t param, _Inout_ int32_t *value, uint32_t winIni)') // mouseaccel
   } as Bindings
   return bindings
 }
@@ -373,3 +376,26 @@ export function setTimerResolution(hundredNs: number, set: boolean): number {
   return cur[0] ?? 0
 }
 // boost2: end
+
+// mouseaccel: begin
+const SPI_GETMOUSE = 0x0003
+const SPI_SETMOUSE = 0x0004
+const SPIF_UPDATEINIFILE = 0x01
+const SPIF_SENDCHANGE = 0x02
+
+/** The mouse's [threshold1, threshold2, acceleration] for this user (read only); acceleration 0 = "Enhance pointer precision" off. */
+export function readMouseParams(): [number, number, number] {
+  const b = load()
+  const v = new Int32Array(3)
+  if (!b.SystemParametersInfoW(SPI_GETMOUSE, 0, v, 0)) throw new Error(`SystemParametersInfo(SPI_GETMOUSE) failed (Win32 error ${b.GetLastError()})`)
+  return [v[0] ?? 0, v[1] ?? 0, v[2] ?? 0]
+}
+
+/** Sets them for this user now, writes them to HKCU\Control Panel\Mouse and tells the open windows. */
+export function writeMouseParams(p: readonly [number, number, number]): void {
+  const b = load()
+  if (!b.SystemParametersInfoW(SPI_SETMOUSE, 0, Int32Array.from(p), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE)) {
+    throw new Error(`SystemParametersInfo(SPI_SETMOUSE) failed (Win32 error ${b.GetLastError()})`)
+  }
+}
+// mouseaccel: end

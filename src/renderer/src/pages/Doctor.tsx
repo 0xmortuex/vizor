@@ -107,6 +107,13 @@ function CheckRow({ check, onRecheck }: { check: DoctorCheck; onRecheck: () => P
             <AsyncButton size="small" icon={RefreshCw} onRun={onRecheck}>{t('doctor.page.checkAgain')}</AsyncButton>
           </>
         )}
+        {/* mouseaccel: Vizor turns it off itself (journal first), then the checks run again */}
+        {fix?.kind === 'mouse-accel' && (
+          <AsyncButton size="small" variant="primary" onRun={() => run(t('mousecheck.accel.run'), async () => {
+            await invoke('mousecheck:accelOff')
+            await onRecheck()
+          })}>{t(`doctor.fix.${fix.label}`)}</AsyncButton>
+        )}
         {fix?.kind === 'outside' && (
           <>
             <Button size="small" icon={Lock} disabled aria-describedby={`doctor-why-${check.id}`}>{t('layout.doc.noFix')}</Button>

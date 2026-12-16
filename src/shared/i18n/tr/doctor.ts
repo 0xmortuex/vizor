@@ -17,6 +17,7 @@ export const doctor = {
   "fix.openGames": "Oyunları açın",
   "fix.openCoreIsolation": "Çekirdek yalıtımını açın", // uxfix
   "fix.openDriver": "Sürücü seçenekleri", // driververdict
+  "fix.turnOffAccel": "Kapat", // mouseaccel
   'status.info': 'BİLGİ', // uxfix
   'page.infoMore': 'Ayrıntıları gösterin', // uxfix
   'page.source': 'Kaynak (Hata ayıklama):', // uxfix
@@ -50,6 +51,7 @@ export const doctor = {
   'source.nvprofile': 'NVIDIA sürücü ayarları', // nvprofile
   'source.appout': 'Uygulama aygıtları', // appout
   'source.resolution': 'Ekran çözünürlüğü', // pivottools
+  'source.mouseaccel': 'Fare ivmesi', // mouseaccel
 
   'page.sub': 'Bu bilgisayarın ve uygulamanın her özelliğin beklediği gibi ayarlandığını denetler. Yalnızca okur: sizin yerinize hiçbir şey düzeltilmez ya da değiştirilmez.',
   'page.checkAgain': 'Yeniden denetle',

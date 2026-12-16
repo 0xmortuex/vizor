@@ -64,6 +64,16 @@ export const mousecheck = {
   'doc.padTodo': 'Oyununuzun kumanda ayarlarında ölü bölgeyi (deadzone) önerildiği gibi yükseltin. Çok kayan bir çubuk veya sonuna kadar gitmeyen bir tetik genellikle temizlik ya da onarım ister. Ardından Doktor › Fare ve kumanda bölümünde yeniden test edin.',
   'doc.loadErrorTodo': "Vizor'u kapatın, Vizor veri klasöründeki mouse-check.json dosyasını silin, sonra farenizi yeniden test edin.",
 
+  // mouseaccel
+  'accel.title': 'Fare ivmesi açık',
+  'accel.detail': '"İşaretçi hassasiyetini artır" ayarı, nişan almayı farenizi ne kadar hızlı hareket ettirdiğinize bağlı kılar. Nişancı oyunlarının çoğu bu ayar kapalıyken daha iyi oynanır.',
+  'accel.todo': 'Buradan kapatın. Vizor önceki ayarı saklar; Doktor › Geçmiş bölümündeki Geri al ile geri getirebilirsiniz.',
+  'accel.run': 'Fare ivmesini kapat',
+  'accel.journal': '"İşaretçi hassasiyetini artır" kapatıldı',
+  'accel.valueOn': 'Açık ({values})',
+  'accel.valueOff': 'Kapalı ({values})',
+  'accel.verify': 'Windows değişikliği tutmadı: {want} yerine {now} okunuyor.',
+
   'files.label': 'Fare testi',
   'files.last': 'Son test: {hz} Hz',
   'files.none': 'Henüz test edilmedi',

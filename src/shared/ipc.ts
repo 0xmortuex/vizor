@@ -1378,9 +1378,11 @@ export interface InvokeMap {
   'mousecheck:padRead': { args: [slot: number]; result: PadRaw | null }
   /** Keep a controller test worked out in the renderer (the time is stamped by main). */
   'mousecheck:savePad': { args: [result: PadResult]; result: MouseCheckState }
+  /** mouseaccel: turn off Windows' "Enhance pointer precision" for this user (journal first, undone in Doctor › History). */
+  'mousecheck:accelOff': { args: []; result: void }
 }
 
-export const MOUSECHECK_INVOKE_CHANNELS = ['mousecheck:get', 'mousecheck:save', 'mousecheck:pads', 'mousecheck:padRead', 'mousecheck:savePad'] as const satisfies readonly (keyof InvokeMap)[]
+export const MOUSECHECK_INVOKE_CHANNELS = ['mousecheck:get', 'mousecheck:save', 'mousecheck:pads', 'mousecheck:padRead', 'mousecheck:savePad', 'mousecheck:accelOff'] as const satisfies readonly (keyof InvokeMap)[]
 export type MouseCheckChannel = (typeof MOUSECHECK_INVOKE_CHANNELS)[number]
 // mousecheck: end (types)
 // shaderdriver: begin (types; the Cleaner note after a graphics driver update)
