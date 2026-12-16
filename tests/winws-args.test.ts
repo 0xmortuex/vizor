@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  buildWinwsCommand,
+  mapWinwsFileArgs,
   DISCORD_PRESET_ARGS,
   hostlistsOf,
   parseBatPreset,
@@ -107,12 +107,16 @@ describe('validateWinwsArgs', () => {
   })
 })
 
-describe('buildWinwsCommand', () => {
-  it('points at winws.exe in the binaries folder and runs there', () => {
-    const c = buildWinwsCommand(ZAPRET, ROBLOX_PRESET_ARGS)
-    expect(c.exe).toBe(`${BIN}\\winws.exe`)
-    expect(c.cwd).toBe(BIN)
-    expect(c.args[0]).toBe('--wf-tcp=443')
+describe('mapWinwsFileArgs', () => {
+  it('replaces only file values (not hex blobs, not plain values)', () => {
+    const args = validateWinwsArgs(['--wf-tcp=443', '--hostlist=list.txt', '--dpi-desync-fake-tls=0x1603', '--dpi-desync-fake-quic=quic.bin'], ZAPRET)
+    const seen: string[] = []
+    const out = mapWinwsFileArgs(args, (file, option) => {
+      seen.push(`${option}:${file}`)
+      return 'C:\\copy'
+    })
+    expect(out).toEqual(['--wf-tcp=443', '--hostlist=C:\\copy', '--dpi-desync-fake-tls=0x1603', '--dpi-desync-fake-quic=C:\\copy'])
+    expect(seen).toEqual([`hostlist:${BIN}\\list.txt`, `dpi-desync-fake-quic:${BIN}\\quic.bin`])
   })
 })
 

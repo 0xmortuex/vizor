@@ -19,7 +19,7 @@ describe('reading the data folder back from a task', () => {
   })
 
   it('finds --data-dir in what buildHelperArguments wrote', () => {
-    const args = buildHelperArguments({ exePath: 'C:\\Program Files\\Vizor\\Vizor.exe', appPath: null, dataDir: OLD, zapretDir: null, winwsSha256: null })
+    const args = buildHelperArguments({ exePath: 'C:\\Program Files\\Vizor\\Vizor.exe', appPath: null, dataDir: OLD, zapretDir: null, zapretPin: null })
     expect(dataDirFromArguments(args)).toBe(OLD)
     expect(dataDirFromArguments('--admin-helper')).toBeNull()
   })
@@ -73,7 +73,7 @@ describe('HelperConnection with a task registered for the old folder', () => {
 
 describe('the bypass sign-in task', () => {
   const SID = 'S-1-5-21-2195970716-2979504007-4125265674-1001'
-  const launch = { exePath: 'C:\\Program Files\\Vizor\\Vizor.exe', appPath: null, dataDir: OLD, zapretDir: `${OLD}\\zapret`, winwsSha256: 'a'.repeat(64) }
+  const launch = { exePath: 'C:\\Program Files\\Vizor\\Vizor.exe', appPath: null, dataDir: OLD, zapretDir: `${OLD}\\zapret`, zapretPin: 'a'.repeat(64) }
   const xml = buildBypassTaskXml(launch, 'discord', SID)
 
   it('says when it still reads the profiles from the old folder', async () => {

@@ -93,7 +93,7 @@ describe('the helper looks at the trace sessions when PresentMon stays silent', 
     const children: FakeChild[] = []
     const h = new HelperHandlers({
       zapretDir: 'C:\\z',
-      winwsSha256: '',
+      zapretPin: '',
       elevated: true,
       emit: (e) => events.push(e),
       presentMon: { sourceFile: 'C:\\a\\PresentMon.exe', prepare: () => Promise.resolve('C:\\h\\PresentMon-2.6.0-b2a706bc6ad4.exe') },

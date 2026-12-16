@@ -27,7 +27,7 @@ function disk(): Volume {
 function handlersFor(volume: Volume, events: HelperEvent[]): HelperHandlers {
   return new HelperHandlers({
     zapretDir: 'C:\\z',
-    winwsSha256: '',
+    zapretPin: '',
     elevated: true,
     emit: (e) => events.push(e),
     openVolume: async () => ({
@@ -111,11 +111,11 @@ describe('the helper reads a volume and streams its totals', () => {
     const first = h.handle({ type: 'space.mft', job: 1, drive: 'C' })
     await expect(h.handle({ type: 'space.mft', job: 2, drive: 'C' })).rejects.toThrow(/already running/)
     await first
-    const gone = new HelperHandlers({ zapretDir: '', winwsSha256: '', elevated: true, emit: () => undefined, openVolume: async () => { throw Object.assign(new Error('no such drive'), { code: 'ENOENT' }) } })
+    const gone = new HelperHandlers({ zapretDir: '', zapretPin: '', elevated: true, emit: () => undefined, openVolume: async () => { throw Object.assign(new Error('no such drive'), { code: 'ENOENT' }) } })
     await expect(gone.handle({ type: 'space.mft', job: 1, drive: 'Q' })).rejects.toThrow('Drive Q: was not found.')
     const fat = Buffer.alloc(8192)
     fat.write('MSDOS5.0', 3, 'ascii')
-    const notNtfs = new HelperHandlers({ zapretDir: '', winwsSha256: '', elevated: true, emit: () => undefined, openVolume: async () => ({ read: (async (b: Buffer, o: number, l: number, p: number) => { const n = fat.copy(b, o, p, p + l); return { bytesRead: n, buffer: b } }) as never, close: async () => undefined }) })
+    const notNtfs = new HelperHandlers({ zapretDir: '', zapretPin: '', elevated: true, emit: () => undefined, openVolume: async () => ({ read: (async (b: Buffer, o: number, l: number, p: number) => { const n = fat.copy(b, o, p, p + l); return { bytesRead: n, buffer: b } }) as never, close: async () => undefined }) })
     await expect(notNtfs.handle({ type: 'space.mft', job: 1, drive: 'D' })).rejects.toThrow(/not an NTFS volume/)
   })
 

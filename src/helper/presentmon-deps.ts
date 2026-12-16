@@ -22,13 +22,20 @@ export function presentMonTargetDir(env: NodeJS.ProcessEnv = process.env): strin
   return path.join(env['ProgramFiles'] ?? 'C:\\Program Files', 'Vizor-helper', 'presentmon')
 }
 
+const SID_USERS = '*S-1-5-32-545'
+
+/** The icacls grants of a locked-down folder: SYSTEM and Administrators full; with usersRead, Users may read (the helper log). */
+export function lockDownGrants(usersRead: boolean): string[] {
+  return [`${SID_SYSTEM}:(OI)(CI)F`, `${SID_ADMINISTRATORS}:(OI)(CI)F`, ...(usersRead ? [`${SID_USERS}:(OI)(CI)RX`] : [])]
+}
+
 /** Make `dir` (and what is in it) writable only by SYSTEM and Administrators. Raises when icacls fails. */
-export async function lockDownDirectory(dir: string): Promise<void> {
+export async function lockDownDirectory(dir: string, usersRead = false): Promise<void> {
   // Start from a clean slate so no stray entry (an old explicit permission, a different owner) survives.
   await runFile('icacls.exe', [dir, '/reset', '/T', '/C'])
   await runFile('icacls.exe', [dir, '/setowner', SID_ADMINISTRATORS, '/T', '/C'])
   await runFile('icacls.exe', [dir, '/inheritance:r'])
-  await runFile('icacls.exe', [dir, '/grant:r', `${SID_SYSTEM}:(OI)(CI)F`, `${SID_ADMINISTRATORS}:(OI)(CI)F`])
+  await runFile('icacls.exe', [dir, '/grant:r', ...lockDownGrants(usersRead)])
 }
 
 export function realGateDeps(sourceFile: string): GateDeps {

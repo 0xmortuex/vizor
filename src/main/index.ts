@@ -3,18 +3,16 @@
  *   normal start            -> the app (runs as the normal user)
  *   start with --admin-helper -> the elevated helper (only via the scheduled task)
  */
-import os from 'node:os'
-import path from 'node:path'
 import { app, dialog } from 'electron'
-import { APP_NAME, HELPER_FLAG, HELPER_LOG_FILE } from '../shared/app'
+import { APP_NAME, HELPER_FLAG } from '../shared/app'
 import { runHelper } from '../helper/main'
+import { helperLogFile } from '../helper/admin-folder'
 import { startApp } from './app'
 import { HelperLog } from './helper/log'
 
+/** The helper's own log under Program Files (only an elevated helper can write it): never a file in the user's folders. */
 function helperLog(): HelperLog {
-  const arg = process.argv.find((a) => a.startsWith('--data-dir='))
-  const dir = arg ? arg.slice('--data-dir='.length) : os.tmpdir()
-  return new HelperLog(path.join(dir, HELPER_LOG_FILE), 'helper')
+  return new HelperLog(helperLogFile(), 'helper')
 }
 
 if (process.argv.includes(HELPER_FLAG)) {

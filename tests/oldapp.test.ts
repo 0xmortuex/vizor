@@ -206,7 +206,7 @@ describe('the old helper task', () => {
     expect(helperCommandSchema.safeParse({ type: 'legacy.helperTask.delete', taskName: 'Vizor Helper' }).success).toBe(false)
     expect(helperCommandSchema.safeParse({ type: 'legacy.helperTask.delete', name: 'x' }).success).toBe(false)
     const { run, calls } = fakeSchtasks({ present: true })
-    const h = new HelperHandlers({ zapretDir: null, winwsSha256: null, elevated: true, emit: () => undefined, oldTaskRun: run })
+    const h = new HelperHandlers({ zapretDir: null, zapretPin: null, elevated: true, emit: () => undefined, oldTaskRun: run })
     expect(await h.handle({ type: 'legacy.helperTask.delete' })).toEqual({ removed: true })
     expect(calls.every((c) => c[0] === 'schtasks.exe' && c.includes(LEGACY_HELPER_TASK_NAME))).toBe(true)
   })

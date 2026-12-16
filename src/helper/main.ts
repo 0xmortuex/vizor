@@ -4,11 +4,13 @@
  *  - it connects to the pipe the APP created (retrying for a few seconds);
  *  - no connection in time        -> log why, exit 1
  *  - app says bye / disconnects   -> stop the winws/PresentMon it started, exit 0
- * Everything it does is written to helper.log (never the token).
+ * Everything it does is written to helper.log (never the token), in its admin-only folder
+ * %ProgramFiles%\Vizor-helper\logs (admin-folder.ts), never in the user's data folder.
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import { HELPER_FLAG, HELPER_LOG_FILE } from '../shared/app'
+import { helperLogFile, secureAdminDir } from './admin-folder'
 import { runFile } from '../main/exec'
 import { HelperLog } from '../main/helper/log'
 import { takeSession } from '../main/helper/session'
@@ -90,22 +92,22 @@ async function realFindWinws(): Promise<number[]> {
 }
 
 /** The exe (and, in development, app folder) this helper was started with: what the logon task must run too. */
-export function launchFromArgv(argv: readonly string[], args: { dataDir: string; zapretDir: string; winwsSha256: string }): AutostartLaunch {
+export function launchFromArgv(argv: readonly string[], args: { dataDir: string; zapretDir: string; zapretPin: string }): AutostartLaunch {
   const exePath = argv[0]
   if (!exePath || !path.isAbsolute(exePath)) throw new Error('cannot register the logon task: the helper was not started with a full exe path')
   const second = argv[1]
   const appPath = second !== undefined && second !== HELPER_FLAG && !second.startsWith('--') ? second : null
   if (appPath !== null && !path.isAbsolute(appPath)) throw new Error('cannot register the logon task: the app folder is not a full path')
-  return { exePath, appPath, dataDir: args.dataDir, zapretDir: args.zapretDir, winwsSha256: args.winwsSha256 }
+  return { exePath, appPath, dataDir: args.dataDir, zapretDir: args.zapretDir, zapretPin: args.zapretPin }
 }
 
 function realAutostart(argv: readonly string[], args: HelperArgs, log: HelperLog): NonNullable<HandlerContext['autostart']> {
   const make = (): BypassAutostart => {
-    const { zapretDir, winwsSha256 } = args
+    const { zapretDir, zapretPin } = args
     return new BypassAutostart({
       run: (file, a) => runFile(file, a),
       // No pin, no logon task: enable refuses; disable still works.
-      launch: zapretDir !== null && winwsSha256 !== null ? launchFromArgv(argv, { dataDir: args.dataDir, zapretDir, winwsSha256 }) : null,
+      launch: zapretDir !== null && zapretPin !== null ? launchFromArgv(argv, { dataDir: args.dataDir, zapretDir, zapretPin }) : null,
       profiles: () => readStoredProfiles(args.dataDir),
       tempDir: path.join(process.env['SystemRoot'] ?? 'C:\\Windows', 'Temp'),
       nonce: randomNonce,
@@ -162,11 +164,38 @@ function realActions(ctx: HandlerContext): HelperActions {
   }
 }
 
+/**
+ * The helper's log. Elevated, it writes only into its admin-only folder: a junction or link in the user's data
+ * folder would otherwise turn its writes into admin writes anywhere. That folder is secured first; when it cannot
+ * be, the helper does not run (the reason goes to stderr: there is no safe file to write it to). Not elevated (a
+ * standard account), it has no more rights than the user, so it logs in the data folder as before.
+ */
+export async function openHelperLog(dataDir: string, elevated: boolean, secure: (dir: string) => Promise<void> = (dir) => secureAdminDir(dir, true)): Promise<HelperLog> {
+  if (!elevated) return new HelperLog(path.join(dataDir, HELPER_LOG_FILE), 'helper')
+  const file = helperLogFile()
+  await secure(path.dirname(file))
+  return new HelperLog(file, 'helper')
+}
+
 export async function runHelper(argv: readonly string[], exit: (code: number) => void, deps: RunHelperDeps = {}): Promise<void> {
   const args = parseHelperArgs(argv)
-  const log = deps.log ?? new HelperLog(path.join(args.dataDir, HELPER_LOG_FILE), 'helper')
+  let elevated: boolean | Error
+  try {
+    elevated = await (deps.isElevated ?? whoamiElevated)()
+  } catch (err) {
+    elevated = err as Error
+  }
+  let log: HelperLog
+  try {
+    // Unknown elevation counts as elevated here: the log then goes to the admin-only folder.
+    log = deps.log ?? (await openHelperLog(args.dataDir, elevated !== false))
+  } catch (err) {
+    console.error(`helper refused to run: its log folder is not safe: ${(err as Error).message}`)
+    exit(1)
+    return
+  }
   log.info(
-    `helper starting (${startupDelayText((deps.processCreatedAt ?? electronProcessCreatedAt)(), Date.now())}): data-dir=${args.dataDir} ${args.winwsSha256 === null ? 'no winws pinned' : `zapret-dir=${args.zapretDir} winws-sha256=${args.winwsSha256.slice(0, 12)}...`} (${argv.length} arguments)`
+    `helper starting (${startupDelayText((deps.processCreatedAt ?? electronProcessCreatedAt)(), Date.now())}): data-dir=${args.dataDir} ${args.zapretPin === null ? (args.outdatedPin ? 'winws pin from an older version (set up the helper again)' : 'no winws pinned') : `zapret-dir=${args.zapretDir} zapret-pin=${args.zapretPin.slice(0, 12)}...`} (${argv.length} arguments)`
   )
   // An exe that normal programs can change must not run with admin rights: refuse before anything else (also the logon task).
   let installProblem: string | null
@@ -181,13 +210,20 @@ export async function runHelper(argv: readonly string[], exit: (code: number) =>
     exit(1)
     return
   }
+  if (elevated instanceof Error) {
+    log.error(`helper failed: it could not tell whether it is elevated: ${elevated.message}`)
+    log.info('helper exiting with code 1: elevation unknown')
+    exit(1)
+    return
+  }
+  const isElevated = elevated
   // zapret: begin
   const startBypass = parseStartBypass(argv)
   if (startBypass !== null) {
     await runStandaloneBypass(args, startBypass, {
       log,
       exit,
-      isElevated: deps.isElevated ?? whoamiElevated,
+      isElevated: () => Promise.resolve(isElevated),
       createActions: deps.createActions ?? realActions,
       loadProfiles: deps.loadProfiles ?? readStoredProfiles,
       findWinws: deps.findWinws ?? realFindWinws
@@ -211,14 +247,14 @@ export async function runHelper(argv: readonly string[], exit: (code: number) =>
   try {
     const session = takeSession(args.dataDir)
     log.info(`session file read and deleted; pipe ${session.pipe}`)
-    const elevated = await (deps.isElevated ?? whoamiElevated)()
-    log.info(`elevated: ${elevated}`)
+    log.info(`elevated: ${isElevated}`)
 
     let emit: (e: Parameters<HandlerContext['emit']>[0]) => void = () => undefined
     actions = (deps.createActions ?? realActions)({
       zapretDir: args.zapretDir,
-      winwsSha256: args.winwsSha256,
-      elevated,
+      zapretPin: args.zapretPin,
+      outdatedPin: args.outdatedPin,
+      elevated: isElevated,
       emit: (e) => emit(e),
       log: (line) => log.info(line),
       presentMon: deps.presentMon ?? realPresentMon(argv),

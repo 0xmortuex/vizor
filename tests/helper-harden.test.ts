@@ -99,7 +99,7 @@ describe('dns.set allow-list (in the helper)', () => {
   })
 
   it('the helper handler refuses other servers before running anything', async () => {
-    const h = new HelperHandlers({ zapretDir: null, winwsSha256: null, elevated: true, emit: () => undefined })
+    const h = new HelperHandlers({ zapretDir: null, zapretPin: null, elevated: true, emit: () => undefined })
     await expect(h.handle({ type: 'dns.set', interfaceIndex: 3, servers: ['6.6.6.6'] })).rejects.toThrow(/refused: 6\.6\.6\.6 is not one of the DNS presets/)
     await expect(h.handle({ type: 'dns.set', interfaceIndex: 3, servers: ['1.1.1.1', '6.6.6.6'] })).rejects.toThrow(/refused/)
   })

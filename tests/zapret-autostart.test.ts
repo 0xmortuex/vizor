@@ -27,7 +27,7 @@ const launch: AutostartLaunch = {
   appPath: null,
   dataDir: 'C:\\Users\\me\\AppData\\Roaming\\vizor',
   zapretDir: 'C:\\Users\\me\\AppData\\Roaming\\vizor\\zapret',
-  winwsSha256: 'ab'.repeat(32)
+  zapretPin: 'ab'.repeat(32)
 }
 const ok = (c: unknown): boolean => helperCommandSchema.safeParse(c).success
 
@@ -61,7 +61,7 @@ describe('the logon task', () => {
     expect(parsed.hasLogonTrigger).toBe(true)
     expect(parsed.runLevel).toBe('HighestAvailable')
     expect(parsed.arguments).toBe(
-      `--admin-helper --data-dir=${launch.dataDir} --zapret-dir=${launch.zapretDir} --winws-sha256=${launch.winwsSha256} --start-bypass=roblox`
+      `--admin-helper --data-dir=${launch.dataDir} --zapret-dir=${launch.zapretDir} --zapret-pin=${launch.zapretPin} --start-bypass=roblox`
     )
     expect(BYPASS_TASK_NAME).toBe('Vizor Bypass')
   })
@@ -76,7 +76,7 @@ describe('the logon task', () => {
     expect(buildBypassTaskArguments({ ...launch, appPath: 'C:\\dev\\vizor' }, 'roblox').startsWith('C:\\dev\\vizor --admin-helper')).toBe(true)
     expect(() => buildBypassTaskArguments(launch, 'a b')).toThrow(AutostartError)
     expect(() => buildBypassTaskXml(launch, 'roblox', 'S-1-5-18')).toThrow(/unexpected user SID/)
-    expect(() => buildBypassTaskXml({ ...launch, winwsSha256: 'xyz' }, 'roblox', SID)).toThrow(/64 hex/)
+    expect(() => buildBypassTaskXml({ ...launch, zapretPin: 'xyz' }, 'roblox', SID)).toThrow(/64 hex/)
   })
 })
 
@@ -193,7 +193,7 @@ describe('BypassAutostart with a fake command runner', () => {
 describe('the helper handler', () => {
   const ctx = (autostart?: ConstructorParameters<typeof HelperHandlers>[0]['autostart']): ConstructorParameters<typeof HelperHandlers>[0] => ({
     zapretDir: 'C:\\z',
-    winwsSha256: 'a'.repeat(64),
+    zapretPin: 'a'.repeat(64),
     elevated: true,
     emit: () => undefined,
     ...(autostart ? { autostart } : {})
@@ -232,6 +232,13 @@ describe('autostart status (read only)', () => {
     expect(s).toEqual({ registered: true, profileId: 'discord', profileSource: 'task', detail: null })
   })
 
+  it('says when the task was made by an older version (winws.exe-only pin), which this helper refuses', async () => {
+    const old = xml.replace(`--zapret-pin=${launch.zapretPin}`, `--winws-sha256=${launch.zapretPin}`)
+    const s = await readAutostartStatus(async () => ({ stdout: old, stderr: '' }), 'roblox')
+    expect(s).toMatchObject({ registered: true, profileId: 'discord', profileSource: 'task' })
+    expect(s.detail).toMatch(/older version of Vizor.*turn autostart off and on again/)
+  })
+
   it('reads UTF-16 text that arrived as bytes', async () => {
     const wide = xml.split('').join('\u0000')
     const s = await readAutostartStatus(async () => ({ stdout: wide, stderr: '' }), null)
@@ -266,7 +273,7 @@ describe('--start-bypass mode of the helper (no pipe, no app)', () => {
   function setup(extra: string[] = ['--start-bypass=roblox']): { argv: string[]; dir: string; log: HelperLog; logText: () => string } {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-standalone-'))
     dirs.push(dir)
-    const argv = [process.execPath, '--admin-helper', `--data-dir=${dir}`, `--zapret-dir=${dir}`, `--winws-sha256=${'c'.repeat(64)}`, ...extra]
+    const argv = [process.execPath, '--admin-helper', `--data-dir=${dir}`, `--zapret-dir=${dir}`, `--zapret-pin=${'c'.repeat(64)}`, ...extra]
     const log = new HelperLog(path.join(dir, 'helper.log'), 'helper')
     return { argv, dir, log, logText: () => fs.readFileSync(path.join(dir, 'helper.log'), 'utf8') }
   }
@@ -387,7 +394,7 @@ describe('--start-bypass mode of the helper (no pipe, no app)', () => {
   it('exits 1 without starting anything when the task carries no winws pin', async () => {
     const { argv, log, logText } = setup()
     const started: string[][] = []
-    const unpinned = argv.filter((a) => !a.startsWith('--zapret-dir=') && !a.startsWith('--winws-sha256='))
+    const unpinned = argv.filter((a) => !a.startsWith('--zapret-dir=') && !a.startsWith('--zapret-pin='))
     const code = await run(unpinned, log, { isElevated: async () => true, loadProfiles: () => [profile], findWinws: async () => [], createActions: fakeActions(started) })
     expect(code).toBe(1)
     expect(started).toEqual([])
@@ -402,7 +409,7 @@ describe('--start-bypass mode of the helper (no pipe, no app)', () => {
 })
 
 describe('launchFromArgv', () => {
-  const args = { dataDir: 'C:\\d', zapretDir: 'C:\\z', winwsSha256: 'a'.repeat(64) }
+  const args = { dataDir: 'C:\\d', zapretDir: 'C:\\z', zapretPin: 'a'.repeat(64) }
   it('packaged: exe only', () => {
     expect(launchFromArgv(['C:\\App\\vizor.exe', '--admin-helper'], args)).toMatchObject({ exePath: 'C:\\App\\vizor.exe', appPath: null })
   })

@@ -5,7 +5,8 @@
  */
 import fs from 'node:fs'
 import { t } from '../i18n'
-import { winwsExePath } from '../bypass/winws-args'
+import { winwsBinDir, winwsExePath } from '../bypass/winws-args'
+import { manifestPin, readWinwsManifest } from '../bypass/winws-gate'
 import {
   buildHelperTaskXml,
   buildInstallScript,
@@ -34,22 +35,27 @@ export interface InstallContext {
 
 /**
  * What the helper task will run. Zapret is optional: without a winws.exe in the Zapret folder the
- * task carries no pin and the helper does everything except start the bypass. When the import
- * recorded a hash, the file on disk must still match it (a swapped file is refused, not pinned).
+ * task carries no pin and the helper does everything except start the bypass. The pin covers winws.exe
+ * and every library and driver next to it (winws-gate). When the import recorded a hash, winws.exe on
+ * disk must still match it (a swapped file is refused, not pinned).
  */
 export function helperLaunchSpec(ctx: InstallContext): HelperLaunchSpec {
   const winws = winwsExePath(ctx.zapretDir)
   let zapretDir: string | null = null
-  let winwsSha256: string | null = null
+  let zapretPin: string | null = null
   if (fs.existsSync(winws)) {
-    const actual = sha256File(winws)
+    const files = readWinwsManifest(winwsBinDir(ctx.zapretDir), {
+      list: (dir) => fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name),
+      sha256: sha256File
+    })
+    const actual = files.find((f) => f.name.toLowerCase() === 'winws.exe')?.sha256 ?? ''
     if (ctx.importedWinwsSha256 !== null && actual !== ctx.importedWinwsSha256) {
       throw new Error(
         t('main.helper.winwsChanged', { winws, imported: ctx.importedWinwsSha256.slice(0, 12), actual: actual.slice(0, 12) })
       )
     }
     zapretDir = ctx.zapretDir
-    winwsSha256 = actual
+    zapretPin = manifestPin(files)
   } else if (ctx.importedWinwsSha256 !== null) {
     throw new Error(t('main.helper.winwsMissing', { winws }))
   }
@@ -58,7 +64,7 @@ export function helperLaunchSpec(ctx: InstallContext): HelperLaunchSpec {
     appPath: ctx.isPackaged ? null : ctx.appPath,
     dataDir: ctx.dataDir,
     zapretDir,
-    winwsSha256
+    zapretPin
   }
 }
 
@@ -86,7 +92,7 @@ export async function installHelper(ctx: InstallContext): Promise<{ winwsPinned:
   const xml = buildHelperTaskXml(spec, await currentUserSid())
   await runElevated(buildInstallScript(xml, randomNonce()))
   if (!(await isHelperTaskInstalled())) throw new Error(t('main.helper.taskMissing'))
-  return { winwsPinned: spec.winwsSha256 !== null }
+  return { winwsPinned: spec.zapretPin !== null }
 }
 
 export async function uninstallHelper(): Promise<void> {

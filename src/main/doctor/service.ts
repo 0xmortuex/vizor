@@ -81,7 +81,7 @@ export interface DoctorServiceDeps {
   env: DiagnosticsEnv
   /** Names to mask in the diagnostics. */
   identity: { userName: string; homeDir: string; computerName: string | null }
-  /** The shared app/helper log: the file and the older rotated one. */
+  /** The app's and the elevated helper's logs, each as the file and the older rotated one (current first). */
   logFiles: string[]
   /** The restore points as report lines (unmasked; the redactor runs over them). */
   restoreLines?: () => string[] // restore
@@ -318,9 +318,8 @@ export class DoctorService {
 
   private readLogTail(): { lines: string[]; source: string } {
     const lines: string[] = []
-    const [current, older] = this.deps.logFiles
-    for (const file of [older, current]) {
-      if (!file) continue
+    const current = this.deps.logFiles[0]
+    for (const file of this.deps.logFiles) {
       let text: string
       try {
         text = fs.readFileSync(file, 'utf8')
@@ -330,6 +329,8 @@ export class DoctorService {
       }
       lines.push(...tailLines(text, LOG_TAIL_LINES))
     }
+    // Every line starts with its ISO time, so sorting puts the two logs' lines in order (stable for equal times).
+    lines.sort((a, b) => a.slice(0, 24).localeCompare(b.slice(0, 24)))
     return { lines: lines.slice(-LOG_TAIL_LINES), source: current ? path.basename(current) : 'log' }
   }
 

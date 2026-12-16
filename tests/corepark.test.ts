@@ -185,7 +185,7 @@ describe('corepark: the shared module', () => {
 
   it('the helper runs exactly the built powercfg argument lists', async () => {
     const ran: string[][] = []
-    const h = new HelperHandlers({ zapretDir: null, winwsSha256: null, elevated: true, emit: () => undefined, powercfgRun: async (a) => void ran.push([...a]) })
+    const h = new HelperHandlers({ zapretDir: null, zapretPin: null, elevated: true, emit: () => undefined, powercfgRun: async (a) => void ran.push([...a]) })
     await h.handle({ type: 'corepark.set', scheme: '381b4222-f694-41f0-9685-ff5bb260df2e', values: [{ key: 'maxState', side: 'ac', value: 99 }] })
     expect(ran).toEqual([
       ['/setacvalueindex', '381b4222-f694-41f0-9685-ff5bb260df2e', SUB_PROCESSOR_GUID, CPU_SETTINGS.maxState.guid, '99'],

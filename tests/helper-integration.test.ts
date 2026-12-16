@@ -60,7 +60,7 @@ function helperEnv(): NodeJS.ProcessEnv {
 function spawnHelper(dataDir: string, installCheck = false): { child: ChildProcess; exited: Promise<number | null> } {
   const child = spawn(
     process.execPath,
-    [runnerFile, '--admin-helper', `--data-dir=${dataDir}`, `--zapret-dir=${dataDir}`, `--winws-sha256=${'a'.repeat(64)}`],
+    [runnerFile, '--admin-helper', `--data-dir=${dataDir}`, `--zapret-dir=${dataDir}`, `--zapret-pin=${'a'.repeat(64)}`],
     { stdio: 'ignore', windowsHide: true, env: { ...helperEnv(), ...(installCheck ? { VIZOR_TEST_INSTALL_CHECK: '1' } : {}) } }
   )
   started.push(child)

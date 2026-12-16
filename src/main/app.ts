@@ -52,6 +52,7 @@ import { runEditCommand } from './edit'
 import { GammaController, gammaRestoreSchema, type GammaDevice } from './gamma/controller'
 import { listenForHelper } from './helper/host'
 import { HelperLog } from './helper/log'
+import { helperLogFile } from '../helper/admin-folder'
 import { HelperConnection } from './helper/connection'
 import { installFolderProblem, installHelper, uninstallHelper, type InstallContext } from './helper/install'
 import { writeSession } from './helper/session'
@@ -780,6 +781,8 @@ export async function startApp(): Promise<void> {
   })
 
   const helperLog = new HelperLog(path.join(dataDir, HELPER_LOG_FILE), 'app')
+  /** What the elevated helper writes (only it can: an admin-only folder under Program Files); the app reads it. */
+  const elevatedHelperLog = helperLogFile()
   // restore: begin (what the journal could not write before the log existed, then everything after)
   restoreLog = (line) => helperLog.error(line)
   for (const line of restoreProblems.splice(0)) helperLog.error(line)
@@ -813,7 +816,7 @@ export async function startApp(): Promise<void> {
     removeSession: () => removeFile(path.join(dataDir, HELPER_SESSION_FILE)),
     runTask: runHelperTask,
     taskState: readHelperTaskState,
-    logPath: helperLog.file,
+    logPath: elevatedHelperLog,
     log: (line) => helperLog.info(line),
     taskDataDir: async () => dataDirFromArguments(await readHelperTaskArguments()), // rename
     dataDir, // rename
@@ -2883,7 +2886,7 @@ export async function startApp(): Promise<void> {
     },
     env: { appName: APP_NAME, electron: process.versions.electron, node: process.versions.node, os: `${os.type()} ${os.release()}`, arch: process.arch },
     identity: { userName: os.userInfo().username, homeDir: os.homedir(), computerName: os.hostname() },
-    logFiles: [helperLog.file, `${helperLog.file}.1`],
+    logFiles: [helperLog.file, `${helperLog.file}.1`, elevatedHelperLog, `${elevatedHelperLog}.1`],
     restoreLines: () => restoreService.reportLines(), // restore
     // blackbox: begin (state and the latest kinds/times; never the event payloads)
     blackboxLines: () => blackBoxDiagnosticsLines(blackbox.facts(), queryEvents(blackbox.dir, { limit: 20, newestFirst: true }).events),
@@ -4313,8 +4316,11 @@ export async function startApp(): Promise<void> {
     'helper:openLog': async () => {
       if (safeMode) throw new Error(t('main.safe.nothingOpened'))
       helperLog.ensureExists()
-      const problem = await shell.openPath(helperLog.file) // only this one fixed path
-      if (problem !== '') throw new Error(t('main.err.openFailed', { file: helperLog.file, problem }))
+      // Only these fixed paths: the app's lines, and the elevated helper's own log once it has written one.
+      for (const file of [helperLog.file, ...(fs.existsSync(elevatedHelperLog) ? [elevatedHelperLog] : [])]) {
+        const problem = await shell.openPath(file)
+        if (problem !== '') throw new Error(t('main.err.openFailed', { file, problem }))
+      }
     },
     'processes:list': async () => groupByName((await listProcesses()).filter((p) => p.pid > 4 && p.pid !== process.pid)),
     'boost:preview': (id) => controller.previewBoost(id),

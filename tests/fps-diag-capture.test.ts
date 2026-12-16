@@ -245,7 +245,7 @@ describe('the helper commands with a fake PresentMon', () => {
     const argv: string[][] = []
     const h = new HelperHandlers({
       zapretDir: 'C:\\z',
-      winwsSha256: '',
+      zapretPin: '',
       elevated: true,
       emit: (e) => events.push(e),
       presentMon: { sourceFile: 'C:\\app\\PresentMon.exe', prepare: () => Promise.resolve('C:\\Program Files\\Vizor-helper\\presentmon\\PresentMon-2.6.0-b2a706bc6ad4.exe') },
@@ -345,7 +345,7 @@ describe('a stop that arrives while a start is being verified', () => {
     const active = { n: 0, max: 0 }
     const h = new HelperHandlers({
       zapretDir: 'C:\\z',
-      winwsSha256: '',
+      zapretPin: '',
       elevated: true,
       emit: (e) => events.push(e),
       presentMon: {

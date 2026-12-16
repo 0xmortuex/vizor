@@ -26,8 +26,6 @@ import {
 } from '../src/main/helper/setup'
 import { newSession, takeSession, writeSession } from '../src/main/helper/session'
 import { isElevatedFromWhoami, parseHelperArgs } from '../src/helper/args'
-import { verifyPinnedWinws } from '../src/helper/handlers'
-import { winwsExePath } from '../src/main/bypass/winws-args'
 import { HELPER_TASK_NAME } from '../src/shared/app'
 
 describe('helper command schema (the allow-list)', () => {
@@ -350,7 +348,7 @@ describe('runHelper with a fake app and fake handlers', () => {
   const setup = (): { dir: string; argv: string[]; log: HelperLog } => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-runhelper-'))
     dirs.push(dir)
-    const argv = ['x.exe', '--admin-helper', `--data-dir=${dir}`, `--zapret-dir=${dir}`, `--winws-sha256=${'c'.repeat(64)}`]
+    const argv = ['x.exe', '--admin-helper', `--data-dir=${dir}`, `--zapret-dir=${dir}`, `--zapret-pin=${'c'.repeat(64)}`]
     return { dir, argv, log: new HelperLog(path.join(dir, 'helper.log'), 'helper') }
   }
 
@@ -435,7 +433,7 @@ describe('first-run setup command builder', () => {
     appPath: null,
     dataDir: 'C:\\Users\\Owner\\AppData\\Roaming\\vizor',
     zapretDir: 'C:\\zapret-v72.10',
-    winwsSha256: 'a'.repeat(64)
+    zapretPin: 'a'.repeat(64)
   }
   const sid = 'S-1-5-21-2195970716-2979504007-4125265674-1001'
 
@@ -450,7 +448,7 @@ describe('first-run setup command builder', () => {
 
   it('builds the helper command line', () => {
     expect(buildHelperArguments({ ...spec, dataDir: 'C:\\Users\\Owner Name\\AppData\\Roaming\\vizor' })).toBe(
-      '--admin-helper "--data-dir=C:\\Users\\Owner Name\\AppData\\Roaming\\vizor" --zapret-dir=C:\\zapret-v72.10 --winws-sha256=' +
+      '--admin-helper "--data-dir=C:\\Users\\Owner Name\\AppData\\Roaming\\vizor" --zapret-dir=C:\\zapret-v72.10 --zapret-pin=' +
         'a'.repeat(64)
     )
     expect(buildHelperArguments({ ...spec, appPath: 'C:\\dev\\vizor' }).startsWith('C:\\dev\\vizor --admin-helper')).toBe(true)
@@ -469,13 +467,13 @@ describe('first-run setup command builder', () => {
     expect(xml).toContain('<Command>C:\\Program Files\\Vizor\\Vizor.exe</Command>')
     expect(xml).toContain('--admin-helper')
     expect(() => buildHelperTaskXml(spec, 'S-1-5-18')).toThrow(/SID/)
-    expect(() => buildHelperTaskXml({ ...spec, winwsSha256: 'nope' }, sid)).toThrow(/hash/)
-    expect(() => buildHelperTaskXml({ ...spec, winwsSha256: null }, sid)).toThrow(/together/)
+    expect(() => buildHelperTaskXml({ ...spec, zapretPin: 'nope' }, sid)).toThrow(/hash/)
+    expect(() => buildHelperTaskXml({ ...spec, zapretPin: null }, sid)).toThrow(/together/)
     expect(() => buildHelperTaskXml({ ...spec, zapretDir: null }, sid)).toThrow(/together/)
   })
 
   it('builds a task without Zapret: no Zapret folder and no winws pin in its arguments', () => {
-    const xml = buildHelperTaskXml({ ...spec, zapretDir: null, winwsSha256: null }, sid)
+    const xml = buildHelperTaskXml({ ...spec, zapretDir: null, zapretPin: null }, sid)
     expect(xml).toContain('<RunLevel>HighestAvailable</RunLevel>')
     expect(xml).toContain('--admin-helper')
     expect(xml).not.toContain('--zapret-dir')
@@ -539,15 +537,17 @@ describe('helper session handoff and arguments', () => {
   })
 
   it('parses helper arguments strictly', () => {
-    const argv = ['x.exe', '--admin-helper', '--data-dir=C:\\d', '--zapret-dir=C:\\z', `--winws-sha256=${'B'.repeat(64)}`]
-    expect(parseHelperArgs(argv)).toEqual({ dataDir: 'C:\\d', zapretDir: 'C:\\z', winwsSha256: 'b'.repeat(64) })
+    const argv = ['x.exe', '--admin-helper', '--data-dir=C:\\d', '--zapret-dir=C:\\z', `--zapret-pin=${'B'.repeat(64)}`]
+    expect(parseHelperArgs(argv)).toEqual({ dataDir: 'C:\\d', zapretDir: 'C:\\z', zapretPin: 'b'.repeat(64), outdatedPin: false })
     // Set up without Zapret: no pin at all is allowed; half a pin is not.
-    expect(parseHelperArgs(argv.slice(0, 3))).toEqual({ dataDir: 'C:\\d', zapretDir: null, winwsSha256: null })
+    expect(parseHelperArgs(argv.slice(0, 3))).toEqual({ dataDir: 'C:\\d', zapretDir: null, zapretPin: null, outdatedPin: false })
+    // A task an older version made (winws.exe hash only): no pin, marked as outdated so the error says to set up again.
+    expect(parseHelperArgs([...argv.slice(0, 4), `--winws-sha256=${'a'.repeat(64)}`])).toEqual({ dataDir: 'C:\\d', zapretDir: null, zapretPin: null, outdatedPin: true })
     expect(() => parseHelperArgs(argv.slice(0, 4))).toThrow(/together, or neither/)
     expect(() => parseHelperArgs([...argv.slice(0, 3), argv[4] as string])).toThrow(/together, or neither/)
     expect(() => parseHelperArgs(argv.slice(1).filter((a) => !a.startsWith('--data-dir')))).toThrow(/data-dir/)
     expect(() => parseHelperArgs([...argv, '--data-dir=C:\\e'])).toThrow(/exactly one/)
-    expect(() => parseHelperArgs([...argv, `--winws-sha256=${'c'.repeat(64)}`])).toThrow(/exactly one/)
+    expect(() => parseHelperArgs([...argv, `--zapret-pin=${'c'.repeat(64)}`])).toThrow(/exactly one/)
     expect(() => parseHelperArgs(argv.map((a) => (a.startsWith('--data-dir') ? '--data-dir=relative' : a)))).toThrow(/absolute/)
   })
 
@@ -557,41 +557,3 @@ describe('helper session handoff and arguments', () => {
   })
 })
 
-describe('winws.exe check when a bypass starts (against the pin in the helper task)', () => {
-  const made: string[] = []
-  afterEach(() => {
-    for (const d of made.splice(0)) fs.rmSync(d, { recursive: true, force: true })
-  })
-  const zapretWith = (content: string | null): string => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-pin-'))
-    made.push(dir)
-    if (content !== null) {
-      const exe = winwsExePath(dir)
-      fs.mkdirSync(path.dirname(exe), { recursive: true })
-      fs.writeFileSync(exe, content)
-    }
-    return dir
-  }
-  const sha = (text: string): string => crypto.createHash('sha256').update(text).digest('hex')
-
-  it('a file that matches the pin passes and the pinned folder is what winws runs from', () => {
-    const dir = zapretWith('imported winws')
-    expect(verifyPinnedWinws(dir, sha('imported winws'))).toBe(dir)
-  })
-
-  it('a file that differs from the pin is refused', () => {
-    const dir = zapretWith('swapped by another program')
-    expect(() => verifyPinnedWinws(dir, sha('imported winws'))).toThrow(/differs from the file pinned in the admin helper/)
-  })
-
-  it('no pin (helper set up without Zapret) refuses and points to the Zapret import', () => {
-    expect(() => verifyPinnedWinws(null, null)).toThrow(/No winws\.exe is pinned.*Import Zapret on the Bypass page/)
-    // half a pin is never trusted either
-    expect(() => verifyPinnedWinws(zapretWith('x'), null)).toThrow(/No winws\.exe is pinned/)
-  })
-
-  it('a pinned file that is gone is refused with its path', () => {
-    const dir = zapretWith(null)
-    expect(() => verifyPinnedWinws(dir, sha('imported winws'))).toThrow(winwsExePath(dir))
-  })
-})
