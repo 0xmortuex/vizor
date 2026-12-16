@@ -156,6 +156,7 @@ pnpm build:app
 | `pnpm build` | SHA-256-verified engines, application build and installer in `dist/vizor`. |
 | `pnpm test` | Vitest suite. Timing-sensitive Windows process and capture tests may need isolated reruns. |
 | `pnpm contrast` | Theme contrast checks. |
+| `pwsh -File scripts/release.ps1` | Release: version from the commit points, changelog date, build, SHA-256, tag, push and GitHub release. Write the version's changelog entries first. |
 | `node scripts/readme-screenshots.mjs` | The README pictures in `docs/screenshots`, from a safe-mode instance; build first. |
 | `node scripts/redesign-screenshots.mjs --out <folder>` | Safe-mode page captures; build first. |
 | `node scripts/theme-picker.mjs` | Offline theme-review HTML. |

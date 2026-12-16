@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vizor — new features, options</title>
+<style>
+  :root { --bg:#514c44; --panel:#615b50; --well:#464139; --raise:#696256; --border:#948a78; --fg:#faf7f0; --muted:#e5dfd3; --dim:#d2c8b7; --acc:#e1caa2; --accTxt:#332a1e; --ok:#9fd4a0; --warn:#f0c674; }
+  * { box-sizing: border-box; }
+  body { margin:0; color:var(--fg); font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
+  h1 { font-size:20px; margin:0 0 4px; color:var(--foreground, #faf7f0); }
+  h2 { font-size:16px; margin:34px 0 4px; color:var(--foreground, #faf7f0); }
+  .q { color:var(--muted-foreground, #e5dfd3); margin:0 0 12px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .opt { min-width:0; }
+  .opt { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:14px; }
+  .tag { display:inline-block; font-weight:700; color:var(--accTxt); background:var(--acc); border-radius:6px; padding:2px 8px; margin-bottom:6px; }
+  .why { color:var(--dim); font-size:12.5px; margin:4px 0 12px; }
+  .crumbs { color:var(--dim); font-size:12px; }
+  .title { font-size:18px; font-weight:700; margin:2px 0 10px; }
+  .sec { font-size:11px; font-weight:700; letter-spacing:.12em; color:var(--muted); margin:14px 0 6px; }
+  .sec::before { content:""; display:inline-block; width:12px; height:2px; background:var(--acc); vertical-align:middle; margin-right:7px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 0; }
+  .row + .row { border-top:1px solid rgba(148,138,120,.45); }
+  .sub { color:var(--muted); font-size:12px; }
+  .btn { border:1px solid var(--border); background:transparent; color:var(--fg); border-radius:7px; padding:5px 11px; font:inherit; font-size:12.5px; white-space:nowrap; }
+  .btn.p { background:var(--acc); color:var(--accTxt); border-color:var(--acc); font-weight:600; }
+  .side { display:grid; grid-template-columns:120px 1fr; gap:10px; }
+  .nav { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:6px; font-size:12.5px; }
+  .nav div { padding:5px 8px; border-radius:6px; color:var(--muted); }
+  .nav .on { background:var(--raise); color:var(--fg); box-shadow:inset 2px 0 var(--acc); }
+  .big { font-size:26px; font-weight:700; }
+  .chip { display:inline-block; font-size:11px; border-radius:20px; padding:2px 8px; background:var(--well); color:var(--muted); margin-right:4px; }
+  .chip.ok { color:var(--ok); } .chip.warn { color:var(--warn); }
+  .code { font-family:Consolas,monospace; font-size:12px; background:var(--well); border:1px solid var(--border); border-radius:7px; padding:7px 9px; word-break:break-all; color:var(--dim); }
+  .bar { height:8px; border-radius:4px; background:var(--well); overflow:hidden; } .bar i { display:block; height:100%; background:var(--acc); }
+  .bars { display:flex; align-items:flex-end; gap:5px; height:54px; }
+  .bars i { flex:1; background:var(--raise); border-radius:3px 3px 0 0; } .bars i.now { background:var(--acc); }
+  .hero { display:flex; gap:12px; align-items:center; }
+  .ring { width:58px; height:58px; border-radius:50%; border:6px solid var(--acc); display:grid; place-items:center; font-weight:700; font-size:13px; flex:none; }
+  .dash { opacity:.55; }
+  .dialog { background:var(--raise); border:1px solid var(--border); border-radius:10px; padding:12px; margin-top:10px; box-shadow:0 8px 20px rgba(0,0,0,.3); }
+</style>
+</head>
+<body>
+<h1>New features: where they go</h1>
+<p class="q">Warm Stone, Basic level. Pick A or B for each.</p>
+
+<!-- 1 -->
+<h2>1 · Mouse and controller check</h2>
+<p class="q">You move the mouse for 5 seconds and Vizor shows its real report rate (Hz) and how steady it is. Controllers: shows which are connected. A real controller rate isn't possible on the plain Windows controller API.</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Mouse A · In the Doctor</span>
+    <p class="why">A new "Mouse" view in the Doctor's side list. The result is kept and shows as a Doctor check ("Your mouse runs at 125 Hz").</p>
+    <div class="crumbs">Doctor</div>
+    <div class="side">
+      <div class="nav"><div>Checks</div><div>Audio devices</div><div>Stutter &amp; drivers</div><div class="on">Mouse &amp; controller</div><div>This PC</div></div>
+      <div>
+        <div class="card">
+          <div class="hero"><div><div class="sub">MOUSE · LAST TEST TODAY</div><div class="big">1000 Hz</div><span class="chip ok">steady · ±0.08 ms</span></div><div style="margin-left:auto"><button class="btn p">Test my mouse</button></div></div>
+          <div class="sub" style="margin-top:8px">Press Test, then move the mouse in circles for 5 seconds.</div>
+        </div>
+        <div class="sec">CONTROLLERS</div>
+        <div class="card"><div class="row"><span>Xbox controller (slot 1)</span><span class="chip ok">connected</span></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Mouse B · In Tools</span>
+    <p class="why">A new "Mouse &amp; controller" view in Tools, next to Cleaner and Memory. The Doctor only links to it, with no check of its own.</p>
+    <div class="crumbs">Tools</div>
+    <div class="side">
+      <div class="nav"><div>Cleaner</div><div>Disk space</div><div>Memory</div><div>Startup</div><div class="on">Mouse &amp; controller</div></div>
+      <div>
+        <div class="card">
+          <div class="row"><div><div>Mouse report rate</div><div class="sub">Move the mouse in circles for 5 seconds.</div></div><button class="btn p">Start test</button></div>
+          <div class="row"><div><div class="big" style="font-size:20px">1000 Hz</div><div class="sub">Steady: ±0.08 ms between reports</div></div><div style="width:40%"><div class="bar"><i style="width:92%"></i></div></div></div>
+          <div class="row"><span>Xbox controller (slot 1)</span><span class="chip ok">connected</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 2 -->
+<h2>2 · Share a game's setup</h2>
+<p class="q">A code like VIZOR-GS1-… with the boost preset, tweaks, overlay, gamma, resolution and filter. It leaves out your paths, devices and app names. Importing always shows a preview first, and nothing is applied until you confirm.</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Share A · Button at the top of the game</span>
+    <p class="why">"Share" sits next to Play and Boost on the game's page. "Import a setup" goes next to "Add game" on the Games list.</p>
+    <div class="crumbs">Games › VALORANT</div>
+    <div class="card"><div class="hero"><div><div class="title" style="margin:0">VALORANT</div><div class="sub">Boost preset · Competitive</div></div><div style="margin-left:auto;display:flex;gap:6px"><button class="btn p">Play</button><button class="btn">Boost</button><button class="btn">Share</button></div></div></div>
+    <div class="dialog">
+      <div style="font-weight:600;margin-bottom:6px">Share this setup</div>
+      <div class="code">VIZOR-GS1-eJyrVkrOz0nMzSxSslIqzs9JTSxSqAUAWGQIxA…</div>
+      <div class="sub" style="margin:6px 0">Boost: Competitive + 4 tweaks · Overlay on · Gamma: light · 1440×1080</div>
+      <button class="btn p">Copy code</button> <button class="btn">Save as file</button>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Share B · Under More options</span>
+    <p class="why">"Share or import a setup" is one row in the game page's last section, "This game", next to Remove. It stays out of sight until you look for it.</p>
+    <div class="crumbs">Games › VALORANT</div>
+    <div class="card dash"><div class="hero"><div><div class="title" style="margin:0">VALORANT</div><div class="sub">Boost preset · Competitive</div></div><div style="margin-left:auto;display:flex;gap:6px"><button class="btn p">Play</button><button class="btn">Boost</button></div></div></div>
+    <div class="sec">THIS GAME</div>
+    <div class="card">
+      <div class="row"><span>Anti-cheat</span><span class="sub">Ask first</span></div>
+      <div class="row"><div><div>Share or import a setup</div><div class="sub">A code with this game's boost, overlay and picture.</div></div><div style="display:flex;gap:6px"><button class="btn">Share</button><button class="btn">Import</button></div></div>
+      <div class="row"><span>Remove this game</span><button class="btn">Remove</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- 3 -->
+<h2>3 · Weekly recap</h2>
+<p class="q">Each Monday: last week's play time, average FPS and stutter compared with the week before, and what Vizor fixed. A notification says it's ready; it waits while you're playing.</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Week A · Card on the Dashboard</span>
+    <p class="why">The card shows on Monday under the readiness ring and has a "Got it" button. After that it lives on in Sessions.</p>
+    <div class="crumbs">Dashboard</div>
+    <div class="card dash"><div class="hero"><div class="ring">88</div><div><div style="font-weight:700">Almost ready</div><div class="sub">The Doctor has a few things worth a look.</div></div></div></div>
+    <div class="card" style="margin-top:10px">
+      <div class="row" style="padding-top:0"><div><div class="sub">YOUR WEEK · DEC 7 – 13</div><div style="font-weight:700;font-size:16px">11 h 20 min played</div></div><button class="btn">Got it</button></div>
+      <div class="row"><span>Average FPS</span><span>214 <span class="chip ok">+9%</span></span></div>
+      <div class="row"><span>Stutter</span><span>Low <span class="chip ok">better</span></span></div>
+      <div class="row"><span>Vizor fixed</span><span class="sub">2 tweaks Windows undid</span></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Week B · Section in Sessions</span>
+    <p class="why">A "This week" section at the top of Sessions, always there, with the last 8 weeks as bars. The notification opens it.</p>
+    <div class="crumbs">Sessions</div>
+    <div class="sec">THIS WEEK VS LAST</div>
+    <div class="card">
+      <div class="row" style="padding-top:0"><div><div style="font-weight:700;font-size:16px">11 h 20 min</div><div class="sub">Dec 7 – 13</div></div><div style="width:46%"><div class="bars"><i style="height:40%"></i><i style="height:55%"></i><i style="height:30%"></i><i style="height:62%"></i><i style="height:48%"></i><i style="height:70%"></i><i style="height:52%"></i><i class="now" style="height:80%"></i></div></div></div>
+      <div class="row"><span>Average FPS</span><span>214 <span class="chip ok">+9%</span></span></div>
+      <div class="row"><span>Stutter</span><span>Low <span class="chip ok">better</span></span></div>
+      <div class="row"><span>Vizor fixed</span><span class="sub">2 tweaks Windows undid</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
