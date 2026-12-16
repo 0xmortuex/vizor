@@ -27,7 +27,8 @@ beforeAll(() => {
     localAppData: path.join(base, 'Local'),
     appData: path.join(base, 'Roaming'),
     programData: path.join(base, 'ProgramData'),
-    systemRoot: path.join(base, 'Windows')
+    systemRoot: path.join(base, 'Windows'),
+    steam: { libraries: [path.join(base, 'Steam')], problems: [] }
   }
   outside = path.join(base, 'Documents')
   ownData = path.join(env.tempDir, 'vizor-own-data')

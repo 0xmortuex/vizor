@@ -9,7 +9,7 @@
  */
 import { plainFs as fs } from './plain-fs'
 import path from 'node:path'
-import type { CleanCategory, CleanCategoryId, CleanFileList, CleanFileRow, CleanMode, CleanResult, CleanSkipped } from '../../shared/tools'
+import { isShaderCategory, type CleanCategory, type CleanCategoryId, type CleanFileList, type CleanFileRow, type CleanMode, type CleanResult, type CleanSkipped } from '../../shared/tools'
 import { AllowList, PathRefusedError, foldAscii, type AllowedRoot, type RealPathFn } from './allowlist'
 import { isSkippable, mapLimit, realIo, throwIfAborted, type WalkIo } from './walk'
 import { t } from '../i18n'
@@ -32,7 +32,22 @@ export interface CleanerEnv {
   appData: string
   programData: string
   systemRoot: string
+  /** Steam library folders (each holds steamapps\shadercache), and why the list may be incomplete. */
+  steam: { libraries: string[]; problems: string[] }
 }
+
+/** NVIDIA's system-wide shader cache. Only the admin helper deletes in it, and only files directly inside (see deleteAsHelper). */
+export function nvCacheDir(programData: string): string {
+  return win.join(programData, 'NVIDIA Corporation', 'NV_Cache')
+}
+/**
+ * The 'helper' root matches files directly inside it only: an elevated delete never goes into a
+ * subfolder, which a normal user could swap for a junction between the check and the delete.
+ */
+const FLAT_ONLY = /^.+$/
+/** Paths per helper request: well under the pipe's 64 KB line limit, even with every backslash escaped. */
+export const HELPER_DELETE_CHUNK = 50
+export const HELPER_PATH_MAX = 300
 
 type RootSpec =
   | { kind: 'dir'; dir: string; namePattern?: RegExp }
@@ -43,7 +58,7 @@ interface CategorySpec {
   label: string
   description: string
   note: string | null
-  access: 'user' | 'needs-admin'
+  access: 'user' | 'needs-admin' | 'helper'
   selectedByDefault: boolean
   /**
    * What the confirmation preselects. Regenerable junk (temp files, caches, crash dumps, shader caches) is
@@ -54,6 +69,8 @@ interface CategorySpec {
   roots: RootSpec[]
   /** Splits one folder between two categories by age. */
   age?: 'old' | 'recent'
+  /** Known before the scan (e.g. an unreadable Steam library list); shown with the category. */
+  problems?: string[]
 }
 
 export const TEMP_OLD_DAYS = 7
@@ -169,7 +186,9 @@ export function categorySpecs(env: CleanerEnv): CategorySpec[] {
       recommendedMode: 'delete',
       roots: [
         { kind: 'dir', dir: win.join(L, 'NVIDIA', 'DXCache') },
-        { kind: 'dir', dir: win.join(L, 'NVIDIA', 'GLCache') }
+        { kind: 'dir', dir: win.join(L, 'NVIDIA', 'GLCache') },
+        // %LOCALAPPDATA%Low: the LocalLow folder next to Local
+        { kind: 'dir', dir: win.join(`${L}Low`, 'NVIDIA', 'PerDriverVersion', 'DXCache') }
       ]
     },
     {
@@ -181,6 +200,27 @@ export function categorySpecs(env: CleanerEnv): CategorySpec[] {
       selectedByDefault: false,
       recommendedMode: 'delete',
       roots: ['DxCache', 'DxcCache', 'GLCache', 'VkCache'].map((d): RootSpec => ({ kind: 'dir', dir: win.join(L, 'AMD', d) }))
+    },
+    {
+      id: 'shader-steam',
+      label: t('tools.cat.shader-steam.label'),
+      description: t('tools.cat.shader-steam.desc'),
+      note: t('tools.cat.noteShader'),
+      access: 'user',
+      selectedByDefault: false,
+      recommendedMode: 'delete',
+      roots: env.steam.libraries.map((lib): RootSpec => ({ kind: 'dir', dir: win.join(lib, 'steamapps', 'shadercache') })),
+      problems: env.steam.problems
+    },
+    {
+      id: 'shader-nvidia-system',
+      label: t('tools.cat.shader-nvidia-system.label'),
+      description: t('tools.cat.shader-nvidia-system.desc'),
+      note: t('tools.cat.noteHelper'),
+      access: 'helper',
+      selectedByDefault: false,
+      recommendedMode: 'delete',
+      roots: [{ kind: 'dir', dir: nvCacheDir(env.programData), namePattern: FLAT_ONLY }]
     },
     {
       id: 'browser-chrome',
@@ -258,7 +298,7 @@ const realRealpath = (p: string): Promise<string> => fs.promises.realpath(p)
 
 async function resolveRoots(spec: CategorySpec, io: WalkIo, realpath: (p: string) => Promise<string>): Promise<ResolvedSpec> {
   const roots: AllowedRoot[] = []
-  const problems: string[] = []
+  const problems: string[] = [...(spec.problems ?? [])]
   const addDir = async (dir: string, namePattern?: RegExp): Promise<void> => {
     let real: string
     try {
@@ -439,7 +479,7 @@ export function selectionTotals(scan: CleanScan, ids: readonly CleanCategoryId[]
   for (const id of ids) {
     const cat = scan.categories.find((c) => c.id === id)
     if (!cat) throw new Error(`unknown category ${id}`)
-    if (cat.access !== 'user') throw new Error(t('tools.cat.needsAdminError', { label: cat.label }))
+    if (cat.access === 'needs-admin') throw new Error(t('tools.cat.needsAdminError', { label: cat.label }))
     for (const f of scan.files.get(id) ?? []) {
       count++
       bytes += f.size
@@ -459,6 +499,8 @@ export interface RunDeps {
   trash: (p: string) => Promise<void>
   /** Permanent delete: every file in 'delete' mode, files of 2 GB or more and refused small files in 'recycle' mode. */
   unlink: (p: string) => Promise<void>
+  /** The admin helper's delete of 'helper' category files (at most HELPER_DELETE_CHUNK per call); absent when it is not connected. */
+  helperDelete?: (paths: string[]) => Promise<HelperDeleteRow[]>
   lstat: (p: string) => Promise<{ size: number; isFile: boolean; isLink: boolean }>
   realpath: RealPathFn
   /** Aborting stops the run between files; what was removed so far is still reported. */
@@ -480,14 +522,18 @@ export interface RunDeps {
  */
 export async function runClean(scan: CleanScan, ids: readonly CleanCategoryId[], deps: RunDeps): Promise<CleanResult> {
   selectionTotals(scan, ids) // throws for unknown or admin-only categories
+  const helperIds = new Set(scan.categories.filter((c) => c.access === 'helper' && ids.includes(c.id)).map((c) => c.id))
+  if (helperIds.size > 0 && !deps.helperDelete) throw new Error(t('tools.svc.needsHelper'))
+  if (helperIds.size > 0 && deps.mode !== 'delete') throw new Error(t('tools.svc.helperForGood'))
   const work: ScanFile[] = []
+  const viaHelper: ScanFile[] = []
   const seen = new Set<string>()
   for (const id of ids) {
     for (const f of scan.files.get(id) ?? []) {
       const key = foldAscii(f.path)
       if (seen.has(key)) continue
       seen.add(key)
-      work.push(f)
+      ;(helperIds.has(id) ? viaHelper : work).push(f)
     }
   }
   const skipped: CleanSkipped[] = []
@@ -502,7 +548,7 @@ export async function runClean(scan: CleanScan, ids: readonly CleanCategoryId[],
     if (skipped.length < SKIPPED_REPORT_LIMIT) skipped.push({ path: p, reason })
     deps.onProgress?.(removedCount + skippedCount, removedBytes, p)
   }
-  deps.onStart?.(work.length, work.reduce((s, f) => s + f.size, 0))
+  deps.onStart?.(work.length + viaHelper.length, [...work, ...viaHelper].reduce((s, f) => s + f.size, 0))
 
   const limit = deps.concurrency ?? (deps.mode === 'delete' ? DELETE_CONCURRENCY : RECYCLE_CONCURRENCY)
   await mapLimit(work, limit, async (f) => {
@@ -564,7 +610,23 @@ export async function runClean(scan: CleanScan, ids: readonly CleanCategoryId[],
     if (fellBack) fallbackCount++
     deps.onProgress?.(removedCount + skippedCount, removedBytes, f.path)
   })
-  const leftCount = work.length - removedCount - skippedCount
+  // The admin helper re-checks every path against its own allow-list (deleteAsHelper) and deletes for good.
+  for (let i = 0; i < viaHelper.length && deps.helperDelete && !deps.signal?.aborted; i += HELPER_DELETE_CHUNK) {
+    const chunk = viaHelper.slice(i, i + HELPER_DELETE_CHUNK).map((f) => f.path)
+    const rows = await deps.helperDelete(chunk)
+    if (rows.length !== chunk.length || rows.some((r, k) => r.path !== chunk[k])) throw new Error('the admin helper answered for other files than it was sent')
+    for (const r of rows) {
+      if (!r.removed) {
+        skip(r.path, r.reason ?? t('tools.skip.notRemoved', { detail: '?' }))
+        continue
+      }
+      removedCount++
+      removedBytes += r.bytes
+      permanentCount++
+      deps.onProgress?.(removedCount + skippedCount, removedBytes, r.path)
+    }
+  }
+  const leftCount = work.length + viaHelper.length - removedCount - skippedCount
   return {
     at: Date.now(),
     mode: deps.mode,
@@ -579,4 +641,69 @@ export async function runClean(scan: CleanScan, ids: readonly CleanCategoryId[],
     directInSafeMode: false,
     skipped
   }
+}
+
+export interface HelperDeleteRow {
+  path: string
+  removed: boolean
+  bytes: number
+  /** Why it was not removed; null when it was. */
+  reason: string | null
+}
+
+export interface HelperDeleteDeps {
+  lstat: (p: string) => Promise<{ size: number; isFile: boolean; isLink: boolean }>
+  unlink: (p: string) => Promise<void>
+  realpath: RealPathFn
+}
+
+/**
+ * The admin helper's side of a 'helper' category clean (NV_Cache): it trusts nothing from the app.
+ * Every path must be a plain file DIRECTLY inside the helper's own fixed folder, verified with the
+ * same allow-list as the app (real path equal, no links, no 8.3 names) right before it is deleted for good.
+ */
+export async function deleteAsHelper(rootDir: string, paths: readonly string[], deps: HelperDeleteDeps): Promise<HelperDeleteRow[]> {
+  const allow = new AllowList([{ id: 'shader-nvidia-system', path: deps.realpath(rootDir), namePattern: FLAT_ONLY }])
+  const out: HelperDeleteRow[] = []
+  for (const p of paths) {
+    const no = (reason: string): void => {
+      out.push({ path: p, removed: false, bytes: 0, reason })
+    }
+    let st
+    try {
+      st = await deps.lstat(p)
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code
+      if (code === 'ENOENT') no(t('tools.skip.gone'))
+      else if (isSkippable(err)) no(t('tools.skip.noLook', { code: String(code) }))
+      else throw err
+      continue
+    }
+    try {
+      allow.verify(p, deps.realpath)
+    } catch (err) {
+      if (!(err instanceof PathRefusedError)) throw err
+      no(err.message)
+      continue
+    }
+    if (!st.isFile || st.isLink) {
+      no(t('tools.skip.notPlain'))
+      continue
+    }
+    try {
+      await deps.unlink(p)
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code
+      const detail = (err as Error).message
+      no(code === 'EBUSY' || code === 'EPERM' || code === 'EACCES' ? t('tools.skip.inUse', { detail }) : t('tools.skip.notRemoved', { detail }))
+      continue
+    }
+    out.push({ path: p, removed: true, bytes: st.size, reason: null })
+  }
+  return out
+}
+
+/** A run that cleans a shader cache must carry the person's acknowledgement; there is no "don't ask again". */
+export function assertShaderAck(ids: readonly CleanCategoryId[], acknowledged: boolean): void {
+  if (!acknowledged && ids.some(isShaderCategory)) throw new Error(t('tools.svc.shaderAck'))
 }

@@ -29,6 +29,7 @@ import { capPercentSchema } from '../../shared/cpulimit' // cpulimit
 import { exeNameSchema } from '../../shared/schemas' // cpulimit
 import type { PoolAssign } from '../cpulimit/jobs' // cpulimit
 import { dpcSecondsSchema, type DpcRaw } from '../../shared/dpcdoc' // dpcdoc
+import { HELPER_DELETE_CHUNK, HELPER_PATH_MAX, type HelperDeleteRow } from '../tools/cleaner' // shadercache
 
 /** Lines longer than this close the connection. */
 export const MAX_LINE_BYTES = 64 * 1024
@@ -106,6 +107,9 @@ export const helperCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('dpcdoc.stop') }).strict(),
   z.object({ type: z.literal('dpcdoc.cancel') }).strict(),
   // dpcdoc: end
+  // shadercache: begin (files the app's scan listed in NV_Cache; the helper deletes ONLY plain files directly inside its own fixed NV_Cache folder, each re-checked against its allow-list)
+  z.object({ type: z.literal('cleaner.nvCacheDelete'), paths: z.array(z.string().min(1).max(HELPER_PATH_MAX)).min(1).max(HELPER_DELETE_CHUNK) }).strict(),
+  // shadercache: end
 ])
 export type HelperCommand = z.infer<typeof helperCommandSchema>
 export type HelperCommandType = HelperCommand['type']
@@ -189,6 +193,7 @@ export interface HelperResults {
   'dpcdoc.stop': DpcRaw
   'dpcdoc.cancel': { cancelled: boolean }
   // dpcdoc: end
+  'cleaner.nvCacheDelete': { rows: HelperDeleteRow[] } // shadercache
 }
 
 /** Frames of one swap chain of one process, newest last. */

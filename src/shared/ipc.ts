@@ -207,7 +207,8 @@ export interface ToolsInvokeMap {
   /** The running state (or the result of the last run) for a page that was opened mid-run. */
   'tools:cleanState': { args: []; result: CleanState }
   /** scan id, ticked categories, the count and bytes the confirmation dialog showed, and how to remove them. */
-  'tools:cleanRun': { args: [string, CleanCategoryId[], number, number, CleanMode]; result: CleanResult }
+  /** The last argument: the person ticked "I understand games rebuild these…" (required when a shader cache is in the list). */
+  'tools:cleanRun': { args: [string, CleanCategoryId[], number, number, CleanMode, boolean]; result: CleanResult }
   'tools:cleanLog': { args: []; result: CleanLogEntry[] }
   'tools:recycleEmpty': { args: []; result: { bytes: number; items: number } }
   'tools:spaceDrives': { args: []; result: SpaceDrive[] }

@@ -68,6 +68,7 @@ import { HelperDpcDoc, realDpcDocDeps, type DpcDocDeps } from './dpcdoc'
 import { readDpcTrace } from './etl-read'
 import { lockDownDirectory } from './presentmon-deps'
 // dpcdoc: end
+import { deleteAsHelper, nvCacheDir } from '../main/tools/cleaner' // shadercache
 
 /** A live capture that is still silent after this long gets the trace-session check. */
 const NO_OUTPUT_CHECK_MS = 8000
@@ -198,6 +199,18 @@ export interface HandlerContext {
   /** wpr.exe, the work folder and the trace reader of the stutter test (tests replace them). */
   dpcDoc?: DpcDocDeps
   // dpcdoc: end
+  /** shadercache: the NV_Cache folder (tests point it at a temp folder; the real one is under %ProgramData%). */
+  nvCacheDir?: string
+}
+
+// shadercache: the real file operations of cleaner.nvCacheDelete
+const helperDeleteIo = {
+  lstat: async (p: string) => {
+    const s = await fs.promises.lstat(p)
+    return { size: s.size, isFile: s.isFile(), isLink: s.isSymbolicLink() }
+  },
+  unlink: (p: string) => fs.promises.unlink(p),
+  realpath: (p: string) => fs.realpathSync.native(p)
 }
 
 export class HelperHandlers {
@@ -240,6 +253,15 @@ export class HelperHandlers {
     return this.dpcDocInstance
   }
   // dpcdoc: end
+
+  // shadercache: begin
+  private nvCacheDir(): string {
+    if (this.ctx.nvCacheDir !== undefined) return this.ctx.nvCacheDir
+    const programData = process.env['ProgramData']
+    if (!programData) throw new Error('ProgramData is not set, so the helper does not know where NV_Cache is')
+    return nvCacheDir(programData)
+  }
+  // shadercache: end
 
   async handle(cmd: HelperCommand): Promise<HelperResults[HelperCommand['type']]> {
     switch (cmd.type) {
@@ -345,6 +367,10 @@ export class HelperHandlers {
       case 'dpcdoc.cancel':
         return this.dpcDoc.cancel()
       // dpcdoc: end
+      // shadercache: begin (the folder is the helper's own; every path is re-checked against it before the delete)
+      case 'cleaner.nvCacheDelete':
+        return { rows: await deleteAsHelper(this.nvCacheDir(), cmd.paths, helperDeleteIo) }
+      // shadercache: end
     }
   }
 

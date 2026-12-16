@@ -29,7 +29,7 @@ import {
   type TrimResult
 } from '../../shared/tools'
 import { PathRefusedError, foldAscii, strictNormalize } from './allowlist'
-import { listFiles, runClean, scanCategories, selectionTotals, type CleanScan, type CleanerEnv } from './cleaner'
+import { assertShaderAck, listFiles, runClean, scanCategories, selectionTotals, type CleanScan, type CleanerEnv, type HelperDeleteRow } from './cleaner'
 import { detectAll, launchTool, type DetectDeps, type SpawnFn } from './launchers'
 import { memorySnapshot, trimProcesses, type MemoryDeps } from './memory'
 import { assertInsideScan, SpaceTree } from './space'
@@ -60,6 +60,10 @@ export interface ToolsServiceDeps {
   detect: Pick<DetectDeps, 'readUninstallEntries'>
   /** Reads one NTFS drive's file table through the admin helper (tools/mft). Absent: the space viewer always walks the folders. Rejects when the helper is not set up or the drive is not NTFS. */
   diskIndex?: (drive: string, opts: DiskIndexOptions) => Promise<DiskIndexResult>
+  /** The Steam library folders (for steamapps\shadercache) and why the list may be incomplete. */
+  steamLibraries: () => Promise<{ libraries: string[]; problems: string[] }>
+  /** The admin helper's delete of NV_Cache files (it re-checks every path itself). Absent in safe mode. */
+  cleanHelper?: { available: () => boolean; delete: (paths: string[]) => Promise<HelperDeleteRow[]> }
   memory: Pick<MemoryDeps, 'readProcesses' | 'readMemoryInfo' | 'emptyWorkingSet'>
   log: (line: string) => void
 }
@@ -159,7 +163,7 @@ export class ToolsService {
   }
 
   // ---- disk cleaner --------------------------------------------------------
-  private cleanerEnv(): CleanerEnv {
+  private async cleanerEnv(): Promise<CleanerEnv> {
     const fx = this.fixture
     if (fx) {
       return {
@@ -167,7 +171,8 @@ export class ToolsService {
         localAppData: path.join(fx, 'Local'),
         appData: path.join(fx, 'Roaming'),
         programData: path.join(fx, 'ProgramData'),
-        systemRoot: path.join(fx, 'Windows')
+        systemRoot: path.join(fx, 'Windows'),
+        steam: { libraries: [path.join(fx, 'Steam')], problems: [] }
       }
     }
     const e = this.deps.env
@@ -176,7 +181,14 @@ export class ToolsService {
       if (!v) throw new Error(t('tools.svc.noEnv', { name }))
       return v
     }
-    return { tempDir: this.deps.tempDir, localAppData: need('LOCALAPPDATA'), appData: need('APPDATA'), programData: need('ProgramData'), systemRoot: need('SystemRoot') }
+    return {
+      tempDir: this.deps.tempDir,
+      localAppData: need('LOCALAPPDATA'),
+      appData: need('APPDATA'),
+      programData: need('ProgramData'),
+      systemRoot: need('SystemRoot'),
+      steam: await this.deps.steamLibraries()
+    }
   }
 
   async cleanScan(): Promise<CleanScanResult> {
@@ -184,8 +196,9 @@ export class ToolsService {
     this.cleanAbort?.abort()
     const ac = new AbortController()
     this.cleanAbort = ac
+    const env = await this.cleanerEnv()
     const data = await scanCategories({
-      env: this.cleanerEnv(),
+      env,
       now: Date.now(),
       excluded: this.deps.ownFolders,
       signal: ac.signal,
@@ -203,7 +216,7 @@ export class ToolsService {
       }
     }
     const id = `scan-${++this.scanCounter}`
-    const result: CleanScanResult = { scanId: id, at: Date.now(), categories: data.categories, recycleBin, excludedOwnFolder: this.deps.ownFolders[0] ?? null }
+    const result: CleanScanResult = { scanId: id, at: Date.now(), categories: data.categories, recycleBin, helper: this.helperDelete() !== undefined, excludedOwnFolder: this.deps.ownFolders[0] ?? null }
     this.scan = { id, data, result }
     this.progress({ job: 'clean-scan', done: 0, bytes: 0, label: '' }, true)
     return result
@@ -241,11 +254,18 @@ export class ToolsService {
     }
   }
 
-  async cleanRun(scanId: string, ids: CleanCategoryId[], expectedCount: number, expectedBytes: number, mode: CleanMode): Promise<CleanResult> {
+  /** The helper's delete while it is connected; the fixture never reaches the real helper. */
+  private helperDelete(): ((paths: string[]) => Promise<HelperDeleteRow[]>) | undefined {
+    const h = this.deps.cleanHelper
+    return h && !this.fixture && h.available() ? h.delete : undefined
+  }
+
+  async cleanRun(scanId: string, ids: CleanCategoryId[], expectedCount: number, expectedBytes: number, mode: CleanMode, shaderAck: boolean): Promise<CleanResult> {
     if (this.deps.safeMode && !this.fixture) throw new Error(t('tools.svc.safeClean'))
     if (this.cleaning) throw new Error(t('tools.clean.alreadyRunning'))
     const cur = this.currentScan(scanId)
     if (ids.length === 0) throw new Error(t('tools.svc.noneTicked'))
+    assertShaderAck(ids, shaderAck)
     const totals = selectionTotals(cur.data, ids)
     if (totals.count !== expectedCount || totals.bytes !== expectedBytes) {
       throw new Error(t('tools.svc.listChanged', { count: totals.count, bytes: totals.bytes }))
@@ -266,6 +286,7 @@ export class ToolsService {
         mode,
         trash: direct ? (p) => fs.promises.unlink(p) : this.deps.trashItem,
         unlink: (p) => fs.promises.unlink(p),
+        helperDelete: this.helperDelete(),
         lstat: async (p) => {
           const s = await fs.promises.lstat(p)
           return { size: s.size, isFile: s.isFile(), isLink: s.isSymbolicLink() }
