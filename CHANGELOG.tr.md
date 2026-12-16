@@ -4,6 +4,19 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
+## 4.0.27 - 2026-12-16
+
+Dört yeni özellik: fare ve kumanda denetimi, gölgelendirici önbelleği temizliği, bir oyunun ayarlarını kodla paylaşma ve haftalık özet.
+
+### Yeni
+- Doktor › Fare ve kumanda: "Faremi test et" düğmesine basın ve fareyi 5 saniye boyunca pencerenin üzerinde hareket ettirin. Vizor raporlama hızını (Hz) ve ne kadar düzenli olduğunu gösterir; hız 500 Hz'in altındaysa Doktor uyarır. Bağlı Xbox uyumlu kumandalar listelenir; Windows bir kumandanın hızını bildirmediği için Vizor bunu ölçemez.
+- Araçlar › Disk temizleyici artık daha fazla gölgelendirici önbelleğini temizleyebilir: NVIDIA'nın PerDriverVersion önbelleği, her Steam kitaplığındaki Steam gölgelendirici önbelleği ve NVIDIA'nın tüm sistem için tuttuğu önbellek (bunun için yönetici yardımcısı gerekir). Bir gölgelendirici önbelleğini her temizlediğinizde önce "Oyunların bunları yeniden oluşturacağını ve ilk başta takılma olabileceğini anlıyorum" kutusunu işaretlersiniz.
+- Bir oyunun ayarlarını paylaşın: oyunun sayfasındaki Paylaş düğmesi; hızlandırma, ince ayarlar, oyun içi gösterge, gama, çözünürlük ve görüntü ayarlarını içeren bir kod verir. Dosya yollarınız, cihazlarınız, bypass, mikrofon ve kapatılan uygulamalar koda girmez. Oyunlar › Ayarları içe aktar, bir kodun neyi değiştireceğini gösterir; Uygula'ya basana kadar hiçbir şey değişmez.
+- Haftanız: pazartesiden itibaren Genel bakış, geçen haftanın oyun süresini, ortalama FPS'ini ve takılma puanını bir önceki haftayla birlikte gösterir; Windows'un geri aldığı ve Vizor'un yeniden uyguladığı ince ayarların sayısını da. "Anladım" bunu gelecek pazartesiye kadar gizler; özet hafta boyunca Oturumlar sayfasında kalır. Haftada bir bildirim bunu haber verir, oyun oynarken asla.
+
+### Kurulum veya yükseltme
+2.4.37 veya daha yenisine sahipseniz Vizor bu güncellemeyi kendisi önerir: kurmak için Yeniden başlat'a tıklayın. Aksi halde aşağıdan **Vizor-Setup-4.0.27.exe** dosyasını indirin (64 bit Windows 11). Henüz kod imzalı değildir, bu yüzden SmartScreen uyarabilir: Ek bilgi › Yine de çalıştır.
+
 ## 3.9.20 - 2026-12-16
 
 Kurulum sihirbazı için küçük bir düzeltme.

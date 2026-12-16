@@ -5,6 +5,19 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
+## 4.0.27 - 2026-12-16
+
+Four new features: a mouse and controller check, shader cache cleanup, sharing a game's setup as a code, and a weekly recap.
+
+### New
+- Doctor › Mouse & controller: press "Test my mouse" and move the mouse over the window for 5 seconds. Vizor shows its report rate (Hz) and how steady it is, and the Doctor warns when it is below 500 Hz. Connected Xbox-compatible controllers are listed; Windows does not report a controller's rate, so Vizor cannot measure it.
+- Tools › Disk cleaner can now clear more shader caches: NVIDIA's PerDriverVersion cache, Steam's shader cache in every Steam library, and NVIDIA's system-wide cache (this one needs the admin helper). Every time you clean a shader cache you tick "I understand games rebuild these and may stutter at first" first.
+- Share a game's setup: Share on a game's page gives a code with its boost, tweaks, overlay, gamma, resolution and picture look. Your paths, devices, bypass, microphone and closed apps are left out. Games › Import a setup shows what a code would change, and nothing changes until you press Apply.
+- Your week: from Monday, the Dashboard shows last week's play time, average FPS and stutter score next to the week before, and how many tweaks Vizor put back after Windows undid them. "Got it" hides it until next Monday; it stays on the Sessions page all week. One notification a week tells you it is there, never while you play.
+
+### Install or upgrade
+If you have 2.4.37 or newer, Vizor offers this update by itself: click Restart to install. Otherwise download **Vizor-Setup-4.0.27.exe** below (64-bit Windows 11). Not code-signed yet, so SmartScreen may warn: More info › Run anyway.
+
 ## 3.9.20 - 2026-12-16
 
 A small fix for the setup wizard.
