@@ -14,7 +14,7 @@ import path from 'node:path'
 import { app, BrowserWindow, clipboard, dialog, net, Notification, powerMonitor, safeStorage, screen, session, shell, type Tray } from 'electron' // obs: safeStorage
 import { ToastKeeper } from './toast-keeper' // uxfix
 import { noticeTarget, type NoticeAbout } from '../shared/notice-targets' // uxfix
-import { noticeAllowed } from '../shared/notice-prefs' // notifprefs
+import { noticeAllowed, withNoticeKind } from '../shared/notice-prefs' // notifprefs; clips: withNoticeKind
 import { createNotifprefsHandlers } from './notice-example' // notifprefs
 import { QuietPlay } from './quiet-play' // dnd
 import { APP_MODEL_ID, APP_NAME, DATA_FILE, GAMMA_RESTORE_FILE, HELPER_LOG_FILE, HELPER_SESSION_FILE } from '../shared/app'
@@ -427,6 +427,12 @@ import { FixtureLagInputs } from './lag/fixture'
 import { RealLagInputs } from './lag/inputs'
 import { LagRecorder, OverheadMeter, type LagInputs } from './lag/recorder'
 import { FixtureVramSource, fixturePrivateBytes, RealVramSource, VRAM_INTERVAL_SEC, VramWatcher } from './vram/watcher' // vram; leak: fixturePrivateBytes
+// clips: begin
+import { ClipsWatcher, cpuTimesOf, findClips, fixtureClips } from './clips/watcher'
+import { ClipsStore } from './clips/store'
+import { CLIPS_FILE } from '../shared/clips'
+import { processCpuMs } from './native/win32'
+// clips: end
 // flight: begin (imports)
 import { exportFileName, incidentMarkdown, sessionIncidentsMarkdown } from '../shared/lag-export'
 import { buildLeaderboard, leaderboardMarkdown } from '../shared/culprits' // leaderboard
@@ -1211,6 +1217,7 @@ export async function startApp(): Promise<void> {
   // sessions: begin (play-session history: own file sessions.json; nothing leaves this PC)
   let lagRecorder: LagRecorder | null = null // lag: set below, once the controller exists
   let vramWatcher: VramWatcher | null = null // vram: set below, once the controller exists
+  let clipsWatcher: ClipsWatcher | null = null // clips: set below, once the controller exists
   let sessionSeq = 0
   let knownGpuDriver: string | null = null // regress: set by the Black Box start-up read below; the session context reuses it
   // warmup: set once the shader driver service exists (below); a game start before that is reported, never guessed
@@ -1240,6 +1247,7 @@ export async function startApp(): Promise<void> {
     incidentsFor: (gameId) => lagRecorder?.incidentsFor(gameId) ?? [], // lag: the lag events of this run
     vramFor: (gameId) => vramWatcher?.noteFor(gameId) ?? null, // vram: whether graphics memory was full in this run
     leakFor: (gameId) => vramWatcher?.leakFor(gameId) ?? null, // leak: whether the game's memory climbed steadily in this run
+    clipsFor: (gameId) => clipsWatcher?.noteFor(gameId) ?? null, // clips: whether Discord Clips ran busy in this run
     // regress: begin (one read of the PC's facts when a game starts; a failed field is reported, then left out)
     reportProblem: (m) => controller.reportError(m),
     exePathAtStart: (game) => runningExePath(game.id), // startfail
@@ -1877,6 +1885,12 @@ export async function startApp(): Promise<void> {
     onSnapshot: (p) => {
       void bypassAuto?.onSnapshot(p).catch((err: unknown) => controller.reportError(`Bypass auto start: ${(err as Error).message}`)) // dashwarn
       pivotTools?.onProcesses(p.map((x) => x.name)) // pivottools: VALORANT pauses the hotkeys
+      // clips: Discord Clips' CPU while a game runs (read every 30 s from this same list)
+      try {
+        clipsWatcher?.onSnapshot(p)
+      } catch (err) {
+        controller.reportError(t('sessions.clips.err.failed', { detail: err instanceof Error ? err.message : String(err) }))
+      }
     },
     acgate, // acgate: anti-cheat gate
     conductor: conductorService, // conductor: run sheet choice and last run
@@ -3618,6 +3632,53 @@ export async function startApp(): Promise<void> {
     }
   }
   // vram: end
+
+  // clips: begin (Discord's Clips recorder busy during a game: one notification per game, ever, and a line on the session.
+  // Safe mode reads nothing; VIZOR_CLIPS_FIXTURE=<percent of a core>, safe mode only, feeds a made-up recorder.)
+  {
+    const clipsFixture = safeMode ? (process.env['VIZOR_CLIPS_FIXTURE'] ?? null) : null
+    if (!safeMode || clipsFixture !== null) {
+      const told = new ClipsStore(path.join(dataDir, CLIPS_FILE))
+      const reader = clipsFixture !== null ? fixtureClips(Number(clipsFixture), () => Date.now()) : { find: findClips, cpuTimes: cpuTimesOf(processCpuMs) }
+      clipsWatcher = new ClipsWatcher({
+        now: () => Date.now(),
+        running: () => controller.runningGames().filter((g) => g.pids.length > 0).map((g) => ({ gameId: g.gameId, name: g.name })),
+        ...reader,
+        report: (m) => controller.reportError(m),
+        onOver: (game, note) => {
+          let tell: boolean
+          try {
+            tell = told.tell(game.gameId)
+          } catch (err) {
+            controller.reportError(t('sessions.clips.err.save', { detail: err instanceof Error ? err.message : String(err) }))
+            return
+          }
+          if (!tell) return
+          const title = t('sessions.clips.notice.title', { game: game.name })
+          const body = t('sessions.clips.notice.body', { pct: note.cpuPct })
+          recordNotice('problem', title, body)
+          if (safeMode) {
+            // Safe mode shows nothing outside the app window.
+            console.log(`[safe mode] notification: ${title} - ${body}`)
+            return
+          }
+          // "Don't tell me again" turns this kind off (Settings › Notifications can turn it back on).
+          const mute = {
+            text: t('sessions.clips.notice.mute'),
+            run: () => {
+              try {
+                commit(store.update((d) => applySettingsPatch(d, { notices: withNoticeKind(d.settings.notices, 'discord-clips', false) })))
+              } catch (err) {
+                controller.reportError(t('sessions.clips.err.failed', { detail: err instanceof Error ? err.message : String(err) }))
+              }
+            }
+          }
+          toasts.show('discord-clips', title, body, () => openNotice('discord-clips'), [mute])
+        }
+      })
+    }
+  }
+  // clips: end
 
   // battery: begin (the headset's and the mouse's battery. Safe mode asks no device; VIZOR_BATTERY_FIXTURE=<json file>,
   // safe mode only, shows made-up devices for screenshots and probes.)

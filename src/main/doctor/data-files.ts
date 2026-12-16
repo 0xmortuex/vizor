@@ -85,6 +85,7 @@ import { RECAP_FILE, RECAP_FILE_VERSION, recapFileSchema } from '../../shared/re
 import { DEVWATCH_FILE, DEVWATCH_FILE_VERSION, devWatchFileSchema, isFixInEffect } from '../../shared/devwatch' // devwatch
 import { MOUSECHECK_FILE, MOUSECHECK_FILE_VERSION, MOUSECHECK_MIGRATIONS, mouseCheckFileSchema } from '../../shared/mousecheck' // mousecheck
 import { TEMPTREND_FILE, TEMPTREND_FILE_VERSION, tempTrendFileSchema } from '../../shared/temptrend' // temptrend
+import { CLIPS_FILE, CLIPS_FILE_VERSION, clipsFileSchema } from '../../shared/clips' // clips
 import { PINGHOURS_FILE, PINGHOURS_FILE_VERSION, pingHoursFileSchema } from '../../shared/pinghours' // pinghours
 import { SHADERDRIVER_FILE, SHADERDRIVER_FILE_VERSION, SHADERDRIVER_MIGRATIONS, shaderDriverFileSchema } from '../../shared/shaderdriver' // shaderdriver; warmup: migrations
 import { OLDAPP_FILE, OLDAPP_FILE_VERSION, oldAppFileSchema } from '../../shared/oldapp' // oldapp
@@ -1053,6 +1054,19 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // temptrend: end
+  // clips: begin (version 1 is the only version so far)
+  {
+    name: CLIPS_FILE,
+    get label(): string {
+      return t('sessions.clips.fileLabel')
+    },
+    required: false,
+    currentVersion: CLIPS_FILE_VERSION,
+    describe(_v, raw) {
+      return [t('sessions.clips.fileTold', { count: clipsFileSchema.parse(raw).told.length })]
+    }
+  },
+  // clips: end
   // pinghours: begin (version 1 is the only version so far)
   {
     name: PINGHOURS_FILE,

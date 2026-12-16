@@ -37,6 +37,7 @@ import { CONDUCTOR_FILE } from '../../shared/conductor'
 import { BLACKBOX_FILE } from '../../shared/blackbox'
 import { HEALTH_FILE } from '../../shared/health'
 import { TEMPTREND_FILE } from '../../shared/temptrend' // temptrend
+import { CLIPS_FILE } from '../../shared/clips' // clips
 import { PINGHOURS_FILE } from '../../shared/pinghours' // pinghours
 import { MIXER_FILE } from '../../shared/mixer'
 import { BATTERY_FILE } from '../../shared/battery'
@@ -179,6 +180,7 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   [AUTOTUNE_FILE]: excluded('measured'), // what auto-tune learned on this hardware
   [HEALTH_FILE]: excluded('measured'), // hardware readings of this PC
   [TEMPTREND_FILE]: excluded('measured'), // temptrend: this PC's GPU and CPU temperatures in games, month by month
+  [CLIPS_FILE]: excluded('measured'), // clips: the games during which THIS PC's Discord Clips was seen busy (told once each)
   [PINGHOURS_FILE]: excluded('measured'), // pinghours: this connection's ping per hour of the day, last 30 days
   [STORAGE_HISTORY_FILE]: excluded('measured'), // scans of this PC's disks
   [TOOLS_FILE]: excluded('log'), // the cleaning log of this PC

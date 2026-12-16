@@ -20,6 +20,7 @@ import { throttleSummarySchema } from './throttle'
 // throttle: end
 import { crashSchema } from './crash' // crash
 import { startFailSchema } from './startfail' // startfail
+import { clipsNoteSchema } from './clips' // clips
 
 export const SESSIONS_FILE_VERSION = 6 // throttle: 4 -> 5; crash: 5 -> 6
 /** The history keeps this many finished sessions; the oldest are dropped. */
@@ -147,7 +148,9 @@ export const sessionSchema = z
      */
     warmup: z.literal(true).optional(),
     /** startfail: the game closed right after starting and needs DLLs the PC does not have (optional and unversioned, absent otherwise). */
-    startFail: startFailSchema.optional()
+    startFail: startFailSchema.optional(),
+    /** clips: Discord's Clips recorder ran busy during this session (optional and unversioned, absent otherwise). */
+    clips: clipsNoteSchema.optional()
   })
   .strict()
 export type SessionRecord = z.infer<typeof sessionSchema>
