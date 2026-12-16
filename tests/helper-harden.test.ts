@@ -156,10 +156,28 @@ describe('install folder check (no admin helper from a folder normal programs ca
     expect(writableInstallPath(exe, null, unreadable, () => true)).toEqual({ path: exe, who: 'could not read the permissions of x (Windows error 5)' })
   })
 
+  it('checks the folders above the install for rename/delete rights, and the real path behind a link', () => {
+    const exe = 'C:\\Program Files\\Vizor\\Vizor.exe'
+    // C:\ lets everyone add a folder: that alone does not count
+    const root = 'O:S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464D:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1200a9;;;BU)(A;;0x4;;;AU)(A;OICIIO;SDGXGWGR;;;AU)'
+    const read = (p: string): string => (p === 'C:\\' ? root : programFilesDir)
+    expect(writableInstallPath(exe, null, read, () => false, (p) => p)).toBeNull()
+    // a parent a user may delete children of: the install could be swapped
+    const loose = (p: string): string => (p === 'C:\\Program Files' ? 'O:SYD:(A;;FA;;;SY)(A;;0x40;;;BU)' : read(p))
+    expect(writableInstallPath(exe, null, loose, () => false, (p) => p)).toEqual({ path: 'C:\\Program Files', who: 'BU' })
+    // reached through a junction: the real tree is checked too
+    const viaLink = (p: string): string => (p.startsWith('D:\\') ? userBuild : read(p))
+    expect(writableInstallPath(exe, null, viaLink, () => false, () => 'D:\\games\\Vizor\\Vizor.exe')?.path).toBe('D:\\games\\Vizor\\Vizor.exe')
+  })
+
+  it.runIf(process.platform === 'win32' && fs.existsSync('C:\\Program Files\\Vizor\\Vizor.exe'))('the installed copy on this PC passes, folders above included (real permissions)', () => {
+    expect(writableInstallPath('C:\\Program Files\\Vizor\\Vizor.exe', null)).toBeNull()
+  })
+
   it('the app says plainly why it will not set up or start the helper', async () => {
-    const problem = installFolderProblem('C:\\Users\\me\\dist\\Vizor.exe', null, () => userBuild, () => false)
+    const problem = installFolderProblem('C:\\Users\\me\\dist\\Vizor.exe', null, () => userBuild, () => false, (p) => p)
     expect(problem).toMatch(/C:\\Users\\me\\dist\\Vizor\.exe can be changed by ordinary programs \(owner S-1-5-21-1-2-3-1001\)/)
-    expect(installFolderProblem('C:\\Program Files\\Vizor\\Vizor.exe', null, () => programFilesDir, () => false)).toBeNull()
+    expect(installFolderProblem('C:\\Program Files\\Vizor\\Vizor.exe', null, () => programFilesDir, () => false, (p) => p)).toBeNull()
 
     let ran = false
     const conn = new HelperConnection({

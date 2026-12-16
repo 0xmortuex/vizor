@@ -67,8 +67,14 @@ export function helperLaunchSpec(ctx: InstallContext): HelperLaunchSpec {
  * admin rights and no prompt, so a normal program able to change it (or its app files) would get admin rights.
  * The helper checks the same itself when it starts.
  */
-export function installFolderProblem(execPath: string, appPath: string | null, read: (p: string) => string = readSddl, exists?: (p: string) => boolean): string | null {
-  const hit = writableInstallPath(execPath, appPath, read, exists)
+export function installFolderProblem(
+  execPath: string,
+  appPath: string | null,
+  read: (p: string) => string = readSddl,
+  exists?: (p: string) => boolean,
+  realPath?: (p: string) => string
+): string | null {
+  const hit = writableInstallPath(execPath, appPath, read, exists, realPath)
   return hit === null ? null : t('main.helper.unsafeFolder', { path: hit.path, who: hit.who })
 }
 

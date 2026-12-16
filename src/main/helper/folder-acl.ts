@@ -26,6 +26,12 @@ const RIGHTS: Record<string, number> = {
 }
 /** Write data / add file, append / add folder, delete child, DELETE, WRITE_DAC, WRITE_OWNER, GENERIC_ALL, GENERIC_WRITE. */
 const WRITE_BITS = 0x2 | 0x4 | 0x40 | 0x10000 | 0x40000 | 0x80000 | 0x10000000 | 0x40000000
+/**
+ * On a folder above the install: what lets a program rename, delete or take over an entry, so the install
+ * could be swapped for another tree. Delete child, DELETE, WRITE_DAC, WRITE_OWNER, GENERIC_ALL. Adding a new
+ * folder (C:\ allows that to everyone) does not.
+ */
+const REPLACE_BITS = 0x40 | 0x10000 | 0x40000 | 0x80000 | 0x10000000
 
 function rightsMask(text: string): number {
   if (/^0x[0-9a-f]+$/i.test(text)) return parseInt(text, 16)
@@ -39,7 +45,7 @@ function rightsMask(text: string): number {
  * Who, other than SYSTEM/Administrators/TrustedInstaller, can change the object this SDDL describes: e.g.
  * "BU" or "owner S-1-5-21-...". null when nobody else can.
  */
-export function sddlWriter(sddl: string): string | null {
+export function sddlWriter(sddl: string, bits: number = WRITE_BITS): string | null {
   const owner = /^O:(S-1-[0-9-]+|[A-Z]{2})/.exec(sddl)?.[1]
   if (owner === undefined) return 'unknown owner'
   // The owner can always rewrite the permissions.
@@ -53,7 +59,7 @@ export function sddlWriter(sddl: string): string | null {
     const [type = '', flags = '', rights = '', , , sid = ''] = (m[1] as string).split(';')
     if (!['A', 'OA', 'XA', 'ZA'].includes(type)) continue
     if (flags.match(/.{2}/g)?.includes('IO')) continue // inherit-only: not for this object
-    if ((rightsMask(rights) & WRITE_BITS) === 0) continue
+    if ((rightsMask(rights) & bits) === 0) continue
     if (sid === 'OW' && PRIVILEGED.has(owner)) continue // owner rights, and the owner is privileged
     if (!PRIVILEGED.has(sid)) return sid
   }
@@ -110,24 +116,55 @@ export function installPaths(exePath: string, appPath: string | null, exists: (p
   return [exePath, dir, ...[resources, asar].filter(exists), ...(appPath === null ? [] : [appPath])]
 }
 
+/** Every folder above `p`, up to the drive root. */
+export function ancestors(p: string): string[] {
+  const out: string[] = []
+  for (let d = path.win32.dirname(p); ; d = path.win32.dirname(d)) {
+    out.push(d)
+    if (path.win32.dirname(d) === d) return out
+  }
+}
+
 /**
- * The first of those paths a normal program could change, with who can, or null when none. A path whose
- * permissions cannot be read counts as writable (fail closed).
+ * The first of those paths a normal program could change, with who can, or null when none. Also every folder
+ * above them (one a program could rename would let it swap the whole install), and all of it again for the real
+ * path when the exe is reached through a link or junction. A path whose permissions cannot be read counts as
+ * writable (fail closed).
  */
 export function writableInstallPath(
   exePath: string,
   appPath: string | null,
   read: (p: string) => string = readSddl,
-  exists: (p: string) => boolean = fs.existsSync
+  exists: (p: string) => boolean = fs.existsSync,
+  realPath: (p: string) => string = (p) => fs.realpathSync.native(p)
 ): { path: string; who: string } | null {
-  for (const p of installPaths(exePath, appPath, exists)) {
+  const check = (p: string, bits: number): { path: string; who: string } | null => {
     let who: string | null
     try {
-      who = sddlWriter(read(p))
+      who = sddlWriter(read(p), bits)
     } catch (err) {
       who = (err as Error).message
     }
-    if (who !== null) return { path: p, who }
+    return who === null ? null : { path: p, who }
+  }
+  let real: string
+  try {
+    real = realPath(exePath)
+  } catch (err) {
+    return { path: exePath, who: (err as Error).message }
+  }
+  const exes = real.toLowerCase() === exePath.toLowerCase() ? [exePath] : [exePath, real]
+  for (const exe of exes) {
+    const paths = installPaths(exe, appPath, exists)
+    for (const p of paths) {
+      const hit = check(p, WRITE_BITS)
+      if (hit) return hit
+    }
+    const above = [...new Set(paths.flatMap((p) => ancestors(p)).filter((a) => !paths.some((q) => q.toLowerCase() === a.toLowerCase())))]
+    for (const a of above) {
+      const hit = check(a, REPLACE_BITS)
+      if (hit) return hit
+    }
   }
   return null
 }
