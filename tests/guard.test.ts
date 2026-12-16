@@ -68,6 +68,15 @@ describe('gameBlocks', () => {
       ['The Sims 4', '2026-12-12T10:00:00.000Z']
     ])
   })
+
+  it('names every game that shares the file name, since the event cannot tell them apart', () => {
+    const two = [
+      { name: 'Game A', exe: 'launcher.exe' },
+      { name: 'Game B', exe: 'Launcher.exe' }
+    ]
+    const out = gameBlocks([{ at: '2026-12-14T10:00:00.000Z', process: 'C:\\A\\launcher.exe', path: 'C:\\Users\\a\\Documents\\x' }], two)
+    expect(out.map((b) => b.game.name)).toEqual(['Game A / Game B'])
+  })
 })
 
 describe('guardChecks', () => {

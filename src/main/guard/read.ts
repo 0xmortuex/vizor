@@ -57,10 +57,14 @@ $rtp = $null; $rtpError = $null
 try { $rtp = [bool](Get-MpComputerStatus).RealTimeProtectionEnabled } catch { $rtpError = $_.Exception.Message }
 $blocks = @(); $blocksError = $null
 try {
-  $evs = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Windows Defender/Operational'; Id = 1123; StartTime = (Get-Date).AddDays(-${CFA_DAYS}) } -MaxEvents 200
+  $evs = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Windows Defender/Operational'; Id = 1123; StartTime = (Get-Date).AddDays(-${CFA_DAYS}) }
+  $seen = @{}
   foreach ($e in $evs) {
     $d = @{}
     foreach ($n in ([xml]$e.ToXml()).Event.EventData.Data) { $d[[string]$n.Name] = [string]$n.'#text' }
+    # newest first: only the newest block of each program is kept, so the whole window is read but the output stays small
+    if ($seen.ContainsKey($d['Process Name'])) { continue }
+    $seen[$d['Process Name']] = $true
     $blocks += [ordered]@{ at = $e.TimeCreated.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", $inv); process = $d['Process Name']; path = $d['Path'] }
   }
 } catch { if ([string]$_.FullyQualifiedErrorId -notlike 'NoMatchingEventsFound*') { $blocksError = $_.Exception.Message } }
@@ -118,8 +122,10 @@ export function gameBlocks(blocks: readonly CfaBlock[], games: readonly GuardGam
   const out = new Map<string, GameBlock>()
   for (const b of blocks) {
     const exe = path.win32.basename(b.process).toLowerCase()
-    const game = games.find((g) => g.exe.toLowerCase() === exe)
-    if (!game) continue
+    // games that share a file name (two launcher.exe) are named together: the event cannot tell them apart
+    const same = games.filter((g) => g.exe.toLowerCase() === exe)
+    if (same.length === 0) continue
+    const game = same.length === 1 ? (same[0] as GuardGame) : { name: same.map((g) => g.name).join(' / '), exe: (same[0] as GuardGame).exe }
     const had = out.get(exe)
     if (!had || b.at > had.block.at) out.set(exe, { game, block: b })
   }
