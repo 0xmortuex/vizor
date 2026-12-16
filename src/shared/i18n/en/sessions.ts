@@ -372,4 +372,16 @@ export const sessions = {
   'startfail.failed': 'Start check: the game could not be checked: {detail}',
   'startfail.openFailed': "Microsoft's download page could not be opened: {detail}",
   // startfail: end
+  // clips: begin (plan J, Clips A: Discord's Clips recorder busy during a game)
+  'clips.chip': 'Discord Clips',
+  'clips.used': 'Discord Clips used {pct}% of a CPU core during this session.',
+  'clips.notice.title': 'Discord Clips is recording {game}',
+  'clips.notice.body': "It's using {pct}% of a CPU core and can cause lag. Turn it off: Discord › Settings › Clips.",
+  'clips.notice.mute': "Don't tell me again",
+  'clips.err.read': "Discord Clips' CPU use could not be read (PID {pids}).",
+  'clips.fileLabel': 'Discord Clips notices',
+  'clips.fileTold': { one: 'Told for 1 game', other: 'Told for {count} games' },
+  'clips.err.failed': 'Discord Clips check failed: {detail}',
+  'clips.err.save': 'Discord Clips: what was already told could not be saved: {detail}',
+  // clips: end
 } as const satisfies AreaCatalog

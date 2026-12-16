@@ -53,7 +53,8 @@
   cursor: pointer;
   border-radius: var(--radius-sm);
 }
-.sessions-startfail {
+.sessions-startfail,
+.sessions-clips /* clips: the Discord Clips line, same place */ {
   /* startfail: what is missing, under the row head (a button cannot hold the Install button) */
   display: flex;
   align-items: center;
@@ -69,6 +70,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.sessions-game:has(.badge) {
+  /* clips / startfail: a chip beside the name wraps under it rather than being cut off */
+  white-space: normal;
 }
 .sessions-detail {
   padding: 4px 14px 14px 38px;

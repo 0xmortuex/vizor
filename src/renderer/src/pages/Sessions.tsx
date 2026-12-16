@@ -253,7 +253,7 @@ function Detail({ s, onShare, openIncidentId = null, streak = null }: { s: Sessi
 }
 
 export function SessionsPage(): ReactNode {
-  const { t, locale } = useI18n()
+  const { t, locale, fmt } = useI18n() // clips: fmt
   const when = (iso: string): string => whenIn(locale, iso)
   const { run, go } = useApp() // blackbox: go
   const now = useNow(30000)
@@ -557,6 +557,7 @@ export function SessionsPage(): ReactNode {
                             <span className="sessions-game">
                               {s.gameName}
                               {s.startFail && <> <Badge tone="warn">{t('sessions.startfail.chip')}</Badge></>} {/* startfail: beside the name, as in the mockup */}
+                              {s.clips && <> <Badge tone="warn">{t('sessions.clips.chip')}</Badge></>} {/* clips: beside the name, as in the mockup */}
                             </span>
                             <span className="sessions-when muted small">{when(s.startedAt)}</span>
                             <span className="sessions-dur mono">{durationText(t, s.durationMs)}</span>
@@ -569,6 +570,7 @@ export function SessionsPage(): ReactNode {
                             <RestoreBadge s={s} />
                           </button>
                           {s.startFail && <StartFailRow info={s.startFail} />} {/* startfail */}
+                          {s.clips && <div className="sessions-clips muted small">{t('sessions.clips.used', { pct: fmt.number(s.clips.cpuPct) })}</div>} {/* clips */}
                           {expanded && <Detail s={s} onShare={setSharingSession} openIncidentId={focusIncident} streak={leakStreak(snapshot.sessions, s.id)} />} {/* lagwhy: openIncidentId; leak: streak */}
                         </li>
                       )

@@ -30,6 +30,7 @@ export type NoticeAbout =
   | 'crash' // crash: a game crashed; the click opens its session in Sessions › History
   | 'shader-warmup' // warmup: a game's first launch after a shader clean or a driver update (its session is a warm-up)
   | 'start-fail' // startfail: a game closed right after starting and needs a Microsoft runtime; the click opens its session
+  | 'discord-clips' // clips: Discord's Clips recorder is busy during a game (once per game); the click opens Sessions › History
 
 export interface NoticeTarget {
   page: PageId
@@ -61,6 +62,7 @@ const TARGETS: Readonly<Record<NoticeAbout, { page: PageId; anchor?: string; per
   crash: { page: 'sessions', perGame: false }, // crash: the click also names the session, which the page opens
   'shader-warmup': { page: 'sessions', perGame: false }, // warmup: the session gets the Warm-up chip in History
   'start-fail': { page: 'sessions', perGame: false }, // startfail: the click also names the session, which the page opens
+  'discord-clips': { page: 'sessions', perGame: false }, // clips: the session gets the Discord Clips chip in History
 }
 
 export const NOTICE_ABOUT = Object.keys(TARGETS) as NoticeAbout[]

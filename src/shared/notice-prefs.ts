@@ -49,6 +49,7 @@ export const NOTICE_PREFS: Readonly<Record<NoticeAbout, NoticePref>> = {
   crash: { group: 'games', safety: false }, // crash
   'shader-warmup': { group: 'games', safety: false }, // warmup
   'start-fail': { group: 'games', safety: false }, // startfail
+  'discord-clips': { group: 'games', safety: false }, // clips
 }
 
 export const noticePrefsSchema = z

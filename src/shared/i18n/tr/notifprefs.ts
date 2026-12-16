@@ -70,6 +70,8 @@ export const notifprefs = {
   'kind.shader-warmup.desc': 'Bir oyun, gölgelendirici temizliğinden veya ekran kartı sürücüsü güncellemesinden sonra ilk kez açıldığında: birkaç dakika biraz takılma bekleyin.', // warmup
   'kind.start-fail.title': 'Oyun açılır açılmaz kapandı', // startfail
   'kind.start-fail.desc': 'Bir oyun, ihtiyaç duyduğu bir Microsoft dosyası (Visual C++, DirectX) yüklü olmadığı için açılır açılmaz kapandığında. Yükle, Microsoft’un indirme sayfasını açar.', // startfail
+  'kind.discord-clips.title': 'Discord Klipler bir oyunu kaydediyor', // clips
+  'kind.discord-clips.desc': 'Her oyun için bir kez: Discord’un Klipler kaydedicisi oynarken çok işlemci kullanır ve takılmaya yol açabilir. Kapatmak Discord’dan yapılır.', // clips
   'ex.boost-ready.title': 'Örnek oyun başladı: hızlandırma hazır',
   'ex.boost-ready.body': 'Bu bir örnektir. Oyunu hızlandırmak için Vizor\'u açıp Uygula\'ya basın.',
   'ex.profile.title': 'Örnek oyun: profil uygulandı',
@@ -114,6 +116,8 @@ export const notifprefs = {
   'ex.shader-warmup.body': 'Bu bir örnektir. Gölgelendirici temizliğinden sonraki ilk açılış: birkaç dakika biraz takılma bekleyin.', // warmup
   'ex.start-fail.title': 'Örnek oyun açılır açılmaz kapandı', // startfail
   'ex.start-fail.body': 'Bu bir örnektir. Visual C++ 2015–2022 (32 bit) gerekiyor ve yüklü değil.', // startfail
+  'ex.discord-clips.title': 'Discord Klipler, Örnek oyunu kaydediyor', // clips
+  'ex.discord-clips.body': 'Bu bir örnektir. Bir işlemci çekirdeğinin %56 kadarını kullanıyor ve takılmaya yol açabilir. Kapatmak için: Discord › Ayarlar › Klipler.', // clips
   'search.title': 'Bildirimler',
   'search.kw': 'bildirimler, bildirim, uyarılar, açılır pencere, sessiz, bildirimleri kapat, zil'
 } satisfies AreaTranslation<typeof en>

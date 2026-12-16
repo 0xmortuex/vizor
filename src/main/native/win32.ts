@@ -245,6 +245,22 @@ export function processCreationTime(pid: number): number | null {
   }
 }
 
+/** clips: the CPU time a process used so far (kernel + user), in ms, read only. Null when it is gone or cannot be opened. */
+export function processCpuMs(pid: number): number | null {
+  if (!Number.isInteger(pid) || pid <= 4) return null
+  const b = load()
+  const h = b.OpenProcess(PROCESS_QUERY_LIMITED, 0, pid)
+  if (!h) return null
+  try {
+    const t = [new Uint32Array(2), new Uint32Array(2), new Uint32Array(2), new Uint32Array(2)] as const
+    if (!b.GetProcessTimes(h, t[0], t[1], t[2], t[3])) return null
+    const ticks = (a: Uint32Array): number => (a[1] as number) * 4294967296 + (a[0] as number)
+    return (ticks(t[2]) + ticks(t[3])) / 10_000
+  } finally {
+    b.CloseHandle(h)
+  }
+}
+
 const DWMWA_CLOAKED = 14
 /** Smaller than this is a helper window, a tray flyout or a tooltip, not a game window. */
 const MIN_GAME_WINDOW = { width: 200, height: 120 }

@@ -370,4 +370,16 @@ export const sessions = {
   'startfail.failed': 'Açılış denetimi: oyun denetlenemedi: {detail}',
   'startfail.openFailed': 'Microsoft’un indirme sayfası açılamadı: {detail}',
   // startfail: end
+  // clips: begin
+  'clips.chip': 'Discord Klipler',
+  'clips.used': 'Discord Klipler bu oturumda bir işlemci çekirdeğinin %{pct} kadarını kullandı.',
+  'clips.notice.title': 'Discord Klipler, {game} oyununu kaydediyor',
+  'clips.notice.body': 'Bir işlemci çekirdeğinin %{pct} kadarını kullanıyor ve takılmaya yol açabilir. Kapatmak için: Discord › Ayarlar › Klipler.',
+  'clips.notice.mute': 'Bir daha söyleme',
+  'clips.err.read': 'Discord Klipler’in işlemci kullanımı okunamadı (PID {pids}).',
+  'clips.fileLabel': 'Discord Klipler bildirimleri',
+  'clips.fileTold': { one: '1 oyun için söylendi', other: '{count} oyun için söylendi' },
+  'clips.err.failed': 'Discord Klipler denetimi başarısız oldu: {detail}',
+  'clips.err.save': 'Discord Klipler: daha önce söylenenler kaydedilemedi: {detail}',
+  // clips: end
 } satisfies AreaTranslation<typeof en>

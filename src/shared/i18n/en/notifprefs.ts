@@ -72,6 +72,8 @@ export const notifprefs = {
   'kind.shader-warmup.desc': 'When a game starts for the first time after a shader clean or a graphics driver update: expect some stutter for a few minutes.', // warmup
   'kind.start-fail.title': 'Game closed right after starting', // startfail
   'kind.start-fail.desc': 'When a game closes right after starting because a Microsoft file it needs (Visual C++, DirectX) is not installed. Install opens Microsoft’s download page.', // startfail
+  'kind.discord-clips.title': 'Discord Clips is recording a game', // clips
+  'kind.discord-clips.desc': 'Once per game: Discord’s Clips recorder uses a lot of CPU while you play and can cause lag. Turning it off is done in Discord.', // clips
   // "Show an example" (a sample, not a real event)
   'ex.boost-ready.title': 'Example game started: boost ready',
   'ex.boost-ready.body': 'This is an example. Open Vizor and press Apply to boost the game.',
@@ -117,6 +119,8 @@ export const notifprefs = {
   'ex.shader-warmup.body': 'This is an example. First launch after a shader clean: expect some stutter for a few minutes.', // warmup
   'ex.start-fail.title': 'Example game closed right after starting', // startfail
   'ex.start-fail.body': 'This is an example. It needs Visual C++ 2015–2022 (32-bit), and that is not installed.', // startfail
+  'ex.discord-clips.title': 'Discord Clips is recording Example game', // clips
+  'ex.discord-clips.body': 'This is an example. It’s using 56% of a CPU core and can cause lag. Turn it off: Discord › Settings › Clips.', // clips
   // search
   'search.title': 'Notifications',
   'search.kw': 'notifications, toasts, windows notifications, alerts, popups, mute, quiet, turn off notifications, bell'
