@@ -2481,7 +2481,6 @@ export async function startApp(): Promise<void> {
   }
   const weeklyTimer = setInterval(() => weeklyTick(), 60 * 60 * 1000)
   weeklyTimer.unref()
-  app.once('will-quit', () => clearInterval(weeklyTimer))
   // weekly: end
   // drift: end
   // mousecheck: begin (the last mouse test, measured in the renderer; controllers read through XInput, read only. Safe mode: no controller)
