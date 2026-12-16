@@ -58,6 +58,8 @@ export interface DoctorReaders {
   /** driververdict: the driver before/after row; null when no game got clearly slower or faster. */
   driverVerdict?(): DoctorCheck | null
   padCheck?(): DoctorCheck | null // mousecheck: the last controller test; null when the mouse row already reports an unreadable file
+  /** temptrend: a part runs 8 °C or more hotter at high load than 3 months before; null otherwise. */
+  tempTrend?(): DoctorCheck | null
   // blackbox: begin (the PC Black Box row; optional so a test without it still builds)
   blackbox?(): BlackBoxFacts
   // blackbox: end
@@ -219,6 +221,13 @@ export class DoctorService {
       report.counts[dv.status] += 1
     }
     // driververdict: end
+    // temptrend: begin (reads temp-trend.json only)
+    const tt = r.tempTrend?.() ?? null
+    if (tt) {
+      report.checks.push(tt)
+      report.counts[tt.status] += 1
+    }
+    // temptrend: end
     // blackbox: begin (read-only)
     if (r.blackbox) {
       const b = blackBoxCheck(r.blackbox())

@@ -36,6 +36,7 @@ import { JOURNAL_FILE } from '../../shared/restore'
 import { CONDUCTOR_FILE } from '../../shared/conductor'
 import { BLACKBOX_FILE } from '../../shared/blackbox'
 import { HEALTH_FILE } from '../../shared/health'
+import { TEMPTREND_FILE } from '../../shared/temptrend' // temptrend
 import { MIXER_FILE } from '../../shared/mixer'
 import { BATTERY_FILE } from '../../shared/battery'
 import { SCREEN_FILE } from '../../shared/screen'
@@ -170,6 +171,7 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   [BOOST_COMPARE_FILE]: excluded('measured'), // FPS comparisons measured on this hardware
   [AUTOTUNE_FILE]: excluded('measured'), // what auto-tune learned on this hardware
   [HEALTH_FILE]: excluded('measured'), // hardware readings of this PC
+  [TEMPTREND_FILE]: excluded('measured'), // temptrend: this PC's GPU and CPU temperatures in games, month by month
   [STORAGE_HISTORY_FILE]: excluded('measured'), // scans of this PC's disks
   [TOOLS_FILE]: excluded('log'), // the cleaning log of this PC
   [NOTIFICATIONS_FILE]: excluded('log'), // notices about things that happened on this PC

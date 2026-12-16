@@ -71,6 +71,7 @@ export const main = {
   'err.overlay': 'Overlay: {error}',
   'err.doctorLast': 'The Doctor result could not be saved for the live bar: {error}',
   'err.overlaySensors': 'Overlay sensors: {error}',
+  'err.tempTrend': 'Temperatures over the months: {error}',
   'err.sessionHistory': 'Session history: {error}',
   'err.voice': 'Voice commands: {error}',
   'err.startBypass': 'Start bypass: {error}',

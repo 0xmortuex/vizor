@@ -488,5 +488,20 @@ export const insights = {
   'reg.journal.advanced': 'Advanced boost: {what}',
   'reg.journal.refresh': 'Refresh rate: {what}',
   'reg.autotune.safe': 'Auto-tune started keeping "the Safe preset" for this game',
-  'reg.autotune.tweak': 'Auto-tune started keeping "{title}" for this game'
+  'reg.autotune.tweak': 'Auto-tune started keeping "{title}" for this game',
+  // ---- temperatures over the months (src/shared/temptrend.ts) ----
+  'temp.title': 'Temperature in games',
+  'temp.intro': 'The usual temperature of each part while it works hard in games (80% load or more), month by month. A steady rise usually means dust; after a cleaning it should drop again.',
+  'temp.part.gpu': 'GPU',
+  'temp.part.cpu': 'CPU',
+  'temp.c': '{c} °C',
+  'temp.few': 'Not enough data',
+  'temp.loadError': 'The temperatures could not be read',
+  'temp.barAria': '{part}, {month}: {c} °C',
+  'temp.doc.title': 'Your {part} runs {rise} °C hotter than in {month}',
+  'temp.doc.detail': '{now} °C in games now, {then} °C then, at the same load.',
+  'temp.doc.also': 'Your {part} too: {now} °C now, {then} °C in {month}.',
+  'temp.doc.todo': 'Clean the dust filters and fans.',
+  'temp.files.label': 'Temperatures over the months',
+  'temp.files.months': 'Months kept: {n}'
 } as const satisfies AreaCatalog

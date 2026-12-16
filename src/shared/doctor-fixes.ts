@@ -56,6 +56,8 @@ export function doctorFix(check: Pick<DoctorCheck, 'id' | 'group' | 'status'>): 
       return { kind: 'open', page: 'boost', label: 'openBoost' }
     case 'driver-verdict': // driververdict: the graphics driver card (Doctor › Stutter)
       return { kind: 'open', page: 'doctor', anchor: 'driver.card', label: 'openDriver' }
+    case 'temp-trend': // temptrend: cleaning dust is done by hand; "What to do" says how
+      return { kind: 'outside' }
     case 'disk-space':
       return { kind: 'open', page: 'tools', toolsTab: 'cleaner', label: 'openCleaner' }
     // uxfix: begin (the anti-cheat rows: a button only where one helps)
