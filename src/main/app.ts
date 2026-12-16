@@ -833,6 +833,7 @@ export async function startApp(): Promise<void> {
   // uxfix: begin (Windows notifications are kept until clicked, so a click is never lost; each opens what it is about)
   // dnd: begin ("Quiet while I play": toasts are held while a game runs; the summary opens the bell)
   let gameRunsNow = (): boolean => false // set once the controller exists
+  let weeklyTick = (): void => undefined // weekly: set once the drift service exists
   const quietPlay = new QuietPlay({
     enabled: () => store.get().settings.quietPlay === true,
     playing: () => gameRunsNow(),
@@ -1545,7 +1546,12 @@ export async function startApp(): Promise<void> {
   app.once('will-quit', () => cs2Clips.shutdown())
   // cs2clips: end
   // recap: begin (game recap after each game: own file recap.json; reads the session history and the ping monitor, measures nothing itself)
+  let driftFixedAt: (() => readonly string[]) | null = null // weekly: set once the drift service exists
   const recapService = new RecapService({
+    fixedAt: () => {
+      if (!driftFixedAt) throw new Error('weekly recap: the drift service is not set up yet')
+      return driftFixedAt()
+    },
     obs: obsService, // obs: clips and skipped frames per session
     bound: boundRuns, // bound: what limited the FPS, stutter score
     filePath: path.join(dataDir, RECAP_FILE),
@@ -1553,14 +1559,14 @@ export async function startApp(): Promise<void> {
     history: () => sessionsService.snapshot().sessions,
     emit: (snapshot) => send(mainWindow, 'recap:snapshot', snapshot),
     log: (line) => helperLog.error(line), // recapsafe
-    notify: (title, body) => {
+    notify: (title, body, about) => {
       recordNotice('info', title, body)
       if (safeMode) {
         // Safe mode shows nothing outside the app window.
         console.log(`[safe mode] notification: ${title} - ${body}`)
         return
       }
-      toasts.show('recap', title, body, () => openNotice('recap')) // uxfix; notifprefs: kind
+      toasts.show(about, title, body, () => openNotice(about)) // uxfix; notifprefs: kind; weekly: recap or weekly
     },
     // lagwhy: begin (what was recording, and the Black Box tab reading the incident's own neighbourhood view uses)
     slowdowns: () => {
@@ -1767,6 +1773,7 @@ export async function startApp(): Promise<void> {
           statusTimer = null
           const status = controller.getStatus()
           quietPlay.check() // dnd: the last game closed -> the summary of what was held
+          weeklyTick() // weekly: last week's recap, told once no game runs
           send(mainWindow, 'status', status)
           if (tray) updateTray(tray, status, store.get(), trayActions, mic.trayItems()) // mic: arg
         }, 80)
@@ -2448,6 +2455,19 @@ export async function startApp(): Promise<void> {
     },
     log: (line) => helperLog.info(line)
   })
+  // weekly: begin (the toast waits while a game runs: asked again on every status change and every hour)
+  driftFixedAt = () => driftService.fixedAt()
+  weeklyTick = () => {
+    try {
+      recapService.weeklyCheck(gameRunsNow())
+    } catch (err) {
+      controller.reportError(t('recap.err.report', { error: err instanceof Error ? err.message : String(err) }))
+    }
+  }
+  const weeklyTimer = setInterval(() => weeklyTick(), 60 * 60 * 1000)
+  weeklyTimer.unref()
+  app.once('will-quit', () => clearInterval(weeklyTimer))
+  // weekly: end
   // drift: end
   // doctor: begin
   // Read-only checks, backup/restore of the app's own data files and a masked diagnostics report.

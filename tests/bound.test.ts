@@ -448,7 +448,7 @@ describe('the recap service keeps the part', () => {
 
   it('builds it from the collector by exe and compares with the earlier recaps of the game', () => {
     const c = new BoundCollector()
-    const svc = new RecapService({ filePath: path.join(dir, 'recap.json'), now: () => 0, history: () => [], emit: () => {}, notify: () => {}, log: () => {}, bound: c })
+    const svc = new RecapService({ fixedAt: () => [], filePath: path.join(dir, 'recap.json'), now: () => 0, history: () => [], emit: () => {}, notify: () => {}, log: () => {}, bound: c })
     const play = (stutterEvery: number): void => {
       c.begin('Game.exe')
       const f: number[] = []
@@ -468,7 +468,7 @@ describe('the recap service keeps the part', () => {
   })
 
   it('without frames the recap says so', () => {
-    const svc = new RecapService({ filePath: path.join(dir, 'recap.json'), now: () => 0, history: () => [], emit: () => {}, notify: () => {}, log: () => {}, bound: new BoundCollector() })
+    const svc = new RecapService({ fixedAt: () => [], filePath: path.join(dir, 'recap.json'), now: () => 0, history: () => [], emit: () => {}, notify: () => {}, log: () => {}, bound: new BoundCollector() })
     expect(svc.sessionFinished(rec('s1', 0), false).bound?.gpuBusy).toBe('no-frames')
   })
 })

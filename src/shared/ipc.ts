@@ -713,9 +713,11 @@ export interface RecapInvokeMap {
   'recap:setSettings': { args: [RecapSettings]; result: RecapSnapshot }
   /** recap.json could not be read: move it aside (never deleted) and start empty. */
   'recap:resetBroken': { args: []; result: RecapSnapshot }
+  /** weekly: "Got it" on last week's recap: hidden from the Dashboard until next Monday. */
+  'recap:weeklySeen': { args: []; result: RecapSnapshot }
 }
 
-export const RECAP_INVOKE_CHANNELS = ['recap:get', 'recap:dismiss', 'recap:setSettings', 'recap:resetBroken'] as const satisfies readonly (keyof RecapInvokeMap)[]
+export const RECAP_INVOKE_CHANNELS = ['recap:get', 'recap:dismiss', 'recap:setSettings', 'recap:resetBroken', 'recap:weeklySeen'] as const satisfies readonly (keyof RecapInvokeMap)[]
 export type RecapChannel = (typeof RECAP_INVOKE_CHANNELS)[number]
 // recap: end (types)
 

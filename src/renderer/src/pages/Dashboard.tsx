@@ -13,6 +13,7 @@ import { ScenesPanel } from '../components/ScenesPanel' // scenes
 import { BottleneckLine } from '../components/BottleneckCard' // bottleneck
 import { WhatsNewCard } from './updates/WhatsNewCard' // whatsnew
 import { RecapCard } from './RecapCard' // recap
+import { WeeklyRecapCard } from './WeeklyRecapCard' // weekly
 import { OldAppCard } from './oldapp/OldAppCard' // oldapp
 import { OptimizeRow } from './OptimizeCard' // optimize
 import { pretty } from '../format'
@@ -102,6 +103,7 @@ export function Dashboard(): ReactNode {
 
       <ReadyCard />
       <div className="lyt-stack">
+        <WeeklyRecapCard dashboard /> {/* weekly: from Monday until "Got it" */}
         <OldAppCard /> {/* oldapp: the old Game Control Center left next to Vizor */}
         <WhatsNewCard /> {/* whatsnew: the running version's notes, once */}
         {info.safeMode && (

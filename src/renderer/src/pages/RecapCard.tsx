@@ -26,7 +26,7 @@ import { ObsRecapLines } from './obs/ObsRecapLines' // obs
 import { Cs2RecapClips } from './cs2clips/Cs2RecapClips' // cs2clips
 
 /** The recap file's state; follows the main process. */
-function useRecap(): { snapshot: RecapSnapshot | null; error: string | null } {
+export function useRecap(): { snapshot: RecapSnapshot | null; error: string | null } {
   const [snapshot, setSnapshot] = useState<RecapSnapshot | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {

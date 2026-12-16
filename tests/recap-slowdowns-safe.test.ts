@@ -39,7 +39,7 @@ describe('a failed read of what was recorded', () => {
   })
 
   const service = (slowdowns: () => SlowdownInputs, logs: string[], notes: string[]): RecapService =>
-    new RecapService({
+    new RecapService({ fixedAt: () => [],
       filePath: path.join(dir, 'recap.json'),
       now: () => GAME_START,
       history: () => [],
@@ -111,7 +111,7 @@ describe('a failed read of what was recorded', () => {
   })
 
   it('no reader at all: no section and no failure (nothing was asked)', () => {
-    const svc = new RecapService({ filePath: path.join(dir, 'recap.json'), now: () => GAME_START, history: () => [], emit: () => {}, notify: () => {}, log: () => {} })
+    const svc = new RecapService({ fixedAt: () => [], filePath: path.join(dir, 'recap.json'), now: () => GAME_START, history: () => [], emit: () => {}, notify: () => {}, log: () => {} })
     const r = svc.sessionFinished(session(), false)
     expect('slowdowns' in r).toBe(false)
     expect('slowdownsError' in r).toBe(false)

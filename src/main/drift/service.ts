@@ -18,6 +18,7 @@ import {
   DRIFT_FILE,
   DRIFT_FILE_VERSION,
   DRIFT_IGNORED_MAX,
+  DRIFT_FIXED_MAX, // weekly
   DRIFT_START_DELAY_MS,
   defaultDriftFile,
   detectUpdate,
@@ -101,6 +102,11 @@ export class DriftService {
 
   private file(): DriftFile {
     return this.store.get()
+  }
+
+  /** weekly: when tweaks were re-applied (for the weekly recap's "Vizor fixed"). */
+  fixedAt(): readonly string[] {
+    return this.file().fixed ?? []
   }
 
   private update(change: (f: DriftFile) => DriftFile): void {
@@ -289,7 +295,8 @@ export class DriftService {
     const done = new Set(outcomes.filter((o) => o.result !== 'failed').map((o) => o.entryId))
     this.items = this.items.filter((i) => !done.has(i.entryId))
     const live = new Set(trackedEntries(this.d.journal.entries()).map((e) => e.id))
-    this.update((f) => ({ ...f, notified: f.notified.filter((n) => live.has(n) && !done.has(n)) }))
+    const fixed = outcomes.filter((o) => o.result === 'reapplied').map(() => r.at) // weekly
+    this.update((f) => ({ ...f, notified: f.notified.filter((n) => live.has(n) && !done.has(n)), ...(fixed.length > 0 ? { fixed: [...(f.fixed ?? []), ...fixed].slice(-DRIFT_FIXED_MAX) } : {}) }))
     return r
   }
 

@@ -44,6 +44,7 @@ export const NOTICE_PREFS: Readonly<Record<NoticeAbout, NoticePref>> = {
   'kill-clip': { group: 'games', safety: false }, // cs2clips
   drift: { group: 'devices', safety: false }, // drift
   'bypass-auto': { group: 'network', safety: false }, // dashwarn
+  weekly: { group: 'games', safety: false }, // weekly
 }
 
 export const noticePrefsSchema = z

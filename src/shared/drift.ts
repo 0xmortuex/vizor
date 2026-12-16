@@ -28,6 +28,8 @@ export const DRIFT_BUILD_POLL_MS = 30 * 60 * 1000
 /** The first check after Vizor starts waits this long, so the start stays fast. */
 export const DRIFT_START_DELAY_MS = 45 * 1000
 export const DRIFT_IGNORED_MAX = 500
+/** weekly: re-apply times kept for the weekly recap (the newest). */
+export const DRIFT_FIXED_MAX = 500
 
 /**
  * Features whose restore owner reads the real value on this PC (registry, driver profile, device setting),
@@ -66,7 +68,9 @@ export const driftFileSchema = z
     okLang: z.record(entryIdSchema, z.enum(['en', 'tr'])),
     /** The lines already told about, so one undo gives one notification. */
     notified: z.array(entryIdSchema).max(2000),
-    lastCheck: z.object({ at: isoDate, trigger: z.enum(DRIFT_TRIGGERS), error: z.string().max(600).nullable() }).strict().nullable()
+    lastCheck: z.object({ at: isoDate, trigger: z.enum(DRIFT_TRIGGERS), error: z.string().max(600).nullable() }).strict().nullable(),
+    /** weekly: when a tweak was re-applied (one time per tweak); absent in older files. */
+    fixed: z.array(isoDate).max(DRIFT_FIXED_MAX).optional()
   })
   .strict()
 export type DriftFile = z.infer<typeof driftFileSchema>
