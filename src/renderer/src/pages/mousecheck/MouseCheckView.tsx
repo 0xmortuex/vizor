@@ -4,7 +4,7 @@
  * (src/shared/mousecheck.ts) and main keeps the result, which the Doctor shows as a check.
  * Controllers: the connected XInput slots, read by main; their rate cannot be measured through XInput.
  */
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Gamepad2, Mouse, RefreshCw } from 'lucide-react'
 import { isSteady, MOUSE_TEST_MS, MOUSE_WARN_HZ, mouseRate, type MouseCheckState } from '../../../../shared/mousecheck'
 import { errorMessage, invoke } from '../../api'
@@ -13,8 +13,8 @@ import { useI18n } from '../../i18n'
 import { AsyncButton, Card, Notice } from '../../components/ui'
 import { Rows, SettingRow, StatusChip } from '../../components/ds'
 
-/** The report times of every mouse movement during MOUSE_TEST_MS. */
-function recordMouse(): Promise<number[]> {
+/** The report times of every mouse movement during MOUSE_TEST_MS; null when the view closed first. */
+function recordMouse(signal: AbortSignal): Promise<number[] | null> {
   return new Promise((resolve) => {
     const stamps: number[] = []
     const onRaw = (ev: Event): void => {
@@ -24,11 +24,16 @@ function recordMouse(): Promise<number[]> {
       if (all.length === 0) stamps.push(e.timeStamp)
       else for (const c of all) stamps.push(c.timeStamp)
     }
-    window.addEventListener('pointerrawupdate', onRaw)
-    setTimeout(() => {
+    const finish = (result: number[] | null): void => {
+      clearTimeout(timer)
       window.removeEventListener('pointerrawupdate', onRaw)
-      resolve(stamps)
-    }, MOUSE_TEST_MS)
+      signal.removeEventListener('abort', onAbort)
+      resolve(result)
+    }
+    const onAbort = (): void => finish(null)
+    window.addEventListener('pointerrawupdate', onRaw)
+    signal.addEventListener('abort', onAbort)
+    const timer = setTimeout(() => finish(stamps), MOUSE_TEST_MS)
   })
 }
 
@@ -50,6 +55,10 @@ export function MouseCheckView(): ReactNode {
     }
   }, [])
 
+  // a test still running when the view closes stops at once (listener and timer removed)
+  const recording = useRef<AbortController | null>(null)
+  useEffect(() => () => recording.current?.abort(), [])
+
   useEffect(() => {
     let alive = true
     invoke('mousecheck:get').then(
@@ -66,12 +75,15 @@ export function MouseCheckView(): ReactNode {
     run(t('mousecheck.ui.test'), async () => {
       if (!('onpointerrawupdate' in window)) throw new Error(t('mousecheck.ui.unsupported'))
       setTesting(true)
-      let stamps: number[]
+      const ac = new AbortController()
+      recording.current = ac
+      let stamps: number[] | null
       try {
-        stamps = await recordMouse()
+        stamps = await recordMouse(ac.signal)
       } finally {
         setTesting(false)
       }
+      if (stamps === null) return // the view closed during the test: nothing measured, nothing to save
       const rate = mouseRate(stamps)
       if (rate === null) throw new Error(t('mousecheck.ui.tooLittle'))
       setState(await invoke('mousecheck:save', rate))
