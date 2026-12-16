@@ -43,8 +43,9 @@ export class ClipsWatcher {
     this.lastAt = now
     const pids = this.d.find(processes)
     const cpu = pids.length > 0 ? this.d.cpuTimes(pids) : new Map<number, number>()
-    if (pids.length > 0 && cpu.size === 0) {
-      if (!this.failed) this.d.report(t('sessions.clips.err.read', { pids: pids.join(', ') }))
+    const unread = pids.filter((pid) => !cpu.has(pid))
+    if (unread.length > 0) {
+      if (!this.failed) this.d.report(t('sessions.clips.err.read', { pids: unread.join(', ') }))
       this.failed = true
     } else this.failed = false
     for (const g of games) {

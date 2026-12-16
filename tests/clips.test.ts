@@ -99,6 +99,16 @@ describe('the watcher', () => {
     expect(said[0]).toContain('9')
   })
 
+  it('says it when one of several recorder processes cannot be read', () => {
+    let now = 0
+    const said: string[] = []
+    const w = new ClipsWatcher({ now: () => now, running: () => [{ gameId: 'g', name: 'G' }], find: findClips, cpuTimes: cpuTimesOf((pid) => (pid === 9 ? now / 2 : null)), onOver: () => undefined, report: (m) => said.push(m) })
+    for (; now < 3 * 60 * S; now += 2 * S) w.onSnapshot([{ pid: 9, name: 'discord_clips.exe' }, { pid: 11, name: 'discord_clips.exe' }])
+    expect(said).toHaveLength(1)
+    expect(said[0]).toContain('11')
+    expect(said[0]).not.toContain('9')
+  })
+
   it('refuses a fixture that is not a percent', () => {
     expect(() => fixtureClips(Number('lots'), () => 0)).toThrow(/VIZOR_CLIPS_FIXTURE/)
   })
