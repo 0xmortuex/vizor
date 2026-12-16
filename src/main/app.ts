@@ -4760,9 +4760,10 @@ export async function startApp(): Promise<void> {
     controller.reportError(t('dlpause.err.restore', { error: (err as Error).message }))
   }
   // dlpause: end
-  // wifiscan: begin (Wi-Fi scanning the last run left paused is turned back on)
+  // wifiscan: begin (Wi-Fi scanning the last run left paused is turned back on; not in safe mode, whose in-memory
+  // Wi-Fi cannot see or restore the real one, so a pause a real run left stays recorded for that run)
   try {
-    for (const p of await wifiScan.recoverOnStartup()) controller.reportError(p)
+    if (!safeMode) for (const p of await wifiScan.recoverOnStartup()) controller.reportError(p)
   } catch (err) {
     controller.reportError(t('network.ws.scan.notBack', { error: (err as Error).message }))
   }

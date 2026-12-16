@@ -185,6 +185,22 @@ describe('Pause scanning while I play', () => {
     expect(s.state().paused).toBe(false)
   })
 
+  it('keeps the record when scanning could not be turned back on, and tries again at quit', async () => {
+    const wlan = new MemoryWlan()
+    const s = make(wlan)
+    await s.setEnabled(true)
+    await s.gameStarted(game)
+    wlan.refuseOn = 5
+    expect(await s.gameExited(game)).toHaveLength(1)
+    expect(s.state().paused).toBe(true)
+    expect(wlan.closed).toBe(0) // the client that paused it stays open until it is back on
+    wlan.refuseOn = null
+    expect(await s.shutdown()).toEqual([])
+    expect(wlan.scan.get(GUID)).toBe(true)
+    expect(s.state().paused).toBe(false)
+    expect(wlan.closed).toBe(1)
+  })
+
   it('says plainly when the driver refuses, and leaves nothing changed', async () => {
     const wlan = new MemoryWlan()
     wlan.refuse = 50

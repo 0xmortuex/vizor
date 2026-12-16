@@ -153,23 +153,28 @@ export class WifiScanPause {
     return this.queue(() => this.resume('recover'))
   }
 
-  /** Scanning back on for each interface still connected (a disconnect already turned it on), then the client is closed. */
+  /**
+   * Scanning back on for each interface still connected (a disconnect already turned it on), checked with the
+   * same client, then the client is closed. On failure the record stays, so game exit, quit or the next start
+   * tries again.
+   */
   private async resume(reason: 'exit' | 'recover'): Promise<string[]> {
     const a = this.store.get().active
     if (!a) return []
     try {
       const connected = this.d.wlan.connected()
-      for (const g of a.guids.filter((x) => connected.includes(x))) {
+      const mine = a.guids.filter((x) => connected.includes(x))
+      for (const g of mine) {
         if (!this.d.wlan.scanOn(g)) this.d.wlan.setScan(g, true)
       }
-      this.d.wlan.close()
-      const still = this.d.wlan.connected().filter((g) => a.guids.includes(g) && !this.d.wlan.scanOn(g))
+      const still = mine.filter((g) => !this.d.wlan.scanOn(g))
       if (still.length > 0) throw new Error(t('network.ws.scan.stillOff'))
+      this.d.wlan.close()
     } catch (err) {
       const text = t('network.ws.scan.notBack', { error: why(err) })
       this.d.recorder.reverted('wifiscan', WIFISCAN_TARGET, { ok: false, error: text })
       this.d.log(`wifiscan: could not turn scanning back on: ${msg(err)}`)
-      this.update({ active: null, problem: text.slice(0, 600) })
+      this.update({ problem: text.slice(0, 600) })
       return [text]
     }
     this.d.recorder.reverted('wifiscan', WIFISCAN_TARGET, { ok: true, ...(reason === 'recover' ? { note: t('network.ws.scan.recovered') } : {}) })

@@ -133,6 +133,8 @@ export class MemoryWlan implements WlanBackend {
   readonly scan = new Map<string, boolean>()
   /** A Windows error code setScan(false) answers with, as a refusing driver would. */
   refuse: number | null = null
+  /** A Windows error code setScan(true) answers with. */
+  refuseOn: number | null = null
   /** Accept the call but leave scanning on, as a driver that ignores it would. */
   ignore = false
   closed = 0
@@ -149,6 +151,7 @@ export class MemoryWlan implements WlanBackend {
   }
   setScan(guid: string, on: boolean): void {
     if (!on && this.refuse !== null) throw new WlanError('WlanSetInterface', this.refuse)
+    if (on && this.refuseOn !== null) throw new WlanError('WlanSetInterface', this.refuseOn)
     if (!this.scan.has(guid)) throw new WlanError('WlanSetInterface', 87)
     if (!on && this.ignore) return
     this.scan.set(guid, on)
