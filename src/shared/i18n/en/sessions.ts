@@ -321,6 +321,14 @@ export const sessions = {
   'vram.advice': 'Lower texture quality one step.',
   'vram.err.noSize': 'No graphics card reports its memory size in the registry.',
   'vram.err.size': 'Graphics memory size could not be read: {detail}',
-  'vram.err.counter': 'Graphics memory use could not be read: {detail}'
+  'vram.err.counter': 'Graphics memory use could not be read: {detail}',
   // vram: end
+  // warmup: begin (plan F: the first session of a game after a shader clean or a driver change)
+  'warmup.chip': 'Warm-up · not counted',
+  'warmup.chipTitle': 'The first launch after a shader cache clean or a graphics driver change stutters while the shaders rebuild. This session is left out of the stutter score, the recap and the driver comparison.',
+  'warmup.toastTitle': 'Shaders are rebuilding',
+  'warmup.toastBody.clean': 'First launch of {game} after a shader clean: expect some stutter for a few minutes.',
+  'warmup.toastBody.driver': 'First launch of {game} after a graphics driver update: expect some stutter for a few minutes.',
+  'warmup.err': 'The shader warm-up mark could not be read or saved: {error}',
+  // warmup: end
 } as const satisfies AreaCatalog

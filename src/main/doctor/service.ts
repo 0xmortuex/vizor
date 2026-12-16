@@ -55,6 +55,8 @@ export interface DoctorReaders {
   // devwatch: end
   micdoc?(): Promise<DoctorCheck> // micdoc: "Windows audio is broken for this mic" (optional so a test without it still builds)
   mouseCheck?(): DoctorCheck // mousecheck: the last mouse test (optional so a test without it still builds)
+  /** driververdict: the driver before/after row; null when no game got clearly slower or faster. */
+  driverVerdict?(): DoctorCheck | null
   padCheck?(): DoctorCheck | null // mousecheck: the last controller test; null when the mouse row already reports an unreadable file
   // blackbox: begin (the PC Black Box row; optional so a test without it still builds)
   blackbox?(): BlackBoxFacts
@@ -210,6 +212,13 @@ export class DoctorService {
       report.counts[p.status] += 1
     }
     // mousecheck: end
+    // driververdict: begin (reads the session history only)
+    const dv = r.driverVerdict?.() ?? null
+    if (dv) {
+      report.checks.push(dv)
+      report.counts[dv.status] += 1
+    }
+    // driververdict: end
     // blackbox: begin (read-only)
     if (r.blackbox) {
       const b = blackBoxCheck(r.blackbox())

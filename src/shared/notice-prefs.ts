@@ -47,6 +47,7 @@ export const NOTICE_PREFS: Readonly<Record<NoticeAbout, NoticePref>> = {
   weekly: { group: 'games', safety: false }, // weekly
   'shader-driver': { group: 'devices', safety: false }, // shaderdriver
   crash: { group: 'games', safety: false }, // crash
+  'shader-warmup': { group: 'games', safety: false }, // warmup
 }
 
 export const noticePrefsSchema = z

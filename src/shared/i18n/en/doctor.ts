@@ -15,6 +15,7 @@ export const doctor = {
   "fix.openCleaner": "Open Cleaner",
   "fix.openGames": "Open Games",
   "fix.openCoreIsolation": "Open Core isolation", // uxfix
+  "fix.openDriver": "Driver options", // driververdict
   'status.info': 'INFO', // uxfix
   'page.infoMore': 'Show details', // uxfix
   'page.source': 'Source (Debug):', // uxfix

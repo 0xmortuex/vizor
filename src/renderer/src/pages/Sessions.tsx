@@ -24,6 +24,7 @@ import { RunCardsPanel } from '../components/RunCardsPanel' // runcard
 import { PlayDiary } from '../components/PlayDiary' // diary
 import { WhatChanged } from '../components/WhatChanged' // regress
 import { CulpritLeaderboard } from '../components/CulpritLeaderboard' // leaderboard
+import { DriverVerdictCard } from '../components/DriverVerdictCard' // driververdict
 import { invoke } from '../api'
 import { useLagLive, useSessions } from '../hooks'
 import { useApp, useNow } from '../state'
@@ -474,6 +475,7 @@ export function SessionsPage(): ReactNode {
                             {s.crash && <Badge tone="danger">{t('sessions.crash.chip')}</Badge>} {/* crash */}
                             {s.incidents && s.incidents.length > 0 && <Badge tone="warn">{t('sessions.lagEvents', { count: s.incidents.length })}</Badge>} {/* lag */}
                             {s.vram && <Badge tone="warn">{t('sessions.vram.chip')}</Badge>} {/* vram */}
+                            {s.warmup && <span title={t('sessions.warmup.chipTitle')}><Badge>{t('sessions.warmup.chip')}</Badge></span>} {/* warmup */}
                             <RestoreBadge s={s} />
                           </button>
                           {expanded && <Detail s={s} onShare={setSharingSession} openIncidentId={focusIncident} />} {/* lagwhy: openIncidentId */}
@@ -493,6 +495,7 @@ export function SessionsPage(): ReactNode {
             content: (
               <div className="lyt-stack">
                 <CulpritLeaderboard sessions={snapshot.sessions} /> {/* leaderboard */}
+                <DriverVerdictCard sessions={snapshot.sessions} /> {/* driververdict: Driver B */}
                 {totals.length > 0 && <WhatChanged games={totals.map((g) => ({ id: g.gameId, name: g.gameName }))} initialGameId={gameId} refreshKey={`${snapshot.sessions.length}:${snapshot.active.length}`} />} {/* regress */}
                 <Level min="advanced"><RunCardsPanel sessions={snapshot.sessions} /></Level> {/* runcard */}
               </div>

@@ -66,6 +66,8 @@ export const notifprefs = {
   'kind.shader-driver.desc': 'Ekran kartı sürücüsü güncellendikten sonra bir kez: eski gölgelendirici önbellekleri Araçlar › Disk temizleyici’de temizlenebilir. Hiçbir oyun çalışmıyorken gösterilir.', // shaderdriver
   'kind.crash.title': 'Oyun çöktü', // crash
   'kind.crash.desc': 'Bir oyun çöktükten hemen sonra: Windows’un çökme kaydına göre neyin hata verdiği. Ayrıntılar Oturumlar › Geçmiş’teki oturumda kalır.', // crash
+  'kind.shader-warmup.title': 'Gölgelendiriciler yeniden oluşturuluyor', // warmup
+  'kind.shader-warmup.desc': 'Bir oyun, gölgelendirici temizliğinden veya ekran kartı sürücüsü güncellemesinden sonra ilk kez açıldığında: birkaç dakika biraz takılma bekleyin.', // warmup
   'ex.boost-ready.title': 'Örnek oyun başladı: hızlandırma hazır',
   'ex.boost-ready.body': 'Bu bir örnektir. Oyunu hızlandırmak için Vizor\'u açıp Uygula\'ya basın.',
   'ex.profile.title': 'Örnek oyun: profil uygulandı',
@@ -106,6 +108,8 @@ export const notifprefs = {
   'ex.shader-driver.body': 'Bu bir örnektir. Eski gölgelendirici önbellekleri artık kullanılmıyor. Disk temizleyicide gözden geçirmek ister misiniz?', // shaderdriver
   'ex.crash.title': 'Örnek oyun çöktü', // crash
   'ex.crash.body': 'Bu bir örnektir. Hata nvwgf2umx.dll içinde oluştu. Olası neden: NVIDIA ekran kartı sürücüsü.', // crash
+  'ex.shader-warmup.title': 'Gölgelendiriciler yeniden oluşturuluyor', // warmup
+  'ex.shader-warmup.body': 'Bu bir örnektir. Gölgelendirici temizliğinden sonraki ilk açılış: birkaç dakika biraz takılma bekleyin.', // warmup
   'search.title': 'Bildirimler',
   'search.kw': 'bildirimler, bildirim, uyarılar, açılır pencere, sessiz, bildirimleri kapat, zil'
 } satisfies AreaTranslation<typeof en>

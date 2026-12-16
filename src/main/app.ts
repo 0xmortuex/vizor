@@ -381,6 +381,7 @@ import { ShaderDriverService } from './shaderdriver/service'
 import { createShaderDriverHandlers } from './shaderdriver/handlers'
 import { SHADERDRIVER_FILE } from '../shared/shaderdriver'
 import { isShaderCategory } from '../shared/tools'
+import { driverVerdict, driverVerdictCheck } from '../shared/driver-verdict' // driververdict
 // shaderdriver: end (imports)
 // dashwarn: begin (imports)
 import { BypassAutoService } from './bypass-auto/service'
@@ -1150,6 +1151,10 @@ export async function startApp(): Promise<void> {
   let vramWatcher: VramWatcher | null = null // vram: set below, once the controller exists
   let sessionSeq = 0
   let knownGpuDriver: string | null = null // regress: set by the Black Box start-up read below; the session context reuses it
+  // warmup: set once the shader driver service exists (below); a game start before that is reported, never guessed
+  let shaderWarmupStart = (gameId: string, gameName: string): boolean => {
+    throw new Error(`shader warm-up: not set up yet (${gameName}, ${gameId})`)
+  }
   const sessionsService = new SessionsService({
     filePath: path.join(dataDir, SESSIONS_FILE),
     safeMode,
@@ -1197,6 +1202,7 @@ export async function startApp(): Promise<void> {
       toasts.show('crash', title, body, () => openNotice('crash', undefined, rec.id))
     },
     // crash: end
+    warmupStart: (game) => shaderWarmupStart(game.id, game.name), // warmup
     chooseExportPath: async (defaultName) => {
       // Safe mode shows no dialog; a probe may name the file with VIZOR_SESSIONS_EXPORT_FILE.
       if (safeMode) {
@@ -2541,6 +2547,22 @@ export async function startApp(): Promise<void> {
       reportShaderDriver(err)
     }
   }
+  // warmup: begin (the first session of each game after a shader clean or a driver change; one toast as it starts)
+  shaderWarmupStart = (gameId, gameName) => {
+    const reason = shaderDriver.warmupStart(gameId)
+    if (reason === null) return false
+    const title = t('sessions.warmup.toastTitle')
+    const body = t(reason === 'clean' ? 'sessions.warmup.toastBody.clean' : 'sessions.warmup.toastBody.driver', { game: gameName })
+    recordNotice('info', title, body)
+    if (safeMode) {
+      // Safe mode shows nothing outside the app window.
+      console.log(`[safe mode] notification: ${title} - ${body}`)
+    } else {
+      toasts.show('shader-warmup', title, body, () => openNotice('shader-warmup'))
+    }
+    return true
+  }
+  // warmup: end
   // Safe mode never reads the PC: VIZOR_SHADERDRIVER_FIXTURE=<version> stands in for the driver read.
   gpuDriverRead.then((v) => shaderDriver.seen(safeMode ? (process.env['VIZOR_SHADERDRIVER_FIXTURE'] ?? null) : v)).catch(reportShaderDriver)
   // shaderdriver: end
@@ -2664,6 +2686,7 @@ export async function startApp(): Promise<void> {
         return micDoc.doctorCheck()
       }, // micdoc
       mouseCheck: () => mouseCheck.doctorCheck(), // mousecheck
+      driverVerdict: () => driverVerdictCheck(t, driverVerdict(sessionsService.snapshot().sessions)), // driververdict: only when a game got clearly slower or faster
       padCheck: () => mouseCheck.padDoctorCheck(), // mousecheck: the controller test
       ...(dataMove ? { dataFolder: () => dataDirCheck(dataMove) } : {}), // rename
       autoBackup: () => autoBackup.doctorCheck(), // autobackup
@@ -3872,10 +3895,10 @@ export async function startApp(): Promise<void> {
     ...createExtrasHandlers({ startup, display, notifications, gameIds: () => store.get().games.map((g) => g.id) }),
     'tools:cleanRun': async (...args) => {
       const r = await toolsHandlers['tools:cleanRun'](...args)
-      // shaderdriver: a finished clean that included the shader caches ends the new-driver note
+      // shaderdriver: a finished clean that included the shader caches ends the new-driver note (warmup: and starts the warm-ups)
       if (!r.cancelled && args[1].some(isShaderCategory)) {
         try {
-          shaderDriver.dismiss()
+          shaderDriver.cleaned()
         } catch (err) {
           reportShaderDriver(err)
         }

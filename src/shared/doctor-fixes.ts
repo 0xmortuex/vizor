@@ -24,7 +24,7 @@ export function checksToFix(checks: readonly DoctorCheck[]): DoctorCheck[] {
 export type ToolsTabId = 'cleaner' | 'space' | 'memory' | 'startup' | 'saferun'
 
 /** The label is a `doctor.fix.<label>` key. */
-export type FixLabel = 'openHelper' | 'openHotkeys' | 'openAudio' | 'openBypass' | 'openOverlay' | 'openBackup' | 'openBoost' | 'openCleaner' | 'openGames' | 'openCoreIsolation' // uxfix
+export type FixLabel = 'openHelper' | 'openHotkeys' | 'openAudio' | 'openBypass' | 'openOverlay' | 'openBackup' | 'openBoost' | 'openCleaner' | 'openGames' | 'openCoreIsolation' | 'openDriver' // uxfix; driververdict
 
 export type DoctorFix =
   /** An installer card (components/DependencyCard) shown under the row. */
@@ -54,6 +54,8 @@ export function doctorFix(check: Pick<DoctorCheck, 'id' | 'group' | 'status'>): 
     case 'power-plan':
     case 'game-mode':
       return { kind: 'open', page: 'boost', label: 'openBoost' }
+    case 'driver-verdict': // driververdict: the graphics driver card (Doctor › Stutter)
+      return { kind: 'open', page: 'doctor', anchor: 'driver.card', label: 'openDriver' }
     case 'disk-space':
       return { kind: 'open', page: 'tools', toolsTab: 'cleaner', label: 'openCleaner' }
     // uxfix: begin (the anti-cheat rows: a button only where one helps)

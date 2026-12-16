@@ -2,7 +2,8 @@
  * Weekly recap: from Monday, last week's play time, average FPS and stutter score compared with the week
  * before, and how many tweaks Vizor put back after Windows undid them. Weeks are calendar weeks from
  * Monday 00:00 local time (the Sessions page's "this week"); a session that crosses a boundary counts
- * only the part inside the week. Pure: `now` is passed in.
+ * only the part inside the week. Warm-up sessions (the first launch after a shader clean or a driver change)
+ * still count as play time, but are left out of the FPS and the stutter score. Pure: `now` is passed in.
  */
 import type { Recap } from './recap'
 import type { SessionRecord } from './sessions'
@@ -58,7 +59,7 @@ function weekNumbers(from: number, to: number, sessions: readonly SessionRecord[
   for (const s of sessions) {
     const ms = overlapMs(s, from, to)
     playedMs += ms
-    const fps = s.summary?.avgFps ?? null
+    const fps = s.warmup ? null : (s.summary?.avgFps ?? null) // warmup: not counted
     if (ms > 0 && fps !== null) {
       fpsSum += fps * ms
       fpsWeight += ms
@@ -66,9 +67,10 @@ function weekNumbers(from: number, to: number, sessions: readonly SessionRecord[
   }
   let stSum = 0
   let stWeight = 0
+  const warm = new Set(sessions.filter((s) => s.warmup).map((s) => s.id)) // warmup: not counted
   for (const r of recaps) {
     const st = r.bound?.stutter
-    if (!st || st.minutes <= 0) continue
+    if (!st || st.minutes <= 0 || warm.has(r.sessionId)) continue
     // a run across the Monday boundary counts in each week by the part of it played there, as play time does
     const a = Date.parse(r.startedAt)
     const b = Date.parse(r.endedAt)

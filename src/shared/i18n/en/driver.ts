@@ -79,5 +79,23 @@ export const driver = {
 
   'search.title': 'Check for a newer graphics driver',
   'search.card': 'Graphics driver',
-  'search.kw': 'graphics driver, gpu driver, nvidia, geforce, game ready, studio, amd, radeon, intel, update driver, driver version'
+  'search.kw': 'graphics driver, gpu driver, nvidia, geforce, game ready, studio, amd, radeon, intel, update driver, driver version',
+  // driververdict: begin (plan F: the same games before and after a graphics driver update)
+  'verdict.title': 'Before and after the driver update',
+  'verdict.intro': 'Average FPS and 1% lows of each game you played on both drivers. A change counts only when it is at least 5% and clearly outside the usual session-to-session spread. Warm-up sessions are left out.',
+  'verdict.pair': '{from} → {to}',
+  'verdict.sessions': '{before} sessions before, {after} after',
+  'verdict.few': 'not enough sessions yet',
+  'verdict.same': '±{pct}%',
+  'verdict.metric.avgFps': 'FPS {pct}%',
+  'verdict.metric.low1Fps': '1% lows {pct}%',
+  'verdict.name.avgFps': 'average FPS',
+  'verdict.name.low1Fps': '1% lows',
+  'verdict.doc.worseTitle': 'Driver {to} is slower in {game}',
+  'verdict.doc.betterTitle': 'Driver {to} is faster in {game}',
+  'verdict.doc.worseDetail': '{metric} {pct}% lower than on {from} ({before} sessions before, {after} after).',
+  'verdict.doc.betterDetail': '{metric} {pct}% higher than on {from} ({before} sessions before, {after} after).',
+  'verdict.doc.others': 'Other games: {list}.',
+  'verdict.doc.todo': 'If it stays slower, the driver page links to the driver downloads, where you can go back to {from}.',
+  // driververdict: end
 } as const satisfies AreaCatalog

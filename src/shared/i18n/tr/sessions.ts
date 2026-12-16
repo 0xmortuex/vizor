@@ -319,6 +319,14 @@ export const sessions = {
   'vram.advice': 'Doku kalitesini bir kademe düşürün.',
   'vram.err.noSize': 'Hiçbir ekran kartı bellek boyutunu kayıt defterinde bildirmiyor.',
   'vram.err.size': 'Ekran kartı belleğinin boyutu okunamadı: {detail}',
-  'vram.err.counter': 'Ekran kartı belleğinin kullanımı okunamadı: {detail}'
+  'vram.err.counter': 'Ekran kartı belleğinin kullanımı okunamadı: {detail}',
   // vram: end
+  // warmup: begin
+  'warmup.chip': 'Isınma · sayılmadı',
+  'warmup.chipTitle': 'Gölgelendirici önbelleği temizlendikten veya ekran kartı sürücüsü değiştikten sonraki ilk açılışta gölgelendiriciler yeniden oluşturulurken takılma olur. Bu oturum takılma puanına, özete ve sürücü karşılaştırmasına katılmaz.',
+  'warmup.toastTitle': 'Gölgelendiriciler yeniden oluşturuluyor',
+  'warmup.toastBody.clean': 'Gölgelendirici temizliğinden sonra {game} ilk kez açıldı: birkaç dakika biraz takılma bekleyin.',
+  'warmup.toastBody.driver': 'Ekran kartı sürücüsü güncellendikten sonra {game} ilk kez açıldı: birkaç dakika biraz takılma bekleyin.',
+  'warmup.err': 'Gölgelendirici ısınma işareti okunamadı veya kaydedilemedi: {error}',
+  // warmup: end
 } satisfies AreaTranslation<typeof en>

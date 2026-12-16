@@ -136,7 +136,12 @@ export const sessionSchema = z
     /** What Windows recorded when the game crashed (version 6; absent when it did not crash, or on older sessions). */
     crash: crashSchema.optional(), // crash
     /** Graphics memory was full during this session (vram: optional and unversioned, absent on older sessions and when it never was). */
-    vram: vramNoteSchema.optional() // vram
+    vram: vramNoteSchema.optional(), // vram
+    /**
+     * warmup: the game's first session after a shader cache clean or a graphics driver change (shaders rebuild,
+     * so it stutters). Left out of the stutter score, the recaps and the driver verdict. Optional and unversioned.
+     */
+    warmup: z.literal(true).optional()
   })
   .strict()
 export type SessionRecord = z.infer<typeof sessionSchema>

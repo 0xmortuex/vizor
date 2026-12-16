@@ -68,6 +68,8 @@ export const notifprefs = {
   'kind.shader-driver.desc': 'Once after a graphics driver update: the old shader caches can be cleaned in Tools › Disk cleaner. It waits until no game is running.', // shaderdriver
   'kind.crash.title': 'Game crashed', // crash
   'kind.crash.desc': 'Right after a game crashes: what failed, from Windows’ crash record. The session in Sessions › History keeps the details.', // crash
+  'kind.shader-warmup.title': 'Shaders are rebuilding', // warmup
+  'kind.shader-warmup.desc': 'When a game starts for the first time after a shader clean or a graphics driver update: expect some stutter for a few minutes.', // warmup
   // "Show an example" (a sample, not a real event)
   'ex.boost-ready.title': 'Example game started: boost ready',
   'ex.boost-ready.body': 'This is an example. Open Vizor and press Apply to boost the game.',
@@ -109,6 +111,8 @@ export const notifprefs = {
   'ex.shader-driver.body': 'This is an example. Old shader caches are no longer used. Review them in the Cleaner?', // shaderdriver
   'ex.crash.title': 'Example game crashed', // crash
   'ex.crash.body': 'This is an example. It failed in nvwgf2umx.dll. Likely cause: NVIDIA graphics driver.', // crash
+  'ex.shader-warmup.title': 'Shaders are rebuilding', // warmup
+  'ex.shader-warmup.body': 'This is an example. First launch after a shader clean: expect some stutter for a few minutes.', // warmup
   // search
   'search.title': 'Notifications',
   'search.kw': 'notifications, toasts, windows notifications, alerts, popups, mute, quiet, turn off notifications, bell'

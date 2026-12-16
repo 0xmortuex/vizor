@@ -28,6 +28,7 @@ export type NoticeAbout =
   | 'weekly' // weekly: last week's recap is ready (Mondays)
   | 'shader-driver' // shaderdriver: a new graphics driver; the old shader caches wait in the Cleaner
   | 'crash' // crash: a game crashed; the click opens its session in Sessions › History
+  | 'shader-warmup' // warmup: a game's first launch after a shader clean or a driver update (its session is a warm-up)
 
 export interface NoticeTarget {
   page: PageId
@@ -57,6 +58,7 @@ const TARGETS: Readonly<Record<NoticeAbout, { page: PageId; anchor?: string; per
   weekly: { page: 'dashboard', anchor: 'recap.week', perGame: false }, // weekly
   'shader-driver': { page: 'tools', anchor: 'p.devices.toolscleaner.tools.clean.junkTitle', perGame: false }, // shaderdriver: the note sits just above the junk card, which is always there
   crash: { page: 'sessions', perGame: false }, // crash: the click also names the session, which the page opens
+  'shader-warmup': { page: 'sessions', perGame: false }, // warmup: the session gets the Warm-up chip in History
 }
 
 export const NOTICE_ABOUT = Object.keys(TARGETS) as NoticeAbout[]
