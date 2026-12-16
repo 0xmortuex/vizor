@@ -62,6 +62,8 @@ export const notifprefs = {
   'kind.bypass-auto.desc': 'Roblox (veya Discord) açıldığı için bypass başlatıldı ya da kapandıktan sonra durduruldu (Bypass › Otomatik başlat).', // dashwarn
   'kind.weekly.title': 'Haftalık özet', // weekly
   'kind.weekly.desc': 'Pazartesileri: geçen haftanın oynama süresi, FPS ve takılma. Hiçbir oyun çalışmıyorken gösterilir.', // weekly
+  'kind.shader-driver.title': 'Yeni ekran kartı sürücüsü', // shaderdriver
+  'kind.shader-driver.desc': 'Ekran kartı sürücüsü güncellendikten sonra bir kez: eski gölgelendirici önbellekleri Araçlar › Disk temizleyici’de temizlenebilir. Hiçbir oyun çalışmıyorken gösterilir.', // shaderdriver
   'ex.boost-ready.title': 'Örnek oyun başladı: hızlandırma hazır',
   'ex.boost-ready.body': 'Bu bir örnektir. Oyunu hızlandırmak için Vizor\'u açıp Uygula\'ya basın.',
   'ex.profile.title': 'Örnek oyun: profil uygulandı',
@@ -98,6 +100,8 @@ export const notifprefs = {
   'ex.bypass-auto.body': 'Bu bir örnektir. Roblox kapandıktan sonra kendiliğinden durur.', // dashwarn
   'ex.weekly.title': 'Oyun haftanızın özeti hazır', // weekly
   'ex.weekly.body': 'Bu bir örnektir. Geçen hafta 11 sa 20 dk oynandı.', // weekly
+  'ex.shader-driver.title': 'Ekran kartı sürücüsü 591.44 sürümüne güncellendi', // shaderdriver
+  'ex.shader-driver.body': 'Bu bir örnektir. Eski gölgelendirici önbellekleri artık kullanılmıyor. Disk temizleyicide gözden geçirmek ister misiniz?', // shaderdriver
   'search.title': 'Bildirimler',
   'search.kw': 'bildirimler, bildirim, uyarılar, açılır pencere, sessiz, bildirimleri kapat, zil'
 } satisfies AreaTranslation<typeof en>

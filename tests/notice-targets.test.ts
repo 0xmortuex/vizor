@@ -27,6 +27,7 @@ describe('notification click targets', () => {
     expect(noticeTarget('kill-clip')).toEqual({ page: 'settings', anchor: 'cs2clips.card' }) // cs2clips
     expect(noticeTarget('drift')).toEqual({ page: 'doctor', anchor: 'drift.card' }) // drift
     expect(noticeTarget('weekly')).toEqual({ page: 'dashboard', anchor: 'recap.week' }) // weekly
+    expect(noticeTarget('shader-driver')).toEqual({ page: 'tools', anchor: 'p.devices.toolscleaner.tools.clean.junkTitle' }) // shaderdriver
   })
 
   it('every target is a real page and every anchor is set on a page', () => {

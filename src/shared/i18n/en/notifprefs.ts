@@ -64,6 +64,8 @@ export const notifprefs = {
   'kind.bypass-auto.desc': 'The bypass started because Roblox (or Discord) opened, or stopped after it closed (Bypass › Start automatically).', // dashwarn
   'kind.weekly.title': 'Weekly recap', // weekly
   'kind.weekly.desc': 'On Mondays: last week’s play time, FPS and stutter. It waits until no game is running.', // weekly
+  'kind.shader-driver.title': 'New graphics driver', // shaderdriver
+  'kind.shader-driver.desc': 'Once after a graphics driver update: the old shader caches can be cleaned in Tools › Disk cleaner. It waits until no game is running.', // shaderdriver
   // "Show an example" (a sample, not a real event)
   'ex.boost-ready.title': 'Example game started: boost ready',
   'ex.boost-ready.body': 'This is an example. Open Vizor and press Apply to boost the game.',
@@ -101,6 +103,8 @@ export const notifprefs = {
   'ex.bypass-auto.body': 'This is an example. It stops by itself after Roblox closes.', // dashwarn
   'ex.weekly.title': 'Your week in games is ready', // weekly
   'ex.weekly.body': 'This is an example. 11 h 20 min played last week.', // weekly
+  'ex.shader-driver.title': 'Graphics driver updated to 591.44', // shaderdriver
+  'ex.shader-driver.body': 'This is an example. Old shader caches are no longer used. Review them in the Cleaner?', // shaderdriver
   // search
   'search.title': 'Notifications',
   'search.kw': 'notifications, toasts, windows notifications, alerts, popups, mute, quiet, turn off notifications, bell'

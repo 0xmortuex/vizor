@@ -315,5 +315,15 @@ export const tools = {
   'fileType.code': 'Kod ve veri',
   'fileType.program': 'Programlar ve kitaplıklar',
   'fileType.disc': 'Disk görüntüleri ve sanal diskler',
-  'fileType.other': 'Diğer'
+  'fileType.other': 'Diğer',
+  // shaderdriver: begin
+  'driverNote.title': 'Yeni ekran kartı sürücüsü: {version}',
+  'driverNote.body': 'Aşağıdaki gölgelendirici önbellekleri eski sürücüyle oluşturuldu. Sizin için seçildiler.',
+  'driverNote.toastTitle': 'Ekran kartı sürücüsü {version} sürümüne güncellendi',
+  'driverNote.toastBody': 'Eski gölgelendirici önbellekleri artık kullanılmıyor. Disk temizleyicide gözden geçirmek ister misiniz?',
+  'driverNote.err': 'Yeni ekran kartı sürücüsüyle ilgili not kaydedilemedi: {error}',
+  'driverNote.fileLabel': 'Ekran kartı sürücüsü notu',
+  'driverNote.fileSeen': 'Son görülen sürücü: {version}',
+  'driverNote.fileNone': 'Henüz sürücü sürümü okunmadı'
+  // shaderdriver: end
 } satisfies AreaTranslation<typeof en>

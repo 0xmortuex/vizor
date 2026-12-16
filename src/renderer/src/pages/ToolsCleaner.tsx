@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, ChevronRight, RefreshCw, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, RefreshCw, Trash2, X } from 'lucide-react'
 import { isShaderCategory, type CleanCategory, type CleanCategoryId, type CleanFileRow, type CleanLogEntry, type CleanMode, type CleanResult, type CleanScanResult, type CleanState, type ToolsProgress } from '../../../shared/tools'
 import { errorMessage, invoke, on } from '../api'
 import { useApp } from '../state'
@@ -228,6 +228,8 @@ export function CleanerTool(): ReactNode {
   const [scan, setScan] = useState<CleanScanResult | null>(null)
   const [scanning, setScanning] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // shaderdriver: the new graphics driver the note is about; while it shows, the shader caches are ticked
+  const [driverNote, setDriverNote] = useState<string | null>(null)
   const [selected, setSelected] = useState<Set<CleanCategoryId>>(new Set())
   const [confirm, setConfirm] = useState(false)
   // "I understand games rebuild these…": asked on every confirmation that includes a shader cache, never remembered.
@@ -261,10 +263,15 @@ export function CleanerTool(): ReactNode {
     setScanning(true)
     setError(null)
     try {
+      const { note } = await invoke('shaderdriver:get') // shaderdriver
+      if (mine !== seq.current) return
+      setDriverNote(note)
       const r = await invoke('tools:cleanScan')
       if (mine !== seq.current) return
       setScan(r)
-      setSelected(new Set(r.categories.filter((c) => c.selectedByDefault && c.fileCount > 0).map((c) => c.id)))
+      // shaderdriver: the shader caches that can be cleaned here are ticked too while the note shows
+      const tick = (c: CleanCategory): boolean => c.selectedByDefault || (note !== null && isShaderCategory(c.id) && (c.access === 'user' || (c.access === 'helper' && r.helper)))
+      setSelected(new Set(r.categories.filter((c) => tick(c) && c.fileCount > 0).map((c) => c.id)))
     } catch (e) {
       if (mine !== seq.current) return
       // A run is going (this page was reopened, or a second click got here): show it, never an error.
@@ -387,6 +394,13 @@ export function CleanerTool(): ReactNode {
     setLive((l) => (l ? { ...l, cancelling: true } : l))
     await run(t('tools.cancel'), () => invoke('tools:cleanCancel'))
   }
+  // shaderdriver: the note goes for good; the shader caches it ticked are unticked again
+  const dismissNote = async (): Promise<void> => {
+    const r = await run(t('common.dismiss'), () => invoke('shaderdriver:dismiss'))
+    if (!r) return
+    setDriverNote(r.note)
+    if (scan) setSelected((s) => new Set([...s].filter((id) => !isShaderCategory(id) || scan.categories.some((c) => c.id === id && c.selectedByDefault))))
+  }
   const busyReason = live ? t('tools.clean.busy') : null
   const needsBin = chosen.filter((c) => c.recommendedMode === 'recycle')
   const shaderChosen = chosen.some((c) => isShaderCategory(c.id))
@@ -401,6 +415,16 @@ export function CleanerTool(): ReactNode {
 
   return (
     <div className="stack">
+      {driverNote && (
+        <Notice tone="info" title={t('tools.driverNote.title', { version: driverNote })}>
+          {t('tools.driverNote.body')}
+          <div style={{ marginTop: 6 }}>
+            <Button size="small" variant="ghost" icon={X} onClick={() => void dismissNote()}>
+              {t('common.dismiss')}
+            </Button>
+          </div>
+        </Notice>
+      )}
       <Notice tone="info">
         {t('tools.clean.intro')}
         {info.safeMode && ` ${t('tools.clean.introSafe')}`}
