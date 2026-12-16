@@ -525,6 +525,36 @@ export const games = {
     other: 'Not enough history yet: {count} sessions of {game} so far ({needed} are needed to compare). Only what is true about this PC right now is listed.'
   },
 
+  // ---- share a game's setup (pages/Games.tsx, shared/setup-share.ts, main/setup-share/) --------
+  'share.button': 'Share',
+  'share.title': 'Share this setup',
+  'share.intro': 'Anyone with Vizor can paste this code under Games › Import a setup. Your paths, devices, bypass, microphone and closed apps are left out.',
+  'share.copy': 'Copy code',
+  'share.copied': 'Code copied',
+  'share.import': 'Import a setup',
+  'share.code': 'Setup code',
+  'share.pasteHint': 'Paste a code that starts with {prefix}.',
+  'share.read': 'Show preview',
+  'share.from': 'Setup for {game}',
+  'share.target': 'Apply to',
+  'share.previewNote': 'Nothing changes until you press Apply. This replaces the boost, overlay, gamma, resolution and filter of the game you choose.',
+  'share.apply': 'Apply',
+  'share.applied': 'Setup applied to {name}',
+  'share.noGames': 'Add a game first, then import the setup into it.',
+  'share.tweaks': 'Tweaks',
+  'share.backgroundApps': 'Background apps',
+  'share.noBoost': 'Not chosen (Safe is used)',
+  'share.on': 'On',
+  'share.off': 'Off',
+  'share.gammaCustom': 'Not shared (custom)',
+  'share.err.invalid': 'This setup code is not valid ({detail}).',
+  'share.err.private': 'The game name in this setup looks like a file path, an address, an e-mail or a link, so it is refused.',
+  'share.err.tooLong': 'This code is {n} characters long; a setup code is never over {max}.',
+  'share.err.empty': 'The code is empty. Paste a code that starts with {prefix}.',
+  'share.err.notCode': 'This is not a setup code. A setup code starts with {prefix}.',
+  'share.err.chars': 'The code contains characters a setup code cannot have (only letters, digits, - and _ after {prefix}).',
+  'share.err.unpack': 'The code could not be unpacked (it is damaged, or larger than a setup can be).',
+
   // ---- main/forecast/service.ts --------------------------------------------------------------
   'fc.gameGone': 'That game is no longer on the Games page.'
 } as const satisfies AreaCatalog

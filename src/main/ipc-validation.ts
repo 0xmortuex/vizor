@@ -99,6 +99,7 @@ import { diaryEditSchema, diaryExportRequestSchema } from '../shared/diary' // d
 import { updatesSettingsPatchSchema } from '../shared/updates' // whatsnew: import
 import { bindingSchema, sceneInputSchema } from '../shared/scenes' // scenes: import
 import { cardIncludeSchema, cardUserInputSchema } from '../shared/runcard' // runcard: import
+import { MAX_SETUP_CODE_CHARS } from '../shared/setup-share' // setupshare
 import { coachModelSchema, coachSubjectSchema } from '../shared/coach' // coach: import
 import { ruleQuestionIdSchema, storageQuestionSchema } from '../shared/storage-chat' // storagechat: import
 // boost2: begin
@@ -334,6 +335,12 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   'runcard:importFile': none,
   'runcard:remove': z.tuple([z.string().min(1).max(64)]),
   // runcard: end
+  // setupshare: begin (a code is checked in full by src/main/setup-share/codec.ts; this only bounds its size)
+  'setupShare:make': z.tuple([idSchema]),
+  'setupShare:copy': z.tuple([idSchema]),
+  'setupShare:read': z.tuple([z.string().max(MAX_SETUP_CODE_CHARS * 2)]),
+  'setupShare:apply': z.tuple([idSchema, z.string().max(MAX_SETUP_CODE_CHARS * 2)]),
+  // setupshare: end
   // coach: begin
   'coach:status': none,
   'coach:setModel': z.tuple([coachModelSchema]),
