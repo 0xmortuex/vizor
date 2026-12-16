@@ -2,9 +2,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Radio, Wifi } from 'lucide-react'
 import type { WifiSnapshot } from '../../../../shared/wifi'
-import { powerSavingText } from '../../../../shared/wifi'
+import { powerSavingText, WIFI_CAUSE_IDS } from '../../../../shared/wifi'
 import { errorMessage, invoke } from '../../api'
-import { Badge, Button, Card, Notice } from '../../components/ui'
+import { AsyncButton, Badge, Button, Card, Notice } from '../../components/ui'
 import { useI18n } from '../../i18n'
 import { useNetqSnapshot } from './useNetq'
 import './netq.css'
@@ -32,6 +32,7 @@ export function WifiTab({ onOpenQuality, onOpenDoctor }: { onOpenQuality: () => 
   const { t, fmt } = useI18n()
   const [snap, setSnap] = useState<WifiSnapshot | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [scanError, setScanError] = useState<string | null>(null) // wifiscan: the switch's own error, under it
   useEffect(() => {
     let alive = true
     const load = (): void => {
@@ -112,7 +113,47 @@ export function WifiTab({ onOpenQuality, onOpenDoctor }: { onOpenQuality: () => 
       </Card>
 
       <Card searchId="p.perf.netq.wifi.network.wifi.lagTitle" title={t('network.wifi.lagTitle')} icon={Radio}>
-        <Notice tone={corrTone}>{snap.correlation.text}</Notice>
+        <div className="stack">
+          <Notice tone={corrTone}>{snap.correlation.text}</Notice>
+          {/* wifiscan: begin (the four causes as rows once the check could run; the switch only after scans are shown, or while it is on) */}
+          {(snap.correlation.status === 'lines-up' || snap.correlation.status === 'no-link') &&
+            WIFI_CAUSE_IDS.map((id) => {
+              const cause = snap.correlation.causes.find((c) => c.id === id)
+              return (
+                <div key={id} className="switch-row" data-cause={id}>
+                  <div className="text">
+                    <span>{t(`network.wifi.causeName.${id}`)}</span>
+                  </div>
+                  <Badge tone={cause ? 'warn' : 'ok'}>{cause ? t('network.wifi.yes') : t('network.wifi.no')}</Badge>
+                </div>
+              )
+            })}
+          {(snap.scanPause.enabled || snap.correlation.causes.some((c) => c.id === 'scan')) && (
+            <div className="switch-row">
+              <div className="text">
+                <span>{t('network.wifi.scanPause.title')}</span>
+                <span className="desc">
+                  {t('network.wifi.scanPause.sub')} {snap.scanPause.enabled && (snap.scanPause.paused ? t('network.wifi.scanPause.paused') : t('network.wifi.scanPause.on'))}
+                </span>
+              </div>
+              <AsyncButton
+                variant={snap.scanPause.enabled ? 'default' : 'primary'}
+                onRun={() =>
+                  invoke('netq:wifiScanPause', !snap.scanPause.enabled).then(
+                    (s) => (setSnap(s), setScanError(null)),
+                    (e: unknown) => setScanError(errorMessage(e))
+                  )
+                }
+              >
+                {snap.scanPause.enabled ? t('network.wifi.scanPause.turnOff') : t('network.wifi.scanPause.turnOn')}
+              </AsyncButton>
+            </div>
+          )}
+          {scanError && <Notice tone="danger">{scanError}</Notice>}
+          {snap.scanPause.problem && snap.scanPause.problem !== scanError && <Notice tone="danger">{snap.scanPause.problem}</Notice>}
+          {snap.scanPause.loadError && <Notice tone="danger">{snap.scanPause.loadError}</Notice>}
+          {/* wifiscan: end */}
+        </div>
       </Card>
 
       <div className="grid cols-2">

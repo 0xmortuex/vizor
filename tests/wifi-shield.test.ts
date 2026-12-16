@@ -19,6 +19,7 @@ import type { PingSample } from '../src/shared/types'
 import { i18nFor } from '../src/shared/i18n'
 
 const en = i18nFor('en')
+const SCAN_OFF = { enabled: false, paused: false, problem: null, loadError: null }
 
 const EN = `There is 1 interface on the system: 
 
@@ -175,6 +176,8 @@ describe('masking', () => {
       readInterfaces: async () => EN,
       readNetworks: async () => NETWORKS_EN,
       readPowerSaving: async () => ({ ac: 2, dc: 3 }),
+      readLocation: async () => null,
+      scanPause: () => SCAN_OFF,
       targets: () => [],
       measuring: () => true,
       mask,
@@ -327,6 +330,8 @@ describe('WifiShield service', () => {
         calls.power++
         return { ac: 2, dc: 0 }
       },
+      readLocation: async () => null,
+      scanPause: () => SCAN_OFF,
       targets: () => targets,
       measuring: () => true,
       mask,

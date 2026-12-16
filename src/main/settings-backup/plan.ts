@@ -63,6 +63,7 @@ import { OBS_FILE, OBS_SECRET_FILE } from '../../shared/obs' // obs
 import { BRIDGE_FILE, VEXLINK_FILE } from '../../shared/vexlink' // bridge
 import { DLPAUSE_FILE } from '../../shared/dlpause' // dlpause
 import { STAY_FILE } from '../../shared/stayingame' // stayingame
+import { WIFISCAN_FILE } from '../../shared/wifi' // wifiscan
 import { CS2CLIPS_FILE } from '../../shared/cs2clips' // cs2clips
 import { MSIMODE_FILE } from '../../shared/msimode' // msimode
 import { APPOUT_FILE } from '../../shared/appout' // appout
@@ -106,6 +107,10 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   [QUICK_FILE]: area('settings'),
   [VOICE_FILE]: area('settings'),
   [NETQ_FILE]: area('settings'),
+  [WIFISCAN_FILE]: area('settings', [
+    { path: ['active'], empty: null, why: 'the Wi-Fi interfaces of this PC whose scanning is paused now (undo record)' },
+    { path: ['problem'], empty: null, why: "this PC's Wi-Fi driver's last answer" }
+  ]), // wifiscan: the switch goes along
   [BLACKBOX_FILE]: area('settings'),
   [SCENES_FILE]: area('settings', [{ path: ['active'], empty: null, why: 'the scene that is on now, with the undo record of what it changed on this PC' }]),
   [QP_FILE]: area('settings'), // quickpanel: the in-game quick panel's key and tiles

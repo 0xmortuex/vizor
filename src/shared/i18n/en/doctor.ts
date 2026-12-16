@@ -52,6 +52,7 @@ export const doctor = {
   'source.appout': 'App devices', // appout
   'source.resolution': 'Screen resolution', // pivottools
   'source.mouseaccel': 'Mouse acceleration', // mouseaccel
+  'source.wifiscan': 'Wi-Fi scanning', // wifiscan
 
   // pages/Doctor.tsx
   'page.sub': 'Checks that this PC and the app are set up the way each feature expects. It only reads: nothing is fixed or changed for you.',

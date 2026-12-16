@@ -225,7 +225,10 @@ import { PingHoursService } from './netq/ping-hours' // pinghours
 import { PINGHOURS_FILE } from '../shared/pinghours' // pinghours
 import { icmpProbe, probeTarget, tcpProbe } from './netq/probes'
 import { NetqService } from './netq/service'
-import { fixtureWifiReaders, readWlanInterfaces, readWlanNetworks, readWlanPowerSaving } from './netq/wifi-read' // wifi
+import { fixturePastPings, fixtureWifiReaders, readLocationOn, readWlanInterfaces, readWlanNetworks, readWlanPowerSaving } from './netq/wifi-read' // wifi; wifiscan: location, past pings
+import { WifiScanPause } from './netq/wifi-scan-pause' // wifiscan
+import { MemoryWlan, RealWlan } from './netq/wlan-win' // wifiscan
+import { WIFISCAN_FILE } from '../shared/wifi' // wifiscan
 import { WifiShield } from './netq/wifi-service' // wifi
 // netq: end (imports)
 // netfix: begin (imports)
@@ -1730,6 +1733,15 @@ export async function startApp(): Promise<void> {
     changed: () => controller.notifyChanged()
   })
   // dlpause: end
+  // wifiscan: begin ("Pause scanning while I play": Windows' WLAN background scan, journal first; no admin needed. Safe mode: in memory)
+  const wifiScan = new WifiScanPause({
+    filePath: path.join(dataDir, WIFISCAN_FILE),
+    wlan: safeMode ? new MemoryWlan() : new RealWlan(),
+    recorder: journal,
+    now: () => new Date(),
+    log: (line) => helperLog.info(line)
+  })
+  // wifiscan: end
   // saves: begin (game save backups after each session; the save list is downloaded only when asked for. Safe mode: VIZOR_SAVES_MANIFEST_FIXTURE=<file.yaml> and folders next to it, copies inside the data folder)
   const saves = new SavesService({
     dataDir,
@@ -1854,7 +1866,7 @@ export async function startApp(): Promise<void> {
     readDns,
     fpsTarget: fpsTargetProbe,
     crosshair: crosshairService,
-    sessions: sessionHooksWithSaves(sessionHooksWithCpuLimit(sessionHooksWithDlPause(recapSessionHooks, dlPause, (m) => controller.reportError(m)), cpuLimit, (m) => controller.reportError(m)), saves, (m) => controller.reportError(m)), // cpulimit: background caps // sessions: history (blackbox: listening; diary: start facts; recap: the recap after each game; dlpause: the download limit; saves: the save backup)
+    sessions: sessionHooksWithSaves(sessionHooksWithCpuLimit(sessionHooksWithDlPause(sessionHooksWithDlPause(recapSessionHooks, dlPause, (m) => controller.reportError(m)), wifiScan, (m) => controller.reportError(m)), cpuLimit, (m) => controller.reportError(m)), saves, (m) => controller.reportError(m)), // cpulimit: background caps // sessions: history (blackbox: listening; diary: start facts; recap: the recap after each game; dlpause: the download limit; saves: the save backup)
     advanced: quickTest.wrapHooks(tune.wrapHooks(advanced, () => store.get().games)), // boost2: advanced boost (tune: Auto-tune decides the start of the games it tunes; quick: a game exit ends a Quick test first)
     frames: framesWithBound(frames, boundRuns), // extras: frame summary; bound: the recap's CPU/GPU states listen too
     display, // extras: display refresh rate
@@ -3203,12 +3215,16 @@ export async function startApp(): Promise<void> {
   const wifiReaders = netqFixture?.wifi
     ? fixtureWifiReaders(netqFixture.wifi)
     : { readInterfaces: readWlanInterfaces, readNetworks: readWlanNetworks, readPowerSaving: readWlanPowerSaving }
+  const wifiPast = netqFixture?.wifi?.pastPings ? fixturePastPings(netqFixture.wifi.pastPings, Date.now()) : null // wifiscan: fixture only
   const wifiShield = new WifiShield({
+    readLocation: readLocationOn, // wifiscan (the fixture readers replace it)
     ...wifiReaders,
-    targets: () => netq.monitor.data(),
+    targets: () => (wifiPast ? [wifiPast, ...netq.monitor.data()] : netq.monitor.data()),
     measuring: () => netq.monitor.isRunning(),
+    scanPause: () => wifiScan.state(), // wifiscan
     reportError: (message) => controller.reportError(message)
   })
+  if (wifiPast) await wifiShield.backfill(wifiPast.samples.length / 5) // wifiscan: fixture only
   netq.monitor.on('update', () => wifiShield.observe())
   // wifi: end
   // recap: begin (the recap reads the same monitor's samples while a game runs; no second ping loop)
@@ -4105,7 +4121,7 @@ export async function startApp(): Promise<void> {
     ...createBlackboxHandlers(blackbox), // blackbox: handlers
     ...createDevwatchHandlers(devWatch), // devwatch: handlers
     ...createDriverHandlers(driverService), // driver: handlers
-    ...createNetqHandlers(netq, wifiShield, pingHours), // netq: handlers; pinghours
+    ...createNetqHandlers(netq, wifiShield, pingHours, wifiScan), // netq: handlers; pinghours; wifiscan
     ...createNetfixHandlers(netfixDeps, netfixFake !== null), // netfix: handlers
     ...createSaferunHandlers(saferun), // saferun: handlers
     ...createIspHandlers(isp), // isp: handlers
@@ -4767,6 +4783,13 @@ export async function startApp(): Promise<void> {
         problems.push(t('dlpause.err.restore', { error: (err as Error).message }))
       }
       // dlpause: end
+      // wifiscan: begin (Wi-Fi scanning back on)
+      try {
+        problems.push(...(await wifiScan.shutdown()))
+      } catch (err) {
+        problems.push(t('network.ws.scan.notBack', { error: (err as Error).message }))
+      }
+      // wifiscan: end
       // dpcdoc: begin (a stutter test still recording is cancelled; the helper also cancels it when the app goes away)
       try {
         problems.push(...(await dpcDoc.shutdown()))
@@ -4811,6 +4834,14 @@ export async function startApp(): Promise<void> {
     controller.reportError(t('dlpause.err.restore', { error: (err as Error).message }))
   }
   // dlpause: end
+  // wifiscan: begin (Wi-Fi scanning the last run left paused is turned back on; not in safe mode, whose in-memory
+  // Wi-Fi cannot see or restore the real one, so a pause a real run left stays recorded for that run)
+  try {
+    if (!safeMode) for (const p of await wifiScan.recoverOnStartup()) controller.reportError(p)
+  } catch (err) {
+    controller.reportError(t('network.ws.scan.notBack', { error: (err as Error).message }))
+  }
+  // wifiscan: end
   // saves: the save list is checked again when a week old (only while backups are on; never in safe mode)
   if (savesOf(store.get().settings).on && !safeMode) saves.loadList().catch((err: unknown) => controller.reportError(t('saves.err.listFailed', { error: (err as Error).message })))
   // ptt: begin (a mute the last run left on is put back, then push to talk starts when it is on)
@@ -4911,6 +4942,7 @@ export async function startApp(): Promise<void> {
     restoreService.register(sched.owner()) // schedab: Win32PrioritySeparation
     restoreService.register(pivotToolsService.owner()) // pivottools: a screen resolution change
     restoreService.register(mouseAccel.owner()) // mouseaccel: Enhance pointer precision
+    restoreService.register(wifiScan.owner()) // wifiscan: Wi-Fi background scanning
   }
   // scenes: a scene left on by a crash is left now (its display and colour steps were already put back above)
   try {

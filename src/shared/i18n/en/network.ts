@@ -185,6 +185,20 @@ export const network = {
   'wifi.openDoctor': 'Open the Doctor',
   'wifi.masked': 'Network names and addresses are shown only as short masks.',
   'wifi.rangeValue': '{min}-{max}%',
+  // wifiscan: begin (the four causes as rows, and the switch)
+  'wifi.causeName.signal-drop': 'Signal drops',
+  'wifi.causeName.roaming': 'Access point switches',
+  'wifi.causeName.link-rate': 'Link speed drops',
+  'wifi.causeName.scan': 'Network scans',
+  'wifi.yes': 'Yes',
+  'wifi.no': 'No',
+  'wifi.scanPause.title': 'Pause scanning while I play',
+  'wifi.scanPause.sub': 'Back on when the game closes.',
+  'wifi.scanPause.turnOn': 'Turn on',
+  'wifi.scanPause.turnOff': 'Turn off',
+  'wifi.scanPause.on': 'On: Vizor pauses Windows’ Wi-Fi scanning when a game starts.',
+  'wifi.scanPause.paused': 'Paused now, while your game runs.',
+  // wifiscan: end
   // ---- shared/friendly.ts (ISP), main/netq/isp-service.ts, netq/IspReport.tsx
   'isp.noEvidenceTitle': 'No evidence collected yet',
   'isp.noEvidenceText': 'The app collects it while the Quality monitor tab is open, or in the background while a game runs if you turn that on. Nothing is collected while it is not measuring.',
@@ -277,11 +291,13 @@ export const network = {
   'wifi.cause.signal-drop': '{lined} of {spikes} lag spikes came right as the Wi-Fi signal dropped ({events} drops in this time).',
   'wifi.cause.roaming': '{lined} of {spikes} lag spikes came right as your PC switched to another access point ({events} switches).',
   'wifi.cause.link-rate': '{lined} of {spikes} lag spikes came while the Wi-Fi link speed collapsed ({events} times).',
+  'wifi.cause.scan': '{lined} of {spikes} lag spikes came about every {seconds} s, in time with the Wi-Fi network scans Windows runs in the background.', // wifiscan
+  'wifi.cause.scanLocation': 'Windows Location is on, and it asks for Wi-Fi scans too: players say turning it off (Settings › Privacy & security › Location) helped.', // wifiscan
   'wifi.corr.fewReadings': 'Not enough data yet: {readings} of {needed} Wi-Fi readings (about {minutes} minutes) are needed to compare with the ping.',
   'wifi.corr.fewSamples': 'Not enough data yet: the ping monitor has too few answered samples in the same time span.',
   'wifi.corr.noSpikes': 'No lag spikes in this time, so there is nothing to explain.',
   'wifi.corr.fewSpikes': { one: 'Only {count} lag spike moment: too few to say what caused them.', other: 'Only {count} lag spike moments: too few to say what caused them.' },
-  'wifi.corr.noLink': 'Your {count} lag spike moments do not line up with Wi-Fi signal drops, access point switches or link speed collapses, so the wireless link is probably not the cause.',
+  'wifi.corr.noLink': 'Your {count} lag spike moments do not line up with Wi-Fi signal drops, access point switches, link speed collapses or network scans, so the wireless link is probably not the cause.',
   'wifi.corr.linesUp': 'Your lag spikes line up with Wi-Fi trouble.',
   'wifi.power.0': 'Maximum Performance',
   'wifi.power.1': 'Low Power Saving',
@@ -427,6 +443,22 @@ export const network = {
   'ws.linkRadio': 'Link speed {rx}/{tx} Mbps (receive/transmit), {radio}.',
   'ws.neighborsNotRead': 'The nearby networks have not been read yet.',
   'ws.notRead': 'Not read yet.',
+  // wifiscan: begin (main process)
+  'ws.scan.journal': 'Paused Wi-Fi background scanning while {game} runs',
+  'ws.scan.valueOn': 'Scanning on',
+  'ws.scan.valueOff': 'Scanning paused',
+  'ws.scan.code': 'Windows error {code}',
+  'ws.scan.ignored': 'the driver accepted the request but kept scanning',
+  'ws.scan.refused': 'Your Wi-Fi driver refused to pause scanning ({error}). Nothing was changed.',
+  'ws.scan.stillOff': 'scanning still reads as paused',
+  'ws.scan.notBack': 'Wi-Fi scanning could not be turned back on ({error}). Windows turns it back on by itself when the Wi-Fi reconnects or the PC restarts.',
+  'ws.scan.recovered': 'Turned back on at start-up (the app had stopped while it was paused).',
+  'ws.scan.broken': 'wifiscan.json could not be read: {error}',
+  'ws.scan.files.label': 'Wi-Fi scan pause',
+  'ws.scan.files.on': 'Pause scanning while I play: on',
+  'ws.scan.files.off': 'Pause scanning while I play: off',
+  'ws.scan.files.active': 'Paused now for {game}',
+  // wifiscan: end
   // ---- main/netq/isp-report.ts
   'rep.zone.home': 'your home network (probably)',
   'rep.zone.isp': "your provider's network (probably)",

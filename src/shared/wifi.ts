@@ -4,6 +4,7 @@
  * system. Network names (SSID) and access point addresses (BSSID) never get here in clear: the
  * reader replaces them with a short mask first (see src/main/netq/wifi-parse.ts).
  */
+import { z } from 'zod'
 import type { PingSample } from './types'
 import type { I18n, Translate } from './i18n'
 
@@ -66,7 +67,9 @@ export interface WifiPowerSaving {
 
 export type WifiState = 'waiting' | 'connected' | 'wired' | 'unreadable' | 'error'
 
-export type WifiCauseId = 'signal-drop' | 'roaming' | 'link-rate'
+export type WifiCauseId = 'signal-drop' | 'roaming' | 'link-rate' | 'scan' // wifiscan: 'scan'
+/** The four causes the card lists, in its order. */
+export const WIFI_CAUSE_IDS: readonly WifiCauseId[] = ['signal-drop', 'roaming', 'link-rate', 'scan']
 export interface WifiCause {
   id: WifiCauseId
   /** Moments of this kind in the readings. */
@@ -121,7 +124,47 @@ export interface WifiSnapshot {
   recommendations: WifiRecommendation[]
   /** Words on what Windows does not tell us (channel width, who is on the air). */
   limits: string
+  /** wifiscan: "Pause scanning while I play". */
+  scanPause: WifiScanPauseState
 }
+
+// wifiscan: begin (the switch's state as the page sees it)
+export interface WifiScanPauseState {
+  enabled: boolean
+  /** Scanning is paused now (a game runs). */
+  paused: boolean
+  /** The last time it could not be paused or turned back on, in plain words (the driver refused ...). */
+  problem: string | null
+  loadError: string | null
+}
+
+/** wifiscan.json: the switch, what is paused now (so a crash can be put back), and the last problem. */
+export const WIFISCAN_FILE = 'wifiscan.json'
+export const WIFISCAN_FILE_VERSION = 1
+/** A WLAN interface GUID as its 16 bytes in hex (only ever passed back to Windows). */
+export const wlanGuidSchema = z.string().regex(/^[0-9a-f]{32}$/)
+export const wifiScanActiveSchema = z
+  .object({
+    guids: z.array(wlanGuidSchema).min(1).max(8),
+    gameName: z.string().max(120),
+    startedAt: z.string(),
+    journalId: z.string().max(80)
+  })
+  .strict()
+export type WifiScanActive = z.infer<typeof wifiScanActiveSchema>
+export const wifiScanFileSchema = z
+  .object({
+    version: z.literal(WIFISCAN_FILE_VERSION),
+    enabled: z.boolean(),
+    active: wifiScanActiveSchema.nullable(),
+    problem: z.string().max(600).nullable()
+  })
+  .strict()
+export type WifiScanFile = z.infer<typeof wifiScanFileSchema>
+export function createDefaultWifiScanFile(): WifiScanFile {
+  return { version: WIFISCAN_FILE_VERSION, enabled: false, active: null, problem: null }
+}
+// wifiscan: end
 
 /** Words on what Windows does not tell us. */
 export function wifiLimits(t: Translate): string {
@@ -225,13 +268,58 @@ export function spikeSamples(samples: readonly PingSample[]): PingSample[] {
 }
 
 
+// wifiscan: begin (network scans: spikes that repeat at a steady period)
+
+/** Fewer spikes than this are not a rhythm. */
+export const SCAN_MIN_SPIKES = 6
+/** Windows' background scan comes about every 60 s; drivers differ, so 20 s to 3 minutes is accepted. */
+export const SCAN_MIN_PERIOD_MS = 20_000
+export const SCAN_MAX_PERIOD_MS = 180_000
+/** This share of the spikes must sit on the beat. Random spikes land near 25%. */
+export const SCAN_ON_BEAT_SHARE = 0.7
+/** Spike samples closer than this are one spike (a scan takes a few seconds). */
+const SCAN_MERGE_MS = 5000
+
+export interface ScanRhythm {
+  /** Spikes (spike samples close together count once). */
+  spikes: number
+  /** Spikes one or two periods away from the spike before or after them. */
+  onBeat: number
+  periodMs: number
+}
+
+/**
+ * Do the spikes repeat at a steady period? The period is the median gap between spikes; a spike is on the
+ * beat when the gap to the spike before or after it is one or two periods (a missed scan), within 10% or
+ * 3 s. Returns the rhythm only when there are enough spikes, the period is in range, and most are on it.
+ */
+export function scanRhythm(spikeTimes: readonly number[]): ScanRhythm | null {
+  const sorted = [...spikeTimes].sort((a, b) => a - b)
+  const starts: number[] = []
+  let last = -Infinity
+  for (const at of sorted) {
+    if (at - last > SCAN_MERGE_MS) starts.push(at)
+    last = at
+  }
+  if (starts.length < SCAN_MIN_SPIKES) return null
+  const gaps = starts.slice(1).map((at, i) => at - (starts[i] as number))
+  const period = median(gaps)
+  if (period < SCAN_MIN_PERIOD_MS || period > SCAN_MAX_PERIOD_MS) return null
+  const tol = Math.max(period * 0.1, 3000)
+  const fits = (gap: number | undefined): boolean => gap !== undefined && (Math.abs(gap - period) <= tol || Math.abs(gap - 2 * period) <= tol)
+  const onBeat = starts.filter((_, i) => fits(gaps[i - 1]) || fits(gaps[i])).length
+  if (onBeat / starts.length < SCAN_ON_BEAT_SHARE) return null
+  return { spikes: starts.length, onBeat, periodMs: Math.round(period) }
+}
+// wifiscan: end
+
 /**
  * Do the lag spikes of the chosen ping target line up with Wi-Fi events? The claim is made only when
  * there are enough readings and spikes, at least half the spikes sit on the event, and spikes are at
  * least twice as common during the event as otherwise. Otherwise the answer is "not enough data" or
  * "no link", never a guess.
  */
-export function correlateSpikes(readings: readonly WifiReading[], samples: readonly PingSample[], t: Translate): WifiCorrelation {
+export function correlateSpikes(readings: readonly WifiReading[], samples: readonly PingSample[], t: Translate, locationOn: boolean | null = null): WifiCorrelation {
   const base = { readings: readings.length, spikes: 0, causes: [] as WifiCause[] }
   if (readings.length < WIFI_MIN_READINGS) {
     return {
@@ -256,7 +344,7 @@ export function correlateSpikes(readings: readonly WifiReading[], samples: reado
   }
   const ev = wifiEvents(readings)
   const causes: WifiCause[] = []
-  const check = (id: WifiCauseId, flags: boolean[]): void => {
+  const check = (id: Exclude<WifiCauseId, 'scan'>, flags: boolean[]): void => {
     // An event shows up in the reading after it began, so it may explain this bucket or the one before.
     const on = flags.map((_, i) => flags[i] === true || flags[i + 1] === true)
     const events = flags.filter(Boolean).length
@@ -274,6 +362,14 @@ export function correlateSpikes(readings: readonly WifiReading[], samples: reado
   check('signal-drop', ev.signalDrop)
   check('roaming', ev.roaming)
   check('link-rate', ev.linkRate)
+  // wifiscan: begin (from the spike samples' own times: a scan is not visible in the 5 s readings)
+  const rhythm = scanRhythm(spikes.map((s) => s.at))
+  if (rhythm) {
+    const seconds = Math.round(rhythm.periodMs / 1000)
+    const text = t('network.wifi.cause.scan', { lined: rhythm.onBeat, spikes: rhythm.spikes, seconds })
+    causes.push({ id: 'scan', events: rhythm.spikes, lined: rhythm.onBeat, text: locationOn === true ? `${text} ${t('network.wifi.cause.scanLocation')}` : text })
+  }
+  // wifiscan: end
   causes.sort((a, b) => b.lined - a.lined)
   if (causes.length === 0) {
     return { ...base, spikes: spikeBuckets, status: 'no-link', text: t('network.wifi.corr.noLink', { count: spikeBuckets }) }

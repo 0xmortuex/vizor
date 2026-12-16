@@ -22,6 +22,7 @@ import {
   type WifiPowerSaving,
   type WifiReading,
   type WifiRoam,
+  type WifiScanPauseState,
   type WifiSnapshot,
   type WifiState
 } from '../../shared/wifi'
@@ -41,6 +42,10 @@ export interface WifiDeps {
   targets: () => NetqTargetData[]
   /** True while the page is open or a game demand keeps the monitor running. */
   measuring: () => boolean
+  /** wifiscan: is Windows Location on (null: the setting is not there)? Read with the power plan. */
+  readLocation: () => Promise<boolean | null>
+  /** wifiscan: the "Pause scanning while I play" switch. */
+  scanPause: () => WifiScanPauseState
   mask?: Masker
   now?: () => number
   reportError: (message: string) => void
@@ -56,6 +61,7 @@ export class WifiShield {
   private neighborNote: string | null = null
   private power: WifiPowerSaving | null = null
   private powerNote: string | null = null
+  private locationOn: boolean | null = null // wifiscan
   private state: WifiState = 'waiting'
   private message = ''
   private lastRead = 0
@@ -177,7 +183,20 @@ export class WifiShield {
         this.powerNote = t('network.ws.powerFailed', { error: (err as Error).message })
         this.reportOnce('power', (err as Error).message)
       }
+      // wifiscan: an extra for the scan cause's text; a failure is reported once and the sentence is left out
+      try {
+        this.locationOn = await this.deps.readLocation()
+      } catch (err) {
+        this.locationOn = null
+        this.reportOnce('location', (err as Error).message)
+      }
     }
+  }
+
+  /** wifiscan: test fixture only (safe mode): `count` readings 5 s apart ending now, from the fixture's readers. */
+  async backfill(count: number): Promise<void> {
+    const now = this.now()
+    for (let i = count; i >= 1; i--) await this.readOnce(now - i * WIFI_READ_INTERVAL_MS)
   }
 
   /** The target with the most answered samples, a game's own server first. */
@@ -205,7 +224,8 @@ export class WifiShield {
       powerSavingNote: null,
       correlation: empty,
       recommendations: [],
-      limits: wifiLimits(t)
+      limits: wifiLimits(t),
+      scanPause: this.deps.scanPause() // wifiscan
     }
     if (this.state === 'wired') {
       return { ...base, state: 'wired', headline: t('network.ws.wiredHead'), detail: `${this.message} ${t('network.ws.wiredDetail')}` }
@@ -228,7 +248,7 @@ export class WifiShield {
       signalAvg: Math.round(signals.reduce((a, b) => a + b, 0) / signals.length)
     }
     const congestion: WifiCongestion | null = this.neighbors === null ? null : congestionScore(this.neighbors, current)
-    const correlation = correlateSpikes(this.readings, this.bestSamples(), t)
+    const correlation = correlateSpikes(this.readings, this.bestSamples(), t, this.locationOn)
     const recommendations = recommend({ current, trend, congestion, powerSaving: this.power, correlation }, t)
     const quality = trend.signalAvg >= 70 ? 'strong' : trend.signalAvg >= 45 ? 'fair' : 'weak'
     const f = fmt()
@@ -249,7 +269,8 @@ export class WifiShield {
       powerSavingNote: this.power === null ? (this.powerNote ?? t('network.ws.notRead')) : null,
       correlation,
       recommendations,
-      limits: wifiLimits(t)
+      limits: wifiLimits(t),
+      scanPause: this.deps.scanPause() // wifiscan
     }
   }
 }

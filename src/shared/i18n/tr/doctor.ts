@@ -52,6 +52,7 @@ export const doctor = {
   'source.appout': 'Uygulama aygıtları', // appout
   'source.resolution': 'Ekran çözünürlüğü', // pivottools
   'source.mouseaccel': 'Fare ivmesi', // mouseaccel
+  'source.wifiscan': 'Wi-Fi taraması', // wifiscan
 
   'page.sub': 'Bu bilgisayarın ve uygulamanın her özelliğin beklediği gibi ayarlandığını denetler. Yalnızca okur: sizin yerinize hiçbir şey düzeltilmez ya da değiştirilmez.',
   'page.checkAgain': 'Yeniden denetle',

@@ -186,6 +186,20 @@ export const network = {
   'wifi.openDoctor': "Doktor'u aç",
   'wifi.masked': 'Ağ adları ve adresleri yalnızca kısa maskelerle gösterilir.',
   'wifi.rangeValue': '%{min}-{max}',
+  // wifiscan: begin
+  'wifi.causeName.signal-drop': 'Sinyal düşüşleri',
+  'wifi.causeName.roaming': 'Erişim noktası geçişleri',
+  'wifi.causeName.link-rate': 'Bağlantı hızı düşüşleri',
+  'wifi.causeName.scan': 'Ağ taramaları',
+  'wifi.yes': 'Evet',
+  'wifi.no': 'Hayır',
+  'wifi.scanPause.title': 'Oynarken taramayı durdur',
+  'wifi.scanPause.sub': 'Oyun kapanınca yeniden açılır.',
+  'wifi.scanPause.turnOn': 'Aç',
+  'wifi.scanPause.turnOff': 'Kapat',
+  'wifi.scanPause.on': 'Açık: oyun başlayınca Vizor, Windows’un Wi-Fi taramasını durdurur.',
+  'wifi.scanPause.paused': 'Şu an durduruldu, oyununuz çalışıyor.',
+  // wifiscan: end
   // ---- shared/friendly.ts (ISP), main/netq/isp-service.ts, netq/IspReport.tsx
   'isp.noEvidenceTitle': 'Henüz kanıt toplanmadı',
   'isp.noEvidenceText': 'Uygulama bunu Kalite izleyici sekmesi açıkken ya da açarsanız bir oyun çalışırken arka planda toplar. Ölçüm yapılmadığı sürece hiçbir şey toplanmaz.',
@@ -278,11 +292,13 @@ export const network = {
   'wifi.cause.signal-drop': '{spikes} gecikme sıçramasının {lined} tanesi tam Wi-Fi sinyali düştüğünde geldi (bu sürede {events} düşüş).',
   'wifi.cause.roaming': '{spikes} gecikme sıçramasının {lined} tanesi tam bilgisayarınız başka bir erişim noktasına geçtiğinde geldi ({events} geçiş).',
   'wifi.cause.link-rate': '{spikes} gecikme sıçramasının {lined} tanesi Wi-Fi bağlantı hızı çöktüğünde geldi ({events} kez).',
+  'wifi.cause.scan': '{spikes} gecikme sıçramasının {lined} tanesi yaklaşık her {seconds} saniyede bir, Windows’un arka planda yaptığı Wi-Fi ağ taramalarıyla aynı anda geldi.', // wifiscan
+  'wifi.cause.scanLocation': 'Windows Konum açık ve o da Wi-Fi taraması istiyor: oyuncular onu kapatmanın (Ayarlar › Gizlilik ve güvenlik › Konum) işe yaradığını söylüyor.', // wifiscan
   'wifi.corr.fewReadings': 'Henüz yeterli veri yok: ping ile karşılaştırmak için {needed} Wi-Fi okumasının (yaklaşık {minutes} dakika) {readings} tanesi var.',
   'wifi.corr.fewSamples': 'Henüz yeterli veri yok: ping izleyicisinde aynı zaman aralığında yanıtlanan çok az ölçüm var.',
   'wifi.corr.noSpikes': 'Bu sürede gecikme sıçraması yok, bu yüzden açıklanacak bir şey yok.',
   'wifi.corr.fewSpikes': 'Yalnızca {count} gecikme sıçraması anı var: nedenini söylemek için çok az.',
-  'wifi.corr.noLink': '{count} gecikme sıçraması anınız Wi-Fi sinyal düşüşleri, erişim noktası geçişleri veya bağlantı hızı çöküşleriyle örtüşmüyor; bu yüzden neden büyük olasılıkla kablosuz bağlantı değil.',
+  'wifi.corr.noLink': '{count} gecikme sıçraması anınız Wi-Fi sinyal düşüşleri, erişim noktası geçişleri, bağlantı hızı çöküşleri veya ağ taramalarıyla örtüşmüyor; bu yüzden neden büyük olasılıkla kablosuz bağlantı değil.',
   'wifi.corr.linesUp': 'Gecikme sıçramalarınız Wi-Fi sorunlarıyla örtüşüyor.',
   'wifi.power.0': 'En Yüksek Performans',
   'wifi.power.1': 'Düşük Güç Tasarrufu',
@@ -428,6 +444,22 @@ export const network = {
   'ws.linkRadio': 'Bağlantı hızı {rx}/{tx} Mbps (alma/gönderme), {radio}.',
   'ws.neighborsNotRead': 'Yakındaki ağlar henüz okunmadı.',
   'ws.notRead': 'Henüz okunmadı.',
+  // wifiscan: begin
+  'ws.scan.journal': '{game} çalışırken Wi-Fi arka plan taraması durduruldu',
+  'ws.scan.valueOn': 'Tarama açık',
+  'ws.scan.valueOff': 'Tarama durduruldu',
+  'ws.scan.code': 'Windows hatası {code}',
+  'ws.scan.ignored': 'sürücü isteği kabul etti ama taramaya devam etti',
+  'ws.scan.refused': 'Wi-Fi sürücünüz taramayı durdurmayı reddetti ({error}). Hiçbir şey değiştirilmedi.',
+  'ws.scan.stillOff': 'tarama hâlâ durdurulmuş görünüyor',
+  'ws.scan.notBack': 'Wi-Fi taraması yeniden açılamadı ({error}). Windows, Wi-Fi yeniden bağlanınca veya bilgisayar yeniden başlayınca onu kendisi açar.',
+  'ws.scan.recovered': 'Başlangıçta yeniden açıldı (uygulama, tarama durdurulmuşken kapanmıştı).',
+  'ws.scan.broken': 'wifiscan.json okunamadı: {error}',
+  'ws.scan.files.label': 'Wi-Fi tarama duraklatma',
+  'ws.scan.files.on': 'Oynarken taramayı durdur: açık',
+  'ws.scan.files.off': 'Oynarken taramayı durdur: kapalı',
+  'ws.scan.files.active': 'Şu an {game} için durduruldu',
+  // wifiscan: end
   // ---- main/netq/isp-report.ts
   'rep.zone.home': 'ev ağınız (muhtemelen)',
   'rep.zone.isp': 'sağlayıcınızın ağı (muhtemelen)',
