@@ -505,5 +505,6 @@ export const network = {
   'hours.aria': 'Günün saatine göre olağan ping',
   'hours.bar': '{hour}: {ms} ms',
   'hours.barNone': '{hour}: veri yok',
-  'hours.loadError': 'Saate göre ping günlüğü okunamıyor: {error}'
+  'hours.loadError': 'Saate göre ping günlüğü okunamıyor: {error}',
+  'hours.fileDays': 'Saklanan gün: {n}'
 } satisfies AreaTranslation<typeof en>

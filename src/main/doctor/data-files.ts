@@ -83,6 +83,7 @@ import { RECAP_FILE, RECAP_FILE_VERSION, recapFileSchema } from '../../shared/re
 import { DEVWATCH_FILE, DEVWATCH_FILE_VERSION, devWatchFileSchema, isFixInEffect } from '../../shared/devwatch' // devwatch
 import { MOUSECHECK_FILE, MOUSECHECK_FILE_VERSION, MOUSECHECK_MIGRATIONS, mouseCheckFileSchema } from '../../shared/mousecheck' // mousecheck
 import { TEMPTREND_FILE, TEMPTREND_FILE_VERSION, tempTrendFileSchema } from '../../shared/temptrend' // temptrend
+import { PINGHOURS_FILE, PINGHOURS_FILE_VERSION, pingHoursFileSchema } from '../../shared/pinghours' // pinghours
 import { SHADERDRIVER_FILE, SHADERDRIVER_FILE_VERSION, SHADERDRIVER_MIGRATIONS, shaderDriverFileSchema } from '../../shared/shaderdriver' // shaderdriver; warmup: migrations
 import { OLDAPP_FILE, OLDAPP_FILE_VERSION, oldAppFileSchema } from '../../shared/oldapp' // oldapp
 import { DRIVER_FILE, DRIVER_FILE_VERSION, driverFileSchema, shownDriverVersion } from '../../shared/driver' // driver
@@ -1020,6 +1021,19 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // temptrend: end
+  // pinghours: begin (version 1 is the only version so far)
+  {
+    name: PINGHOURS_FILE,
+    get label(): string {
+      return t('network.hours.title')
+    },
+    required: false,
+    currentVersion: PINGHOURS_FILE_VERSION,
+    describe(_v, raw) {
+      return [t('network.hours.fileDays', { n: Object.keys(pingHoursFileSchema.parse(raw).days).length })]
+    }
+  },
+  // pinghours: end
   // oldapp: begin
   {
     name: OLDAPP_FILE,

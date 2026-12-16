@@ -504,5 +504,6 @@ export const network = {
   'hours.aria': 'Usual ping by hour of the day',
   'hours.bar': '{hour}: {ms} ms',
   'hours.barNone': '{hour}: no data',
-  'hours.loadError': 'The ping-by-hour log cannot be read: {error}'
+  'hours.loadError': 'The ping-by-hour log cannot be read: {error}',
+  'hours.fileDays': 'Days kept: {n}'
 } as const satisfies AreaCatalog
