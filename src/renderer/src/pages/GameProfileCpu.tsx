@@ -203,7 +203,7 @@ export function CpuDetails({ gameId, profile, disabled, save }: { gameId: string
               </table>
               {state.leftover ? (
                 <Notice tone="warn">
-                  <p>{t('corepark.debug.leftover', { game: state.leftover.gameName, at: fmt.date(new Date(state.leftover.at), { dateStyle: 'short', timeStyle: 'short' }), code: state.leftover.code })}</p>
+                  <p>{t('corepark.debug.leftover', { game: state.leftover.gameName, at: fmt.date(new Date(state.leftover.at), { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }), code: state.leftover.code })}</p>
                   <AsyncButton size="small" onRun={putBack}>
                     {t('corepark.debug.putBack')}
                   </AsyncButton>
