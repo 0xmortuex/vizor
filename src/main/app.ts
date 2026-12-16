@@ -3896,7 +3896,8 @@ export async function startApp(): Promise<void> {
     'tools:cleanRun': async (...args) => {
       const r = await toolsHandlers['tools:cleanRun'](...args)
       // shaderdriver: a finished clean that included the shader caches ends the new-driver note (warmup: and starts the warm-ups)
-      if (!r.cancelled && args[1].some(isShaderCategory)) {
+      // shortcut: removedCount is for the whole run (no per-category count), so a run that removed only non-shader files still counts; add per-category counts if that matters
+      if (!r.cancelled && r.removedCount > 0 && args[1].some(isShaderCategory)) {
         try {
           shaderDriver.cleaned()
         } catch (err) {
