@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react' // lagwhy: 
 import { BarChart3, ChevronDown, ChevronRight, Clock, Gauge, Lightbulb, ListChecks, Timer } from 'lucide-react' // phealth: group icons
 import { appliedParts, appliedShort, durationText, filterSessions, gameTotals, longestSession, type SessionFilter } from '../../../shared/sessions-logic'
 import type { SessionRecord } from '../../../shared/sessions'
+import type { VramNote } from '../../../shared/vram' // vram
 import { SummaryBlock } from '../components/SessionSummary' // extras
 // bottleneck: begin
 import { BottleneckBody } from '../components/BottleneckCard'
@@ -62,6 +63,25 @@ function monoPart(text: string, part: string): ReactNode {
   )
 }
 
+// vram: begin
+/** "Graphics memory was full for 12 min (7.9 of 8 GB)." and, under it, the stutter sentence (only when it matched) and the advice. */
+function VramRow({ note }: { note: VramNote }): ReactNode {
+  const { t, fmt } = useI18n()
+  const gb = (n: number): string => fmt.number(n / 2 ** 30, { maximumFractionDigits: 1 })
+  const min = fmt.number(Math.max(1, Math.round(note.fullMs / 60_000)))
+  const stutter = note.stutterRatio === null ? '' : `${t('sessions.vram.stutter', { ratio: fmt.number(note.stutterRatio, { maximumFractionDigits: 0 }) })} `
+  return (
+    <section className="sessions-gap" aria-label={t('sessions.vram.chip')}>
+      <p style={{ margin: 0 }}>{t('sessions.vram.full', { min, used: gb(note.peakBytes), total: gb(note.totalBytes) })}</p>
+      <p className="muted small" style={{ margin: '2px 0 0' }}>
+        {stutter}
+        {t('sessions.vram.advice')}
+      </p>
+    </section>
+  )
+}
+// vram: end
+
 function Detail({ s, onShare, openIncidentId = null }: { s: SessionRecord; onShare: (s: SessionRecord) => void; openIncidentId?: string | null }): ReactNode { // lagwhy: openIncidentId
   const { t, locale } = useI18n()
   const when = (iso: string): string => whenIn(locale, iso)
@@ -101,6 +121,7 @@ function Detail({ s, onShare, openIncidentId = null }: { s: SessionRecord; onSha
         <dd>{parts.length === 0 ? t('sessions.nothingAppliedLong') : parts.join(', ')}</dd>
       </dl>
       <SummaryBlock summary={s.summary} /> {/* extras */}
+      {s.vram && <VramRow note={s.vram} />} {/* vram */}
       {/* bottleneck: begin */}
       <section className="sessions-gap" aria-label={t('sessions.whyLimited')}>
         <h3 style={{ margin: '0 0 8px', fontSize: 15 }}>{t('sessions.whyLimited')}</h3>
@@ -452,6 +473,7 @@ export function SessionsPage(): ReactNode {
                             <span className="sessions-on muted small">{parts.length === 0 ? t('sessions.nothingApplied') : appliedShort(t, s.applied).join(', ')}</span>
                             {s.crash && <Badge tone="danger">{t('sessions.crash.chip')}</Badge>} {/* crash */}
                             {s.incidents && s.incidents.length > 0 && <Badge tone="warn">{t('sessions.lagEvents', { count: s.incidents.length })}</Badge>} {/* lag */}
+                            {s.vram && <Badge tone="warn">{t('sessions.vram.chip')}</Badge>} {/* vram */}
                             <RestoreBadge s={s} />
                           </button>
                           {expanded && <Detail s={s} onShare={setSharingSession} openIncidentId={focusIncident} />} {/* lagwhy: openIncidentId */}

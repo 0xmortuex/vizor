@@ -242,6 +242,13 @@ export class FrameCollector {
   }
   // lag: end
 
+  /** vram: frames and spikes counted so far on the game's own swap chain, or null when it has no frames. */
+  frameTotals(exe: string): { frames: number; spikes: number } | null {
+    const run = this.runs.get(exe.toLowerCase())
+    const main = run ? dominant(run) : null
+    return main ? { frames: main.count, spikes: main.spikes } : null
+  }
+
   /** The summary of a finished run, or null when there was no usable frame data. The run is forgotten. */
   take(exe: string): SessionSummary | null {
     const key = exe.toLowerCase()

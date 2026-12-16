@@ -59,6 +59,7 @@ import type { CoachPreview, CoachResult, CoachStatus, CoachSubject } from './coa
 import type { RuleQuestionId, StorageAskResult, StorageAnswer, StoragePreview, StorageStatus } from './storage-chat' // storagechat
 // lag: begin (imports)
 import type { LagExportRequest, LagExportResult, LagLive, LagNeighbourhood, LagNeighbourhoodRequest, LagSettings } from './lag'
+import type { VramReading } from './vram' // vram
 // lag: end (imports)
 // guide: begin (imports)
 import type { GuidePatch, GuideState } from './guide'
@@ -2133,6 +2134,8 @@ export interface EventMap {
   // lag: begin
   'lag:live': LagLive
   // lag: end
+  /** vram: the live bar's chip; the reading while graphics memory has been full for 30 s, null when it is not. */
+  'vram:live': VramReading | null // vram
   // quick: begin
   'quick:state': QuickState
   // quick: end
@@ -2197,6 +2200,7 @@ export const EVENT_CHANNELS = [
   // lag: begin
   'lag:live',
   // lag: end
+  'vram:live', // vram
   // quick: begin
   'quick:state',
   // quick: end

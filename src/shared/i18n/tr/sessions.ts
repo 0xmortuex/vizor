@@ -310,6 +310,15 @@ export const sessions = {
   'crash.view.repeats': 'Tekrarlıyor',
   'crash.view.once': 'Bir kez',
   'crash.view.since': 'tümü {version} sürücüsünden bu yana',
-  'crash.view.gameTimes': '{game} ×{count}'
+  'crash.view.gameTimes': '{game} ×{count}',
   // crash: end
+  // vram: begin
+  'vram.chip': 'VRAM dolu',
+  'vram.full': 'Ekran kartı belleği {min} dk boyunca doluydu ({used} / {total} GB).',
+  'vram.stutter': 'O sırada takılma {ratio} kat daha fazlaydı.',
+  'vram.advice': 'Doku kalitesini bir kademe düşürün.',
+  'vram.err.noSize': 'Hiçbir ekran kartı bellek boyutunu kayıt defterinde bildirmiyor.',
+  'vram.err.size': 'Ekran kartı belleğinin boyutu okunamadı: {detail}',
+  'vram.err.counter': 'Ekran kartı belleğinin kullanımı okunamadı: {detail}'
+  // vram: end
 } satisfies AreaTranslation<typeof en>

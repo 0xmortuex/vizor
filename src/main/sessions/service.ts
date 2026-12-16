@@ -25,6 +25,7 @@ import {
 import { sessionsToCsv } from '../../shared/sessions-logic'
 import { defaultLagSettings, MAX_INCIDENTS_TOTAL, type LagIncident, type LagSettings } from '../../shared/lag' // lag
 import { boundIncidentTotal } from '../../shared/lag-engine' // lag
+import type { VramNote } from '../../shared/vram' // vram
 import type { GameProfile } from '../../shared/schemas'
 import { VersionedStore, type VersionedFileSpec } from '../versioned-store'
 import { recoverSessions, SessionTracker } from './tracker'
@@ -99,6 +100,8 @@ export interface SessionsDeps {
   chooseExportPath: (defaultName: string) => Promise<string | null>
   /** lag: the incidents of a game's run, handed over when its session ends (the recorder forgets them). */
   incidentsFor?: (gameId: string) => LagIncident[]
+  /** vram: whether graphics memory was full during a game's run, handed over when its session ends (the watcher forgets the run). */
+  vramFor?: (gameId: string) => VramNote | null
   // regress: begin
   /** One read of the PC's facts when a game starts (driver, Windows build, game file, power plan, refresh rate). */
   readContext?: (game: GameProfile) => Promise<SessionContext>
@@ -226,7 +229,8 @@ export class SessionsService {
   private withContext(rec: SessionRecord): SessionRecord {
     const ctx = this.contexts.get(rec.gameId)
     this.contexts.delete(rec.gameId)
-    return ctx ? { ...rec, context: ctx } : rec
+    const vram = this.d.vramFor?.(rec.gameId) ?? null // vram
+    return { ...rec, ...(ctx ? { context: ctx } : {}), ...(vram ? { vram } : {}) }
   }
   // regress: end
 

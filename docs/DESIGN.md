@@ -273,6 +273,8 @@ that opens its page and has its whole state in its name ("Microphone: on"). The 
 - Every chip's tone comes from typed fields (`bypassTone`, `micTone`, `doctorTone`), never from text.
 - FPS shows only in `full`, while a game runs and the overlay is on. The mic meter runs only in `full`,
   while the mic runs, no game runs and the window is shown (`meterOn`).
+- "VRAM full · 7.9 / 8 GB" shows while a game runs and its graphics memory has been full (≥ 95 %) for 30 s,
+  and goes when it drops (`vram:live`, src/main/vram/watcher.ts). Opens Sessions.
 - The last Doctor result is saved by main after every check-up and pushed as `doctor:last`; the bar never
   runs the Doctor.
 - Mic levels: use `useMicMeters()` (`src/renderer/src/mic-meters.ts`). It counts subscribers in the window;

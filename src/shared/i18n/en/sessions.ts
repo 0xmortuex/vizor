@@ -312,6 +312,15 @@ export const sessions = {
   'crash.view.repeats': 'Repeats',
   'crash.view.once': 'Once',
   'crash.view.since': 'all since driver {version}',
-  'crash.view.gameTimes': '{game} ×{count}'
+  'crash.view.gameTimes': '{game} ×{count}',
   // crash: end
+  // vram: begin
+  'vram.chip': 'VRAM full',
+  'vram.full': 'Graphics memory was full for {min} min ({used} of {total} GB).',
+  'vram.stutter': 'Stutter was {ratio}× higher then.',
+  'vram.advice': 'Lower texture quality one step.',
+  'vram.err.noSize': 'No graphics card reports its memory size in the registry.',
+  'vram.err.size': 'Graphics memory size could not be read: {detail}',
+  'vram.err.counter': 'Graphics memory use could not be read: {detail}'
+  // vram: end
 } as const satisfies AreaCatalog

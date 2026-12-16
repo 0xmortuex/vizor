@@ -400,6 +400,7 @@ import { LagCounterSource } from './lag/counters'
 import { FixtureLagInputs } from './lag/fixture'
 import { RealLagInputs } from './lag/inputs'
 import { LagRecorder, OverheadMeter, type LagInputs } from './lag/recorder'
+import { FixtureVramSource, RealVramSource, VRAM_INTERVAL_SEC, VramWatcher } from './vram/watcher' // vram
 // flight: begin (imports)
 import { exportFileName, incidentMarkdown, sessionIncidentsMarkdown } from '../shared/lag-export'
 import { buildLeaderboard, leaderboardMarkdown } from '../shared/culprits' // leaderboard
@@ -1146,6 +1147,7 @@ export async function startApp(): Promise<void> {
 
   // sessions: begin (play-session history: own file sessions.json; nothing leaves this PC)
   let lagRecorder: LagRecorder | null = null // lag: set below, once the controller exists
+  let vramWatcher: VramWatcher | null = null // vram: set below, once the controller exists
   let sessionSeq = 0
   let knownGpuDriver: string | null = null // regress: set by the Black Box start-up read below; the session context reuses it
   const sessionsService = new SessionsService({
@@ -1155,6 +1157,7 @@ export async function startApp(): Promise<void> {
     newId: () => `s-${Date.now().toString(36)}-${(sessionSeq++).toString(36)}`,
     emit: (snapshot) => send(mainWindow, 'sessions:snapshot', snapshot),
     incidentsFor: (gameId) => lagRecorder?.incidentsFor(gameId) ?? [], // lag: the lag events of this run
+    vramFor: (gameId) => vramWatcher?.noteFor(gameId) ?? null, // vram: whether graphics memory was full in this run
     // regress: begin (one read of the PC's facts when a game starts; a failed field is reported, then left out)
     reportProblem: (m) => controller.reportError(m),
     readContext: (game) =>
@@ -3376,6 +3379,25 @@ export async function startApp(): Promise<void> {
     app.once('will-quit', () => recorder.stop())
   }
   // lag: end
+
+  // vram: begin (graphics memory full: one reader every few seconds while a game runs; safe mode reads nothing, VIZOR_VRAM_FIXTURE=1 feeds made-up readings)
+  {
+    const vramFixture = safeMode && process.env['VIZOR_VRAM_FIXTURE'] === '1'
+    if (!safeMode || vramFixture) {
+      const watcher = new VramWatcher({
+        now: () => Date.now(),
+        running: () => controller.runningGames().filter((g) => g.pids.length > 0).map((g) => ({ gameId: g.gameId, exe: g.exe })),
+        source: vramFixture ? new FixtureVramSource() : new RealVramSource({ localPath: localCounterPath, now: () => Date.now(), report: (m) => controller.reportError(m) }),
+        frames: (exe) => frames.frameTotals(exe),
+        onLive: (live) => send(mainWindow, 'vram:live', live)
+      })
+      vramWatcher = watcher
+      setInterval(() => watcher.tick(), VRAM_INTERVAL_SEC * 1000).unref()
+      // After the sessions were closed (shutdown runs before will-quit), so their notes were taken first.
+      app.once('will-quit', () => watcher.stop())
+    }
+  }
+  // vram: end
 
   // battery: begin (the headset's and the mouse's battery. Safe mode asks no device; VIZOR_BATTERY_FIXTURE=<json file>,
   // safe mode only, shows made-up devices for screenshots and probes.)
