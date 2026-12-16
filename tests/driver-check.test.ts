@@ -25,7 +25,8 @@ import {
   VENDOR_PAGES,
   type DetectedGpu,
   type DriverFile,
-  type GpuLookup
+  type GpuLookup,
+  shownDriverVersion
 } from '../src/shared/driver'
 import { nvidiaVersion } from '../src/main/extras/game-ready'
 import { parseNvidiaSmi, toDetectedGpus, type Detection } from '../src/main/driver/detect'
@@ -47,6 +48,16 @@ const WMI_4060 = {
 function gpu(over: Partial<typeof WMI_4060> = {}): DetectedGpu {
   return toDetectedGpus(JSON.stringify([{ ...WMI_4060, ...over }]))[0] as DetectedGpu
 }
+
+describe('driver version as people know it (display only)', () => {
+  it('shows NVIDIA versions the NVIDIA way and leaves AMD, Intel and unknown strings alone', () => {
+    expect(shownDriverVersion('32.0.15.9144')).toBe('591.44')
+    expect(shownDriverVersion('27.21.14.5671')).toBe('456.71')
+    expect(shownDriverVersion('31.0.21029.1003')).toBe('31.0.21029.1003') // AMD
+    expect(shownDriverVersion('31.0.101.5590')).toBe('31.0.101.5590') // Intel
+    expect(shownDriverVersion('591.44')).toBe('591.44')
+  })
+})
 
 describe('NVIDIA version from Windows’ driver version', () => {
   it('takes the last five digits of the last two parts', () => {

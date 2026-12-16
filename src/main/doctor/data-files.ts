@@ -84,7 +84,7 @@ import { DEVWATCH_FILE, DEVWATCH_FILE_VERSION, devWatchFileSchema, isFixInEffect
 import { MOUSECHECK_FILE, MOUSECHECK_FILE_VERSION, MOUSECHECK_MIGRATIONS, mouseCheckFileSchema } from '../../shared/mousecheck' // mousecheck
 import { SHADERDRIVER_FILE, SHADERDRIVER_FILE_VERSION, SHADERDRIVER_MIGRATIONS, shaderDriverFileSchema } from '../../shared/shaderdriver' // shaderdriver; warmup: migrations
 import { OLDAPP_FILE, OLDAPP_FILE_VERSION, oldAppFileSchema } from '../../shared/oldapp' // oldapp
-import { DRIVER_FILE, DRIVER_FILE_VERSION, driverFileSchema } from '../../shared/driver' // driver
+import { DRIVER_FILE, DRIVER_FILE_VERSION, driverFileSchema, shownDriverVersion } from '../../shared/driver' // driver
 import { AUTO_BACKUP_FILE, AUTO_BACKUP_FILE_VERSION, autoBackupFileSchema } from '../../shared/auto-backup' // autobackup
 import { DRIFT_FILE, DRIFT_FILE_VERSION, driftFileSchema } from '../../shared/drift' // drift
 import { STARTOPTS_FILE, STARTOPTS_FILE_VERSION, startOptsFileSchema } from '../../shared/startopts' // startopts
@@ -1002,7 +1002,7 @@ export const DATA_FILES: readonly DataFileSpec[] = [
         upgraded = step(upgraded)
       }
       const d = shaderDriverFileSchema.parse(upgraded)
-      return [d.lastSeen ? t('tools.driverNote.fileSeen', { version: d.lastSeen }) : t('tools.driverNote.fileNone')]
+      return [d.lastSeen ? t('tools.driverNote.fileSeen', { version: shownDriverVersion(d.lastSeen) }) : t('tools.driverNote.fileNone')]
     }
   },
   // shaderdriver: end

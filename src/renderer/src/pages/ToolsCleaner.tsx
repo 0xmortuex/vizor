@@ -6,6 +6,7 @@ import { useApp } from '../state'
 import { useI18n } from '../i18n'
 import { AsyncButton, Badge, Button, Card, CheckRow, Modal, Notice, Spinner } from '../components/ui'
 import { bytes, count, duration, emphasize, estimateRemaining } from './tools-format'
+import { shownDriverVersion } from '../../../shared/driver'
 
 /** What the progress card shows; built from the clean-run events and from the service's own state. */
 interface LiveRun {
@@ -416,7 +417,7 @@ export function CleanerTool(): ReactNode {
   return (
     <div className="stack">
       {driverNote && (
-        <Notice tone="info" title={t('tools.driverNote.title', { version: driverNote })}>
+        <Notice tone="info" title={t('tools.driverNote.title', { version: shownDriverVersion(driverNote) })}>
           {t('tools.driverNote.body')}
           <div style={{ marginTop: 6 }}>
             <Button size="small" variant="ghost" icon={X} onClick={() => void dismissNote()}>

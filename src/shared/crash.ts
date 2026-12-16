@@ -8,6 +8,7 @@
  */
 import { z } from 'zod'
 import type { Translate } from './i18n'
+import { shownDriverVersion } from './driver'
 import type { SessionRecord } from './sessions'
 
 /** What Windows recorded about one crash of the session's game. */
@@ -136,7 +137,7 @@ export function causeText(t: Translate, c: CrashCause): string {
 
 /** One line of advice for the cause. A graphics driver that changed before the crash: try the one before it. */
 export function causeAdvice(t: Translate, c: CrashCause, newDriver?: string): string {
-  if (c.kind === 'gpu') return newDriver ? t('sessions.crash.advice.gpuNew', { version: newDriver }) : t('sessions.crash.advice.gpu')
+  if (c.kind === 'gpu') return newDriver ? t('sessions.crash.advice.gpuNew', { version: shownDriverVersion(newDriver) }) : t('sessions.crash.advice.gpu')
   if (c.kind === 'anticheat' || c.kind === 'overlay') return t(`sessions.crash.advice.${c.kind}`, { name: c.name })
   return t(`sessions.crash.advice.${c.kind}`)
 }

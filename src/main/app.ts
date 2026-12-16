@@ -520,7 +520,7 @@ import { createOldappHandlers } from './oldapp/handlers'
 import { OldAppService } from './oldapp/service'
 // oldapp: end
 // driver: begin (imports: graphics driver check)
-import { DRIVER_FILE } from '../shared/driver'
+import { DRIVER_FILE, shownDriverVersion } from '../shared/driver'
 import { detectGpus } from './driver/detect'
 import { driverScenario, fixtureDetect, fixtureFetch } from './driver/fixture'
 import { createDriverHandlers } from './driver/handlers'
@@ -1192,7 +1192,7 @@ export async function startApp(): Promise<void> {
       const cause = crashCause(rec.crash.module, rec.exe)
       const title = t('sessions.crash.notice.title', { game: rec.gameName })
       const failed = cause.kind === 'other' ? t('sessions.crash.notice.bodyModule', { module: rec.crash.module }) : t('sessions.crash.notice.body', { module: rec.crash.module, cause: causeText(t, cause) })
-      const body = firstSinceDriver ? `${failed} ${t('sessions.crash.notice.firstSince', { version: firstSinceDriver })}` : failed
+      const body = firstSinceDriver ? `${failed} ${t('sessions.crash.notice.firstSince', { version: shownDriverVersion(firstSinceDriver) })}` : failed
       recordNotice('problem', title, body)
       if (safeMode) {
         // Safe mode shows nothing outside the app window.
@@ -2527,7 +2527,7 @@ export async function startApp(): Promise<void> {
     filePath: path.join(dataDir, SHADERDRIVER_FILE),
     playing: () => gameRunsNow(),
     notify: (version) => {
-      const title = t('tools.driverNote.toastTitle', { version })
+      const title = t('tools.driverNote.toastTitle', { version: shownDriverVersion(version) })
       const body = t('tools.driverNote.toastBody')
       recordNotice('info', title, body)
       if (safeMode) {

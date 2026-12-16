@@ -2,6 +2,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { driverVerdict, verdictChip, type GameVerdict } from '../../../shared/driver-verdict'
 import type { SessionRecord } from '../../../shared/sessions'
+import { shownDriverVersion } from '../../../shared/driver'
 import { useT } from '../i18n'
 import { Badge, Card } from './ui'
 
@@ -17,7 +18,7 @@ export function DriverVerdictCard({ sessions }: { sessions: SessionRecord[] }): 
         {t('driver.verdict.intro')}
       </p>
       <p className="mono" style={{ margin: '0 0 8px' }}>
-        <strong>{t('driver.verdict.pair', { from: v.from, to: v.to })}</strong>
+        <strong>{t('driver.verdict.pair', { from: shownDriverVersion(v.from), to: shownDriverVersion(v.to) })}</strong>
       </p>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
         {v.games.map((g) => (

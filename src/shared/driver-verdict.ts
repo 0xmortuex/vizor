@@ -14,6 +14,7 @@
  */
 import type { Translate } from './i18n'
 import type { DoctorCheck } from './doctor'
+import { shownDriverVersion } from './driver'
 import type { SessionRecord } from './sessions'
 
 export const VERDICT_MIN_SESSIONS = 3
@@ -144,7 +145,7 @@ export function driverVerdictCheck(t: Translate, v: DriverVerdict | null): Docto
   if (!row || (row.verdict.kind !== 'worse' && row.verdict.kind !== 'better')) return null
   const worse = row.verdict.kind === 'worse'
   const others = v.games.filter((g) => g !== row && g.verdict.kind !== 'few').map((g) => `${g.gameName}: ${verdictChip(t, g.verdict)}`)
-  const vars = { to: v.to, from: v.from, game: row.gameName, metric: t(`driver.verdict.name.${row.verdict.metric}`), pct: Math.abs(row.verdict.pct), before: row.before, after: row.after }
+  const vars = { to: shownDriverVersion(v.to), from: shownDriverVersion(v.from), game: row.gameName, metric: t(`driver.verdict.name.${row.verdict.metric}`), pct: Math.abs(row.verdict.pct), before: row.before, after: row.after }
   const detail = t(worse ? 'driver.verdict.doc.worseDetail' : 'driver.verdict.doc.betterDetail', vars)
   return {
     id: 'driver-verdict',
@@ -152,6 +153,6 @@ export function driverVerdictCheck(t: Translate, v: DriverVerdict | null): Docto
     title: t(worse ? 'driver.verdict.doc.worseTitle' : 'driver.verdict.doc.betterTitle', vars),
     status: worse ? 'warn' : 'pass',
     detail: others.length > 0 ? `${detail} ${t('driver.verdict.doc.others', { list: others.join(', ') })}` : detail,
-    todo: worse ? t('driver.verdict.doc.todo', { from: v.from }) : null
+    todo: worse ? t('driver.verdict.doc.todo', { from: shownDriverVersion(v.from) }) : null
   }
 }

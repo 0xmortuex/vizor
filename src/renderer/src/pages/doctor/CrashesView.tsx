@@ -5,6 +5,7 @@
 import type { ReactNode } from 'react'
 import { Bug } from 'lucide-react'
 import { causeText, groupCrashes } from '../../../../shared/crash'
+import { shownDriverVersion } from '../../../../shared/driver'
 import { useSessions } from '../../hooks'
 import { useNow } from '../../state'
 import { useI18n } from '../../i18n'
@@ -32,7 +33,7 @@ export function CrashesView(): ReactNode {
               desc={[
                 g.games.map((x) => (x.count > 1 ? t('sessions.crash.view.gameTimes', { game: x.name, count: x.count }) : x.name)).join(', '),
                 g.modules.join(', '),
-                ...(g.allSinceDriver ? [t('sessions.crash.view.since', { version: g.allSinceDriver })] : [])
+                ...(g.allSinceDriver ? [t('sessions.crash.view.since', { version: shownDriverVersion(g.allSinceDriver) })] : [])
               ].join(' · ')}
               tone={g.count > 1 ? 'warn' : undefined}
             >

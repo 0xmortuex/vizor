@@ -410,3 +410,16 @@ export function isAllowedDownloadUrl(url: string): boolean {
   if ((Object.values(VENDOR_PAGES) as string[]).includes(url)) return true
   return nvidiaPageOrNull(url) === url
 }
+
+/**
+ * A Windows driver version as people know it: NVIDIA's "32.0.15.9144" is "591.44" (the last 5 digits); other
+ * vendors' strings are shown as they are. NVIDIA's Windows form is the only one with a 2-digit third part and a
+ * 4-digit fourth (AMD's third part has 5 digits, Intel's 3), so the shape alone tells it. Display only: stored
+ * versions stay in Windows' form, so comparing them never sees a change that did not happen.
+ */
+export function shownDriverVersion(windowsVersion: string): string {
+  const m = /^\d+\.\d+\.(\d{2})\.(\d{4})$/.exec(windowsVersion)
+  if (!m) return windowsVersion
+  const last5 = `${m[1]}${m[2]}`.slice(-5)
+  return `${Number(last5.slice(0, 3))}.${last5.slice(3)}`
+}
