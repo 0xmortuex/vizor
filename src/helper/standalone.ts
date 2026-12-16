@@ -7,7 +7,7 @@
  * owner until winws exits.
  */
 import path from 'node:path'
-import { START_BYPASS_FLAG } from '../shared/zapret'
+import { liveProfileId, START_BYPASS_FLAG } from '../shared/zapret'
 import { idSchema, type BypassProfile } from '../shared/schemas'
 import { validateWinwsArgs } from '../main/bypass/winws-args'
 import type { HelperLog } from '../main/helper/log'
@@ -69,7 +69,11 @@ export async function runStandaloneBypass(args: HelperArgs, profileId: string, d
       await finish(1, 'not elevated')
       return
     }
-    const profile = deps.loadProfiles(args.dataDir).find((p) => p.id === profileId)
+    const profiles = deps.loadProfiles(args.dataDir)
+    // A task registered before data.json version 4 may name the removed built-in Discord profile: start the default one.
+    const wanted = liveProfileId(profileId, profiles.map((p) => p.id))
+    if (wanted !== profileId) log.info(`profile "${profileId}" is gone; starting "${wanted}", the default profile that replaced it`)
+    const profile = profiles.find((p) => p.id === wanted)
     if (!profile) {
       log.error(`there is no stored bypass profile "${profileId}"`)
       await finish(1, 'unknown profile')

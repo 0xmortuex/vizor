@@ -9,7 +9,7 @@
 import { z } from 'zod'
 import { DATA_FILE } from '../../shared/app'
 import { MIC_DATA_VERSION, MIC_FILE, micFileSchema } from '../../shared/mic'
-import { APP_DATA_VERSION, appDataSchema, appDataV1Schema, appDataV2Schema } from '../../shared/schemas'
+import { APP_DATA_VERSION, appDataSchema, appDataV1Schema, appDataV2Schema, appDataV3Schema } from '../../shared/schemas'
 import { SOUNDS_FILE, SOUNDS_FILE_VERSION, soundsFileSchema } from '../../shared/sounds'
 import { BYPASS_EXTRA_FILE } from '../../shared/zapret'
 import { BYPASS_EXTRA_VERSION, bypassExtraSchema } from '../zapret/extra-store'
@@ -151,7 +151,7 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     currentVersion: APP_DATA_VERSION,
     describe(version, raw) {
       // Older versions are upgraded by the app at its next start (with its own backup), so they are valid here too.
-      const schema = version === 1 ? appDataV1Schema : version === 2 ? appDataV2Schema : appDataSchema
+      const schema = version === 1 ? appDataV1Schema : version === 2 ? appDataV2Schema : version === 3 ? appDataV3Schema : appDataSchema
       const d = schema.parse(raw) as { games: unknown[]; bypassProfiles: unknown[]; crosshairs?: unknown[] }
       return [t('doctor.files.n.game', { count: d.games.length }), t('doctor.files.n.bypassProfile', { count: d.bypassProfiles.length }), t('doctor.files.n.savedCrosshair', { count: d.crosshairs?.length ?? 0 })]
     }
@@ -804,7 +804,7 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     currentVersion: BYPASS_AUTO_FILE_VERSION,
     describe(_v, raw) {
       const d = bypassAutoFileSchema.parse(raw)
-      return [t(d.roblox.enabled ? 'dashwarn.files.robloxOn' : 'dashwarn.files.robloxOff'), t(d.discord.enabled ? 'dashwarn.files.discordOn' : 'dashwarn.files.discordOff')]
+      return [t(d.enabled ? 'dashwarn.files.on' : 'dashwarn.files.off')]
     }
   },
   // dashwarn: end

@@ -34,7 +34,7 @@ describe('CrosshairSpec schema', () => {
 describe('crosshairs in the app data', () => {
   it('default data has the default hotkey, no default preset and no saved crosshairs', () => {
     const d = legacyDefaultData()
-    expect(d.version).toBe(3)
+    expect(d.version).toBe(4)
     expect(d.crosshairs).toEqual([])
     expect(d.settings.crosshair).toEqual({ hotkey: 'CommandOrControl+Shift+X', defaultPresetId: null, displayId: null, offsetX: 0, offsetY: 0 })
   })

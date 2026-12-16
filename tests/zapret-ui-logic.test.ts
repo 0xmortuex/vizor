@@ -11,7 +11,7 @@ import {
   groupPlanFiles,
   isRobloxProfile,
   legacyHeadline,
-  hasDiscordHosts,
+  mergeCoverage,
   listsForProfile,
   nonRobloxHosts,
   restartTarget,
@@ -133,7 +133,7 @@ describe('hostlist panel', () => {
       removed: [],
       notFound: [],
       changed: true,
-      view: { file: 'list.txt', lines: [], hosts: [], sizeBytes: 0, robloxCoverage: [] },
+      view: { file: 'list.txt', lines: [], hosts: [], sizeBytes: 0, robloxCoverage: [], discordCoverage: [] },
       historyCount: 1
     }
     expect(describeEdit(r, t)).toEqual(['Added: a.example.com', 'Already in the list: roblox.com', 'Skipped "bad host": contains a space'])
@@ -188,15 +188,17 @@ describe('other starters panel', () => {
   })
 })
 
-describe('Roblox-only list check', () => {
-  it('finds hosts the Roblox preset does not need', () => {
-    const hosts = ['roblox.com', 'rbxcdn.com', 'www.roblox.com', 'discord.com', 'cdn.discordapp.com', 'notroblox.com']
-    expect(nonRobloxHosts(hosts)).toEqual(['discord.com', 'cdn.discordapp.com', 'notroblox.com'])
+describe('Roblox + Discord list check', () => {
+  it('finds hosts the Roblox + Discord profile does not need (Discord\'s are needed now)', () => {
+    const hosts = ['roblox.com', 'rbxcdn.com', 'www.roblox.com', 'discord.com', 'cdn.discordapp.com', 'gateway.discord.gg', 'notroblox.com', 'discord.example']
+    expect(nonRobloxHosts(hosts)).toEqual(['notroblox.com', 'discord.example'])
     expect(nonRobloxHosts(['roblox.com', 'rbxcdn.com'])).toEqual([])
   })
-  it('spots Discord hosts', () => {
-    expect(hasDiscordHosts(['gateway.discord.gg', 'roblox.com'])).toBe(true)
-    expect(hasDiscordHosts(['discord.media'])).toBe(true)
-    expect(hasDiscordHosts(['roblox.com', 'rbxcdn.com'])).toBe(false)
+  it('merges the coverage of several lists: covered when any list covers the host', () => {
+    const c = (host: string, by: string | null) => ({ host, present: by !== null, by })
+    const a = { robloxCoverage: [c('roblox.com', 'roblox.com'), c('rbxcdn.com', null)], discordCoverage: [c('discord.com', null)] }
+    const b = { robloxCoverage: [c('roblox.com', null), c('rbxcdn.com', 'rbxcdn.com')], discordCoverage: [c('discord.com', null)] }
+    expect(mergeCoverage([a, b])).toEqual({ roblox: [c('roblox.com', 'roblox.com'), c('rbxcdn.com', 'rbxcdn.com')], discord: [c('discord.com', null)] })
+    expect(mergeCoverage([])).toEqual({ roblox: [], discord: [] })
   })
 })

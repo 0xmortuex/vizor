@@ -373,7 +373,7 @@ describe('inventory', () => {
     const inv = harness().svc.inventory()
     expect(inv.files).toHaveLength(DATA_FILES.length)
     const data = inv.files.find((f) => f.name === 'data.json')
-    expect(data?.version).toBe(3)
+    expect(data?.version).toBe(4)
     expect(data?.sha256).toMatch(/^[0-9a-f]{64}$/)
     expect(inv.files.find((f) => f.name === 'journal.json')?.excludedReason).toMatch(/change history/)
     expect(inv.files.find((f) => f.name === 'sessions.json')?.problem).toMatch(/only zero bytes/)

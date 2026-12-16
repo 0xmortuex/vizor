@@ -6,7 +6,7 @@ import { invoke } from '../../api'
 import { useApp } from '../../state'
 import { useT } from '../../i18n'
 import { AsyncButton, Badge, Button, Card, Field, Notice } from '../../components/ui'
-import { defaultProfileId, describeEdit, filterLines, hasDiscordHosts, isRobloxProfile, listsForProfile, nonRobloxHosts, restartTarget, splitPasted } from './logic'
+import { defaultProfileId, describeEdit, filterLines, isRobloxProfile, listsForProfile, nonRobloxHosts, restartTarget, splitPasted } from './logic'
 
 export function Hostlists(): ReactNode {
   const { status, run } = useApp()
@@ -155,7 +155,7 @@ export function Hostlists(): ReactNode {
             <div className="stack tight" aria-label={t('bypass.hostlists.robloxAria')}>
               <span className="faint small">{t('bypass.hostlists.robloxNeeds')}</span>
               <div className="btn-row">
-                {view.robloxCoverage.map((c) => (
+                {[...view.robloxCoverage, ...view.discordCoverage].map((c) => (
                   <Badge key={c.host} tone={c.present ? 'ok' : 'warn'}>
                     {c.present ? (c.by === c.host ? t('bypass.hostlists.hostInList', { host: c.host }) : t('bypass.hostlists.hostCovered', { host: c.host, by: c.by ?? '' })) : t('bypass.hostlists.hostMissing', { host: c.host })}
                   </Badge>
@@ -166,9 +166,7 @@ export function Hostlists(): ReactNode {
 
           {roblox && view && nonRobloxHosts(view.hosts).length > 0 && (
             <Notice tone="warn" title={t('bypass.hostlists.otherSitesTitle')}>
-              {hasDiscordHosts(view.hosts)
-                ? t('bypass.hostlists.otherSitesDiscord', { hosts: nonRobloxHosts(view.hosts).join(', ') })
-                : t('bypass.hostlists.otherSites', { hosts: nonRobloxHosts(view.hosts).join(', ') })}
+              {t('bypass.hostlists.otherSites', { hosts: nonRobloxHosts(view.hosts).join(', ') })}
               <div className="btn-row" style={{ marginTop: 8 }}>
                 <AsyncButton
                   variant="primary"

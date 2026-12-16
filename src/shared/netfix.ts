@@ -10,6 +10,7 @@ import { z } from 'zod'
 import { idSchema } from './schemas'
 import type { DnsBenchResult, DnsBenchRow } from './netq'
 import type { BypassState, DnsPresetId } from './types'
+import { DEFAULT_BYPASS_PROFILE_ID } from './zapret'
 
 export const NETFIX_KINDS = ['discord', 'roblox', 'game', 'everything'] as const
 export type NetfixKind = (typeof NETFIX_KINDS)[number]
@@ -167,9 +168,8 @@ export interface NetfixDiagnosis {
   causeHosts: string[]
 }
 
-/** The Roblox profile id the existing "Add Roblox preset" creates. */
-export const NETFIX_ROBLOX_PROFILE = 'roblox'
-export const NETFIX_DISCORD_PROFILE = 'discord'
+/** The default profile (Roblox + Discord), the one the existing "Add Roblox preset" creates. */
+export const NETFIX_ROBLOX_PROFILE = DEFAULT_BYPASS_PROFILE_ID
 
 /** Answers a DNS server gives instead of a real address when it blocks a name. */
 export function isBogusAddress(ip: string): boolean {
@@ -195,11 +195,11 @@ function looksDown(h: NetfixHostProbe): boolean {
 
 /** The profile that covers a blocked service. */
 function wantedProfile(service: NetfixService, ctx: NetfixBypassContext): { profileId: string; addRoblox: boolean } | null {
-  if (service === 'roblox') {
+  if (service === 'roblox' || service === 'discord') {
     return { profileId: NETFIX_ROBLOX_PROFILE, addRoblox: !ctx.profiles.includes(NETFIX_ROBLOX_PROFILE) }
   }
   if (service === 'game' && ctx.gameProfileId !== null && ctx.profiles.includes(ctx.gameProfileId)) return { profileId: ctx.gameProfileId, addRoblox: false }
-  if (ctx.profiles.includes(NETFIX_DISCORD_PROFILE)) return { profileId: NETFIX_DISCORD_PROFILE, addRoblox: false }
+  if (ctx.profiles.includes(NETFIX_ROBLOX_PROFILE)) return { profileId: NETFIX_ROBLOX_PROFILE, addRoblox: false }
   const first = ctx.profiles[0]
   return first === undefined ? null : { profileId: first, addRoblox: false }
 }

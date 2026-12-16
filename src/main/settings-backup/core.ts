@@ -10,11 +10,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { DATA_FILE } from '../../shared/app'
-import { appDataSchema, appDataV1Schema, appDataV2Schema, APP_DATA_VERSION, type AppData } from '../../shared/schemas'
+import { appDataSchema, appDataV1Schema, appDataV2Schema, appDataV3Schema, APP_DATA_VERSION, type AppData } from '../../shared/schemas'
 import { SOUNDS_FILE, soundsFileSchema, type SoundsFile } from '../../shared/sounds'
 import { BACKUP_AREAS, type BackupArea, type BackupFileChange, type BackupLeftOut } from '../../shared/settings-backup'
 import { dataFileSpec, inspectDataFile, type DataFileInspection } from '../doctor/data-files'
-import { migrateV1ToV2, migrateV2ToV3 } from '../data-migration'
+import { migrateToCurrent } from '../data-migration'
 import { createDefaultData } from '../store'
 import { SESSIONS_FILE } from '../../shared/sessions'
 import { SESSIONS_MIGRATIONS } from '../sessions/service'
@@ -78,8 +78,9 @@ export const isDataJsonPart = (a: BackupArea): a is DataPart => isDataPart(a)
 /** A data.json text of any version this app knows, upgraded to the current one. Raises for anything else. */
 export function upgradeAppData(text: string): AppData {
   const raw = JSON.parse(text) as { version?: unknown }
-  if (raw.version === 1) return migrateV2ToV3(migrateV1ToV2(appDataV1Schema.parse(raw)))
-  if (raw.version === 2) return migrateV2ToV3(appDataV2Schema.parse(raw))
+  if (raw.version === 1) return migrateToCurrent(appDataV1Schema.parse(raw))
+  if (raw.version === 2) return migrateToCurrent(appDataV2Schema.parse(raw))
+  if (raw.version === 3) return migrateToCurrent(appDataV3Schema.parse(raw))
   if (raw.version === APP_DATA_VERSION) return appDataSchema.parse(raw)
   throw new Error(t('backup.err.dataVersion', { version: String(raw.version) }))
 }

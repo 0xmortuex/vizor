@@ -13,6 +13,7 @@ import { hostSchema } from '../../shared/schemas'
 import {
   HOSTLIST_HISTORY_LIMIT,
   ROBLOX_REQUIRED_HOSTS,
+  DISCORD_REQUIRED_HOSTS,
   type HostlistEditResult,
   type HostlistLine,
   type HostlistListInfo,
@@ -166,12 +167,15 @@ export function coveredBy(hosts: readonly string[], host: string): string | null
   return null
 }
 
-export function robloxCoverage(hosts: readonly string[]): HostlistView['robloxCoverage'] {
-  return ROBLOX_REQUIRED_HOSTS.map((host) => {
+function coverage(required: readonly string[], hosts: readonly string[]): HostlistView['robloxCoverage'] {
+  return required.map((host) => {
     const by = coveredBy(hosts, host)
     return { host, present: by !== null, by }
   })
 }
+
+export const robloxCoverage = (hosts: readonly string[]): HostlistView['robloxCoverage'] => coverage(ROBLOX_REQUIRED_HOSTS, hosts)
+export const discordCoverage = (hosts: readonly string[]): HostlistView['discordCoverage'] => coverage(DISCORD_REQUIRED_HOSTS, hosts)
 
 /** Lines that contain the search text (case-insensitive). */
 export function searchLines(lines: readonly HostlistLine[], query: string): HostlistLine[] {
@@ -231,7 +235,7 @@ export class HostlistService {
     const text = this.readText(file, false)
     const lines = parseHostlist(text)
     const hosts = hostsOf(lines)
-    return { file, lines, hosts, sizeBytes: Buffer.byteLength(text), robloxCoverage: robloxCoverage(hosts) }
+    return { file, lines, hosts, sizeBytes: Buffer.byteLength(text), robloxCoverage: robloxCoverage(hosts), discordCoverage: discordCoverage(hosts) }
   }
 
   historyCount(): number {

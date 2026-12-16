@@ -7,14 +7,15 @@
 import { findCrosshair } from '../shared/crosshair-presets'
 import type { Language } from '../shared/i18n/types'
 import { APP_DATA_VERSION, appDataSchema, DEFAULT_CROSSHAIR_SETTINGS, type AppData, type BypassProfile, type GameProfile, type SettingsPatch, type UserCrosshair } from '../shared/schemas'
-import { DISCORD_PRESET_ARGS, ROBLOX_PRESET_ARGS } from './bypass/winws-args'
+import { DEFAULT_BYPASS_PROFILE_ID, DEFAULT_BYPASS_PROFILE_NAME } from '../shared/zapret'
+import { ROBLOX_PRESET_ARGS } from './bypass/winws-args'
 import { loadAppData } from './data-migration'
 import { writeJsonFile } from './json-file'
 import { t } from './i18n'
 
 /**
  * What a NEW data.json starts with (an existing file is never replaced by these): no games, the
- * Discord bypass profile, neutral ping targets, and the Zapret folder set to the app's own copy
+ * one default bypass profile (the Roblox preset, which serves Roblox and Discord), neutral ping targets, and the Zapret folder set to the app's own copy
  * (`zapretDir`, %APPDATA%\vizor\zapret), which a Zapret import fills.
  * `language`: the one a first run picks from the Windows display language (languageFromLocales in src/shared/i18n).
  */
@@ -50,22 +51,22 @@ export function createDefaultData(zapretDir: string, language: Language = 'en'):
       ],
       crosshair: { ...DEFAULT_CROSSHAIR_SETTINGS }
     },
-    bypassProfiles: [{ id: 'discord', name: 'Discord', args: [...DISCORD_PRESET_ARGS], builtIn: true }],
+    bypassProfiles: [{ id: DEFAULT_BYPASS_PROFILE_ID, name: DEFAULT_BYPASS_PROFILE_NAME, args: [...ROBLOX_PRESET_ARGS], builtIn: true }],
     games: [],
     library: { confirmedExes: {} },
     crosshairs: []
   }
 }
 
-export const ROBLOX_PRESET_PROFILE_ID = 'roblox'
+export const ROBLOX_PRESET_PROFILE_ID = DEFAULT_BYPASS_PROFILE_ID
 
-/** The optional one-click Roblox bypass profile (Bypass page). A normal, deletable profile. */
+/** Puts the default profile back when it was deleted (an older, deletable copy of it; Bypass page). A normal, deletable profile. */
 export function addRobloxPreset(data: AppData): AppData {
   const clash = data.bypassProfiles.find((p) => p.id === ROBLOX_PRESET_PROFILE_ID)
   if (clash) throw new Error(t('main.store.robloxClash', { id: ROBLOX_PRESET_PROFILE_ID, name: clash.name }))
   return validated({
     ...data,
-    bypassProfiles: [...data.bypassProfiles, { id: ROBLOX_PRESET_PROFILE_ID, name: 'Roblox', args: [...ROBLOX_PRESET_ARGS], builtIn: false }]
+    bypassProfiles: [...data.bypassProfiles, { id: ROBLOX_PRESET_PROFILE_ID, name: DEFAULT_BYPASS_PROFILE_NAME, args: [...ROBLOX_PRESET_ARGS], builtIn: false }]
   })
 }
 

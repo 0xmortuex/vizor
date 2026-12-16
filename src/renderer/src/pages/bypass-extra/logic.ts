@@ -13,7 +13,7 @@ import type {
   LegacyItem,
   PlanFileState
 } from '../../../../shared/zapret'
-import { ROBLOX_REQUIRED_HOSTS } from '../../../../shared/zapret'
+import { DISCORD_REQUIRED_HOSTS, ROBLOX_REQUIRED_HOSTS, type HostlistView } from '../../../../shared/zapret'
 import type { BypassStatus, HelperState } from '../../../../shared/types'
 import type { Formatter, Translate } from '../../../../shared/i18n'
 
@@ -118,14 +118,18 @@ export function isRobloxProfile(profileId: string | null, profileName: string | 
   return profileId === 'roblox' || /roblox/i.test(profileName ?? '')
 }
 
-/** Hosts in a Roblox profile's list that the Roblox preset does not need (a host under roblox.com or rbxcdn.com is fine). */
+/** Hosts in the Roblox + Discord profile's list it does not need (a host under one of Roblox's or Discord's is fine). */
 export function nonRobloxHosts(hosts: readonly string[]): string[] {
-  return hosts.filter((h) => !ROBLOX_REQUIRED_HOSTS.some((r) => h === r || h.endsWith(`.${r}`)))
+  const needed = [...ROBLOX_REQUIRED_HOSTS, ...DISCORD_REQUIRED_HOSTS]
+  return hosts.filter((h) => !needed.some((r) => h === r || h.endsWith(`.${r}`)))
 }
 
-/** Whether any of these hosts is Discord's (its screen share breaks when winws touches it). */
-export function hasDiscordHosts(hosts: readonly string[]): boolean {
-  return hosts.some((h) => /(^|\.)(discord(app)?\.(com|net|gg|media)|discord\.gg)$/.test(h))
+type Coverage = HostlistView['robloxCoverage']
+
+/** A profile can read several lists: a host counts as covered when any of them covers it. */
+export function mergeCoverage(views: readonly Pick<HostlistView, 'robloxCoverage' | 'discordCoverage'>[]): { roblox: Coverage; discord: Coverage } {
+  const merge = (lists: Coverage[]): Coverage => (lists[0] ?? []).map((c, i) => lists.map((l) => l[i]).find((x) => x?.present === true) ?? c)
+  return { roblox: merge(views.map((v) => v.robloxCoverage)), discord: merge(views.map((v) => v.discordCoverage)) }
 }
 
 /** The "Restart bypass" button: only meaningful while the app's own bypass runs. */

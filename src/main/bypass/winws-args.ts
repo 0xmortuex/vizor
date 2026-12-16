@@ -228,16 +228,6 @@ export const ROBLOX_PRESET_ARGS: readonly string[] = [
   '--dpi-desync-repeats=6'
 ]
 
-export const DISCORD_PRESET_ARGS: readonly string[] = [
-  '--wf-tcp=443',
-  '--filter-tcp=443',
-  '--hostlist=list.txt',
-  '--dpi-desync=fake,split2',
-  '--dpi-desync-split-pos=2',
-  '--dpi-desync-split-seqovl=1',
-  '--dpi-desync-fooling=md5sig'
-]
-
 /** Hostlist files a profile refers to (relative values as stored). */
 export function hostlistsOf(args: readonly string[]): string[] {
   return args

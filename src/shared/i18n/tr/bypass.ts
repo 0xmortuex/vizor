@@ -153,16 +153,14 @@ export const bypass = {
   'hostlists.profile': 'Profil',
   'hostlists.listFile': 'Liste dosyası',
   'hostlists.outside': 'Bu profil ayrıca {files} dosyasını da okur; bu dosya uygulamanın liste klasörünün dışında olduğundan burada düzenlenemez.',
-  'hostlists.robloxAria': 'Roblox ana bilgisayarları',
-  'hostlists.robloxNeeds': 'Roblox hazır ayarı şu ana bilgisayarlara ihtiyaç duyar (sizin yerinize hiçbir şey eklenmez):',
+  'hostlists.robloxAria': 'Roblox ve Discord ana bilgisayarları',
+  'hostlists.robloxNeeds': 'Roblox + Discord profili şu ana bilgisayarlara ihtiyaç duyar (sizin yerinize hiçbir şey eklenmez):',
   'hostlists.hostInList': '{host}: listede',
   'hostlists.hostCovered': '{host}: {by} kapsıyor',
   'hostlists.hostMissing': '{host}: eksik',
-  'hostlists.otherSitesTitle': 'Bu Roblox listesinde başka siteler de var',
-  'hostlists.otherSites': 'Roblox hazır ayarı yalnızca roblox.com ve rbxcdn.com\'a ihtiyaç duyar. Listedeki diğer siteler: {hosts}.',
-  'hostlists.otherSitesDiscord':
-    'Discord bu listede: Discord ekran paylaşımını bozabilir. Roblox hazır ayarı yalnızca roblox.com ve rbxcdn.com\'a ihtiyaç duyar. Listedeki diğer siteler: {hosts}.',
-  'hostlists.robloxOnly': 'Yalnızca Roblox\'u tut',
+  'hostlists.otherSitesTitle': 'Bu Roblox + Discord listesinde başka siteler de var',
+  'hostlists.otherSites': 'Roblox + Discord profili yalnızca yukarıdaki Roblox ve Discord ana bilgisayarlarına ihtiyaç duyar. Listedeki diğer siteler: {hosts}.',
+  'hostlists.robloxOnly': 'Yalnızca Roblox ve Discord\'u tut',
   'hostlists.addSite': 'Site ekle',
   'hostlists.addSiteHint':
     'Bulunduğunuz siteyi yazın ya da yapıştırın (https://www.example.com/page gibi bir adres de olur). Küçük harfe çevrilir ve yinelenenler atılır; bir alan adı alt alan adlarını da kapsar.',
@@ -207,8 +205,8 @@ export const bypass = {
   'autostart.howTitle': 'Oturum açılışında başlatma nasıl çalışır',
   'autostart.howText':
     'Görev, uygulamayı açmadan winws\'yi yardımcı aracılığıyla başlatır ve yardımcı winws\'nin sahibi olarak çalışmaya devam eder (ikinci bir winws asla başlatılmaz). Bu yüzden uygulama onu "uygulamanın dışında çalışıyor" olarak gösterir ve Durdur düğmesi onu durduramaz: otomatik başlatmayı kapatıp oturumu kapatın ya da görevi Görev Zamanlayıcı\'da sonlandırın.',
-  'autostart.robloxTitle': 'Yalnızca Roblox için mi gerekiyor?',
-  'autostart.robloxText': 'Oturum açılışında başlatmayı kapalı bırakın ve oynarken Roblox profilini kendiniz başlatın. Hostlist\'ler sekmesine bakın: Discord içeren bir Roblox listesi Discord ekran paylaşımını bozabilir.',
+  'autostart.robloxTitle': 'Yalnızca Roblox ya da Discord için mi gerekiyor?',
+  'autostart.robloxText': 'Oturum açılışında başlatmayı kapalı bırakın: Bypass › Otomatik başlat, Roblox ya da Discord açıldığında Bypass\'ı başlatır ve ikisi de kapandıktan sonra durdurur.',
   'autostart.importFirstTitle': 'Önce içe aktarın, sonra yardımcıyı yeniden kurun',
   'autostart.importFirstText':
     'Yardımcı, kurulduğu sırada kullanılan Zapret klasörünü sabitler. Uygulamaya içe aktarın, ardından oturum açılışında başlatmanın uygulamanın kopyasını kullanması için "Yönetici yardımcısını yeniden kur" düğmesini kullanın.',

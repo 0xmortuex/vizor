@@ -78,7 +78,7 @@ export const gamePresetSchema = z
     bypass: z.object({
       recommended: z.boolean(),
       /** Built-in bypass profile id this preset points at (the app checks it exists). */
-      profile: z.enum(['roblox', 'discord']).nullable(),
+      profile: z.enum(['roblox']).nullable(),
       reason: text.nullable()
     }),
     boost: z.object({

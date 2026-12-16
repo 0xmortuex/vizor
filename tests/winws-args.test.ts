@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildWinwsCommand,
-  DISCORD_PRESET_ARGS,
   hostlistsOf,
   parseBatPreset,
   ROBLOX_PRESET_ARGS,
@@ -63,11 +62,10 @@ describe('tokenizeCommandLine', () => {
 })
 
 describe('validateWinwsArgs', () => {
-  it('accepts the Roblox and Discord presets and makes the hostlist absolute', () => {
+  it('accepts the Roblox + Discord preset and makes the hostlist absolute', () => {
     const r = validateWinwsArgs(ROBLOX_PRESET_ARGS, ZAPRET)
     expect(r).toContain(`--hostlist=${BIN}\\list.txt`)
     expect(r).toContain('--dpi-desync-repeats=6')
-    expect(validateWinwsArgs(DISCORD_PRESET_ARGS, ZAPRET)).toHaveLength(DISCORD_PRESET_ARGS.length)
   })
 
   it('rejects options that are not on the allow-list', () => {

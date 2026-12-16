@@ -26,6 +26,25 @@ export const REQUIRED_BUNDLE_FILES = ['winws.exe', 'WinDivert.dll', 'WinDivert64
 
 /** Hosts the owner's Roblox preset needs a hostlist to cover (shown as present/missing; never added on its own). */
 export const ROBLOX_REQUIRED_HOSTS = ['roblox.com', 'rbxcdn.com'] as const
+/**
+ * The same for Discord (the default profile serves both). The domains the owner's working list.txt covers:
+ * the app and API (discord.com, gateway.discord.gg), images and files (discordapp.com/.net) and voice (discord.media).
+ */
+export const DISCORD_REQUIRED_HOSTS = ['discord.com', 'discord.gg', 'discordapp.com', 'discordapp.net', 'discord.media'] as const
+
+/** The one default bypass profile: the Roblox preset, which also gets Discord through (measured on the owner's PC). */
+export const DEFAULT_BYPASS_PROFILE_ID = 'roblox'
+export const DEFAULT_BYPASS_PROFILE_NAME = 'Roblox + Discord'
+/** The built-in Discord profile older versions had; data.json version 4 replaced it with the default profile. */
+export const REMOVED_DISCORD_PROFILE_ID = 'discord'
+
+/**
+ * The profile to start for a stored id: a scene step or the sign-in task made before data.json version 4 may
+ * still name the removed Discord profile, which now means the default profile. Any other id is returned as it is.
+ */
+export function liveProfileId(id: string, profileIds: readonly string[]): string {
+  return id === REMOVED_DISCORD_PROFILE_ID && !profileIds.includes(id) && profileIds.includes(DEFAULT_BYPASS_PROFILE_ID) ? DEFAULT_BYPASS_PROFILE_ID : id
+}
 
 export type BundleFileRole = 'program' | 'library' | 'driver' | 'hostlist'
 
@@ -171,6 +190,8 @@ export interface HostlistView {
   sizeBytes: number
   /** One entry per host the Roblox preset needs: present (directly or through a parent domain) or not. */
   robloxCoverage: { host: string; present: boolean; by: string | null }[]
+  /** The same for Discord's hosts (DISCORD_REQUIRED_HOSTS). */
+  discordCoverage: { host: string; present: boolean; by: string | null }[]
 }
 
 export type HostlistOp = { kind: 'add'; inputs: string[] } | { kind: 'remove'; hosts: string[] }

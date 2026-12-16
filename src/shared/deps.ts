@@ -174,7 +174,7 @@ export function depLinkUrl(dep: Dep, link: DepLink): string | null {
   return dep.kind === 'download' ? dep.donateUrl : null
 }
 
-/** Starter hostlist written next to a downloaded winws when the release has none: the default Discord profile reads list.txt. */
+/** Starter hostlist written next to a downloaded winws when the release has none: the default Roblox + Discord profile reads list.txt. */
 export const STARTER_HOSTLIST_NAME = 'list.txt'
 export const STARTER_HOSTLIST_HOSTS = [
   'discord.com',

@@ -224,25 +224,30 @@ export const appDataV2Schema = z.object({
 })
 export type AppDataV2 = z.infer<typeof appDataV2Schema>
 
-export const APP_DATA_VERSION = 3
+export const APP_DATA_VERSION = 4
 
-export const appDataSchema = z
-  .object({
-    version: z.literal(APP_DATA_VERSION),
-    settings: settingsSchema,
-    bypassProfiles: z.array(bypassProfileSchema).max(30),
-    games: z.array(gameProfileSchema).max(50),
-    library: librarySchema,
-    /** The owner's saved crosshairs (the stock ones ship with the app). */
-    crosshairs: z.array(userCrosshairSchema).max(100)
+const appDataFields = {
+  settings: settingsSchema,
+  bypassProfiles: z.array(bypassProfileSchema).max(30),
+  games: z.array(gameProfileSchema).max(50),
+  library: librarySchema,
+  /** The owner's saved crosshairs (the stock ones ship with the app). */
+  crosshairs: z.array(userCrosshairSchema).max(100)
+}
+
+function uniqueCrosshairIds(d: { crosshairs: { id: string }[] }, ctx: z.RefinementCtx): void {
+  const seen = new Set<string>()
+  d.crosshairs.forEach((c, i) => {
+    if (seen.has(c.id)) ctx.addIssue({ code: 'custom', path: ['crosshairs', i, 'id'], message: `crosshair id "${c.id}" is used twice` })
+    seen.add(c.id)
   })
-  .superRefine((d, ctx) => {
-    const seen = new Set<string>()
-    d.crosshairs.forEach((c, i) => {
-      if (seen.has(c.id)) ctx.addIssue({ code: 'custom', path: ['crosshairs', i, 'id'], message: `crosshair id "${c.id}" is used twice` })
-      seen.add(c.id)
-    })
-  })
+}
+
+/** Version 3: the same shape, before the built-in Discord bypass profile was folded into the default one. */
+export const appDataV3Schema = z.object({ version: z.literal(3), ...appDataFields }).superRefine(uniqueCrosshairIds)
+export type AppDataV3 = z.infer<typeof appDataV3Schema>
+
+export const appDataSchema = z.object({ version: z.literal(APP_DATA_VERSION), ...appDataFields }).superRefine(uniqueCrosshairIds)
 export type AppData = z.infer<typeof appDataSchema>
 
 /** What the owner ticked in a library game's detail view (see src/shared/library.ts). */

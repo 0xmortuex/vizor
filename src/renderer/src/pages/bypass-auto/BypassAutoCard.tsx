@@ -1,63 +1,68 @@
 /**
- * dashwarn: "Start automatically" on the Bypass page. Roblox (on by default) and Discord (off by default)
- * start the bypass while they run and stop it after they closed (only when Vizor started it this way).
- * The start at Windows sign-in stays a separate choice in the Zapret section (Advanced).
+ * dashwarn: "Start automatically" on the Bypass page. One switch (on by default) starts the bypass when Roblox
+ * or Discord opens and stops it after both have closed (only when Vizor started it this way), with one profile:
+ * the default "Roblox + Discord". The line under it says how much of Roblox's and Discord's sites that
+ * profile's site list covers. The start at Windows sign-in stays a separate choice in the Zapret section (Advanced).
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { BYPASS_AUTO_DEFAULT_PROFILE, BYPASS_AUTO_LABEL, type BypassAutoState, type BypassAutoTarget } from '../../../../shared/bypass-auto'
+import { DEFAULT_BYPASS_PROFILE_NAME } from '../../../../shared/zapret'
+import type { Translate } from '../../../../shared/i18n'
 import { invoke, on } from '../../api'
 import { useI18n } from '../../i18n'
 import { useApp } from '../../state'
 import { AsyncButton, Notice, Switch } from '../../components/ui'
 import { HelpLine, Rows, SettingRow, StatusChip } from '../../components/ds' // pplay: HelpLine, Rows, SettingRow
+import { mergeCoverage } from '../bypass-extra/logic'
 
-function TargetRow({ target, searchId, state, save }: { target: BypassAutoTarget; searchId: string; state: BypassAutoState; save: (patch: { enabled?: boolean; profileId?: string | null }) => void }): ReactNode {
-  const { data } = useApp()
+/** The open ones, Roblox first. */
+const openOnes = (s: BypassAutoState): BypassAutoTarget[] => (['roblox', 'discord'] as const).filter((x) => s.running[x])
+
+function openText(s: BypassAutoState, t: Translate): string {
+  const open = openOnes(s)
+  if (open.length === 2) return t('dashwarn.auto.bothOpen')
+  return open[0] ? t('dashwarn.auto.isOpen', { name: BYPASS_AUTO_LABEL[open[0]] }) : t('dashwarn.auto.isClosed')
+}
+
+/** "Site list: Roblox 2/2 · Discord 5/5 covered" for the profile the auto start runs; nothing before Zapret is imported. */
+function SiteCoverage({ profileId }: { profileId: string }): ReactNode {
   const { t } = useI18n()
-  const s = state[target]
-  const name = BYPASS_AUTO_LABEL[target]
-  const fallback = BYPASS_AUTO_DEFAULT_PROFILE[target]
-  const fallbackName = data.bypassProfiles.find((p) => p.id === fallback)?.name ?? null
-  const selectId = `dashwarn-profile-${target}`
-  const status =
-    s.enabled && s.wait !== null
-      ? t(`dashwarn.auto.wait.${s.wait}`, { name })
-      : s.running
-        ? t('dashwarn.auto.isOpen', { name })
-        : t('dashwarn.auto.isClosed', { name })
-  // pplay: a setting row (the switch on the right, the state under the line) and, in Advanced, the profile as a row
+  const [line, setLine] = useState<{ text: string; missing: string[] } | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    const read = async (): Promise<{ text: string; missing: string[] } | null> => {
+      const o = await invoke('zapret:hostlists')
+      if (!o.available) return null
+      const files = o.profiles.find((p) => p.profileId === profileId)?.files ?? []
+      if (files.length === 0) return { text: t('dashwarn.auto.sitesNone'), missing: [] }
+      const c = mergeCoverage(await Promise.all(files.map((f) => invoke('zapret:hostlistView', f))))
+      const have = (l: typeof c.roblox): number => l.filter((x) => x.present).length
+      return {
+        text: t('dashwarn.auto.sites', { roblox: have(c.roblox), robloxAll: c.roblox.length, discord: have(c.discord), discordAll: c.discord.length }),
+        missing: [...c.roblox, ...c.discord].filter((x) => !x.present).map((x) => x.host)
+      }
+    }
+    read().then(
+      (l) => alive && setLine(l),
+      (e: unknown) => alive && setLine({ text: t('dashwarn.auto.sitesFailed', { error: e instanceof Error ? e.message : String(e) }), missing: [] })
+    )
+    return () => {
+      alive = false
+    }
+  }, [profileId, t])
+
+  if (!line) return null
   return (
-    <>
-      <SettingRow
-        searchId={searchId}
-        title={t(`dashwarn.auto.${target}.title`)}
-        help={t(`dashwarn.auto.${target}.desc`)}
-        extra={
-          s.enabled ? (
-            <p className="small muted" style={{ margin: 0 }} data-testid={`dashwarn-status-${target}`}>
-              {status}
-            </p>
-          ) : undefined
-        }
-      >
-        <Switch label={t(`dashwarn.auto.${target}.title`)} checked={s.enabled} onChange={(enabled) => save({ enabled })} />
-      </SettingRow>
-      <SettingRow min="advanced" title={t('dashwarn.auto.profile', { name })}>
-        <select id={selectId} className="input" aria-label={t('dashwarn.auto.profile', { name })} value={s.profileId ?? ''} onChange={(e) => save({ profileId: e.target.value === '' ? null : e.target.value })}>
-          <option value="">{fallbackName ? t('dashwarn.auto.profileDefault', { profile: fallbackName }) : t('dashwarn.auto.profileDefaultMissing', { id: fallback })}</option>
-          {data.bypassProfiles.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </SettingRow>
-    </>
+    <p className="small muted" style={{ margin: 0 }} data-testid="dashwarn-sites">
+      {line.text}
+      {line.missing.length > 0 && <> {t('dashwarn.auto.sitesMissing', { hosts: line.missing.join(', ') })}</>}
+    </p>
   )
 }
 
 export function BypassAutoCard(): ReactNode {
-  const { run } = useApp()
+  const { data, run } = useApp()
   const { t, fmt } = useI18n()
   const [state, setState] = useState<BypassAutoState | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -75,11 +80,19 @@ export function BypassAutoCard(): ReactNode {
     }
   }, [])
 
-  const save = (target: BypassAutoTarget) => (patch: { enabled?: boolean; profileId?: string | null }): void => {
+  const save = (patch: { enabled?: boolean; profileId?: string | null }): void => {
     void run(t('dashwarn.auto.saveRun'), async () => {
-      const s = await invoke('bypassauto:update', { target, ...patch })
+      const s = await invoke('bypassauto:update', patch)
       setState((cur) => ({ ...s, atSignIn: cur?.atSignIn ?? s.atSignIn }))
     })
+  }
+
+  const hasDefault = data.bypassProfiles.some((p) => p.id === BYPASS_AUTO_DEFAULT_PROFILE)
+  const running = (s: BypassAutoState, active: BypassAutoTarget): string => {
+    if (s.stopAt) return t('dashwarn.auto.stopsAt', { time: fmt.time(Date.parse(s.stopAt), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) })
+    const open = openOnes(s)
+    if (open.length === 2) return t('dashwarn.auto.runningForBoth')
+    return t('dashwarn.auto.runningFor', { name: BYPASS_AUTO_LABEL[open[0] ?? active] })
   }
 
   return (
@@ -103,16 +116,36 @@ export function BypassAutoCard(): ReactNode {
       )}
       {state && (
         <>
-          {state.activeFor && (
-            <Notice tone="ok">
-              {state.stopAt
-                ? t('dashwarn.auto.stopsAt', { name: BYPASS_AUTO_LABEL[state.activeFor], time: fmt.time(Date.parse(state.stopAt), { hour: '2-digit', minute: '2-digit', second: '2-digit' }) })
-                : t('dashwarn.auto.runningFor', { name: BYPASS_AUTO_LABEL[state.activeFor] })}
-            </Notice>
-          )}
+          {state.activeFor && <Notice tone="ok">{running(state, state.activeFor)}</Notice>}
           <Rows>
-            <TargetRow target="roblox" searchId="dashwarn.auto.roblox" state={state} save={save('roblox')} />
-            <TargetRow target="discord" searchId="dashwarn.auto.discord" state={state} save={save('discord')} />
+            {/* pplay: a setting row (the switch on the right, the state and the site list under the line) and, in Advanced, the profile as a row */}
+            <SettingRow
+              searchId="dashwarn.auto.both"
+              title={t('dashwarn.auto.both.title')}
+              help={t('dashwarn.auto.both.desc')}
+              extra={
+                state.enabled ? (
+                  <div className="stack tight">
+                    <p className="small muted" style={{ margin: 0 }} data-testid="dashwarn-status">
+                      {state.wait !== null ? t(`dashwarn.auto.wait.${state.wait}`, { profile: state.profileId ?? DEFAULT_BYPASS_PROFILE_NAME }) : openText(state, t)}
+                    </p>
+                    {state.effectiveProfileId && <SiteCoverage profileId={state.effectiveProfileId} />}
+                  </div>
+                ) : undefined
+              }
+            >
+              <Switch label={t('dashwarn.auto.both.title')} checked={state.enabled} onChange={(enabled) => save({ enabled })} />
+            </SettingRow>
+            <SettingRow min="advanced" title={t('dashwarn.auto.profile')}>
+              <select id="dashwarn-profile" className="input" aria-label={t('dashwarn.auto.profile')} value={state.profileId ?? ''} onChange={(e) => save({ profileId: e.target.value === '' ? null : e.target.value })}>
+                <option value="">{t(hasDefault ? 'dashwarn.auto.profileDefault' : 'dashwarn.auto.profileDefaultMissing', { profile: DEFAULT_BYPASS_PROFILE_NAME })}</option>
+                {data.bypassProfiles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </SettingRow>
             <SettingRow title={t('dashwarn.auto.signIn.title')} help={t('dashwarn.auto.signIn.desc')}>
               <StatusChip tone={state.atSignIn === true ? 'on' : state.atSignIn === false ? 'off' : 'warn'}>
                 {state.atSignIn === true ? t('dashwarn.auto.signIn.on') : state.atSignIn === false ? t('dashwarn.auto.signIn.off') : t('dashwarn.auto.signIn.unknown')}

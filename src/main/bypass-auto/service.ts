@@ -1,6 +1,6 @@
 /**
- * dashwarn: starts the bypass while Roblox (or, when switched on, Discord) runs and stops it again after
- * the grace period once they all closed. Fed by the controller's process watcher (no poller of its own).
+ * dashwarn: starts the bypass while Roblox or Discord runs (one switch, one profile) and stops it again after
+ * the grace period once both have closed. Fed by the controller's process watcher (no poller of its own).
  * Only a bypass this service started is ever stopped. The rules are in src/shared/bypass-auto.ts.
  *
  * Everything with a side effect is injected: the bypass control, the program paths, the notifications.
@@ -17,6 +17,7 @@ import {
   bypassAutoFileSchema,
   createDefaultBypassAutoFile,
   matchTarget,
+  migrateBypassAutoV1,
   needsPath,
   nextAction,
   ourTarget,
@@ -24,7 +25,6 @@ import {
   type BypassAutoPatch,
   type BypassAutoState,
   type BypassAutoTarget,
-  type BypassAutoTargetState,
   type BypassAutoWait
 } from '../../shared/bypass-auto'
 import type { BypassStatus, HelperState, ProcessInfo } from '../../shared/types'
@@ -35,7 +35,7 @@ export const BYPASS_AUTO_SPEC: VersionedFileSpec<BypassAutoFile> = {
   label: 'bypass-auto.json',
   version: BYPASS_AUTO_FILE_VERSION,
   schema: bypassAutoFileSchema,
-  migrations: {},
+  migrations: { 1: migrateBypassAutoV1 },
   createDefault: createDefaultBypassAutoFile
 }
 
@@ -71,7 +71,8 @@ export class BypassAutoService {
   private readonly store: VersionedStore<BypassAutoFile>
   private running = new Set<BypassAutoTarget>()
   private readonly since = new Map<BypassAutoTarget, number>()
-  private readonly tried = new Set<BypassAutoTarget>()
+  /** A start was tried while Roblox or Discord stayed open (reset once both closed). */
+  private tried = false
   private goneSince: number | null = null
   /** PID -> path for the Store names, so a path is read once per process. */
   private readonly pathCache = new Map<number, string | null>()
@@ -86,34 +87,30 @@ export class BypassAutoService {
     return (this.d.now ?? Date.now)()
   }
 
-  /** The profile a target starts: the chosen one, else the default, when it exists. */
-  private profileFor(target: BypassAutoTarget): string | null {
+  /** The profile to start: the chosen one, else the default, when it exists. */
+  private profile(): string | null {
     const ids = this.d.profileIds()
-    const chosen = this.store.get()[target].profileId ?? BYPASS_AUTO_DEFAULT_PROFILE[target]
+    const chosen = this.store.get().profileId ?? BYPASS_AUTO_DEFAULT_PROFILE
     return ids.includes(chosen) ? chosen : null
   }
 
-  private waitFor(target: BypassAutoTarget): BypassAutoWait | null {
+  private waitReason(): BypassAutoWait | null {
     if (this.d.safeMode) return 'safe-mode'
-    if (this.profileFor(target) === null) return 'no-profile'
+    if (this.profile() === null) return 'no-profile'
     if (this.d.helperState() === 'not-installed') return 'no-helper'
     return null
   }
 
   state(): BypassAutoState {
     const file = this.store.get()
-    const one = (target: BypassAutoTarget): BypassAutoTargetState => ({
-      enabled: file[target].enabled,
-      profileId: file[target].profileId,
-      effectiveProfileId: this.profileFor(target),
-      running: this.running.has(target),
-      wait: this.waitFor(target)
-    })
     const activeFor = ourTarget(this.d.bypass.status().autoStartedFor)
     const graceMs = this.d.graceMs ?? BYPASS_AUTO_GRACE_MS
     return {
-      roblox: one('roblox'),
-      discord: one('discord'),
+      enabled: file.enabled,
+      profileId: file.profileId,
+      effectiveProfileId: this.profile(),
+      running: { roblox: this.running.has('roblox'), discord: this.running.has('discord') },
+      wait: this.waitReason(),
       activeFor,
       stopAt: activeFor !== null && this.goneSince !== null ? new Date(this.goneSince + graceMs).toISOString() : null,
       atSignIn: this.signIn,
@@ -129,9 +126,9 @@ export class BypassAutoService {
 
   update(patch: BypassAutoPatch): BypassAutoState {
     this.store.update((f) => applyBypassAutoPatch(f, patch))
-    if (patch.enabled !== undefined) this.d.log(`bypass auto start for ${BYPASS_AUTO_LABEL[patch.target]} turned ${patch.enabled ? 'on' : 'off'}`)
-    // Switching a target on while it already runs starts it at the next snapshot (once).
-    if (patch.enabled === true) this.tried.delete(patch.target)
+    if (patch.enabled !== undefined) this.d.log(`bypass auto start for Roblox and Discord turned ${patch.enabled ? 'on' : 'off'}`)
+    // Switching it on while Roblox or Discord already runs starts it at the next snapshot (once).
+    if (patch.enabled === true) this.tried = false
     const s = this.state()
     this.d.changed?.(s)
     return s
@@ -177,16 +174,15 @@ export class BypassAutoService {
     const before = this.running
     this.running = running
     for (const target of BYPASS_AUTO_TARGETS) {
-      if (!running.has(target)) {
-        this.since.delete(target)
-        this.tried.delete(target)
-      } else if (!this.since.has(target)) this.since.set(target, now)
+      if (!running.has(target)) this.since.delete(target)
+      else if (!this.since.has(target)) this.since.set(target, now)
     }
+    if (running.size === 0) this.tried = false
 
     const file = this.store.get()
     const status = this.d.bypass.status()
     const ours = ourTarget(status.autoStartedFor)
-    const anyOn = BYPASS_AUTO_TARGETS.some((x) => file[x].enabled && running.has(x))
+    const anyOn = file.enabled && running.size > 0
     this.goneSince = ours !== null && !anyOn ? (this.goneSince ?? now) : null
 
     const action = nextAction({
@@ -201,40 +197,39 @@ export class BypassAutoService {
       startDelayMs: this.d.startDelayMs ?? BYPASS_AUTO_START_DELAY_MS
     })
     if (action.kind === 'start') await this.start(action.target)
-    else if (action.kind === 'stop') await this.stop(action.target)
+    else if (action.kind === 'stop') await this.stop()
     if (action.kind !== 'none' || [...BYPASS_AUTO_TARGETS].some((x) => before.has(x) !== running.has(x))) this.d.changed?.(this.state())
   }
 
   private async start(target: BypassAutoTarget): Promise<void> {
-    this.tried.add(target)
+    this.tried = true
     const name = BYPASS_AUTO_LABEL[target]
-    const wait = this.waitFor(target)
+    const wait = this.waitReason()
     if (wait !== null) {
       // Not set up (no profile, no admin helper) or safe mode: nothing to start, and not an error worth a notification.
       this.d.log(`bypass auto start: ${name} opened, not started (${wait})`)
       return
     }
-    const profileId = this.profileFor(target) as string
+    const profileId = this.profile() as string
     try {
       await this.d.bypass.start(profileId, name)
       this.d.log(`bypass auto start: started profile "${profileId}" because ${name} opened`)
-      this.d.notify('started', t('dashwarn.auto.notify.startedTitle', { name }), t('dashwarn.auto.notify.startedBody', { name }))
+      this.d.notify('started', t('dashwarn.auto.notify.startedTitle', { name }), t('dashwarn.auto.notify.startedBody'))
     } catch (err) {
       this.d.log(`bypass auto start: could not start profile "${profileId}" for ${name}: ${msg(err)}`)
       this.d.notify('failed', t('dashwarn.auto.notify.failedTitle', { name }), msg(err))
     }
   }
 
-  private async stop(target: BypassAutoTarget): Promise<void> {
-    const name = BYPASS_AUTO_LABEL[target]
+  private async stop(): Promise<void> {
     this.goneSince = null
     try {
       await this.d.bypass.stop()
-      this.d.log(`bypass auto start: stopped because ${name} closed`)
-      this.d.notify('stopped', t('dashwarn.auto.notify.stoppedTitle', { name }), t('dashwarn.auto.notify.stoppedBody', { name }))
+      this.d.log('bypass auto start: stopped because Roblox and Discord are closed')
+      this.d.notify('stopped', t('dashwarn.auto.notify.stoppedTitle'), t('dashwarn.auto.notify.stoppedBody'))
     } catch (err) {
-      this.d.log(`bypass auto start: could not stop the bypass after ${name} closed: ${msg(err)}`)
-      this.d.notify('failed', t('dashwarn.auto.notify.stopFailedTitle', { name }), msg(err))
+      this.d.log(`bypass auto start: could not stop the bypass after Roblox and Discord closed: ${msg(err)}`)
+      this.d.notify('failed', t('dashwarn.auto.notify.stopFailedTitle'), msg(err))
     }
   }
 }

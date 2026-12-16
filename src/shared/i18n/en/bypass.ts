@@ -157,16 +157,14 @@ export const bypass = {
   'hostlists.profile': 'Profile',
   'hostlists.listFile': 'List file',
   'hostlists.outside': "This profile also reads {files}, which is outside the app's lists folder and not editable here.",
-  'hostlists.robloxAria': 'Roblox hosts',
-  'hostlists.robloxNeeds': 'The Roblox preset needs these hosts (nothing is added for you):',
+  'hostlists.robloxAria': 'Roblox and Discord hosts',
+  'hostlists.robloxNeeds': 'The Roblox + Discord profile needs these hosts (nothing is added for you):',
   'hostlists.hostInList': '{host}: in the list',
   'hostlists.hostCovered': '{host}: covered by {by}',
   'hostlists.hostMissing': '{host}: missing',
-  'hostlists.otherSitesTitle': 'This Roblox list holds other sites',
-  'hostlists.otherSites': 'The Roblox preset only needs roblox.com and rbxcdn.com. Other sites in the list: {hosts}.',
-  'hostlists.otherSitesDiscord':
-    'Discord is in this list: it can break Discord screen sharing. The Roblox preset only needs roblox.com and rbxcdn.com. Other sites in the list: {hosts}.',
-  'hostlists.robloxOnly': 'Keep Roblox only',
+  'hostlists.otherSitesTitle': 'This Roblox + Discord list holds other sites',
+  'hostlists.otherSites': 'The Roblox + Discord profile only needs the Roblox and Discord hosts above. Other sites in the list: {hosts}.',
+  'hostlists.robloxOnly': 'Keep Roblox and Discord only',
   'hostlists.addSite': 'Add a site',
   'hostlists.addSiteHint':
     'Type or paste the site you are on (an address like https://www.example.com/page works). Lower-cased and de-duplicated; a domain also covers its subdomains.',
@@ -212,8 +210,8 @@ export const bypass = {
   'autostart.howTitle': 'How the sign-in start behaves',
   'autostart.howText':
     'The task starts winws through the helper without opening the app, and the helper stays alive as winws\'s owner (a second winws is never started). Because of that, the app shows it as "running outside the app" and its Stop button cannot stop it: turn autostart off and sign out, or end the task in Task Scheduler.',
-  'autostart.robloxTitle': 'Only need it for Roblox?',
-  'autostart.robloxText': 'Leave sign-in start off and start the Roblox profile yourself when you play. Check the Hostlists tab: a Roblox list that holds Discord can break Discord screen sharing.',
+  'autostart.robloxTitle': 'Only need it for Roblox or Discord?',
+  'autostart.robloxText': 'Leave sign-in start off: Bypass › Start automatically starts the bypass when Roblox or Discord opens and stops it after both have closed.',
   'autostart.importFirstTitle': 'Import first, then set up the helper again',
   'autostart.importFirstText':
     'The helper pins the Zapret folder it was set up with. Import into the app, then use "Set up admin helper again" so the sign-in start uses the app\'s copy.',

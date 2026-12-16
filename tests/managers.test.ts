@@ -56,7 +56,7 @@ describe('BypassManager', () => {
     const { m } = bypassWith(async () => {
       throw new Error('helper: winws.exe differs from the file recorded at setup')
     })
-    await expect(m.start('discord')).rejects.toThrow(/differs/)
+    await expect(m.start('roblox')).rejects.toThrow(/differs/)
     expect(m.status.state).toBe('error')
     expect(m.status.message).toMatch(/differs/)
   })

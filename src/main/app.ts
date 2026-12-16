@@ -94,7 +94,7 @@ import { MIC_FILE, micFileSchema } from '../shared/mic'
 import { MicService } from './mic/service'
 // mic: end
 // zapret: begin
-import { BYPASS_EXTRA_FILE, ZAPRET_DIR_NAME } from '../shared/zapret'
+import { BYPASS_EXTRA_FILE, liveProfileId, ZAPRET_DIR_NAME } from '../shared/zapret'
 import { runFile } from './exec'
 import { powershellFileVersion } from './zapret/bundle'
 import { ExtraStore } from './zapret/extra-store'
@@ -2495,8 +2495,12 @@ export async function startApp(): Promise<void> {
       gamma: { active: () => gamma.getStatus().active, apply: (p) => controller.applyGamma(p) },
       bypass: {
         status: () => bypass.status,
-        hasProfile: (id) => store.get().bypassProfiles.some((p) => p.id === id),
-        start: (id) => bypass.start(id),
+        // liveProfileId: a scene step may still name the removed built-in Discord profile
+        hasProfile: (id) => {
+          const ids = store.get().bypassProfiles.map((p) => p.id)
+          return ids.includes(liveProfileId(id, ids))
+        },
+        start: (id) => bypass.start(liveProfileId(id, store.get().bypassProfiles.map((p) => p.id))),
         stop: () => bypass.stop()
       },
       overlay: { visible: () => controller.isOverlayVisible(), set: (v) => controller.setOverlay(v) },

@@ -136,7 +136,7 @@ describe('the restore preview', () => {
     expect(p.untouched).toEqual(['tools.json'])
     expect(p.nothingToDo).toBe(false)
     expect(p.id).toBe('p1')
-    expect(p.files.find((f) => f.name === 'data.json')?.after.join(', ')).toMatch(/1 game, 2 bypass profiles/)
+    expect(p.files.find((f) => f.name === 'data.json')?.after.join(', ')).toMatch(/1 game, 1 bypass profile,/)
   })
 
   it('nothing to do when every file is identical', () => {

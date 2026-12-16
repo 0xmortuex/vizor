@@ -224,7 +224,7 @@ describe('autostart through the service', () => {
 
   it('turning it off sends the disable command and clears the record', async () => {
     const h = harness({ autostartXml: null })
-    await h.svc.setAutostart(true, 'discord')
+    await h.svc.setAutostart(true, 'roblox')
     const s = await h.svc.setAutostart(false, null)
     expect(h.requests.map((r) => r.type)).toEqual(['bypass.autostart.enable', 'bypass.autostart.disable'])
     expect(h.extra.get().autostart).toBeNull()

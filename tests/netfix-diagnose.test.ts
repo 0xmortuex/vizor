@@ -51,7 +51,7 @@ function report(hosts: NetfixHostProbe[], online = true): NetfixProbeReport {
   }
 }
 
-const ctx: NetfixBypassContext = { state: 'stopped', profileId: null, zapretMissing: false, helperMissing: false, profiles: ['discord'], gameProfileId: null }
+const ctx: NetfixBypassContext = { state: 'stopped', profileId: null, zapretMissing: false, helperMissing: false, profiles: ['roblox'], gameProfileId: null }
 const blocked = { reach: { ip: '162.159.135.232', method: 'tcp' as const, ms: 30, error: null }, httpsProbe: { ok: false, status: null, ms: null, error: 'read ECONNRESET' } }
 const steps = (d: ReturnType<typeof diagnoseNetfix>): string[] => d.steps.map((s) => `${s.id}:${s.status}`)
 
@@ -104,28 +104,30 @@ describe('diagnoseNetfix', () => {
     expect(d.steps.find((s) => s.id === 'dns')?.result).toBe('dns.failEverywhere')
   })
 
-  it('DPI with the bypass off -> start the Discord profile', () => {
+  it('DPI on Discord with the bypass off -> start the Roblox + Discord profile', () => {
     const d = diagnoseNetfix(report(discord.map((h) => host(h, blocked))), ctx)
     expect(d.cause).toBe('dpi')
-    expect(d.fix).toEqual({ kind: 'start-bypass', profileId: 'discord', addRoblox: false, stopFirst: false })
+    expect(d.fix).toEqual({ kind: 'start-bypass', profileId: 'roblox', addRoblox: false, stopFirst: false })
     expect(steps(d)).toEqual(['internet:pass', 'dns:pass', 'dpi:fail', 'bypass:fail', 'servers:skip'])
     expect(d.steps.find((s) => s.id === 'bypass')?.result).toBe('bypass.off')
   })
 
-  it('DPI on Roblox without the Roblox profile -> add the preset, then start it', () => {
-    const d = diagnoseNetfix(report(roblox.map((h) => host(h, blocked))), ctx)
-    expect(d.fix).toEqual({ kind: 'start-bypass', profileId: 'roblox', addRoblox: true, stopFirst: false })
+  it('DPI on Roblox or Discord without the Roblox + Discord profile -> add the preset, then start it', () => {
+    for (const hosts of [roblox, discord]) {
+      const d = diagnoseNetfix(report(hosts.map((h) => host(h, blocked))), { ...ctx, profiles: ['custom'] })
+      expect(d.fix).toEqual({ kind: 'start-bypass', profileId: 'roblox', addRoblox: true, stopFirst: false })
+    }
   })
 
-  it('DPI on Roblox while the Discord profile runs -> switch profiles', () => {
-    const d = diagnoseNetfix(report(roblox.map((h) => host(h, blocked))), { ...ctx, state: 'running', profileId: 'discord', profiles: ['discord', 'roblox'] })
+  it('DPI on Roblox while another profile runs -> switch profiles', () => {
+    const d = diagnoseNetfix(report(roblox.map((h) => host(h, blocked))), { ...ctx, state: 'running', profileId: 'custom', profiles: ['custom', 'roblox'] })
     expect(d.cause).toBe('dpi')
     expect(d.fix).toEqual({ kind: 'start-bypass', profileId: 'roblox', addRoblox: false, stopFirst: true })
     expect(d.steps.find((s) => s.id === 'bypass')?.result).toBe('bypass.otherProfile')
   })
 
   it('DPI with the right profile already running -> the bypass is not helping; open the Bypass page', () => {
-    const d = diagnoseNetfix(report(discord.map((h) => host(h, blocked))), { ...ctx, state: 'running', profileId: 'discord' })
+    const d = diagnoseNetfix(report(discord.map((h) => host(h, blocked))), { ...ctx, state: 'running', profileId: 'roblox' })
     expect(d.cause).toBe('bypass-not-helping')
     expect(d.fix).toEqual({ kind: 'open-bypass' })
   })
@@ -153,15 +155,16 @@ describe('diagnoseNetfix', () => {
     expect(d.fix).toEqual({ kind: 'none' })
   })
 
-  it('DPI with no profile at all -> open the Bypass page', () => {
-    const d = diagnoseNetfix(report(discord.map((h) => host(h, blocked))), { ...ctx, profiles: [] })
+  it('DPI on a game with no profile at all -> open the Bypass page', () => {
+    const spec: NetfixHostSpec = { host: 'store.steampowered.com', service: 'game', port: 443, https: true }
+    const d = diagnoseNetfix(report([host(spec, blocked)]), { ...ctx, profiles: [] })
     expect(d.fix).toEqual({ kind: 'open-bypass' })
     expect(d.steps.find((s) => s.id === 'bypass')?.result).toBe('bypass.noProfile')
   })
 
   it('a game: its own bypass profile is the one started', () => {
     const spec: NetfixHostSpec = { host: 'store.steampowered.com', service: 'game', port: 443, https: true }
-    const d = diagnoseNetfix(report([host(spec, blocked)]), { ...ctx, profiles: ['discord', 'valo'], gameProfileId: 'valo' })
+    const d = diagnoseNetfix(report([host(spec, blocked)]), { ...ctx, profiles: ['roblox', 'valo'], gameProfileId: 'valo' })
     expect(d.fix).toEqual({ kind: 'start-bypass', profileId: 'valo', addRoblox: false, stopFirst: false })
   })
 
@@ -187,7 +190,7 @@ describe('diagnoseNetfix', () => {
   })
 
   it('the bypass step says "on" when it runs and nothing is blocked', () => {
-    const d = diagnoseNetfix(report(discord.map((h) => host(h))), { ...ctx, state: 'running', profileId: 'discord' })
+    const d = diagnoseNetfix(report(discord.map((h) => host(h))), { ...ctx, state: 'running', profileId: 'roblox' })
     expect(d.steps.find((s) => s.id === 'bypass')?.result).toBe('bypass.on')
   })
 
@@ -301,7 +304,7 @@ describe('runNetfixProbes', () => {
 
 describe('safe-mode fakes', () => {
   const base = { games: () => [], gameServers: () => [] }
-  const ctxOff: NetfixBypassContext = { state: 'stopped', profileId: null, zapretMissing: false, helperMissing: false, profiles: ['discord'], gameProfileId: null }
+  const ctxOff: NetfixBypassContext = { state: 'stopped', profileId: null, zapretMissing: false, helperMissing: false, profiles: ['roblox'], gameProfileId: null }
 
   it('each scenario leads to its cause', async () => {
     const expected = { ok: 'none', offline: 'offline', dns: 'dns', dpi: 'dpi', servers: 'servers' } as const

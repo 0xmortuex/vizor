@@ -261,7 +261,7 @@ export class DepsService {
     if (missing.length > 0) throw new DepFailure('quarantined', missing.join(', '))
   }
 
-  /** The release has no hostlist, but the default Discord profile reads list.txt next to winws. Only the download folder is written. */
+  /** The release has no hostlist, but the default Roblox + Discord profile reads list.txt next to winws. Only the download folder is written. */
   private seedHostlist(dep: DownloadDep, out: string): void {
     const winws = dep.innerFiles.find((f) => f.path.endsWith('/winws.exe'))
     if (!winws) return

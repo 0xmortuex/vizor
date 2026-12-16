@@ -6,6 +6,7 @@ import { ExtraStore } from '../src/main/zapret/extra-store'
 import {
   applyOp,
   coveredBy,
+  discordCoverage,
   HostlistError,
   HostlistService,
   MAX_EDITABLE_BYTES,
@@ -108,6 +109,19 @@ describe('search, coverage and the Roblox preset', () => {
     expect(robloxCoverage(['roblox.com'])).toEqual([
       { host: 'roblox.com', present: true, by: 'roblox.com' },
       { host: 'rbxcdn.com', present: false, by: null }
+    ])
+  })
+
+  it('shows the same for Discord: the owner\'s working list covers all five', () => {
+    const owners = ['roblox.com', 'rbxcdn.com', 'discord.com', 'gateway.discord.gg', 'discordapp.com', 'discordapp.net', 'discord.gg', 'discord.media', 'cdn.discordapp.com', 'media.discordapp.net']
+    expect(discordCoverage(owners).every((c) => c.present)).toBe(true)
+    expect(discordCoverage(owners)).toHaveLength(5)
+    expect(discordCoverage(['discord.com', 'gateway.discord.gg'])).toEqual([
+      { host: 'discord.com', present: true, by: 'discord.com' },
+      { host: 'discord.gg', present: false, by: null },
+      { host: 'discordapp.com', present: false, by: null },
+      { host: 'discordapp.net', present: false, by: null },
+      { host: 'discord.media', present: false, by: null }
     ])
   })
 })

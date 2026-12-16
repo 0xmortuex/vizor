@@ -25,7 +25,8 @@ import { i18nFor } from '../src/shared/i18n'
 
 const { t } = i18nFor('en')
 
-const data = legacyDefaultData()
+// a second profile to choose (the built-in Discord one is gone since data.json version 4)
+const data = { ...legacyDefaultData(), bypassProfiles: [...legacyDefaultData().bypassProfiles, { id: 'custom', name: 'Custom', args: ['--wf-tcp=443'], builtIn: false }] }
 const noop = (): void => undefined
 
 function status(over: Partial<AppStatus> = {}, bypass: Partial<AppStatus['bypass']> = {}): AppStatus {
@@ -65,7 +66,7 @@ describe('what each action shows', () => {
 
   it('bypass: off -> Start <profile>, running -> Stop with the profile name', () => {
     expect(view('bypass', status(), state())).toMatchObject({ on: false, stateText: 'Off', verb: 'Start Roblox (owner preset)', available: true })
-    expect(view('bypass', status({}, { state: 'running', profileId: 'discord', pid: 5 }), state())).toMatchObject({ on: true, stateText: 'Running: Discord', verb: 'Stop', available: true })
+    expect(view('bypass', status({}, { state: 'running', profileId: 'custom', pid: 5 }), state())).toMatchObject({ on: true, stateText: 'Running: Custom', verb: 'Stop', available: true })
   })
 
   it('bypass: a winws started outside the app is left alone, and the reason is given', () => {
@@ -82,11 +83,11 @@ describe('what each action shows', () => {
   })
 
   it('bypass uses the chosen profile, else the first', () => {
-    const file: QuickFile = { ...createDefaultQuickFile(), bypassProfileId: 'discord' }
-    expect(quickBypassProfile(data, file)).toEqual({ id: 'discord', name: 'Discord' })
+    const file: QuickFile = { ...createDefaultQuickFile(), bypassProfileId: 'custom' }
+    expect(quickBypassProfile(data, file)).toEqual({ id: 'custom', name: 'Custom' })
     expect(quickBypassProfile(data, { ...file, bypassProfileId: 'gone' })?.id).toBe('roblox')
     expect(quickBypassProfile({ ...data, bypassProfiles: [] }, file)).toBeNull()
-    expect(view('bypass', status(), state({ file }))?.verb).toBe('Start Discord')
+    expect(view('bypass', status(), state({ file }))?.verb).toBe('Start Custom')
   })
 
   it('restore boost is only available while a boost is active', () => {
@@ -323,7 +324,7 @@ describe('the service', () => {
   it('choosing a bypass profile that does not exist is refused', () => {
     const t = make()
     expect(() => t.service.setBypassProfile('nope')).toThrow(/does not exist/)
-    expect(t.service.setBypassProfile('discord').file.bypassProfileId).toBe('discord')
+    expect(t.service.setBypassProfile('custom').file.bypassProfileId).toBe('custom')
   })
 })
 

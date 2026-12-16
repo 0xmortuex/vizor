@@ -164,7 +164,7 @@ describe('the main process language', () => {
     expect(mainT('tray.quit')).toBe('Çıkış (her şeyi eski haline getirir)')
     const labels = buildTrayMenu(status, data, actions).map((i) => i.label)
     expect(labels).toContain('Vizor uygulamasını aç')
-    expect(labels).toContain('Discord profilini başlat')
+    expect(labels).toContain('Roblox + Discord profilini başlat')
     expect(bypassLabel(status, data)).toBe('Bypass: kapalı')
   })
 })

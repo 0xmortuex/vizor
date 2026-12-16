@@ -6,7 +6,7 @@ import { addRobloxPreset, applySettingsPatch, createDefaultData, DataStore, remo
 import { ROBLOX_PRESET_ARGS } from '../src/main/bypass/winws-args'
 import { InvalidDataFileError, readJsonFile, removeFile, writeJsonFile } from '../src/main/json-file'
 import { appDataSchema, type GameProfile } from '../src/shared/schemas'
-import { legacyDefaultData } from './legacy-data'
+import { legacyDefaultData, legacyDiscordProfile } from './legacy-data'
 
 const tmpDirs: string[] = []
 function tmp(): string {
@@ -37,8 +37,8 @@ describe('default data for a new install', () => {
     expect(appDataSchema.safeParse(d).success).toBe(true)
     expect(d.settings.zapretDir).toBe(own)
     expect(d.games).toEqual([])
-    expect(d.bypassProfiles.map((p) => p.id)).toEqual(['discord'])
-    expect(JSON.stringify(d)).not.toMatch(/roblox|zapret-v72/i)
+    expect(d.bypassProfiles.map((p) => [p.id, p.name, p.builtIn])).toEqual([['roblox', 'Roblox + Discord', true]]) // the one default profile serves both
+    expect(JSON.stringify(d)).not.toMatch(/owner preset|zapret-v72/i)
     expect(d.settings.pingTargets.map((t) => t.host)).toEqual(['1.1.1.1', '8.8.8.8', 'discord.com', '9.9.9.9'])
   })
 
@@ -48,12 +48,14 @@ describe('default data for a new install', () => {
     expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toEqual(createDefaultData(own))
   })
 
-  it('the Roblox preset adds one ordinary, deletable "Roblox" profile', () => {
-    const d = addRobloxPreset(createDefaultData(own))
+  it('the Roblox preset puts back one ordinary, deletable "Roblox + Discord" profile when it is missing', () => {
+    const custom = { id: 'custom', name: 'Mine', args: ['--wf-tcp=443'], builtIn: false }
+    const d = addRobloxPreset({ ...createDefaultData(own), bypassProfiles: [custom] })
     const p = d.bypassProfiles.find((x) => x.id === ROBLOX_PRESET_PROFILE_ID)
-    expect(p).toEqual({ id: 'roblox', name: 'Roblox', args: [...ROBLOX_PRESET_ARGS], builtIn: false })
+    expect(p).toEqual({ id: 'roblox', name: 'Roblox + Discord', args: [...ROBLOX_PRESET_ARGS], builtIn: false })
     expect(d.games).toEqual([])
-    expect(removeBypassProfile(d, 'roblox').bypassProfiles.map((x) => x.id)).toEqual(['discord'])
+    expect(removeBypassProfile(d, 'roblox').bypassProfiles.map((x) => x.id)).toEqual(['custom'])
+    expect(() => addRobloxPreset(createDefaultData(own))).toThrow(/already a bypass profile with the id "roblox"/)
   })
 
   it('the Roblox preset refuses to replace an existing "roblox" profile (the owner\'s stays as it is)', () => {
@@ -78,14 +80,14 @@ describe('an existing data.json is never changed by the new defaults', () => {
 
   it('an older version-2 store is migrated without losing its Roblox game, profile, ping target or Zapret folder', () => {
     const file = path.join(tmp(), 'data.json')
-    const v2 = JSON.parse(JSON.stringify(legacyDefaultData())) as Record<string, unknown> & { settings: Record<string, unknown> }
+    const v2 = JSON.parse(JSON.stringify(legacyDefaultData())) as Record<string, unknown> & { settings: Record<string, unknown>; bypassProfiles: unknown[] }
     delete v2['crosshairs']
     delete v2.settings['crosshair']
-    fs.writeFileSync(file, JSON.stringify({ ...v2, version: 2 }))
+    fs.writeFileSync(file, JSON.stringify({ ...v2, bypassProfiles: [...v2.bypassProfiles, legacyDiscordProfile()], version: 2 }))
     const d = DataStore.open(file, () => createDefaultData('C:\\unused')).get()
     expect(d.settings.zapretDir).toBe('C:\\zapret-v72.10')
     expect(d.games.map((g) => g.id)).toEqual(['roblox'])
-    expect(d.bypassProfiles.map((p) => p.name)).toEqual(['Roblox (owner preset)', 'Discord'])
+    expect(d.bypassProfiles.map((p) => p.name)).toEqual(['Roblox (owner preset)']) // the built-in Discord profile went in version 4
     expect(d.settings.pingTargets.some((t) => t.host === 'roblox.com')).toBe(true)
   })
 })
@@ -119,7 +121,7 @@ describe('store operations', () => {
     d = upsertGame(d, game({ bypassProfileId: 'custom' }))
     expect(() => removeBypassProfile(d, 'custom')).toThrow(/used by the game/)
     d = upsertGame(d, game({ bypassProfileId: null }))
-    expect(removeBypassProfile(d, 'custom').bypassProfiles.map((p) => p.id)).toEqual(['roblox', 'discord'])
+    expect(removeBypassProfile(d, 'custom').bypassProfiles.map((p) => p.id)).toEqual(['roblox'])
   })
 
   it('applies settings patches with validation', () => {
@@ -153,7 +155,7 @@ describe('DataStore on disk', () => {
     const file = path.join(tmp(), 'x.json')
     expect(readJsonFile(file, appDataSchema)).toBeNull()
     writeJsonFile(file, legacyDefaultData())
-    expect(readJsonFile(file, appDataSchema)?.version).toBe(3)
+    expect(readJsonFile(file, appDataSchema)?.version).toBe(4)
     removeFile(file)
     removeFile(file)
     expect(fs.existsSync(file)).toBe(false)

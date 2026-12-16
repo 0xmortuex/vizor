@@ -1,9 +1,9 @@
-/** dashwarn: the bypass auto start for Roblox / Discord. Fake processes and a fake bypass only; nothing real is started. */
+/** dashwarn: the bypass auto start for Roblox and Discord (one switch). Fake processes and a fake bypass only; nothing real is started. */
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { BYPASS_AUTO_FILE, BYPASS_AUTO_PROCESSES, bypassAutoFileSchema, createDefaultBypassAutoFile, matchTarget, nextAction, type BypassAutoTick } from '../src/shared/bypass-auto'
+import { BYPASS_AUTO_FILE, BYPASS_AUTO_PROCESSES, bypassAutoFileSchema, createDefaultBypassAutoFile, matchTarget, migrateBypassAutoV1, nextAction, type BypassAutoTick } from '../src/shared/bypass-auto'
 import { BypassAutoService, type BypassControl } from '../src/main/bypass-auto/service'
 import { DATA_FILE_NAMES } from '../src/main/doctor/data-files'
 import type { BypassState, HelperState, ProcessInfo } from '../src/shared/types'
@@ -35,8 +35,8 @@ describe('matchTarget', () => {
 })
 
 describe('defaults', () => {
-  it('Roblox on, Discord off, default profiles', () => {
-    expect(createDefaultBypassAutoFile()).toEqual({ version: 1, roblox: { enabled: true, profileId: null }, discord: { enabled: false, profileId: null } })
+  it('on, the default profile', () => {
+    expect(createDefaultBypassAutoFile()).toEqual({ version: 2, enabled: true, profileId: null })
     expect(bypassAutoFileSchema.safeParse(createDefaultBypassAutoFile()).success).toBe(true)
   })
   it('is a listed data file (backed up, shown in the Doctor)', () => {
@@ -51,7 +51,7 @@ describe('nextAction', () => {
     running: new Set(['roblox']),
     since: { roblox: 0 },
     bypass: { state: 'stopped', autoStartedFor: null },
-    tried: new Set(),
+    tried: false,
     goneSince: null,
     graceMs: 30_000,
     startDelayMs: 4_000,
@@ -61,23 +61,29 @@ describe('nextAction', () => {
     expect(nextAction(base())).toEqual({ kind: 'start', target: 'roblox' })
     expect(nextAction(base({ since: { roblox: 8_000 } }))).toEqual({ kind: 'none' })
   })
-  it('does not start Discord while its switch is off', () => {
-    expect(nextAction(base({ running: new Set(['discord']), since: { discord: 0 } }))).toEqual({ kind: 'none' })
+  it('starts for Discord too, and for the one that opened first when both are open', () => {
+    expect(nextAction(base({ running: new Set(['discord']), since: { discord: 0 } }))).toEqual({ kind: 'start', target: 'discord' })
+    expect(nextAction(base({ running: new Set(['roblox', 'discord']), since: { roblox: 3_000, discord: 1_000 } }))).toEqual({ kind: 'start', target: 'discord' })
+  })
+  it('does not start while the switch is off', () => {
+    const file = { ...createDefaultBypassAutoFile(), enabled: false }
+    expect(nextAction(base({ file }))).toEqual({ kind: 'none' })
+    expect(nextAction(base({ file, running: new Set(['discord']), since: { discord: 0 } }))).toEqual({ kind: 'none' })
   })
   it('does not start when the bypass already runs (by hand, a game profile, outside Vizor) or was tried', () => {
     for (const state of ['running', 'starting', 'stopping', 'external'] as const) expect(nextAction(base({ bypass: { state, autoStartedFor: null } }))).toEqual({ kind: 'none' })
-    expect(nextAction(base({ tried: new Set(['roblox']) }))).toEqual({ kind: 'none' })
+    expect(nextAction(base({ tried: true }))).toEqual({ kind: 'none' })
   })
   it('stops only its own bypass, after the grace period', () => {
     const ours = { state: 'running' as const, autoStartedFor: 'Roblox' }
     expect(nextAction(base({ running: new Set(), since: {}, bypass: ours, goneSince: 0, now: 29_000 }))).toEqual({ kind: 'none' })
-    expect(nextAction(base({ running: new Set(), since: {}, bypass: ours, goneSince: 0, now: 30_000 }))).toEqual({ kind: 'stop', target: 'roblox' })
+    expect(nextAction(base({ running: new Set(), since: {}, bypass: ours, goneSince: 0, now: 30_000 }))).toEqual({ kind: 'stop' })
+    expect(nextAction(base({ running: new Set(), since: {}, bypass: { state: 'running', autoStartedFor: 'Discord' }, goneSince: 0, now: 30_000 }))).toEqual({ kind: 'stop' })
     expect(nextAction(base({ running: new Set(), since: {}, bypass: { state: 'running', autoStartedFor: null }, goneSince: 0, now: 99_000 }))).toEqual({ kind: 'none' })
     expect(nextAction(base({ running: new Set(), since: {}, bypass: { state: 'running', autoStartedFor: 'RobloxPlayerBeta.exe' }, goneSince: 0, now: 99_000 }))).toEqual({ kind: 'none' })
   })
-  it('another switched-on target still open keeps it on', () => {
-    const file = { ...createDefaultBypassAutoFile(), discord: { enabled: true, profileId: null } }
-    expect(nextAction(base({ file, running: new Set(['discord']), since: { discord: 0 }, bypass: { state: 'running', autoStartedFor: 'Roblox' }, goneSince: null, now: 99_000 }))).toEqual({ kind: 'none' })
+  it('started for Roblox, Discord still open keeps it on', () => {
+    expect(nextAction(base({ running: new Set(['discord']), since: { discord: 0 }, bypass: { state: 'running', autoStartedFor: 'Roblox' }, goneSince: null, now: 99_000 }))).toEqual({ kind: 'none' })
   })
 })
 
@@ -124,7 +130,7 @@ function harness(over: { profiles?: string[]; helper?: HelperState; safeMode?: b
     filePath: path.join(dir, BYPASS_AUTO_FILE),
     safeMode: over.safeMode ?? false,
     bypass,
-    profileIds: () => over.profiles ?? ['discord', 'roblox'],
+    profileIds: () => over.profiles ?? ['roblox'],
     helperState: () => over.helper ?? 'connected',
     processPaths: async (pids) => {
       pathReads.push([...pids])
@@ -161,7 +167,7 @@ describe('BypassAutoService', () => {
     expect(h.bypass.calls).toEqual(['start roblox Roblox'])
     await h.snap(36_000, ['explorer.exe'])
     expect(h.bypass.calls).toEqual(['start roblox Roblox', 'stop'])
-    expect(h.notes[1]).toBe('stopped: Bypass stopped because Roblox closed')
+    expect(h.notes[1]).toBe('stopped: Bypass stopped: Roblox and Discord are closed')
   })
 
   it('a relaunch inside the grace period (a teleport) does not stop it', async () => {
@@ -199,23 +205,67 @@ describe('BypassAutoService', () => {
     expect(h.bypass.calls).toEqual(['start roblox Roblox', 'stop', 'start roblox Roblox'])
   })
 
-  it('Discord is off by default and starts once switched on', async () => {
+  it('Discord alone starts the same profile, named in the notification', async () => {
     const h = harness()
     await h.snap(0, ['Discord.exe'])
-    await h.snap(10_000, ['Discord.exe'])
-    expect(h.bypass.calls).toEqual([])
-    h.svc.update({ target: 'discord', enabled: true })
-    await h.snap(12_000, ['Discord.exe'])
-    expect(h.bypass.calls).toEqual(['start discord Discord'])
-    expect(JSON.parse(fs.readFileSync(path.join(dir, BYPASS_AUTO_FILE), 'utf8')).discord.enabled).toBe(true)
+    await h.snap(4_000, ['Discord.exe'])
+    expect(h.bypass.calls).toEqual(['start roblox Discord'])
+    expect(h.notes).toEqual(['started: Bypass started because Discord opened'])
+    expect(h.svc.state().running).toEqual({ roblox: false, discord: true })
   })
 
-  it('Roblox switched off: nothing starts', async () => {
+  it('either opens, one closes while the other stays, both close -> grace -> stop', async () => {
     const h = harness()
-    h.svc.update({ target: 'roblox', enabled: false })
     await h.snap(0, ['RobloxPlayerBeta.exe'])
-    await h.snap(10_000, ['RobloxPlayerBeta.exe'])
+    await h.snap(4_000, ['RobloxPlayerBeta.exe'])
+    expect(h.bypass.calls).toEqual(['start roblox Roblox'])
+    await h.snap(6_000, ['RobloxPlayerBeta.exe', 'Discord.exe'])
+    expect(h.svc.state().running).toEqual({ roblox: true, discord: true })
+    // Roblox closes, Discord stays: no stop, however long
+    await h.snap(8_000, ['Discord.exe'])
+    expect(h.svc.state().stopAt).toBeNull()
+    await h.snap(100_000, ['Discord.exe'])
+    expect(h.bypass.calls).toEqual(['start roblox Roblox'])
+    // both closed: the grace period starts, then it stops
+    await h.snap(102_000, [])
+    expect(h.svc.state().stopAt).not.toBeNull()
+    await h.snap(131_000, [])
+    expect(h.bypass.calls).toEqual(['start roblox Roblox'])
+    await h.snap(132_000, [])
+    expect(h.bypass.calls).toEqual(['start roblox Roblox', 'stop'])
+    expect(h.notes[1]).toBe('stopped: Bypass stopped: Roblox and Discord are closed')
+  })
+
+  it('Discord reopening inside the grace period after Roblox closed keeps it on', async () => {
+    const h = harness()
+    await h.snap(0, ['RobloxPlayerBeta.exe'])
+    await h.snap(4_000, ['RobloxPlayerBeta.exe'])
+    await h.snap(6_000, [])
+    await h.snap(20_000, ['Discord.exe'])
+    await h.snap(80_000, ['Discord.exe'])
+    expect(h.bypass.calls).toEqual(['start roblox Roblox'])
+  })
+
+  it('stopped by hand while both stay open: not started again for the other one', async () => {
+    const h = harness()
+    await h.snap(0, ['RobloxPlayerBeta.exe'])
+    await h.snap(4_000, ['RobloxPlayerBeta.exe'])
+    await h.bypass.stop()
+    await h.snap(6_000, ['RobloxPlayerBeta.exe', 'Discord.exe'])
+    await h.snap(20_000, ['Discord.exe'])
+    expect(h.bypass.calls).toEqual(['start roblox Roblox', 'stop'])
+  })
+
+  it('switched off: nothing starts; switched on while one is open: it starts', async () => {
+    const h = harness()
+    h.svc.update({ enabled: false })
+    await h.snap(0, ['RobloxPlayerBeta.exe', 'Discord.exe'])
+    await h.snap(10_000, ['RobloxPlayerBeta.exe', 'Discord.exe'])
     expect(h.bypass.calls).toEqual([])
+    h.svc.update({ enabled: true })
+    await h.snap(12_000, ['RobloxPlayerBeta.exe', 'Discord.exe'])
+    expect(h.bypass.calls).toEqual(['start roblox Roblox'])
+    expect(JSON.parse(fs.readFileSync(path.join(dir, BYPASS_AUTO_FILE), 'utf8'))).toEqual({ version: 2, enabled: true, profileId: null })
   })
 
   it('a failed start is reported once per run, not retried every snapshot', async () => {
@@ -229,20 +279,20 @@ describe('BypassAutoService', () => {
     expect(h.notes).toEqual(['failed: Bypass did not start for Roblox'])
   })
 
-  it('not set up (no Roblox profile, no helper) or safe mode: waits quietly and starts nothing', async () => {
-    for (const over of [{ profiles: ['discord'] }, { helper: 'not-installed' as const }, { safeMode: true }]) {
+  it('not set up (no default profile, no helper) or safe mode: waits quietly and starts nothing', async () => {
+    for (const over of [{ profiles: ['custom'] }, { helper: 'not-installed' as const }, { safeMode: true }]) {
       const h = harness(over)
       await h.snap(0, ['RobloxPlayerBeta.exe'])
       await h.snap(10_000, ['RobloxPlayerBeta.exe'])
       expect(h.bypass.calls).toEqual([])
       expect(h.notes).toEqual([])
-      expect(h.svc.state().roblox.wait).not.toBeNull()
+      expect(h.svc.state().wait).not.toBeNull()
     }
   })
 
   it('a chosen profile wins over the default', async () => {
-    const h = harness({ profiles: ['discord', 'roblox', 'custom'] })
-    h.svc.update({ target: 'roblox', profileId: 'custom' })
+    const h = harness({ profiles: ['roblox', 'custom'] })
+    h.svc.update({ profileId: 'custom' })
     await h.snap(0, ['RobloxPlayerBeta.exe'])
     await h.snap(4_000, ['RobloxPlayerBeta.exe'])
     expect(h.bypass.calls).toEqual(['start custom Roblox'])
@@ -257,11 +307,36 @@ describe('BypassAutoService', () => {
     expect(h.bypass.calls).toEqual(['start roblox Roblox'])
   })
 
-  it('a missing file means the defaults; existing installs get Roblox on, Discord off', () => {
+  it('a missing file means the defaults: on', () => {
     const h = harness()
-    const s = h.svc.state()
-    expect(s.roblox.enabled).toBe(true)
-    expect(s.discord.enabled).toBe(false)
+    expect(h.svc.state().enabled).toBe(true)
     expect(fs.existsSync(path.join(dir, BYPASS_AUTO_FILE))).toBe(false)
+  })
+
+  it('a version 1 file is migrated (with a backup) and its Roblox profile kept', () => {
+    const v1 = { version: 1, roblox: { enabled: false, profileId: 'custom' }, discord: { enabled: true, profileId: null } }
+    fs.writeFileSync(path.join(dir, BYPASS_AUTO_FILE), JSON.stringify(v1))
+    const h = harness({ profiles: ['roblox', 'custom'] })
+    expect(h.svc.state()).toMatchObject({ enabled: true, profileId: 'custom', effectiveProfileId: 'custom', loadError: null })
+    expect(fs.existsSync(path.join(dir, `${BYPASS_AUTO_FILE}.v1.bak`))).toBe(true)
+  })
+})
+
+describe('bypass-auto.json version 1 -> 2', () => {
+  const v1 = (roblox: [boolean, string | null], discord: [boolean, string | null]): unknown => ({
+    version: 1,
+    roblox: { enabled: roblox[0], profileId: roblox[1] },
+    discord: { enabled: discord[0], profileId: discord[1] }
+  })
+  it('on when either was on; the Roblox profile is kept, the Discord one dropped', () => {
+    expect(migrateBypassAutoV1(v1([true, null], [false, null]))).toEqual({ version: 2, enabled: true, profileId: null })
+    expect(migrateBypassAutoV1(v1([false, null], [true, 'custom']))).toEqual({ version: 2, enabled: true, profileId: null })
+    expect(migrateBypassAutoV1(v1([false, 'custom'], [false, null]))).toEqual({ version: 2, enabled: false, profileId: 'custom' })
+  })
+  it('the removed built-in Discord profile becomes the default', () => {
+    expect(migrateBypassAutoV1(v1([true, 'discord'], [true, 'discord']))).toEqual({ version: 2, enabled: true, profileId: null })
+  })
+  it('a malformed version 1 file raises', () => {
+    expect(() => migrateBypassAutoV1({ version: 1, roblox: { enabled: true } })).toThrow()
   })
 })

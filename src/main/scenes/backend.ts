@@ -11,6 +11,7 @@ import type { GammaPresetId } from '../../shared/schemas'
 import { wantedText, type SceneStep, type SceneStepKind } from '../../shared/scenes'
 import { t } from '../i18n'
 import type { BypassStatus } from '../../shared/types'
+import { liveProfileId } from '../../shared/zapret'
 import type { SceneBackend } from './engine'
 
 export interface SceneBackendDeps {
@@ -110,7 +111,8 @@ export function createSceneBackend(d: SceneBackendDeps): SceneBackend {
         case 'bypass': {
           const b = d.bypass.status()
           if (b.state !== 'running') return 'stopped'
-          return b.profileId === step.profileId ? wantedText(step) : `running (${b.profileId ?? 'another profile'})`
+          // a scene made before data.json version 4 may name the removed Discord profile (the default one now)
+          return b.profileId !== null && liveProfileId(step.profileId, [b.profileId]) === b.profileId ? wantedText(step) : `running (${b.profileId ?? 'another profile'})`
         }
         case 'overlay':
           return d.overlay.visible() ? 'shown' : 'hidden'
