@@ -50,7 +50,8 @@ export const HELPER_DELETE_CHUNK = 50
 export const HELPER_PATH_MAX = 300
 
 type RootSpec =
-  | { kind: 'dir'; dir: string; namePattern?: RegExp }
+  /** realEnd: the real path must still end like this (a folder named in a file the user can edit, e.g. Steam's libraryfolders.vdf). */
+  | { kind: 'dir'; dir: string; namePattern?: RegExp; realEnd?: string }
   | { kind: 'profiles'; base: string; profilePattern: RegExp; subdirs: readonly string[] }
 
 interface CategorySpec {
@@ -209,7 +210,7 @@ export function categorySpecs(env: CleanerEnv): CategorySpec[] {
       access: 'user',
       selectedByDefault: false,
       recommendedMode: 'delete',
-      roots: env.steam.libraries.map((lib): RootSpec => ({ kind: 'dir', dir: win.join(lib, 'steamapps', 'shadercache') })),
+      roots: env.steam.libraries.map((lib): RootSpec => ({ kind: 'dir', dir: win.join(lib, 'steamapps', 'shadercache'), realEnd: '\\steamapps\\shadercache' })),
       problems: env.steam.problems
     },
     {
@@ -299,7 +300,7 @@ const realRealpath = (p: string): Promise<string> => fs.promises.realpath(p)
 async function resolveRoots(spec: CategorySpec, io: WalkIo, realpath: (p: string) => Promise<string>): Promise<ResolvedSpec> {
   const roots: AllowedRoot[] = []
   const problems: string[] = [...(spec.problems ?? [])]
-  const addDir = async (dir: string, namePattern?: RegExp): Promise<void> => {
+  const addDir = async (dir: string, namePattern?: RegExp, realEnd?: string): Promise<void> => {
     let real: string
     try {
       real = await realpath(dir)
@@ -311,11 +312,15 @@ async function resolveRoots(spec: CategorySpec, io: WalkIo, realpath: (p: string
       }
       throw err
     }
+    if (realEnd !== undefined && !real.toLowerCase().endsWith(realEnd.toLowerCase())) {
+      problems.push(t('tools.cat.redirected', { dir, real }))
+      return
+    }
     roots.push(namePattern ? { id: spec.id, path: real, namePattern } : { id: spec.id, path: real })
   }
   for (const r of spec.roots) {
     if (r.kind === 'dir') {
-      await addDir(r.dir, r.namePattern)
+      await addDir(r.dir, r.namePattern, r.realEnd)
       continue
     }
     let entries
@@ -663,12 +668,25 @@ export interface HelperDeleteDeps {
  * same allow-list as the app (real path equal, no links, no 8.3 names) right before it is deleted for good.
  */
 export async function deleteAsHelper(rootDir: string, paths: readonly string[], deps: HelperDeleteDeps): Promise<HelperDeleteRow[]> {
-  const allow = new AllowList([{ id: 'shader-nvidia-system', path: deps.realpath(rootDir), namePattern: FLAT_ONLY }])
+  // The allow-list root is the fixed path itself, never what it resolves to: a normal user can replace
+  // NV_Cache (or a parent) with a junction, and the admin delete would then follow it elsewhere.
+  const root = win.resolve(rootDir)
+  const allow = new AllowList([{ id: 'shader-nvidia-system', path: root, namePattern: FLAT_ONLY }])
   const out: HelperDeleteRow[] = []
   for (const p of paths) {
     const no = (reason: string): void => {
       out.push({ path: p, removed: false, bytes: 0, reason })
     }
+    // checked again before every file, so a junction put in place during the run is caught too
+    let realRoot: string
+    try {
+      realRoot = deps.realpath(root)
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+      no(t('tools.skip.gone'))
+      continue
+    }
+    if (realRoot.toLowerCase() !== root.toLowerCase()) throw new Error(t('tools.svc.nvCacheMoved', { real: realRoot }))
     let st
     try {
       st = await deps.lstat(p)

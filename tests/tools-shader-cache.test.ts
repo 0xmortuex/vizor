@@ -90,6 +90,17 @@ describe('shader cache locations', () => {
   })
 })
 
+describe('a Steam library that points elsewhere', () => {
+  it('a steamapps\\shadercache that is a junction to another folder is left out, with the reason', async () => {
+    const lib = path.join(base, 'SteamEvil')
+    fs.mkdirSync(path.join(lib, 'steamapps'), { recursive: true })
+    fs.symlinkSync(outside, path.join(lib, 'steamapps', 'shadercache'), 'junction')
+    const s = await scanCategories({ env: { ...env, steam: { libraries: [lib], problems: [] } }, now: Date.now(), excluded: [] })
+    expect(s.files.get('shader-steam') ?? []).toEqual([])
+    expect(s.categories.find((c) => c.id === 'shader-steam')?.problem).toMatch(/points to .* so it was left out/)
+  })
+})
+
 describe('the admin helper\'s NV_Cache delete', () => {
   it('re-checks every path against its own folder: only plain files directly inside are deleted', async () => {
     put(path.join(nv, 'gone-soon.bin'), 'g')
@@ -116,6 +127,17 @@ describe('the admin helper\'s NV_Cache delete', () => {
     expect(rows[0]).toMatchObject({ removed: false })
     expect(rows[0]?.reason).toMatch(/really lives at/)
     expect(fs.existsSync(target)).toBe(true)
+  })
+
+  it('refuses everything when the NV_Cache folder itself was replaced by a junction (the admin delete would follow it)', async () => {
+    const redirected = path.join(path.dirname(nv), 'nv-redirected')
+    fs.symlinkSync(outside, redirected, 'junction')
+    try {
+      await expect(deleteAsHelper(redirected, [path.join(redirected, 'precious.txt')], realHelperIo)).rejects.toThrow(/points somewhere else/)
+      expect(fs.existsSync(path.join(outside, 'precious.txt'))).toBe(true)
+    } finally {
+      fs.rmdirSync(redirected)
+    }
   })
 
   it('the wire command takes at most one chunk of bounded paths and nothing else', () => {

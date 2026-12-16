@@ -182,6 +182,7 @@ export const tools = {
   'cat.noteHelper': 'Needs the admin helper (set it up in Settings). Rebuilt when games start; the first launch of a game can stutter more.',
   'cat.noteShader': 'Rebuilt when games start. The first launch of a game can stutter more while it rebuilds.',
   'cat.unreadable': '{dir} could not be read ({code})',
+  'cat.redirected': '{dir} points to {real}, so it was left out',
   'cat.needsAdminError': '"{label}" needs administrator rights and cannot be cleaned from here',
 
   'skip.gone': 'it was already gone',
@@ -207,6 +208,7 @@ export const tools = {
   'svc.safeClean': 'Safe mode: nothing is changed on this PC. (Scanning works; deleting does not.)',
   'svc.noneTicked': 'No category is ticked.',
   'svc.shaderAck': 'A shader cache is ticked: confirm that games rebuild it and may stutter at first.',
+  'svc.nvCacheMoved': 'The NVIDIA system shader cache folder points somewhere else ({real}), so nothing was deleted there.',
   'svc.needsHelper': 'The NVIDIA system shader cache is cleaned by the admin helper, which is not connected. Set it up in Settings, then scan again.',
   'svc.helperForGood': 'The NVIDIA system shader cache can only be deleted for good, not moved to the Recycle Bin.',
   'svc.listChanged': 'The list changed since you confirmed it (now {count} files, {bytes} bytes). Scan again.',

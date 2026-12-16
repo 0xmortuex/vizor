@@ -183,6 +183,7 @@ export const tools = {
   'cat.noteHelper': 'Yönetici yardımcısı gerekir (Ayarlar\'dan kurabilirsiniz). Oyunlar başlarken yeniden oluşturulur; bir oyunun ilk açılışında daha fazla takılma olabilir.',
   'cat.noteShader': 'Oyunlar başlarken yeniden oluşturulur. Yeniden oluşturulurken bir oyunun ilk açılışında daha fazla takılma olabilir.',
   'cat.unreadable': '{dir} okunamadı ({code})',
+  'cat.redirected': '{dir} {real} konumunu gösteriyor, bu yüzden dışarıda bırakıldı',
   'cat.needsAdminError': '"{label}" yönetici hakları gerektiriyor ve buradan temizlenemez',
 
   'skip.gone': 'zaten yoktu',
@@ -208,6 +209,7 @@ export const tools = {
   'svc.safeClean': 'Güvenli mod: bu bilgisayarda hiçbir şey değiştirilmez. (Tarama çalışır; silme çalışmaz.)',
   'svc.noneTicked': 'Hiçbir kategori seçili değil.',
   'svc.shaderAck': 'Bir gölgelendirici önbelleği seçili: oyunların bunu yeniden oluşturacağını ve ilk başta takılma olabileceğini onaylayın.',
+  'svc.nvCacheMoved': 'NVIDIA sistem gölgelendirici önbelleği klasörü başka bir yeri gösteriyor ({real}), bu yüzden orada hiçbir şey silinmedi.',
   'svc.needsHelper': 'NVIDIA sistem gölgelendirici önbelleğini yönetici yardımcısı temizler, ancak yardımcı bağlı değil. Ayarlar\'dan kurun, ardından yeniden tarayın.',
   'svc.helperForGood': 'NVIDIA sistem gölgelendirici önbelleği yalnızca kalıcı olarak silinebilir, Geri Dönüşüm Kutusu\'na taşınamaz.',
   'svc.listChanged': 'Onayladığınızdan beri liste değişti (şimdi {count} dosya, {bytes} bayt). Yeniden tarayın.',
