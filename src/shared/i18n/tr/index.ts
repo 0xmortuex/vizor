@@ -84,6 +84,7 @@ import { layout } from './layout' // layout
 import { psound } from './psound' // psound
 import { pplay } from './pplay' // pplay
 import { phealth } from './phealth' // phealth
+import { saves } from './saves' // saves
 
 export const tr = {
   common,
@@ -169,4 +170,5 @@ export const tr = {
   psound, // psound
   pplay, // pplay
   phealth, // phealth
+  saves, // saves
 } satisfies { [A in keyof typeof en]: AreaTranslation<(typeof en)[A]> }

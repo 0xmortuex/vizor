@@ -30,8 +30,8 @@ const OLD_SIMPLE = { uiMode: 'simple' }
 const OLD_OWNER = {}
 
 describe('steps', () => {
-  it('has the seven steps in order', () => {
-    expect([...WIZARD_STEPS]).toEqual(['language', 'look', 'level', 'requirements', 'games', 'startup', 'done'])
+  it('has the eight steps in order (saves: game saves right after games)', () => {
+    expect([...WIZARD_STEPS]).toEqual(['language', 'look', 'level', 'requirements', 'games', 'saves', 'startup', 'done'])
   })
 
   it('Next marks a step done, Skip marks it skipped, Back moves without marking', () => {
@@ -74,6 +74,7 @@ describe('steps', () => {
       { id: 'level', outcome: 'skipped' },
       { id: 'requirements', outcome: 'skipped' },
       { id: 'games', outcome: 'skipped' },
+      { id: 'saves', outcome: 'skipped' },
       { id: 'startup', outcome: 'skipped' }
     ])
   })

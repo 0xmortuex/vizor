@@ -15,6 +15,7 @@ import { NAV_LAYOUTS } from './nav'
 import { noticePrefsSchema } from './notice-prefs' // notifprefs
 import { neverTouchListSchema } from './never-touch' // nevertouch
 import { autoBoostSettingsSchema } from './autoboost' // boostui
+import { savesSettingsSchema } from './saves' // saves
 
 export * from './crosshair-schema'
 
@@ -184,6 +185,8 @@ export const settingsSchema = z.object({
   neverTouch: neverTouchListSchema.optional(),
   /** boostui: "Auto boost when a game opens" for every game, with per-game opt-outs (src/shared/autoboost.ts). Absent: off. */
   autoBoost: autoBoostSettingsSchema.optional(), // boostui
+  /** saves: back up game saves after each session (src/shared/saves.ts). Absent: off. */
+  saves: savesSettingsSchema.optional(), // saves
 })
 export type Settings = z.infer<typeof settingsSchema>
 

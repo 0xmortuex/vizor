@@ -79,7 +79,7 @@ try {
 
   await win.evaluate(() => globalThis.dispatchEvent(new Event('vizor:show-wizard')))
   await win.waitForSelector('.wizard', { timeout: 5000 })
-  for (const step of ['language', 'look', 'level', 'requirements', 'games', 'startup']) {
+  for (const step of ['language', 'look', 'level', 'requirements', 'games', 'saves', 'startup']) {
     await sleep(1200)
     await shot(`wizard-${step}`)
     // the first three are answered (Next), the rest skipped, so the summary shows both
