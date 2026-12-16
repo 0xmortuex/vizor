@@ -4192,9 +4192,23 @@ export async function startApp(): Promise<void> {
     'setupShare:apply': (id, text) => {
       const s = decodeSetup(text)
       const game = gameOrThrow(id)
+      // three stores: when a later write fails, the earlier ones are put back, so no half-imported setup is left
+      const prevConfig = advanced.config(id)
+      const prevProfile = profiles.profileOf(id)
       advanced.setConfig(id, { tweaks: s.tweaks, backgroundApps: s.backgroundApps })
-      profiles.set(id, { ...(profiles.profileOf(id) ?? emptyProfile()), resolution: s.resolution, filter: s.filter })
-      return commit(store.update((d) => upsertGame(d, { ...game, overlay: s.overlay, gammaPreset: s.gamma ?? game.gammaPreset })))
+      try {
+        profiles.set(id, { ...(prevProfile ?? emptyProfile()), resolution: s.resolution, filter: s.filter })
+        return commit(store.update((d) => upsertGame(d, { ...game, overlay: s.overlay, gammaPreset: s.gamma ?? game.gammaPreset })))
+      } catch (err) {
+        try {
+          advanced.setConfig(id, { tweaks: prevConfig.tweaks, backgroundApps: prevConfig.backgroundApps })
+          profiles.set(id, prevProfile ?? emptyProfile()) // no profile before: an empty one changes nothing either
+        } catch (undoErr) {
+          const text = (e: unknown): string => (e instanceof Error ? e.message : String(e))
+          throw new Error(`${text(err)} (putting the earlier settings back failed too: ${text(undoErr)})`, { cause: undoErr })
+        }
+        throw err
+      }
     },
     // setupshare: end
     // coach: begin
