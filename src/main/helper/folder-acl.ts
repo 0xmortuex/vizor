@@ -31,7 +31,7 @@ const WRITE_BITS = 0x2 | 0x4 | 0x40 | 0x10000 | 0x40000 | 0x80000 | 0x10000000 |
  * could be swapped for another tree. Delete child, DELETE, WRITE_DAC, WRITE_OWNER, GENERIC_ALL. Adding a new
  * folder (C:\ allows that to everyone) does not.
  */
-const REPLACE_BITS = 0x40 | 0x10000 | 0x40000 | 0x80000 | 0x10000000
+export const REPLACE_BITS = 0x40 | 0x10000 | 0x40000 | 0x80000 | 0x10000000
 
 function rightsMask(text: string): number {
   if (/^0x[0-9a-f]+$/i.test(text)) return parseInt(text, 16)

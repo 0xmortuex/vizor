@@ -8,7 +8,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { HELPER_LOG_FILE } from '../shared/app'
-import { readSddl, sddlWriter } from '../main/helper/folder-acl'
+import { ancestors, readSddl, REPLACE_BITS, sddlWriter } from '../main/helper/folder-acl'
 import { lockDownDirectory } from './presentmon-deps'
 
 export function helperAdminRoot(env: NodeJS.ProcessEnv = process.env): string {
@@ -36,9 +36,9 @@ export const realSecureDirDeps: SecureDirDeps = {
 }
 
 /** Who other than SYSTEM/Administrators/TrustedInstaller can change `dir`, or null; an unreadable DACL counts as someone. */
-function writer(deps: SecureDirDeps, dir: string): string | null {
+function writer(deps: SecureDirDeps, dir: string, bits?: number): string | null {
   try {
-    return sddlWriter(deps.readSddl(dir))
+    return sddlWriter(deps.readSddl(dir), bits)
   } catch (err) {
     return (err as Error).message
   }
@@ -47,14 +47,16 @@ function writer(deps: SecureDirDeps, dir: string): string | null {
 /**
  * Make sure `dir` exists and only SYSTEM and Administrators can change it (and its parent). A new folder gets the
  * explicit DACL; an existing one gets it again only when its DACL lets someone else write. Raises, naming who
- * could write, when that is still so afterwards.
+ * could write, when that is still so afterwards. Every folder above it is checked too: one a user could rename or
+ * delete entries in would let them swap the whole tree between the check and its use.
  */
 export async function secureAdminDir(dir: string, usersRead: boolean, deps: SecureDirDeps = realSecureDirDeps): Promise<void> {
   const existed = deps.exists(dir)
   if (!existed) deps.mkdir(dir)
-  const parent = path.dirname(dir)
-  const parentWriter = writer(deps, parent)
-  if (parentWriter !== null) throw new Error(`the helper folder ${parent} can be changed by ${parentWriter}, so the admin helper does not use it`)
+  for (const above of ancestors(dir)) {
+    const who = writer(deps, above, REPLACE_BITS)
+    if (who !== null) throw new Error(`the helper folder ${above} can be changed by ${who}, so the admin helper does not use it`)
+  }
   if (!existed || writer(deps, dir) !== null) await deps.harden(dir, usersRead)
   const who = writer(deps, dir)
   if (who !== null) throw new Error(`the helper folder ${dir} can still be changed by ${who} after its permissions were set, so the admin helper does not use it`)

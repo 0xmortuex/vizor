@@ -59,6 +59,14 @@ describe('the profiles the helper reads at logon', () => {
     expect(() => readStoredProfiles(dir)).toThrow(/bypassProfiles\.0/)
   })
 
+  it('a data.json that is a link to another file is not read (the helper runs as admin)', () => {
+    const dir = tmp()
+    const other = path.join(dir, 'elsewhere.json')
+    fs.writeFileSync(other, JSON.stringify(legacyDefaultData()))
+    fs.linkSync(other, path.join(dir, 'data.json'))
+    expect(() => readStoredProfiles(dir)).toThrow(/hard link/)
+  })
+
   it('more profiles than the app allows raises', () => {
     const dir = tmp()
     const p = legacyDefaultData().bypassProfiles[0]

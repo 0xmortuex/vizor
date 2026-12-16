@@ -38,6 +38,11 @@ describe('the admin-only folders (DACL read back as SDDL)', () => {
     expect(lockDownGrants(true)).toEqual(['*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-32-545:(OI)(CI)RX'])
   })
 
+  // The folders above Vizor-helper, as Windows sets them: users may add folders to C:\ but not rename or delete.
+  const ABOVE: Record<string, string[]> = {
+    'C:\\': ['O:SYD:(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICIIO;GA;;;CO)(A;OICI;0x1200a9;;;BU)(A;CI;LC;;;AU)(A;OICIIO;SDGXGWGR;;;AU)'],
+    'C:\\PF': [LOCKED]
+  }
   const fakeDirs = (sddl: Record<string, string[]>, existing: string[] = []): SecureDirDeps & { hardened: string[]; made: string[] } => {
     const made: string[] = []
     const hardened: string[] = []
@@ -52,7 +57,7 @@ describe('the admin-only folders (DACL read back as SDDL)', () => {
       },
       // each read takes the next SDDL in the list for that path (the last one repeats)
       readSddl: (d) => {
-        const list = sddl[d]
+        const list = { ...ABOVE, ...sddl }[d]
         if (!list) throw new Error(`no permissions for ${d}`)
         return (list.length > 1 ? list.shift() : list[0]) as string
       }
@@ -86,6 +91,12 @@ describe('the admin-only folders (DACL read back as SDDL)', () => {
     expect(parent.hardened).toEqual([])
     const unreadable = fakeDirs({ 'C:\\PF\\Vizor-helper': [LOCKED] })
     await expect(secureAdminDir('C:\\PF\\Vizor-helper\\logs', true, unreadable)).rejects.toThrow(/no permissions for/)
+  })
+
+  it('a folder further up that a user can rename things in refuses too (the tree could be swapped)', async () => {
+    const deps = fakeDirs({ 'C:\\PF': [USER_MADE], 'C:\\PF\\Vizor-helper': [LOCKED], 'C:\\PF\\Vizor-helper\\logs': [LOCKED_LOG] })
+    await expect(secureAdminDir('C:\\PF\\Vizor-helper\\logs', true, deps)).rejects.toThrow(/C:\\PF can be changed by owner S-1-5-21/)
+    expect(deps.hardened).toEqual([])
   })
 })
 
