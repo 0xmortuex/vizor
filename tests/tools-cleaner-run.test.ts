@@ -37,7 +37,8 @@ beforeAll(() => {
     localAppData: path.join(base, 'Local'),
     appData: path.join(base, 'Roaming'),
     programData: path.join(base, 'ProgramData'),
-    systemRoot: path.join(base, 'Windows')
+    systemRoot: path.join(base, 'Windows'),
+    steam: { libraries: [], problems: [] }
   }
 })
 afterAll(() => fs.rmSync(base, { recursive: true, force: true }))
@@ -231,6 +232,7 @@ describe('ToolsService clean state, second start and cancel', () => {
       gamePids: () => [],
       send: (p) => events.push(p),
       trashItem: async () => undefined,
+      steamLibraries: async () => ({ libraries: [], problems: [] }),
       showInFolder: () => undefined,
       pickFolder: async () => null,
       spawn: (() => {
@@ -260,13 +262,13 @@ describe('ToolsService clean state, second start and cancel', () => {
     const scan = await svc.cleanScan()
     const cat = scan.categories.find((c) => c.id === 'user-temp-old')
     expect(cat?.fileCount).toBe(SVC_FILES)
-    const first = svc.cleanRun(scan.scanId, ['user-temp-old'], cat?.fileCount ?? 0, cat?.bytes ?? 0, 'delete')
+    const first = svc.cleanRun(scan.scanId, ['user-temp-old'], cat?.fileCount ?? 0, cat?.bytes ?? 0, 'delete', false)
 
     // while it runs
     const st = svc.cleanState()
     expect(st).toMatchObject({ running: true, cancelling: false, total: SVC_FILES, totalBytes: cat?.bytes, mode: 'delete', result: null })
     expect(st.startedAt).toBeGreaterThan(0)
-    await expect(svc.cleanRun(scan.scanId, ['user-temp-old'], SVC_FILES, cat?.bytes ?? 0, 'delete')).rejects.toThrow(CLEAN_ALREADY_RUNNING)
+    await expect(svc.cleanRun(scan.scanId, ['user-temp-old'], SVC_FILES, cat?.bytes ?? 0, 'delete', false)).rejects.toThrow(CLEAN_ALREADY_RUNNING)
     await expect(svc.cleanScan()).rejects.toThrow(CLEAN_ALREADY_RUNNING)
     expect(events.some((e) => e.job === 'clean-run' && e.total === SVC_FILES && e.totalBytes === cat?.bytes && typeof e.startedAt === 'number')).toBe(true)
 
@@ -281,14 +283,14 @@ describe('ToolsService clean state, second start and cancel', () => {
     expect(svc.cleanState()).toMatchObject({ running: false, cancelling: false, result: r })
     expect(events[events.length - 1]).toMatchObject({ job: 'clean-run', label: '' }) // the "finished" event the page waits for
     // after the run the old list is stale: a new start says that, not "already running"
-    await expect(svc.cleanRun(scan.scanId, ['user-temp-old'], SVC_FILES, 1, 'delete')).rejects.toThrow(/out of date/)
+    await expect(svc.cleanRun(scan.scanId, ['user-temp-old'], SVC_FILES, 1, 'delete', false)).rejects.toThrow(/out of date/)
   })
 
   it('a run that finishes keeps its result for a page that was away', async () => {
     const { svc } = service()
     const scan = await svc.cleanScan()
     const cat = scan.categories.find((c) => c.id === 'user-temp-old')
-    const r = await svc.cleanRun(scan.scanId, ['user-temp-old'], cat?.fileCount ?? 0, cat?.bytes ?? 0, 'recycle')
+    const r = await svc.cleanRun(scan.scanId, ['user-temp-old'], cat?.fileCount ?? 0, cat?.bytes ?? 0, 'recycle', false)
     expect(r).toMatchObject({ cancelled: false, leftCount: 0, mode: 'recycle', directInSafeMode: true })
     expect(svc.cleanState().result).toEqual(r)
     expect(count(path.join(fx, 'Local', 'Temp'))).toBe(0)

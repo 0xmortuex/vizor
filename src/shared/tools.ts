@@ -18,12 +18,19 @@ export const CLEAN_CATEGORY_IDS = [
   'shader-d3d',
   'shader-nvidia',
   'shader-amd',
+  'shader-steam',
+  'shader-nvidia-system',
   'browser-chrome',
   'browser-edge',
   'browser-firefox',
   'windows-update'
 ] as const
 export type CleanCategoryId = (typeof CLEAN_CATEGORY_IDS)[number]
+
+/** Shader caches: a run that cleans one needs the person's acknowledgement every time (games rebuild them and may stutter at first). */
+export function isShaderCategory(id: CleanCategoryId): boolean {
+  return id.startsWith('shader-')
+}
 
 /**
  * How a clean-up removes files. 'delete' removes them for good (fast); 'recycle' moves them to the
@@ -39,8 +46,8 @@ export interface CleanCategory {
   description: string
   /** An honest extra line, e.g. "rebuilt when games start" or "close the browser first". */
   note: string | null
-  /** 'needs-admin': listed read-only; this page cannot delete it. */
-  access: 'user' | 'needs-admin'
+  /** 'needs-admin': listed read-only; this page cannot delete it. 'helper': deleted for good through the admin helper, only while it is connected. */
+  access: 'user' | 'needs-admin' | 'helper'
   selectedByDefault: boolean
   /** What the confirmation dialog preselects for this category. */
   recommendedMode: CleanMode
@@ -66,6 +73,8 @@ export interface CleanScanResult {
   at: number
   categories: CleanCategory[]
   recycleBin: RecycleBinInfo
+  /** Whether the admin helper is connected, so the 'helper' categories can be cleaned. */
+  helper: boolean
   /** Files from the own data folder of this app are never offered. */
   excludedOwnFolder: string | null
 }

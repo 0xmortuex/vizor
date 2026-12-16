@@ -153,6 +153,15 @@ export function steamLibraries(ctx: DetectContext, steamPath: string, problems: 
   })
 }
 
+/** shadercache: every Steam library folder (none when Steam is not found), for the cleaner's steamapps\shadercache. */
+export function steamLibraryFolders(ctx: DetectContext): { libraries: string[]; problems: string[] } {
+  const problems: string[] = []
+  const fromRegistry = ctx.steamPathFromRegistry
+  const fallback = win.join(ctx.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)', 'Steam')
+  const steamPath = fromRegistry && ctx.fs.isDir(fromRegistry) ? fromRegistry : ctx.fs.isDir(fallback) ? fallback : null
+  return { libraries: steamPath ? steamLibraries(ctx, steamPath, problems) : [], problems }
+}
+
 /** An installdir comes from a file on disk; it must be one plain folder name. */
 function isPlainFolderName(s: string): boolean {
   return s !== '' && s !== '.' && s !== '..' && !/[\\/:*?"<>|]/.test(s)

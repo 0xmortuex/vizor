@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, RefreshCw, Trash2 } from 'lucide-react'
-import type { CleanCategory, CleanCategoryId, CleanFileRow, CleanLogEntry, CleanMode, CleanResult, CleanScanResult, CleanState, ToolsProgress } from '../../../shared/tools'
+import { isShaderCategory, type CleanCategory, type CleanCategoryId, type CleanFileRow, type CleanLogEntry, type CleanMode, type CleanResult, type CleanScanResult, type CleanState, type ToolsProgress } from '../../../shared/tools'
 import { errorMessage, invoke, on } from '../api'
 import { useApp } from '../state'
 import { useI18n } from '../i18n'
-import { AsyncButton, Badge, Button, Card, Modal, Notice, Spinner } from '../components/ui'
+import { AsyncButton, Badge, Button, Card, CheckRow, Modal, Notice, Spinner } from '../components/ui'
 import { bytes, count, duration, emphasize, estimateRemaining } from './tools-format'
 
 /** What the progress card shows; built from the clean-run events and from the service's own state. */
@@ -62,18 +62,21 @@ function CategoryRow({
   cat,
   checked,
   onToggle,
-  scanId
+  scanId,
+  helper
 }: {
   cat: CleanCategory
   checked: boolean
   onToggle: (v: boolean) => void
   scanId: string
+  /** The admin helper is connected, so a 'helper' category can be ticked. */
+  helper: boolean
 }): ReactNode {
   const { t, fmt } = useI18n()
   const [open, setOpen] = useState(false)
   const [files, setFiles] = useState<{ total: number; rows: CleanFileRow[] } | null>(null)
   const [err, setErr] = useState<string | null>(null)
-  const disabled = cat.access !== 'user' || cat.fileCount === 0
+  const disabled = !(cat.access === 'user' || (cat.access === 'helper' && helper)) || cat.fileCount === 0
   useEffect(() => {
     if (!open) return
     let live = true
@@ -227,6 +230,8 @@ export function CleanerTool(): ReactNode {
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<Set<CleanCategoryId>>(new Set())
   const [confirm, setConfirm] = useState(false)
+  // "I understand games rebuild these…": asked on every confirmation that includes a shader cache, never remembered.
+  const [shaderAck, setShaderAck] = useState(false)
   const [result, setResult] = useState<CleanResult | null>(null)
   const [binConfirm, setBinConfirm] = useState(false)
   const [log, setLog] = useState<CleanLogEntry[]>([])
@@ -345,7 +350,8 @@ export function CleanerTool(): ReactNode {
 
   const openConfirm = (): void => {
     // Regenerable junk (temp, caches, dumps, shaders) is deleted for good by default; anything else keeps the Recycle Bin.
-    setMode(chosen.every((c) => c.recommendedMode === 'delete') ? 'delete' : 'recycle')
+    setMode(viaHelper || chosen.every((c) => c.recommendedMode === 'delete') ? 'delete' : 'recycle')
+    setShaderAck(false)
     setConfirm(true)
   }
 
@@ -359,7 +365,7 @@ export function CleanerTool(): ReactNode {
     let attached = false
     const r = await run(t('tools.clean.run'), async () => {
       try {
-        return await invoke('tools:cleanRun', scan.scanId, chosen.map((c) => c.id), totals.count, totals.bytes, mode)
+        return await invoke('tools:cleanRun', scan.scanId, chosen.map((c) => c.id), totals.count, totals.bytes, mode, shaderAck)
       } catch (e) {
         // A run is already going (the service's state says so): that is not a failure of this click; show it running instead.
         attached = await attach()
@@ -383,8 +389,10 @@ export function CleanerTool(): ReactNode {
   }
   const busyReason = live ? t('tools.clean.busy') : null
   const needsBin = chosen.filter((c) => c.recommendedMode === 'recycle')
+  const shaderChosen = chosen.some((c) => isShaderCategory(c.id))
+  const viaHelper = chosen.some((c) => c.access === 'helper')
 
-  const adminTotal = scan ? scan.categories.filter((c) => c.access === 'needs-admin').reduce((s, c) => s + c.bytes, 0) : 0
+  const adminTotal = scan ? scan.categories.filter((c) => c.access === 'needs-admin' || (c.access === 'helper' && !scan.helper)).reduce((s, c) => s + c.bytes, 0) : 0
   const files = (n: number): string => t('tools.files', { count: n, n: count(fmt, n) })
   const items = (n: number): string => t('tools.items', { count: n, n: count(fmt, n) })
   const tickedPart = `${files(totals.count)}, ${bytes(fmt, totals.bytes)}`
@@ -428,6 +436,7 @@ export function CleanerTool(): ReactNode {
                   key={c.id}
                   cat={c}
                   scanId={scan.scanId}
+                  helper={scan.helper}
                   checked={selected.has(c.id)}
                   onToggle={(v) =>
                     setSelected((s) => {
@@ -514,7 +523,7 @@ export function CleanerTool(): ReactNode {
           footer={
             <>
               <Button onClick={() => setConfirm(false)}>{t('tools.cancel')}</Button>
-              <Button variant="danger" onClick={() => void doClean()}>
+              <Button variant="danger" disabled={shaderChosen && !shaderAck} onClick={() => void doClean()}>
                 {mode === 'delete' ? t('tools.confirm.delete', { files: chosenFiles }) : t('tools.confirm.move', { files: chosenFiles })}
               </Button>
             </>
@@ -532,13 +541,14 @@ export function CleanerTool(): ReactNode {
                 </span>
               </label>
               <label className="tools-mode-opt">
-                <input type="radio" name="clean-mode" checked={mode === 'recycle'} onChange={() => setMode('recycle')} />
+                <input type="radio" name="clean-mode" checked={mode === 'recycle'} disabled={viaHelper} onChange={() => setMode('recycle')} />
                 <span>
                   <strong>{t('tools.confirm.moveOpt')}</strong> {t('tools.confirm.moveOptHint')}
                   <span className="small muted tools-mode-why">{t('tools.confirm.moveWhy')}</span>
                 </span>
               </label>
             </fieldset>
+            {viaHelper && <p className="small muted">{t('tools.confirm.helperForGood')}</p>}
             {needsBin.length > 0 && <p className="small muted">{t('tools.confirm.needsBin', { places: needsBin.map((c) => c.label).join(', ') })}</p>}
             <p className="small muted" data-testid="clean-mode-effect">
               {mode === 'delete'
@@ -548,7 +558,14 @@ export function CleanerTool(): ReactNode {
                   : t('tools.confirm.effectMixed', { moved: files(totals.count - totals.permCount), big: files(totals.permCount), bigSize: bytes(fmt, totals.permBytes) })}
               {mode === 'recycle' && ` ${t('tools.confirm.effectFallback')}`} {t('tools.confirm.effectInUse')} {t('tools.confirm.effectCancel')}
             </p>
-            {chosen.some((c) => c.id.startsWith('shader-')) && <p className="small muted">{t('tools.confirm.shader')}</p>}
+            {shaderChosen && (
+              <Notice tone="warn" title={t('tools.confirm.shaderTitle')}>
+                <div className="stack tight">
+                  <span>{t('tools.confirm.shader')}</span>
+                  <CheckRow label={t('tools.confirm.shaderAck')} checked={shaderAck} onChange={setShaderAck} />
+                </div>
+              </Notice>
+            )}
           </div>
         </Modal>
       )}

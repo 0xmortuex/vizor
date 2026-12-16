@@ -62,7 +62,7 @@ import { appReports, coreReports, HotkeyRegistry, obsReports, parseSimulatedTake
 import { registerIpc, type IpcHandlers } from './ipc'
 import { installUnhandledRejectionReporter } from './unhandled'
 import { InvalidDataFileError, readJsonFile, removeFile, writeJsonFile } from './json-file'
-import { realDetectFs } from './library/detect'
+import { realDetectFs, steamLibraryFolders } from './library/detect'
 import { fixtureDetectContext } from './library/fixture'
 import { LibraryService } from './library/service'
 import { readSteamPathFromRegistry } from './library/steam-registry'
@@ -2186,6 +2186,12 @@ export async function startApp(): Promise<void> {
     memory: { readProcesses, readMemoryInfo, emptyWorkingSet },
     // The space viewer reads a whole NTFS drive from its file table through the admin helper when it can (tools/mft/client.ts).
     diskIndex: (drive, opts) => readDiskIndex(helper, drive, opts),
+    // shadercache: begin (Steam's shadercache folders; NV_Cache through the admin helper, which re-checks every path)
+    steamLibraries: async () => steamLibraryFolders({ fs: realDetectFs, env: process.env, steamPathFromRegistry: await readSteamPathFromRegistry() }),
+    cleanHelper: safeMode
+      ? undefined
+      : { available: () => helper.isConnected(), delete: async (paths) => (await helper.request({ type: 'cleaner.nvCacheDelete', paths }, 60_000)).rows },
+    // shadercache: end
     log: (line) => helperLog.info(line)
   })
   // tools: end (service)

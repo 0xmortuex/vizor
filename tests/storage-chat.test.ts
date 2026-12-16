@@ -93,6 +93,7 @@ const CLEANER: CleanScanResult = {
   scanId: 'scan-1',
   at: 1,
   excludedOwnFolder: null,
+  helper: false,
   recycleBin: { ok: true, bytes: 2 * GB, items: 40 },
   categories: [
     { id: 'user-temp-old', label: 'Old user temporary files', description: '', note: null, access: 'user', selectedByDefault: true, recommendedMode: 'delete', fileCount: 120, bytes: 300 * MB, permanentCount: 0, permanentBytes: 0, unreadable: 0, notListed: 0, roots: [], problem: null },

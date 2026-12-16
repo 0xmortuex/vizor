@@ -14,7 +14,7 @@ export function createToolsHandlers(tools: ToolsService): ToolsHandlers {
     'tools:cleanCancel': () => tools.cleanCancel(),
     'tools:cleanFiles': (scanId, id) => tools.cleanFiles(scanId, id),
     'tools:cleanState': () => tools.cleanState(),
-    'tools:cleanRun': (scanId, ids, count, bytes, mode) => tools.cleanRun(scanId, ids, count, bytes, mode),
+    'tools:cleanRun': (scanId, ids, count, bytes, mode, shaderAck) => tools.cleanRun(scanId, ids, count, bytes, mode, shaderAck),
     'tools:cleanLog': () => tools.cleanLog(),
     'tools:recycleEmpty': () => tools.emptyRecycleBin(),
     'tools:spaceDrives': () => tools.spaceDrives(),

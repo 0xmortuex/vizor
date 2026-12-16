@@ -110,7 +110,8 @@ export interface CleanerCandidate {
   label: string
   bytes: number
   files: number
-  access: 'user' | 'needs-admin'
+  /** Anything but 'user' (admin-only, or the admin helper's) cannot be cleared from the storage chat. */
+  access: 'user' | 'needs-admin' | 'helper'
   /** The cleaner's own words for why it is safe to clear (its note), or null. */
   note: string | null
 }

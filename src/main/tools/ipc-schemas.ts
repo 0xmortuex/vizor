@@ -1,7 +1,7 @@
 /** Argument validation for the tools:* IPC channels (merged into ipcArgSchemas by ipc-validation.ts). */
 import { z } from 'zod'
 import type { InvokeMap, ToolsChannel } from '../../shared/ipc'
-import { CLEAN_CATEGORY_IDS, CLEAN_MODES, LAUNCHER_IDS } from '../../shared/tools'
+import { CLEAN_CATEGORY_IDS, CLEAN_MODES, LAUNCHER_IDS, isShaderCategory } from '../../shared/tools'
 import { MAX_TRIM_ITEMS } from './memory'
 
 const none = z.tuple([])
@@ -21,8 +21,10 @@ export const toolsIpcArgSchemas: { [C in ToolsChannel]: z.ZodType<InvokeMap[C]['
     z.array(category).min(1).max(CLEAN_CATEGORY_IDS.length).refine((a) => new Set(a).size === a.length, 'a category was listed twice'),
     z.number().int().nonnegative(),
     z.number().int().nonnegative(),
-    z.enum(CLEAN_MODES)
-  ]),
+    z.enum(CLEAN_MODES),
+    // "I understand games rebuild these and may stutter at first": required for every run that cleans a shader cache
+    z.boolean()
+  ]).refine(([, ids, , , , shaderAck]) => shaderAck || !ids.some(isShaderCategory), 'a shader cache was ticked without the acknowledgement'),
   'tools:cleanLog': none,
   'tools:recycleEmpty': none,
   'tools:spaceDrives': none,
