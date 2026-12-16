@@ -17,6 +17,8 @@ export const doctor = {
   "fix.openCoreIsolation": "Open Core isolation", // uxfix
   "fix.openDriver": "Driver options", // driververdict
   "fix.turnOffAccel": "Turn off", // mouseaccel
+  "fix.openWindowsSecurity": "Open Windows Security", // guard
+  "fix.allowGame": "Allow this game", // guard
   'status.info': 'INFO', // uxfix
   'page.infoMore': 'Show details', // uxfix
   'page.source': 'Source (Debug):', // uxfix
@@ -120,6 +122,16 @@ export const doctor = {
   // src/main/doctor/checks.ts
   'checks.gameModeParse': 'The Game Mode registry value could not be read from the answer of reg.exe.',
   'checks.unreadable': 'Could not be read: {error}',
+  // guard: begin (Windows Security rows; src/main/guard/read.ts)
+  'guard.rtpTitle': 'Real-time virus protection is off',
+  'guard.rtpDetail': 'Windows Security is not checking new files. Malware like remote-access tools gets in this way.',
+  'guard.rtpTodo': 'Press Open Windows Security and turn Real-time protection on under Virus & threat protection settings. Windows asks for permission; Vizor changes nothing itself.',
+  'guard.rtpUnreadTitle': 'Virus protection could not be checked',
+  'guard.cfaTitle': 'Ransomware protection stopped {game} from saving',
+  'guard.cfaDetail': '{when} · {folder}. Your progress may not be saved.',
+  'guard.cfaTodo': 'Press Allow this game, then Add an allowed app › Recently blocked apps and pick {exe}. Windows asks for permission; Vizor changes nothing itself.',
+  'guard.cfaUnreadTitle': 'Ransomware protection blocks could not be read',
+  // guard: end
   'checks.listMore': { one: '{items} and {count} more', other: '{items} and {count} more' },
   'checks.runAgain': 'Run the check again.',
   'checks.unknown': 'unknown',

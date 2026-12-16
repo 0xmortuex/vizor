@@ -5,6 +5,7 @@
  */
 import type { CheckStatus, DoctorCheck } from './doctor'
 import type { NavPageId } from './nav'
+import type { GuardPage } from './guard' // guard
 
 export type DoctorVerdict = 'good' | 'look' | 'fix'
 
@@ -24,7 +25,7 @@ export function checksToFix(checks: readonly DoctorCheck[]): DoctorCheck[] {
 export type ToolsTabId = 'cleaner' | 'space' | 'memory' | 'startup' | 'saferun'
 
 /** The label is a `doctor.fix.<label>` key. */
-export type FixLabel = 'openHelper' | 'openHotkeys' | 'openAudio' | 'openBypass' | 'openOverlay' | 'openBackup' | 'openBoost' | 'openCleaner' | 'openGames' | 'openCoreIsolation' | 'openDriver' | 'turnOffAccel' // uxfix; driververdict; mouseaccel
+export type FixLabel = 'openHelper' | 'openHotkeys' | 'openAudio' | 'openBypass' | 'openOverlay' | 'openBackup' | 'openBoost' | 'openCleaner' | 'openGames' | 'openCoreIsolation' | 'openDriver' | 'turnOffAccel' | 'openWindowsSecurity' | 'allowGame' // uxfix; driververdict; mouseaccel; guard
 
 export type DoctorFix =
   /** An installer card (components/DependencyCard) shown under the row. */
@@ -35,6 +36,8 @@ export type DoctorFix =
   | { kind: 'core-isolation'; label: 'openCoreIsolation' }
   /** mouseaccel: Vizor turns Windows' mouse acceleration off itself (undone in Doctor › History). */
   | { kind: 'mouse-accel'; label: 'turnOffAccel' }
+  /** guard: a Windows Security page (opened, never changed), with a "Check again" next to it. */
+  | { kind: 'windows-security'; page: GuardPage; label: 'openWindowsSecurity' | 'allowGame' }
   /** planc step 5: done outside Vizor (a tool to close, a Windows or firmware setting); the page shows a disabled fix and why. */
   | { kind: 'outside' }
 
@@ -62,6 +65,8 @@ export function doctorFix(check: Pick<DoctorCheck, 'id' | 'group' | 'status'>): 
       return { kind: 'outside' }
     case 'mouse-accel': // mouseaccel
       return { kind: 'mouse-accel', label: 'turnOffAccel' }
+    case 'guard-rtp': // guard
+      return { kind: 'windows-security', page: 'threat', label: 'openWindowsSecurity' }
     case 'disk-space':
       return { kind: 'open', page: 'tools', toolsTab: 'cleaner', label: 'openCleaner' }
     // uxfix: begin (the anti-cheat rows: a button only where one helps)
@@ -74,6 +79,7 @@ export function doctorFix(check: Pick<DoctorCheck, 'id' | 'group' | 'status'>): 
   // the other anti-cheat rows are fixed outside Vizor (a tool to close, a Windows or firmware setting): the "What to do" says where
   if (check.id.startsWith('acgate-')) return { kind: 'outside' }
   // uxfix: end
+  if (check.id.startsWith('guard-cfa:')) return { kind: 'windows-security', page: 'allowApp', label: 'allowGame' } // guard: a game was blocked
   switch (check.group) {
     case 'bypass':
       return { kind: 'open', page: 'bypass', label: 'openBypass' }

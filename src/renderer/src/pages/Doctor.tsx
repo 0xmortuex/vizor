@@ -107,6 +107,13 @@ function CheckRow({ check, onRecheck }: { check: DoctorCheck; onRecheck: () => P
             <AsyncButton size="small" icon={RefreshCw} onRun={onRecheck}>{t('doctor.page.checkAgain')}</AsyncButton>
           </>
         )}
+        {/* guard: Windows Security's page is opened, never changed; Windows asks for any change itself */}
+        {fix?.kind === 'windows-security' && (
+          <>
+            <AsyncButton size="small" variant="primary" onRun={() => run(t(`doctor.fix.${fix.label}`), () => invoke('guard:open', fix.page))}>{t(`doctor.fix.${fix.label}`)}</AsyncButton>
+            <AsyncButton size="small" icon={RefreshCw} onRun={onRecheck}>{t('doctor.page.checkAgain')}</AsyncButton>
+          </>
+        )}
         {/* mouseaccel: Vizor turns it off itself (journal first), then the checks run again */}
         {fix?.kind === 'mouse-accel' && (
           <AsyncButton size="small" variant="primary" onRun={() => run(t('mousecheck.accel.run'), async () => {

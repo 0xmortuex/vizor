@@ -1428,6 +1428,12 @@ export interface InvokeMap {
   'temptrend:get': { args: []; result: import('./temptrend').TempMonth[] }
 }
 // temptrend: end (types)
+// guard: begin (types; Doctor's Windows Security rows)
+export interface InvokeMap {
+  /** Open a Windows Security page (src/shared/guard.ts); Windows does any change with its own prompt. */
+  'guard:open': { args: [import('./guard').GuardPage]; result: void }
+}
+// guard: end (types)
 
 // dashwarn: begin (types; the bypass starts while Roblox or Discord runs, src/shared/bypass-auto.ts)
 import type { BypassAutoPatch, BypassAutoState } from './bypass-auto'
@@ -1991,6 +1997,7 @@ export const INVOKE_CHANNELS = [
   ...MOUSECHECK_INVOKE_CHANNELS, // mousecheck: registered here
   ...SHADERDRIVER_INVOKE_CHANNELS, // shaderdriver: registered here
   'temptrend:get', // temptrend
+  'guard:open', // guard
   ...BYPASSAUTO_INVOKE_CHANNELS, // dashwarn: registered here
   ...PIVOTTOOLS_INVOKE_CHANNELS, // pivottools: registered here
   // sounds: begin
