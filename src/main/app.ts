@@ -376,6 +376,8 @@ import { ENDPOINT_SCAN_SCRIPT, fixtureScan, parseEndpointScan } from './micdoc/e
 import { MouseCheckService } from './mousecheck/service'
 import { createMouseCheckHandlers } from './mousecheck/handlers'
 import { MOUSECHECK_FILE } from '../shared/mousecheck'
+import { TEMPTREND_FILE, TEMPTREND_SAMPLE_MS } from '../shared/temptrend' // temptrend
+import { TempTrendService } from './temptrend/service' // temptrend
 // mousecheck: end (imports)
 // shaderdriver: begin (imports)
 import { ShaderDriverService } from './shaderdriver/service'
@@ -918,12 +920,14 @@ export async function startApp(): Promise<void> {
   )
   let metricsTimer: NodeJS.Timeout | null = null
   let reading = false
+  let overlaySensors: Awaited<ReturnType<SensorReader['read']>> | null = null // temptrend
   const pushMetrics = async (): Promise<void> => {
     if (reading || !overlayWindow) return
     reading = true
     try {
       let sensorsNow = await sensors.read()
       if (throttleFixture) sensorsNow = throttleFixtureReading(throttleTick++, sensorsNow) // throttle: safe-mode demo only
+      overlaySensors = sensorsNow // temptrend: the monthly temperatures use this reading while the overlay is shown
       const first = ping.data()[0]
       const fps = controller.currentFps()
       // extras: begin (the frame-time graph and the session summary's load averages)
@@ -992,6 +996,39 @@ export async function startApp(): Promise<void> {
       reading = false
     }
   }
+  // temptrend: begin (one reading every 30 s while a tracked game runs. With the overlay shown its last reading is
+  // used, never a second read; otherwise the overlay's reader is read, and stopped again once no game runs.
+  // Safe mode reads nothing: a temp-trend.json placed in the data folder stands in.)
+  const tempTrend = new TempTrendService({
+    filePath: path.join(dataDir, TEMPTREND_FILE),
+    read: async () => {
+      let r = metricsTimer ? overlaySensors : null
+      if (!metricsTimer && !reading) {
+        reading = true // the overlay's read waits a second instead of running alongside
+        try {
+          r = await sensors.read()
+        } finally {
+          reading = false
+        }
+      }
+      return { gpuLoad: r?.gpuLoad.value ?? null, gpuTemp: r?.gpuTemp.value ?? null, cpuLoad: r?.cpuLoad.value ?? null, cpuTemp: r?.cpuTemp.value ?? null }
+    },
+    now: () => new Date(),
+    report: (message) => controller.reportError(message)
+  })
+  if (!safeMode) {
+    let sampling = false
+    setInterval(() => {
+      if (controller.runningGames().some((g) => g.pids.length > 0)) {
+        sampling = true
+        void tempTrend.tick()
+      } else if (sampling) {
+        sampling = false
+        if (!metricsTimer) sensors.stop() // the counter processes end with the game, as when the overlay is hidden
+      }
+    }, TEMPTREND_SAMPLE_MS).unref()
+  }
+  // temptrend: end
   const displayLabel = (d: Electron.Display): string => {
     const all = screen.getAllDisplays()
     const primary = screen.getPrimaryDisplay().id
@@ -2702,6 +2739,7 @@ export async function startApp(): Promise<void> {
       mouseCheck: () => mouseCheck.doctorCheck(), // mousecheck
       driverVerdict: () => driverVerdictCheck(t, driverVerdict(sessionsService.snapshot().sessions)), // driververdict: only when a game got clearly slower or faster
       padCheck: () => mouseCheck.padDoctorCheck(), // mousecheck: the controller test
+      tempTrend: () => tempTrend.doctorCheck(), // temptrend: only when a part runs 8 °C hotter than 3 months before
       ...(dataMove ? { dataFolder: () => dataDirCheck(dataMove) } : {}), // rename
       autoBackup: () => autoBackup.doctorCheck(), // autobackup
       freeSpace: () => {
@@ -4041,6 +4079,7 @@ export async function startApp(): Promise<void> {
     'i18n:get': () => mainLanguage(),
     'app:info': () => ({ appName: APP_NAME, version: app.getVersion(), safeMode, dataDir, isDev: !app.isPackaged }),
     'app:selfUsage': () => selfUsage.read(), // light
+    'temptrend:get': () => tempTrend.months(), // temptrend
     'window:minimize': () => mainWindow?.minimize(),
     'window:toggleMaximize': () => {
       if (!mainWindow) return

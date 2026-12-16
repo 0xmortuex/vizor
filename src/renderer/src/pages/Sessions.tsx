@@ -28,6 +28,7 @@ import { PlayDiary } from '../components/PlayDiary' // diary
 import { WhatChanged } from '../components/WhatChanged' // regress
 import { CulpritLeaderboard } from '../components/CulpritLeaderboard' // leaderboard
 import { DriverVerdictCard } from '../components/DriverVerdictCard' // driververdict
+import { TempTrendCard } from '../components/TempTrendCard' // temptrend
 import { invoke } from '../api'
 import { useLagLive, useSessions } from '../hooks'
 import { useApp, useNow } from '../state'
@@ -556,6 +557,7 @@ export function SessionsPage(): ReactNode {
               <div className="lyt-stack">
                 <CulpritLeaderboard sessions={snapshot.sessions} /> {/* leaderboard */}
                 <DriverVerdictCard sessions={snapshot.sessions} /> {/* driververdict: Driver B */}
+                <TempTrendCard refreshKey={`${snapshot.sessions.length}:${snapshot.active.length}`} /> {/* temptrend: Temp B */}
                 {totals.length > 0 && <WhatChanged games={totals.map((g) => ({ id: g.gameId, name: g.gameName }))} initialGameId={gameId} refreshKey={`${snapshot.sessions.length}:${snapshot.active.length}`} />} {/* regress */}
                 <Level min="advanced"><RunCardsPanel sessions={snapshot.sessions} /></Level> {/* runcard */}
               </div>

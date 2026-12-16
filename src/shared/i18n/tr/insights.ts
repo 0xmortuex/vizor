@@ -481,5 +481,19 @@ export const insights = {
   'reg.journal.advanced': 'Gelişmiş hızlandırma: {what}',
   'reg.journal.refresh': 'Yenileme hızı: {what}',
   'reg.autotune.safe': 'Otomatik ayar, bu oyun için "Güvenli hazır ayar"ı kalıcı olarak kullanmaya başladı',
-  'reg.autotune.tweak': 'Otomatik ayar, bu oyun için "{title}" ayarını kalıcı olarak kullanmaya başladı'
+  'reg.autotune.tweak': 'Otomatik ayar, bu oyun için "{title}" ayarını kalıcı olarak kullanmaya başladı',
+  'temp.title': 'Oyunlarda sıcaklık',
+  'temp.intro': 'Her parçanın oyunlarda yoğun çalışırken (%80 ve üzeri yük) aydan aya olağan sıcaklığı. Sürekli bir artış genellikle toz demektir; temizlikten sonra yeniden düşmelidir.',
+  'temp.part.gpu': 'GPU',
+  'temp.part.cpu': 'CPU',
+  'temp.c': '{c} °C',
+  'temp.few': 'Yeterli veri yok',
+  'temp.loadError': 'Sıcaklıklar okunamadı',
+  'temp.barAria': '{part}, {month}: {c} °C',
+  'temp.doc.title': '{part}’nuz {month} ayına göre {rise} °C daha sıcak çalışıyor',
+  'temp.doc.detail': 'Şu anda oyunlarda {now} °C, o zaman {then} °C; aynı yükte.',
+  'temp.doc.also': '{part}’nuz da öyle: şu anda {now} °C, {month} ayında {then} °C.',
+  'temp.doc.todo': 'Toz filtrelerini ve fanları temizleyin.',
+  'temp.files.label': 'Aylara göre sıcaklıklar',
+  'temp.files.months': 'Saklanan ay: {n}'
 } satisfies AreaTranslation<typeof en>

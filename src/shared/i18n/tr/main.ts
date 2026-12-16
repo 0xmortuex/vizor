@@ -68,6 +68,7 @@ export const main = {
   'err.overlay': 'Oyun içi gösterge: {error}',
   'err.doctorLast': 'Doktor sonucu canlı çubuk için kaydedilemedi: {error}',
   'err.overlaySensors': 'Oyun içi gösterge algılayıcıları: {error}',
+  'err.tempTrend': 'Aylara göre sıcaklıklar: {error}',
   'err.sessionHistory': 'Oturum geçmişi: {error}',
   'err.voice': 'Sesli komutlar: {error}',
   'err.startBypass': 'Bypass\'ı başlat: {error}',

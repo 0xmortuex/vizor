@@ -82,6 +82,7 @@ import { NL_FILE, NL_FILE_VERSION, nlFileSchema } from '../../shared/nlcontrol' 
 import { RECAP_FILE, RECAP_FILE_VERSION, recapFileSchema } from '../../shared/recap' // recap
 import { DEVWATCH_FILE, DEVWATCH_FILE_VERSION, devWatchFileSchema, isFixInEffect } from '../../shared/devwatch' // devwatch
 import { MOUSECHECK_FILE, MOUSECHECK_FILE_VERSION, MOUSECHECK_MIGRATIONS, mouseCheckFileSchema } from '../../shared/mousecheck' // mousecheck
+import { TEMPTREND_FILE, TEMPTREND_FILE_VERSION, tempTrendFileSchema } from '../../shared/temptrend' // temptrend
 import { SHADERDRIVER_FILE, SHADERDRIVER_FILE_VERSION, SHADERDRIVER_MIGRATIONS, shaderDriverFileSchema } from '../../shared/shaderdriver' // shaderdriver; warmup: migrations
 import { OLDAPP_FILE, OLDAPP_FILE_VERSION, oldAppFileSchema } from '../../shared/oldapp' // oldapp
 import { DRIVER_FILE, DRIVER_FILE_VERSION, driverFileSchema, shownDriverVersion } from '../../shared/driver' // driver
@@ -1006,6 +1007,19 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // shaderdriver: end
+  // temptrend: begin (version 1 is the only version so far)
+  {
+    name: TEMPTREND_FILE,
+    get label(): string {
+      return t('insights.temp.files.label')
+    },
+    required: false,
+    currentVersion: TEMPTREND_FILE_VERSION,
+    describe(_v, raw) {
+      return [t('insights.temp.files.months', { n: tempTrendFileSchema.parse(raw).months.length })]
+    }
+  },
+  // temptrend: end
   // oldapp: begin
   {
     name: OLDAPP_FILE,

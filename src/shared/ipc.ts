@@ -1396,6 +1396,12 @@ export interface InvokeMap {
 export const SHADERDRIVER_INVOKE_CHANNELS = ['shaderdriver:get', 'shaderdriver:dismiss'] as const satisfies readonly (keyof InvokeMap)[]
 export type ShaderDriverChannel = (typeof SHADERDRIVER_INVOKE_CHANNELS)[number]
 // shaderdriver: end (types)
+// temptrend: begin (types; Sessions › Insights, temperatures over the months)
+export interface InvokeMap {
+  /** The months kept in temp-trend.json, each part's median °C at high load (null = not enough data). */
+  'temptrend:get': { args: []; result: import('./temptrend').TempMonth[] }
+}
+// temptrend: end (types)
 
 // dashwarn: begin (types; the bypass starts while Roblox or Discord runs, src/shared/bypass-auto.ts)
 import type { BypassAutoPatch, BypassAutoState } from './bypass-auto'
@@ -1957,6 +1963,7 @@ export const INVOKE_CHANNELS = [
   ...MICDOC_INVOKE_CHANNELS, // micdoc: registered here
   ...MOUSECHECK_INVOKE_CHANNELS, // mousecheck: registered here
   ...SHADERDRIVER_INVOKE_CHANNELS, // shaderdriver: registered here
+  'temptrend:get', // temptrend
   ...BYPASSAUTO_INVOKE_CHANNELS, // dashwarn: registered here
   ...PIVOTTOOLS_INVOKE_CHANNELS, // pivottools: registered here
   // sounds: begin

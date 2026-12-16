@@ -116,6 +116,7 @@ const none = z.tuple([])
 export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args']> } = {
   'app:info': none,
   'app:selfUsage': none, // light
+  'temptrend:get': none, // temptrend
   'i18n:get': none,
   'window:minimize': none,
   'window:toggleMaximize': none,
