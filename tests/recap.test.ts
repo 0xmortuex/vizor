@@ -156,10 +156,10 @@ describe('recap.json', () => {
 
   it('the Dashboard shows the newest recap that was not dismissed', () => {
     let f = addRecap(addRecap(createDefaultRecapFile(), recap('cs2', 1)), recap('valorant', 2))
-    expect(recapSnapshot(f, null).latest?.gameId).toBe('valorant')
+    expect(recapSnapshot(f, null, null).latest?.gameId).toBe('valorant')
     f = dismissRecap(f, 'valorant', 'valorant-2') as typeof f
-    expect(recapSnapshot(f, null).latest?.gameId).toBe('cs2')
-    expect(recapSnapshot(f, null).games['valorant']?.[0]?.dismissed).toBe(true)
+    expect(recapSnapshot(f, null, null).latest?.gameId).toBe('cs2')
+    expect(recapSnapshot(f, null, null).games['valorant']?.[0]?.dismissed).toBe(true)
     expect(dismissRecap(f, 'valorant', 'nope')).toBeNull()
     expect(dismissRecap(f, 'nope', 'x')).toBeNull()
   })
@@ -323,7 +323,7 @@ describe('the recap service with recap.json', () => {
   function open(history: SessionRecord[] = []) {
     const notes: string[] = []
     const emitted: unknown[] = []
-    const svc = new RecapService({ filePath: path.join(dir, 'recap.json'), now: () => 1000, history: () => history, emit: (s) => emitted.push(s), notify: (title, body) => notes.push(`${title} | ${body}`), log: () => {} })
+    const svc = new RecapService({ fixedAt: () => [], filePath: path.join(dir, 'recap.json'), now: () => 1000, history: () => history, emit: (s) => emitted.push(s), notify: (title, body) => notes.push(`${title} | ${body}`), log: () => {} })
     return { svc, notes, emitted }
   }
 

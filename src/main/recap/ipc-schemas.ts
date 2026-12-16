@@ -10,5 +10,6 @@ export const recapIpcArgSchemas: { [C in RecapChannel]: z.ZodType<InvokeMap[C]['
   'recap:get': none,
   'recap:dismiss': z.tuple([key, key]),
   'recap:setSettings': z.tuple([recapSettingsSchema]),
-  'recap:resetBroken': none
+  'recap:resetBroken': none,
+  'recap:weeklySeen': none // weekly
 }

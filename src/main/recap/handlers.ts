@@ -11,6 +11,7 @@ export function createRecapHandlers(s: RecapService): RecapHandlers {
     'recap:get': () => s.snapshot(),
     'recap:dismiss': (gameId, sessionId) => s.dismiss(gameId, sessionId),
     'recap:setSettings': (settings) => s.setSettings(settings),
-    'recap:resetBroken': () => s.resetBroken()
+    'recap:resetBroken': () => s.resetBroken(),
+    'recap:weeklySeen': () => s.weeklySeen() // weekly
   }
 }

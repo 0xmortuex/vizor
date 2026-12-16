@@ -62,6 +62,8 @@ export const notifprefs = {
   'kind.drift.desc': 'Windows (often an update) or another app changed back a tweak Vizor made, or Vizor re-applied it for you.', // drift
   'kind.bypass-auto.title': 'Bypass started or stopped for Roblox or Discord', // dashwarn
   'kind.bypass-auto.desc': 'The bypass started because Roblox (or Discord) opened, or stopped after it closed (Bypass › Start automatically).', // dashwarn
+  'kind.weekly.title': 'Weekly recap', // weekly
+  'kind.weekly.desc': 'On Mondays: last week’s play time, FPS and stutter. It waits until no game is running.', // weekly
   // "Show an example" (a sample, not a real event)
   'ex.boost-ready.title': 'Example game started: boost ready',
   'ex.boost-ready.body': 'This is an example. Open Vizor and press Apply to boost the game.',
@@ -97,6 +99,8 @@ export const notifprefs = {
   'ex.drift.body': 'This is an example. Open Doctor to re-apply them or keep them as they are.', // drift
   'ex.bypass-auto.title': 'Bypass started because Roblox opened', // dashwarn
   'ex.bypass-auto.body': 'This is an example. It stops by itself after Roblox closes.', // dashwarn
+  'ex.weekly.title': 'Your week in games is ready', // weekly
+  'ex.weekly.body': 'This is an example. 11 h 20 min played last week.', // weekly
   // search
   'search.title': 'Notifications',
   'search.kw': 'notifications, toasts, windows notifications, alerts, popups, mute, quiet, turn off notifications, bell'

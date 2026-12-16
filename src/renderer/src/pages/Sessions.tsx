@@ -29,6 +29,7 @@ import { useApp, useNow } from '../state'
 import { AsyncButton, Badge, Button, Card, EmptyState, Field, Modal, Notice, Spinner } from '../components/ui'
 import { useI18n } from '../i18n'
 import './Sessions.css'
+import { WeeklyRecapCard } from './WeeklyRecapCard' // weekly
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -270,6 +271,7 @@ export function SessionsPage(): ReactNode {
         )}
       </PageHero>
       {/* phealth: end */}
+      <WeeklyRecapCard dashboard={false} /> {/* weekly: last week's recap, all week */}
 
       {/* phealth: begin (the rest in groups behind a sub-navigation) */}
       <SubNavViews

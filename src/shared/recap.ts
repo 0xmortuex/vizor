@@ -16,6 +16,7 @@ import { durationText } from './sessions-logic'
 import { buildSlowdowns, recapSlowdownsSchema, slowdownsFailureSchema, type SlowdownInputs } from './recap-slowdowns' // lagwhy; recapsafe: slowdownsFailureSchema
 import { recapObsSchema, type RecapObs } from './obs' // obs
 import { recapBoundSchema } from './bound-recap' // bound
+import type { WeeklyRecap } from './weekly-recap' // weekly
 
 export const RECAP_FILE = 'recap.json'
 export const RECAP_FILE_VERSION = 1
@@ -147,7 +148,9 @@ export const recapFileSchema = z
     version: z.literal(RECAP_FILE_VERSION),
     settings: recapSettingsSchema,
     /** Game id -> its recaps, oldest first. */
-    games: z.record(keySchema, z.array(recapSchema).min(1).max(RECAP_MAX_PER_GAME))
+    games: z.record(keySchema, z.array(recapSchema).min(1).max(RECAP_MAX_PER_GAME)),
+    /** weekly: the week (its Monday, YYYY-MM-DD) last told about in a notification and last hidden with "Got it"; absent in older files. */
+    weekly: z.object({ notified: z.iso.date().nullable(), seen: z.iso.date().nullable() }).strict().optional()
   })
   .strict()
   .refine((f) => Object.keys(f.games).length <= RECAP_MAX_GAMES, { message: `at most ${RECAP_MAX_GAMES} games` })
@@ -166,6 +169,9 @@ export interface RecapSnapshot {
   latest: Recap | null
   /** Why recap.json cannot be used (it could not be understood), or null. */
   loadError: string | null
+  /** weekly: last week's recap (null when nothing was played), and whether "Got it" hid it from the Dashboard. */
+  weekly: WeeklyRecap | null
+  weeklySeen: boolean
 }
 
 // ---- building a recap -------------------------------------------------------------------------------
@@ -262,14 +268,14 @@ export function dismissRecap(file: RecapFile, gameId: string, sessionId: string)
   return { ...file, games: { ...file.games, [gameId]: list.map((r) => (r.sessionId === sessionId ? { ...r, dismissed: true } : r)) } }
 }
 
-export function recapSnapshot(file: RecapFile, loadError: string | null): RecapSnapshot {
+export function recapSnapshot(file: RecapFile, loadError: string | null, weekly: WeeklyRecap | null): RecapSnapshot {
   const games: Record<string, Recap[]> = {}
   let latest: Recap | null = null
   for (const [id, list] of Object.entries(file.games)) {
     games[id] = [...list].reverse()
     for (const r of list) if (!r.dismissed && (latest === null || r.endedAt > latest.endedAt)) latest = r
   }
-  return { settings: file.settings, games, latest, loadError }
+  return { settings: file.settings, games, latest, loadError, weekly, weeklySeen: weekly !== null && file.weekly?.seen === weekly.week }
 }
 
 // ---- words ------------------------------------------------------------------------------------------
@@ -308,4 +314,9 @@ export function recapNotice(t: Translate, r: Recap, num: (n: number) => string):
   }
   if (r.ping && r.ping.avgMs !== null) parts.push(t('recap.notice.ping', { ms: num(Math.round(r.ping.avgMs)), count: r.ping.spikes }))
   return { title: t('recap.notice.title', { game: r.gameName }), body: parts.join(' ') }
+}
+
+/** weekly: the Windows notification that last week's recap is ready. */
+export function weeklyNotice(t: Translate, w: WeeklyRecap): { title: string; body: string } {
+  return { title: t('recap.week.notice.title'), body: t('recap.week.notice.body', { dur: durationText(t, w.playedMs) }) }
 }

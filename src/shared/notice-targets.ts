@@ -25,6 +25,7 @@ export type NoticeAbout =
   | 'kill-clip' // cs2clips: a clip of the person's own CS2 kill was saved
   | 'drift' // drift: Windows undid a tweak Vizor made (or Vizor re-applied it by itself)
   | 'bypass-auto' // dashwarn: the bypass started or stopped because Roblox / Discord opened or closed
+  | 'weekly' // weekly: last week's recap is ready (Mondays)
 
 export interface NoticeTarget {
   page: PageId
@@ -51,6 +52,7 @@ const TARGETS: Readonly<Record<NoticeAbout, { page: PageId; anchor?: string; per
   'kill-clip': { page: 'settings', anchor: 'cs2clips.card', perGame: false }, // cs2clips
   drift: { page: 'doctor', anchor: 'drift.card', perGame: false }, // drift
   'bypass-auto': { page: 'bypass', anchor: 'dashwarn.auto', perGame: false }, // dashwarn
+  weekly: { page: 'dashboard', anchor: 'recap.week', perGame: false }, // weekly
 }
 
 export const NOTICE_ABOUT = Object.keys(TARGETS) as NoticeAbout[]

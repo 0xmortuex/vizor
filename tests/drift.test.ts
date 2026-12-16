@@ -198,6 +198,7 @@ describe('DriftService', () => {
     const s = await h.svc.reapply([dns, start])
     expect(s.lastReapply).toMatchObject({ reapplied: 1, failed: 1 })
     expect(s.lastReapply?.outcomes.find((o) => o.entryId === dns)).toMatchObject({ result: 'failed', error: 'The admin helper is not connected.' })
+    expect(h.svc.fixedAt()).toEqual([s.lastReapply?.at]) // weekly: only the one that worked counts as fixed
     expect(entry(dns).status).toBe('persistent')
     const failedLine = journal.entries().find((e) => e.target === entry(dns).target && e.status === 'failed')
     expect(failedLine).toMatchObject({ failedAt: 'apply', note: 'The admin helper is not connected.' })

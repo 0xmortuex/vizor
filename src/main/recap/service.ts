@@ -14,6 +14,7 @@ import {
   recapFileSchema,
   recapNotice,
   recapSnapshot,
+  weeklyNotice, // weekly
   type Recap,
   type RecapPing, // recapsafe
   type RecapFile,
@@ -28,6 +29,7 @@ import { fmt, t } from '../i18n'
 import { VersionedStore, type VersionedFileSpec } from '../versioned-store'
 import { RecapPingTracker } from './ping-tracker'
 import { buildBoundRecap, type BoundRunData, type RecapBound } from '../../shared/bound-recap' // bound
+import { buildWeeklyRecap, lastWeekKey, type WeeklyRecap } from '../../shared/weekly-recap' // weekly
 
 /** Upgrade steps from older recap.json versions (none yet). */
 export const RECAP_MIGRATIONS: Record<number, (raw: unknown) => unknown> = {}
@@ -47,8 +49,10 @@ export interface RecapDeps {
   history: () => SessionRecord[]
   /** Tell the Dashboard. */
   emit: (snapshot: RecapSnapshot) => void
-  /** Show the Windows notification (the caller decides what safe mode does). */
-  notify: (title: string, body: string) => void
+  /** Show the Windows notification (the caller decides what safe mode does). `about`: weekly = last week's recap. */
+  notify: (title: string, body: string, about: 'recap' | 'weekly') => void
+  /** weekly: when Vizor re-applied a tweak Windows undid (ISO times, from drift.json). */
+  fixedAt: () => readonly string[]
   /**
    * lagwhy: what was recording at the end of the game (lag detective, Black Box) and the Black Box tab
    * reading, for "What slowed you down". Without it the recap has no such section.
@@ -71,8 +75,39 @@ export class RecapService {
   }
 
   snapshot(): RecapSnapshot {
-    return recapSnapshot(this.store.get(), this.store.loadError)
+    return recapSnapshot(this.store.get(), this.store.loadError, this.weekly())
   }
+
+  // weekly: begin
+  private weekly(): WeeklyRecap | null {
+    const recaps = Object.values(this.store.get().games).flat()
+    return buildWeeklyRecap(this.d.now(), this.d.history(), recaps, this.d.fixedAt())
+  }
+
+  /**
+   * Tell once that last week's recap is ready. Waits while a game runs (the caller asks again on every status
+   * change and every hour). Nothing when nothing was played last week or "Got it" already hid it.
+   */
+  weeklyCheck(playing: boolean): void {
+    if (playing) return
+    const key = lastWeekKey(this.d.now())
+    const state = this.store.get().weekly
+    if (state?.notified === key || state?.seen === key) return
+    const w = this.weekly()
+    if (w === null) return
+    this.store.update((f) => ({ ...f, weekly: { notified: key, seen: f.weekly?.seen ?? null } }))
+    const n = weeklyNotice(t, w)
+    this.d.notify(n.title, n.body, 'weekly')
+  }
+
+  /** "Got it": hide last week's recap from the Dashboard until next Monday (it stays in Sessions). */
+  weeklySeen(): RecapSnapshot {
+    const w = this.weekly()
+    if (w === null) throw new Error(t('recap.week.err.none'))
+    this.store.update((f) => ({ ...f, weekly: { notified: f.weekly?.notified ?? null, seen: w.week } }))
+    return this.changed()
+  }
+  // weekly: end
 
   private changed(): RecapSnapshot {
     const s = this.snapshot()
@@ -108,7 +143,7 @@ export class RecapService {
     this.changed()
     if (notify && this.store.get().settings.notify) {
       const n = recapNotice(t, recap, (v) => fmt().number(v))
-      this.d.notify(n.title, n.body)
+      this.d.notify(n.title, n.body, 'recap')
     }
     return recap
   }
