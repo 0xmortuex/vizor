@@ -97,6 +97,11 @@ async function waitForFrozen(meters: MicMeters[], n = 6): Promise<void> {
 
 const attempts = (logs: string[]): number => logs.filter((l) => l.startsWith('mic: still no sound from') && l.includes('; restart ')).length
 const restarts = (logs: string[]) => logs.filter((l) => l.includes('restarting the microphone stream with a fresh device list')).length
+/** A restart re-arms the watch on the first meter of the new stream: wait for it there, not for a fixed time (under load a restart outlasts any sleep, and a clock step taken before it re-arms is lost). */
+async function rearmed(s: MicService, meters: MicMeters[]): Promise<void> {
+  const n = meters.length
+  await waitFor(() => s.snapshot().status.running && meters.length >= n + 3, 5000, 'meters from the restarted stream')
+}
 
 describe('a microphone that stops delivering sound while running', () => {
   it('boot: started at app start, Windows re-creates the headset under it; restarted once, visibly, and live again', async () => {
@@ -145,21 +150,22 @@ describe('a microphone that stops delivering sound while running', () => {
   })
 
   it('a dead input (digital silence): restarted after 10 s, again 30 s later, then every 60 s, with a note', async () => {
-    const { s, logs, clock } = service(['--input-silent'])
+    const { s, logs, meters, clock } = service(['--input-silent'])
     await s.start()
-    await new Promise((r) => setTimeout(r, 150))
+    await rearmed(s, meters)
     clock.now += 10_000
-    await waitFor(() => restarts(logs) === 1, 5000, 'the first restart')
-    await new Promise((r) => setTimeout(r, 150))
+    await waitFor(() => logs.some((l) => l.includes('the microphone stream was restarted')), 5000, 'the first restart')
+    expect(restarts(logs)).toBe(1)
+    await rearmed(s, meters)
     clock.now += 20_000 // 20 s after the restart: too early for the second
-    await new Promise((r) => setTimeout(r, 150))
+    await rearmed(s, meters)
     expect(attempts(logs)).toBe(0)
     clock.now += 10_000 // 30 s after the first restart
     await waitFor(() => attempts(logs) === 1, 5000, 'the second restart')
     expect(s.snapshot().status.notice ?? '').toContain('Still no sound from')
-    await new Promise((r) => setTimeout(r, 150))
+    await rearmed(s, meters)
     clock.now += 30_000 // 30 s after the second: still too early
-    await new Promise((r) => setTimeout(r, 150))
+    await rearmed(s, meters)
     expect(attempts(logs)).toBe(1)
     clock.now += 30_000 // 60 s after the second
     await waitFor(() => attempts(logs) === 2, 5000, 'the third restart')
