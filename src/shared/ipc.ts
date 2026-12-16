@@ -954,7 +954,7 @@ export type AutoBackupChannel = (typeof AUTOBACKUP_INVOKE_CHANNELS)[number]
 // autobackup: end (types)
 
 // launch: begin (types)
-import type { LaunchPlayResult, LaunchState } from './launch'
+import type { LaunchPlayResult, LaunchState, VerifyAction } from './launch'
 
 export interface LaunchInvokeMap {
   /** Launches in progress and recent ones, and the programs picked per game (reads only). */
@@ -1604,6 +1604,10 @@ export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMa
   'sessions:export': { args: []; result: string | null }
   /** sessions.json could not be read: move it aside (never deleted) and start with an empty history. */
   'sessions:resetBroken': { args: []; result: SessionsSnapshot }
+  /** verify: the launcher's repair Vizor can open for this session's crash (sessionId); null when there is none or the crash does not call for it. */
+  'sessions:verifyTarget': { args: [string]; result: VerifyAction | null }
+  /** verify: open it (sessionId). Raises when there is none, and in safe mode. */
+  'sessions:verifyFiles': { args: [string]; result: void }
   // sessions: end
   // diary: begin
   /** The Play Diary: notes, tags, feels and the facts read when sessions started (diary.json). */
@@ -1983,6 +1987,8 @@ export const INVOKE_CHANNELS = [
   'sessions:clear',
   'sessions:export',
   'sessions:resetBroken',
+  'sessions:verifyTarget', // verify
+  'sessions:verifyFiles', // verify
   // sessions: end
   // diary: begin
   'diary:get',

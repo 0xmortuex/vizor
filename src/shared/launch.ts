@@ -52,6 +52,13 @@ export interface LaunchCommand {
   cwd: string | null
 }
 
+/** verify: how Vizor opens a launcher's own repair for a game: its verify URL, or its library page (the owner presses Verify / Repair there). */
+export interface VerifyAction {
+  launcher: 'Steam' | 'Epic Games Launcher'
+  mode: 'verify' | 'library'
+  url: string
+}
+
 export type LaunchPhase = 'preparing' | 'starting' | 'slow' | 'playing' | 'ended' | 'undone' | 'failed'
 
 export interface LaunchLogLine {

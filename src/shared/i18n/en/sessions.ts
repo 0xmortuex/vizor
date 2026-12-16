@@ -314,6 +314,15 @@ export const sessions = {
   'crash.view.since': 'all since driver {version}',
   'crash.view.gameTimes': '{game} ×{count}',
   // crash: end
+  // verify: begin
+  'verify.button': 'Verify game files',
+  'verify.run': 'Verify game files',
+  'verify.hintVerify': '{launcher} checks the game files and downloads any that are damaged.',
+  'verify.hintLibrary': 'Use Verify / Repair in {launcher}.',
+  'verify.opened': '{launcher} opened to verify the game files',
+  'verify.notice': 'It keeps crashing in its own files: verifying them may fix it. Click for details.',
+  'verify.none': "Vizor cannot open a repair for this game's launcher.",
+  // verify: end
   // vram: begin
   'vram.chip': 'VRAM full',
   'vram.full': 'Graphics memory was full for {min} min ({used} of {total} GB).',

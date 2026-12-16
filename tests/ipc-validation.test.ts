@@ -59,3 +59,15 @@ describe('trusted sender check', () => {
     expect(isTrustedSenderUrl('http://localhost:5174/', dev)).toBe(false)
   })
 })
+
+// verify: begin
+describe('verify game files IPC', () => {
+  it('takes a session id only, never a URL', () => {
+    expect(validateIpcArgs('sessions:verifyFiles', ['s-123'])).toEqual(['s-123'])
+    expect(validateIpcArgs('sessions:verifyTarget', ['s-123'])).toEqual(['s-123'])
+    expect(() => validateIpcArgs('sessions:verifyFiles', ['steam://validate/730'])).toThrow(IpcValidationError)
+    expect(() => validateIpcArgs('sessions:verifyFiles', [])).toThrow(IpcValidationError)
+    expect(() => validateIpcArgs('sessions:verifyTarget', [7])).toThrow(IpcValidationError)
+  })
+})
+// verify: end

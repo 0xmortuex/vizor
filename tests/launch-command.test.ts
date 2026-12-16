@@ -3,7 +3,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { detectInstalledGames, type DetectFs } from '../src/main/library/detect'
 import { loadPresets } from '../src/main/library/presets'
-import { buildLaunchCommand, findRiotClient, type LaunchFacts } from '../src/main/launch/command'
+import { buildLaunchCommand, findRiotClient, verifyAction, type LaunchFacts } from '../src/main/launch/command'
 import { resolveLaunch, type ResolveDeps } from '../src/main/launch/launcher'
 import { commandText } from '../src/shared/launch'
 import type { DetectedGame, DetectionResult } from '../src/shared/types'
@@ -168,3 +168,24 @@ describe('Epic detection keeps the AppName for Play', () => {
     expect(run({ DisplayName: 'Fortnite', InstallLocation: install })?.epicAppName).toBeNull()
   })
 })
+
+// verify: begin
+describe('verify game files: the launcher\'s repair', () => {
+  it('Steam: steam://validate/<appid>', () => {
+    const c = buildLaunchCommand(facts({ preset: { id: 'x', steamAppId: 1245620, platforms: ['steam'] }, detected: det({ launcher: 'steam' }) }))
+    expect(verifyAction(c)).toEqual({ launcher: 'Steam', mode: 'verify', url: 'steam://validate/1245620' })
+    expect(verifyAction(buildLaunchCommand(facts({ detected: null, unmatchedSteam: { appId: 730, name: 'CS2', installDir: 'D:\\CS2' } })))?.url).toBe('steam://validate/730')
+  })
+
+  it('Epic: its library (no verify link), the owner presses Verify there', () => {
+    const c = buildLaunchCommand(facts({ detected: det({ launcher: 'epic', epicAppName: 'Fortnite' }) }))
+    expect(verifyAction(c)).toEqual({ launcher: 'Epic Games Launcher', mode: 'library', url: 'com.epicgames.launcher://library' })
+  })
+
+  it('unknown launcher, a program in a folder, Riot, or nothing: no action', () => {
+    expect(verifyAction(null)).toBeNull()
+    expect(verifyAction(buildLaunchCommand(facts({ detected: det({ launcher: 'battle-net' }), exeInFolder: 'D:\\Games\\X\\Game.exe' })))).toBeNull()
+    expect(verifyAction(buildLaunchCommand(facts({ preset: { id: 'valorant', steamAppId: null, platforms: [] }, detected: det({ launcher: 'riot' }), riotClient: 'C:\\Riot Games\\Riot Client\\RiotClientServices.exe' })))).toBeNull()
+  })
+})
+// verify: end

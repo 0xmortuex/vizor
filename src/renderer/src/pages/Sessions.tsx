@@ -7,6 +7,8 @@ import { BarChart3, ChevronDown, ChevronRight, Clock, Gauge, Lightbulb, ListChec
 import { appliedParts, appliedShort, durationText, filterSessions, gameTotals, longestSession, type SessionFilter } from '../../../shared/sessions-logic'
 import type { SessionRecord } from '../../../shared/sessions'
 import type { VramNote } from '../../../shared/vram' // vram
+import type { VerifyAction } from '../../../shared/launch' // verify
+import { errorMessage } from '../errors' // verify
 import { SummaryBlock } from '../components/SessionSummary' // extras
 // bottleneck: begin
 import { BottleneckBody } from '../components/BottleneckCard'
@@ -89,6 +91,28 @@ function Detail({ s, onShare, openIncidentId = null }: { s: SessionRecord; onSha
   const parts = appliedParts(t, s.applied)
   const { run } = useApp() // crash
   const cause = s.crash ? crashCause(s.crash.module, s.exe) : null // crash
+  // verify: begin (main decides: a repeat in the game's own files, and a launcher with a repair Vizor can open)
+  const [verify, setVerify] = useState<VerifyAction | null>(null)
+  const [verifyError, setVerifyError] = useState<string | null>(null)
+  const ownCrash = cause?.kind === 'game'
+  useEffect(() => {
+    if (!ownCrash) return
+    let cancelled = false
+    invoke('sessions:verifyTarget', s.id).then(
+      (v) => {
+        if (cancelled) return
+        setVerify(v)
+        setVerifyError(null)
+      },
+      (err: unknown) => {
+        if (!cancelled) setVerifyError(errorMessage(err))
+      }
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [s.id, ownCrash])
+  // verify: end
   return (
     <div className="sessions-detail">
       {/* crash: begin (what Windows recorded; plain cause, one line of advice, the facts to copy) */}
@@ -103,7 +127,18 @@ function Detail({ s, onShare, openIncidentId = null }: { s: SessionRecord; onSha
             <AsyncButton size="small" onRun={() => run(t('sessions.crash.copyRun'), () => invoke('crosshair:copy', crashDetails(t, s, s.crash as NonNullable<typeof s.crash>)), t('sessions.crash.copied'))}>
               {t('sessions.crash.copy')}
             </AsyncButton>
+            {/* verify: begin */}
+            {verify && (
+              <AsyncButton size="small" variant="primary" onRun={() => run(t('sessions.verify.run'), () => invoke('sessions:verifyFiles', s.id), verify.mode === 'verify' ? t('sessions.verify.opened', { launcher: verify.launcher }) : t('sessions.verify.hintLibrary', { launcher: verify.launcher }))}>
+                {t('sessions.verify.button')}
+              </AsyncButton>
+            )}
+            {/* verify: end */}
           </div>
+          {/* verify: begin */}
+          {verify && <p className="muted small" style={{ margin: '4px 0 0' }}>{t(verify.mode === 'verify' ? 'sessions.verify.hintVerify' : 'sessions.verify.hintLibrary', { launcher: verify.launcher })}</p>}
+          {verifyError && <p className="small" role="alert" style={{ margin: '4px 0 0' }}>{verifyError}</p>}
+          {/* verify: end */}
         </Notice>
       )}
       {/* crash: end */}

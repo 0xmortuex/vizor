@@ -33,7 +33,7 @@ import { identityRamp } from '../shared/gamma-curve'
 import { crosshairToFileText, encodeShareCode, parseCrosshairFileText, parseCrosshairText } from '../shared/crosshair-codes'
 import type { Rect } from '../shared/crosshair-geometry'
 import { listCrosshairs } from '../shared/crosshair-library' // xhaircode: import
-import type { CrosshairSpec, DisplayInfo } from '../shared/schemas'
+import type { CrosshairSpec, DisplayInfo, GameProfile } from '../shared/schemas' // verify: GameProfile
 import { BypassManager } from './bypass/manager'
 import { parseBatPreset, validateWinwsArgs } from './bypass/winws-args'
 import { createRealBoostOps, createSafeModeBoostOps } from './boost/real-ops'
@@ -188,7 +188,8 @@ import { profileOwner, profilesHooks } from './profiles/hooks'
 import { LaunchService } from './launch/service'
 import { fakeLauncher as fakeGameLauncher, realLauncher as realGameLauncher, resolveLaunch } from './launch/launcher'
 import { createLaunchHandlers } from './launch/handlers'
-import { LAUNCH_FILE } from '../shared/launch'
+import { verifyAction } from './launch/command' // verify
+import { LAUNCH_FILE, type VerifyAction } from '../shared/launch' // verify: VerifyAction
 // launch: end (imports)
 import { emptyProfile, PROFILES_FILE } from '../shared/profiles' // setupshare: emptyProfile
 import { MemoryOutputDeviceBackend, outputDevicesState, PowerShellOutputDeviceBackend } from './audio/output-device' // profaudio
@@ -392,7 +393,7 @@ import { GuideService } from './guide/service' // guide: import
 import { HEARTBEAT_MS, SessionsService } from './sessions/service'
 import { readSessionContext } from './sessions/context' // regress
 import { crashFinder } from './sessions/crash-reader' // crash
-import { causeText, crashCause } from '../shared/crash' // crash
+import { causeText, crashCause, suggestVerify } from '../shared/crash' // crash; verify: suggestVerify
 import { buildRegression } from './sessions/regression' // regress
 import { ForecastService } from './forecast/service' // forecast
 import { blackBoxFacts } from '../shared/regression-facts' // forecast
@@ -1192,7 +1193,9 @@ export async function startApp(): Promise<void> {
       const cause = crashCause(rec.crash.module, rec.exe)
       const title = t('sessions.crash.notice.title', { game: rec.gameName })
       const failed = cause.kind === 'other' ? t('sessions.crash.notice.bodyModule', { module: rec.crash.module }) : t('sessions.crash.notice.body', { module: rec.crash.module, cause: causeText(t, cause) })
-      const body = firstSinceDriver ? `${failed} ${t('sessions.crash.notice.firstSince', { version: shownDriverVersion(firstSinceDriver) })}` : failed
+      const withDriver = firstSinceDriver ? `${failed} ${t('sessions.crash.notice.firstSince', { version: shownDriverVersion(firstSinceDriver) })}` : failed
+      // verify: a repeat in its own files; the click opens the session, where the button is
+      const body = suggestVerify(sessionsService.snapshot().sessions, rec, Date.now()) ? `${withDriver} ${t('sessions.verify.notice')}` : withDriver
       recordNotice('problem', title, body)
       if (safeMode) {
         // Safe mode shows nothing outside the app window.
@@ -1998,22 +2001,32 @@ export async function startApp(): Promise<void> {
   library.snapshot() // validate the shipped presets now; a bad file is skipped and logged, never fatal
 
   // launch: begin (Play: the start steps first through the controller, then the game; safe mode uses a launcher that only logs)
+  const resolveGameLaunch = (game: GameProfile, picked: string | null): ReturnType<typeof resolveLaunch> =>
+    resolveLaunch(
+      {
+        preset: (id) => library.snapshot().presets.find((p) => p.id === id) ?? null,
+        detection: () => library.detectionNow(),
+        exePathInFolder: (presetId, exe) => library.exePathInFolder(presetId, exe),
+        readText: (file) => realDetectFs.readText(file),
+        isFile: (p) => realDetectFs.isFile(p),
+        env: libraryFixture ? fixtureDetectContext(libraryFixture).env : process.env
+      },
+      game,
+      picked
+    )
+  // verify: begin (the launcher's repair for a session whose game keeps crashing in its own files; built without a picked program)
+  const verifyFor = async (sessionId: string): Promise<VerifyAction | null> => {
+    const list = sessionsService.snapshot().sessions
+    const s = list.find((x) => x.id === sessionId)
+    if (!s || !suggestVerify(list, s, Date.now())) return null
+    const game = store.get().games.find((g) => g.id === s.gameId)
+    return game ? verifyAction((await resolveGameLaunch(game, null)).command) : null
+  }
+  // verify: end
   const launchService = new LaunchService({
     filePath: path.join(dataDir, LAUNCH_FILE),
     game: (id) => store.get().games.find((g) => g.id === id) ?? null,
-    resolve: (game, picked) =>
-      resolveLaunch(
-        {
-          preset: (id) => library.snapshot().presets.find((p) => p.id === id) ?? null,
-          detection: () => library.detectionNow(),
-          exePathInFolder: (presetId, exe) => library.exePathInFolder(presetId, exe),
-          readText: (file) => realDetectFs.readText(file),
-          isFile: (p) => realDetectFs.isFile(p),
-          env: libraryFixture ? fixtureDetectContext(libraryFixture).env : process.env
-        },
-        game,
-        picked
-      ),
+    resolve: (game, picked) => resolveGameLaunch(game, picked),
     prepare: (id) => controller.prepareLaunch(id),
     undo: (id) => controller.undoPreparation(id),
     launcher: safeMode ? fakeGameLauncher((line) => helperLog.info(line)) : realGameLauncher((url) => shell.openExternal(url)),
@@ -4310,6 +4323,15 @@ export async function startApp(): Promise<void> {
     'sessions:clear': () => sessionsService.clear(),
     'sessions:export': () => sessionsService.exportCsv(),
     'sessions:resetBroken': () => sessionsService.resetBroken(),
+    // verify: begin
+    'sessions:verifyTarget': (sessionId) => verifyFor(sessionId),
+    'sessions:verifyFiles': async (sessionId) => {
+      if (safeMode) throw new Error(t('main.safe.nothingOpened'))
+      const action = await verifyFor(sessionId)
+      if (!action) throw new Error(t('sessions.verify.none'))
+      await shell.openExternal(action.url)
+    },
+    // verify: end
     // diary: begin
     'diary:get': () => diary.snapshot(),
     'diary:set': (edit) => diary.set(edit),

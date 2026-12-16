@@ -200,6 +200,14 @@ export function groupCrashes(sessions: readonly SessionRecord[], now: number): C
   return out.sort((a, b) => b.count - a.count || Date.parse(b.last) - Date.parse(a.last))
 }
 
+// verify: begin
+/** "Verify game files" is offered: this crash is the game's own, and that game crashed in its own files twice or more in the last 30 days (this one counted). */
+export function suggestVerify(sessions: readonly SessionRecord[], s: SessionRecord, now: number): boolean {
+  const ownRecent = (x: SessionRecord): boolean => !!x.crash && now - Date.parse(x.crash.at) <= CRASH_RECENT_MS && crashCause(x.crash.module, x.exe).kind === 'game'
+  return ownRecent(s) && sessions.filter((x) => x.gameId === s.gameId && ownRecent(x)).length >= 2
+}
+// verify: end
+
 /** "Copy details": the plain facts, for a forum post or a support ticket. */
 export function crashDetails(t: Translate, s: SessionRecord, crash: CrashInfo): string {
   const cause = crashCause(crash.module, s.exe)

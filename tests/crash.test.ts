@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { causeAdvice, causeText, crashCause, crashFromEvent, groupCrashes, newDriverFor, pickCrash, type CrashInfo, type RawCrashEvent } from '../src/shared/crash'
+import { causeAdvice, causeText, crashCause, crashFromEvent, groupCrashes, newDriverFor, pickCrash, suggestVerify, type CrashInfo, type RawCrashEvent } from '../src/shared/crash'
 import { i18nFor } from '../src/shared/i18n'
 import { emptyApplied, sessionSchema, type SessionRecord } from '../src/shared/sessions'
 import { crashFinder, findCrash, parseCrashEvents } from '../src/main/sessions/crash-reader'
@@ -228,3 +228,28 @@ describe('the session keeps the crash (sessions.json version 6)', () => {
     expect(sessionSchema.safeParse({ ...session('a'), crash: { ...crash('x.dll'), dump: 'C:\\x.dmp' } }).success).toBe(false)
   })
 })
+
+// verify: begin
+describe('verify game files: offered after 2+ crashes in the game\'s own files in 30 days', () => {
+  const now = Date.parse('2026-12-17T00:00:00.000Z')
+  const own = (id: string, at: string, over: Partial<SessionRecord> = {}): SessionRecord => session(id, { gameId: 'elden', gameName: 'Elden Ring', exe: 'eldenring.exe', crash: crash('eldenring.exe', at), ...over })
+
+  it('the second own-files crash of the game within 30 days', () => {
+    const a = own('a', '2026-12-16T20:00:00.000Z')
+    const b = own('b', '2026-12-01T20:00:00.000Z')
+    expect(suggestVerify([a, b], a, now)).toBe(true)
+    expect(suggestVerify([a, b], b, now)).toBe(true)
+  })
+
+  it('not for one crash, one older than 30 days, another game, or another cause', () => {
+    const a = own('a', '2026-12-16T20:00:00.000Z')
+    expect(suggestVerify([a], a, now)).toBe(false)
+    expect(suggestVerify([a, own('old', '2026-11-01T20:00:00.000Z')], a, now)).toBe(false)
+    expect(suggestVerify([a, own('other', '2026-12-10T20:00:00.000Z', { gameId: 'cs2', exe: 'cs2.exe', crash: crash('cs2.exe', '2026-12-10T20:00:00.000Z') })], a, now)).toBe(false)
+    const gpu = own('gpu', '2026-12-10T20:00:00.000Z', { crash: crash('nvwgf2umx.dll', '2026-12-10T20:00:00.000Z') })
+    expect(suggestVerify([a, gpu], a, now)).toBe(false)
+    expect(suggestVerify([a, own('b', '2026-12-10T20:00:00.000Z'), gpu], gpu, now)).toBe(false)
+    expect(suggestVerify([a, own('b', '2026-12-10T20:00:00.000Z')], session('none'), now)).toBe(false)
+  })
+})
+// verify: end

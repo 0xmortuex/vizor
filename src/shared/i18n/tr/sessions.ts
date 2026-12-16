@@ -312,6 +312,15 @@ export const sessions = {
   'crash.view.since': 'tümü {version} sürücüsünden bu yana',
   'crash.view.gameTimes': '{game} ×{count}',
   // crash: end
+  // verify: begin
+  'verify.button': 'Oyun dosyalarını doğrula',
+  'verify.run': 'Oyun dosyalarını doğrula',
+  'verify.hintVerify': '{launcher} oyun dosyalarını denetler ve bozuk olanları yeniden indirir.',
+  'verify.hintLibrary': '{launcher} içinde Doğrula / Onar seçeneğini kullanın.',
+  'verify.opened': '{launcher}, oyun dosyalarını doğrulamak için açıldı',
+  'verify.notice': 'Kendi dosyalarında çökmeye devam ediyor: dosyaları doğrulamak sorunu çözebilir. Ayrıntılar için tıklayın.',
+  'verify.none': 'Vizor bu oyunun başlatıcısında onarımı açamıyor.',
+  // verify: end
   // vram: begin
   'vram.chip': 'VRAM dolu',
   'vram.full': 'Ekran kartı belleği {min} dk boyunca doluydu ({used} / {total} GB).',

@@ -8,7 +8,7 @@
 import path from 'node:path'
 import type { GamePreset } from '../../shared/preset-schema'
 import type { DetectedGame, UnmatchedSteamApp } from '../../shared/types'
-import type { LaunchCommand } from '../../shared/launch'
+import type { LaunchCommand, VerifyAction } from '../../shared/launch'
 
 const win = path.win32
 
@@ -65,6 +65,19 @@ export function buildLaunchCommand(f: LaunchFacts): LaunchCommand | null {
   if (f.exeInFolder) return exeCommand(f.exeInFolder, 'install-folder')
   return null
 }
+
+// verify: begin
+/**
+ * The launcher's own repair for the game the command starts (build it without a picked program). Steam has a
+ * verify URL; the Epic Games Launcher has none, so its library opens. Anything else: null (no button).
+ */
+export function verifyAction(c: LaunchCommand | null): VerifyAction | null {
+  const steam = c?.method === 'steam' ? /^steam:\/\/rungameid\/(\d+)$/.exec(c.target) : null
+  if (steam) return { launcher: 'Steam', mode: 'verify', url: `steam://validate/${steam[1]}` }
+  if (c?.method === 'epic') return { launcher: 'Epic Games Launcher', mode: 'library', url: 'com.epicgames.launcher://library' }
+  return null
+}
+// verify: end
 
 /**
  * Where the Riot Client is: RiotClientInstalls.json (only its install paths are read), then the

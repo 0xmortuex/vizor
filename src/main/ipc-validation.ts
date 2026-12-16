@@ -312,6 +312,8 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   'sessions:clear': none,
   'sessions:export': none,
   'sessions:resetBroken': none,
+  'sessions:verifyTarget': z.tuple([idSchema]), // verify
+  'sessions:verifyFiles': z.tuple([idSchema]), // verify
   // diary: begin
   'diary:get': none,
   'diary:set': z.tuple([diaryEditSchema]),
