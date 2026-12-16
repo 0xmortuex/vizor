@@ -12,6 +12,7 @@ import { errorMessage, invoke, on } from './api'
 import { useI18n, useT } from './i18n'
 import { applyAppearance } from './appearance'
 import { revealAnchor } from './search/highlight' // uxfix
+import { requestSessionFocus } from './session-nav' // crash
 import type { NavPageId, PageId } from '../../shared/nav'
 
 // audio: 'audio' is the page. 'microphone' and 'sounds' are the ids that existed before it: go()/navigate send them to the
@@ -104,6 +105,7 @@ export function AppProvider({ children }: { children: (ready: boolean) => ReactN
     () =>
       on('navigate', (n) => {
         open(n.page, n.gameId)
+        if (n.sessionId) requestSessionFocus({ sessionId: n.sessionId, incidentId: null, section: null }) // crash: a crash notification opens its session
         if (n.anchor) revealAnchor(n.anchor, t('ui.notice.anchorMissing', { page: t(`shell.nav.${(resolveAudioPage(n.page)?.page ?? n.page) as NavPageId}`) })).catch((err: unknown) => pushToast('error', errorMessage(err)))
       }),
     [open, t, pushToast]

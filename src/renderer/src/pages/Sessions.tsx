@@ -15,7 +15,7 @@ import { LagSettingsCard } from '../components/LagPanels' // lag
 // blackbox: begin
 import { BlackBoxTimeline } from '../components/BlackBoxTimeline'
 import { requestDoctorHistory } from '../restore-nav'
-import { takeSessionFocus } from '../session-nav' // lagwhy
+import { onSessionFocus, takeSessionFocus } from '../session-nav' // lagwhy; crash: onSessionFocus
 // blackbox: end
 import { ThrottleBody } from '../components/ThrottleCard' // throttle
 import { RunCardShare } from '../components/RunCardShare' // runcard
@@ -30,6 +30,7 @@ import { AsyncButton, Badge, Button, Card, EmptyState, Field, Modal, Notice, Spi
 import { useI18n } from '../i18n'
 import './Sessions.css'
 import { WeeklyRecapCard } from './WeeklyRecapCard' // weekly
+import { causeAdvice, causeText, crashCause, crashDetails } from '../../../shared/crash' // crash
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -65,8 +66,26 @@ function Detail({ s, onShare, openIncidentId = null }: { s: SessionRecord; onSha
   const { t, locale } = useI18n()
   const when = (iso: string): string => whenIn(locale, iso)
   const parts = appliedParts(t, s.applied)
+  const { run } = useApp() // crash
+  const cause = s.crash ? crashCause(s.crash.module, s.exe) : null // crash
   return (
     <div className="sessions-detail">
+      {/* crash: begin (what Windows recorded; plain cause, one line of advice, the facts to copy) */}
+      {s.crash && cause && (
+        <Notice tone="danger" title={t('sessions.crash.failedIn', { module: s.crash.module })}>
+          <p style={{ margin: 0 }}>
+            {cause.kind === 'other' ? '' : `${causeText(t, cause)}. `}
+            {causeAdvice(t, cause, s.crash.newDriver)}
+          </p>
+          {s.crash.code && <p className="muted mono" style={{ margin: '4px 0 0' }}>{t('sessions.crash.code', { code: s.crash.code })}</p>}
+          <div className="btn-row" style={{ marginTop: 8 }}>
+            <AsyncButton size="small" onRun={() => run(t('sessions.crash.copyRun'), () => invoke('crosshair:copy', crashDetails(t, s, s.crash as NonNullable<typeof s.crash>)), t('sessions.crash.copied'))}>
+              {t('sessions.crash.copy')}
+            </AsyncButton>
+          </div>
+        </Notice>
+      )}
+      {/* crash: end */}
       <dl className="kv">
         <dt>{t('sessions.started')}</dt>
         <dd>{when(s.startedAt)}</dd>
@@ -160,12 +179,16 @@ export function SessionsPage(): ReactNode {
   const [focusIncident, setFocusIncident] = useState<string | null>(null)
   useEffect(() => {
     if (!snapshot) return
-    const f = takeSessionFocus()
-    if (!f) return
-    showSession(f.sessionId)
-    setFocusIncident(f.incidentId)
-    const target = f.incidentId !== null ? `lag-inc-${f.incidentId}` : f.section === 'throttle' ? `sess-throttle-${f.sessionId}` : null
-    if (target !== null) window.setTimeout(() => document.getElementById(target)?.scrollIntoView({ block: 'center' }), 120)
+    const apply = (): void => {
+      const f = takeSessionFocus()
+      if (!f) return
+      showSession(f.sessionId)
+      setFocusIncident(f.incidentId)
+      const target = f.incidentId !== null ? `lag-inc-${f.incidentId}` : f.section === 'throttle' ? `sess-throttle-${f.sessionId}` : null
+      if (target !== null) window.setTimeout(() => document.getElementById(target)?.scrollIntoView({ block: 'center' }), 120)
+    }
+    apply()
+    return onSessionFocus(apply) // crash: a request made while this page is open (a crash notification's click)
     // showSession is recreated each render; the request is one-shot, so only the snapshot matters here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snapshot])
@@ -427,6 +450,7 @@ export function SessionsPage(): ReactNode {
                             <span className="sessions-when muted small">{when(s.startedAt)}</span>
                             <span className="sessions-dur mono">{durationText(t, s.durationMs)}</span>
                             <span className="sessions-on muted small">{parts.length === 0 ? t('sessions.nothingApplied') : appliedShort(t, s.applied).join(', ')}</span>
+                            {s.crash && <Badge tone="danger">{t('sessions.crash.chip')}</Badge>} {/* crash */}
                             {s.incidents && s.incidents.length > 0 && <Badge tone="warn">{t('sessions.lagEvents', { count: s.incidents.length })}</Badge>} {/* lag */}
                             <RestoreBadge s={s} />
                           </button>

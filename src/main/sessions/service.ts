@@ -29,6 +29,7 @@ import type { GameProfile } from '../../shared/schemas'
 import { VersionedStore, type VersionedFileSpec } from '../versioned-store'
 import { recoverSessions, SessionTracker } from './tracker'
 import { isEmptyContext } from './context' // regress
+import { firstOnDriver, newDriverFor, type CrashInfo } from '../../shared/crash' // crash
 
 /** Upgrade steps from older sessions.json versions. */
 export const SESSIONS_MIGRATIONS: Record<number, (raw: unknown) => unknown> = {
@@ -73,8 +74,10 @@ export const SESSIONS_MIGRATIONS: Record<number, (raw: unknown) => unknown> = {
         return rec.summary && typeof rec.summary === 'object' ? { ...rec, summary: { ...(rec.summary as object), throttle: null } } : rec
       })
     }
-  }
+  },
   // throttle: end
+  /** 5 -> 6 (crash): a finished session may carry the crash Windows recorded; the old ones have none. */
+  5: (raw) => (typeof raw === 'object' && raw !== null ? { ...(raw as object), version: 6 } : raw)
 }
 
 export const SESSIONS_SPEC: VersionedFileSpec<SessionsFile> = {
@@ -102,6 +105,12 @@ export interface SessionsDeps {
   /** A failure of that read: raised to the owner, never swallowed. */
   reportProblem?: (message: string) => void
   // regress: end
+  // crash: begin
+  /** Windows' crash record of a game that just exited (read only), or null: no record = it did not crash. */
+  findCrash?: (rec: SessionRecord) => Promise<CrashInfo | null>
+  /** A crash was kept on this session. `firstSinceDriver`: its first crash since the graphics driver changed to this version. */
+  onCrash?: (rec: SessionRecord, firstSinceDriver: string | null) => void
+  // crash: end
 }
 
 /** How often the heartbeat is written while a game runs: what a crash can lose is at most this. */
@@ -178,8 +187,33 @@ export class SessionsService {
   gameExited(game: GameProfile, applied: Applied, problems: readonly string[], summary: SessionSummary | null = null, notes: readonly string[] = []): void {
     this.tracker.noteApplied(game.id, applied)
     const rec = this.tracker.end(game.id, 'game-exited', problems, undefined, notes, summary, this.takeIncidents(game.id)) // acgate: notes (the gate's lines); lag: incidents
-    if (rec) this.persist([this.withContext(rec)]) // regress
+    if (!rec) return
+    const done = this.withContext(rec) // regress
+    this.persist([done])
+    this.lookForCrash(done) // crash
   }
+
+  // crash: begin
+  /** After the session is saved: ask Windows whether the game crashed, and keep what failed on the session. */
+  private lookForCrash(rec: SessionRecord): void {
+    const find = this.d.findCrash
+    if (!find) return
+    void find(rec)
+      .then((found) => {
+        if (!found) return
+        const list = this.store.get().sessions
+        const at = list.findIndex((s) => s.id === rec.id)
+        if (at < 0) return // the history was cleared meanwhile
+        const earlier = list.slice(0, at)
+        const newDriver = newDriverFor(earlier, list[at]?.context?.gpuDriver)
+        const crash: CrashInfo = newDriver ? { ...found, newDriver } : found
+        this.store.update((f) => ({ ...f, sessions: f.sessions.map((s) => (s.id === rec.id ? { ...s, crash } : s)) }))
+        this.d.emit(this.snapshot())
+        this.d.onCrash?.({ ...(list[at] as SessionRecord), crash }, newDriver && firstOnDriver(earlier, newDriver) ? newDriver : null)
+      })
+      .catch((err: unknown) => this.d.reportProblem?.(t('sessions.crash.failed', { detail: err instanceof Error ? err.message : String(err) })))
+  }
+  // crash: end
 
   /** The app is quitting: every running game's session ends here, after everything was restored. */
   shutdown(problems: readonly string[], summaryFor?: (exe: string) => SessionSummary | null): void {

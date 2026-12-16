@@ -390,6 +390,8 @@ import { BYPASS_AUTO_FILE } from '../shared/bypass-auto'
 import { GuideService } from './guide/service' // guide: import
 import { HEARTBEAT_MS, SessionsService } from './sessions/service'
 import { readSessionContext } from './sessions/context' // regress
+import { crashFinder } from './sessions/crash-reader' // crash
+import { causeText, crashCause } from '../shared/crash' // crash
 import { buildRegression } from './sessions/regression' // regress
 import { ForecastService } from './forecast/service' // forecast
 import { blackBoxFacts } from '../shared/regression-facts' // forecast
@@ -874,10 +876,10 @@ export async function startApp(): Promise<void> {
     allowed: (about) => noticeAllowed(store.get().settings.notices, about), // notifprefs: the per-kind switches
     hold: (about) => quietPlay.hold(about) // dnd
   })
-  const openNotice = (about: NoticeAbout, gameId?: string): void => {
+  const openNotice = (about: NoticeAbout, gameId?: string, sessionId?: string): void => {
     const to = noticeTarget(about, gameId)
     showMain()
-    send(mainWindow, 'navigate', { page: to.page, ...(to.gameId ? { gameId: to.gameId } : {}), ...(to.anchor ? { anchor: to.anchor } : {}) })
+    send(mainWindow, 'navigate', { page: to.page, ...(to.gameId ? { gameId: to.gameId } : {}), ...(to.anchor ? { anchor: to.anchor } : {}), ...(sessionId ? { sessionId } : {}) }) // crash: sessionId
   }
   // uxfix: end
   const hookMainWindow = (win: BrowserWindow): void => {
@@ -1175,6 +1177,23 @@ export async function startApp(): Promise<void> {
         (m) => controller.reportError(m)
       ),
     // regress: end
+    // crash: begin (Windows' crash record of a game that exited; safe mode never reads the event log, VIZOR_CRASH_FIXTURE=<module> stands in)
+    findCrash: crashFinder(safeMode, process.env['VIZOR_CRASH_FIXTURE'], () => Date.now()),
+    onCrash: (rec, firstSinceDriver) => {
+      if (!rec.crash) return
+      const cause = crashCause(rec.crash.module, rec.exe)
+      const title = t('sessions.crash.notice.title', { game: rec.gameName })
+      const failed = cause.kind === 'other' ? t('sessions.crash.notice.bodyModule', { module: rec.crash.module }) : t('sessions.crash.notice.body', { module: rec.crash.module, cause: causeText(t, cause) })
+      const body = firstSinceDriver ? `${failed} ${t('sessions.crash.notice.firstSince', { version: firstSinceDriver })}` : failed
+      recordNotice('problem', title, body)
+      if (safeMode) {
+        // Safe mode shows nothing outside the app window.
+        console.log(`[safe mode] notification: ${title} - ${body}`)
+        return
+      }
+      toasts.show('crash', title, body, () => openNotice('crash', undefined, rec.id))
+    },
+    // crash: end
     chooseExportPath: async (defaultName) => {
       // Safe mode shows no dialog; a probe may name the file with VIZOR_SESSIONS_EXPORT_FILE.
       if (safeMode) {

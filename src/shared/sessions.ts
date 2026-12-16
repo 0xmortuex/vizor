@@ -16,8 +16,9 @@ export const SESSIONS_FILE = 'sessions.json'
 // throttle: begin
 import { throttleSummarySchema } from './throttle'
 // throttle: end
+import { crashSchema } from './crash' // crash
 
-export const SESSIONS_FILE_VERSION = 5 // throttle: 4 -> 5
+export const SESSIONS_FILE_VERSION = 6 // throttle: 4 -> 5; crash: 5 -> 6
 /** The history keeps this many finished sessions; the oldest are dropped. */
 export const MAX_SESSIONS = 500
 /** Games can run side by side; this only bounds the file. */
@@ -130,7 +131,9 @@ export const sessionSchema = z
     /** Lag events the lag detective explained during this session (version 3; absent when there were none). */
     incidents: z.array(lagIncidentSchema).max(MAX_INCIDENTS_PER_SESSION).optional(), // lag
     /** What the PC looked like when the game started (regress: optional, absent on older sessions). */
-    context: sessionContextSchema.optional() // regress
+    context: sessionContextSchema.optional(), // regress
+    /** What Windows recorded when the game crashed (version 6; absent when it did not crash, or on older sessions). */
+    crash: crashSchema.optional() // crash
   })
   .strict()
 export type SessionRecord = z.infer<typeof sessionSchema>

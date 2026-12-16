@@ -52,14 +52,14 @@ beforeEach(() => {
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
 
 describe('migration', () => {
-  it('this is version 5', () => {
-    expect(SESSIONS_FILE_VERSION).toBe(5)
+  it('this is version 6', () => {
+    expect(SESSIONS_FILE_VERSION).toBe(6)
   })
 
   it('upgrades a version 2 file: sessions kept as they are, switches added (on, Normal)', () => {
     const v2 = { version: 2, sessions: [oldSession('a'), oldSession('b')], active: [] }
     const r = parseVersioned(SESSIONS_SPEC, v2).file
-    expect(r.version).toBe(5)
+    expect(r.version).toBe(6)
     expect(r.sessions).toHaveLength(2)
     expect(r.sessions[0]?.incidents).toBeUndefined()
     expect(r.lag).toEqual(defaultLagSettings())
@@ -69,7 +69,7 @@ describe('migration', () => {
     const s = oldSession('a')
     delete s['summary']
     const r = parseVersioned(SESSIONS_SPEC, { version: 1, sessions: [s], active: [] }).file
-    expect(r.version).toBe(5)
+    expect(r.version).toBe(6)
     expect(r.sessions[0]?.summary).toBeNull()
     expect(r.lag.enabled).toBe(true)
   })
@@ -86,8 +86,8 @@ describe('migration', () => {
     expect(SESSIONS_MIGRATIONS[3]?.(5)).toBe(5)
   })
 
-  it('a version 5 file round-trips through the schema', () => {
-    const f = { version: 5, sessions: [{ ...oldSession('a'), incidents: [incident('i1')] }], active: [], lag: { enabled: false, sensitivity: 'high' } }
+  it('a version 6 file round-trips through the schema', () => {
+    const f = { version: 6, sessions: [{ ...oldSession('a'), incidents: [incident('i1')] }], active: [], lag: { enabled: false, sensitivity: 'high' } }
     expect(sessionsFileSchema.parse(f)).toEqual(f)
   })
 })

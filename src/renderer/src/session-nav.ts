@@ -12,9 +12,19 @@ export interface SessionFocus {
 }
 
 let wanted: SessionFocus | null = null
+let listener: (() => void) | null = null // crash: the open Sessions page, which takes a request at once
 
 export function requestSessionFocus(focus: SessionFocus): void {
   wanted = focus
+  listener?.()
+}
+
+/** crash: the Sessions page, while open, is told of a new request. Returns the unsubscribe. */
+export function onSessionFocus(l: () => void): () => void {
+  listener = l
+  return () => {
+    if (listener === l) listener = null
+  }
 }
 
 export function takeSessionFocus(): SessionFocus | null {
