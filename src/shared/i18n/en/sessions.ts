@@ -332,6 +332,16 @@ export const sessions = {
   'vram.err.size': 'Graphics memory size could not be read: {detail}',
   'vram.err.counter': 'Graphics memory use could not be read: {detail}',
   // vram: end
+  // leak: begin
+  'leak.chip': 'Memory leak',
+  'leak.grewRam': 'Its memory grew {rate} GB per hour (RAM {from} → {to} GB).',
+  'leak.grewVram': 'Its graphics memory grew {rate} GB per hour (VRAM {from} → {to} GB).',
+  'leak.stutter': 'Stutter rose after {hours} h.',
+  'leak.restart': { one: 'Restart the game every hour.', other: 'Restart the game every {count} hours.' },
+  'leak.streak': 'Its memory leaked in {count} sessions in a row.',
+  'leak.err.ram': 'The game\'s memory use could not be read: {detail}',
+  'leak.err.counter': 'The game\'s graphics memory use could not be read: {detail}',
+  // leak: end
   // warmup: begin (plan F: the first session of a game after a shader clean or a driver change)
   'warmup.chip': 'Warm-up · not counted',
   'warmup.chipTitle': 'The first launch after a shader cache clean or a graphics driver change stutters while the shaders rebuild. This session is left out of the stutter score, the recap and the driver comparison.',

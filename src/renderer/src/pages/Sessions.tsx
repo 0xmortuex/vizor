@@ -9,6 +9,7 @@ import type { SessionRecord } from '../../../shared/sessions'
 import type { VramNote } from '../../../shared/vram' // vram
 import type { VerifyAction } from '../../../shared/launch' // verify
 import { errorMessage } from '../errors' // verify
+import { leakStreak, restartHours, type LeakNote } from '../../../shared/leak' // leak
 import { SummaryBlock } from '../components/SessionSummary' // extras
 // bottleneck: begin
 import { BottleneckBody } from '../components/BottleneckCard'
@@ -85,7 +86,29 @@ function VramRow({ note }: { note: VramNote }): ReactNode {
 }
 // vram: end
 
-function Detail({ s, onShare, openIncidentId = null }: { s: SessionRecord; onShare: (s: SessionRecord) => void; openIncidentId?: string | null }): ReactNode { // lagwhy: openIncidentId
+// leak: begin
+/** "Its memory grew 1.8 GB per hour (RAM 3.1 → 8.8 GB)." and, under it, the stutter sentence (only when it matched), the restart tip and the streak (on the newest of a streak only). */
+function LeakRow({ note, streak }: { note: LeakNote; streak: number | null }): ReactNode {
+  const { t, fmt } = useI18n()
+  const gb = (n: number): string => fmt.number(n / 2 ** 30, { maximumFractionDigits: 1 })
+  const grew = { rate: gb(note.ratePerHour), from: gb(note.fromBytes), to: gb(note.toBytes) }
+  const tips = [
+    note.stutterAfterH === null ? null : t('sessions.leak.stutter', { hours: fmt.number(note.stutterAfterH) }),
+    t('sessions.leak.restart', { count: restartHours(note.ratePerHour) }),
+    streak === null ? null : t('sessions.leak.streak', { count: streak })
+  ]
+  return (
+    <section className="sessions-gap" aria-label={t('sessions.leak.chip')}>
+      <p style={{ margin: 0 }}>{note.kind === 'ram' ? t('sessions.leak.grewRam', grew) : t('sessions.leak.grewVram', grew)}</p>
+      <p className="muted small" style={{ margin: '2px 0 0' }}>
+        {tips.filter((x) => x !== null).join(' ')}
+      </p>
+    </section>
+  )
+}
+// leak: end
+
+function Detail({ s, onShare, openIncidentId = null, streak = null }: { s: SessionRecord; onShare: (s: SessionRecord) => void; openIncidentId?: string | null; streak?: number | null }): ReactNode { // lagwhy: openIncidentId; leak: streak
   const { t, locale } = useI18n()
   const when = (iso: string): string => whenIn(locale, iso)
   const parts = appliedParts(t, s.applied)
@@ -158,6 +181,7 @@ function Detail({ s, onShare, openIncidentId = null }: { s: SessionRecord; onSha
       </dl>
       <SummaryBlock summary={s.summary} /> {/* extras */}
       {s.vram && <VramRow note={s.vram} />} {/* vram */}
+      {s.leak && <LeakRow note={s.leak} streak={streak} />} {/* leak */}
       {/* bottleneck: begin */}
       <section className="sessions-gap" aria-label={t('sessions.whyLimited')}>
         <h3 style={{ margin: '0 0 8px', fontSize: 15 }}>{t('sessions.whyLimited')}</h3>
@@ -510,10 +534,11 @@ export function SessionsPage(): ReactNode {
                             {s.crash && <Badge tone="danger">{t('sessions.crash.chip')}</Badge>} {/* crash */}
                             {s.incidents && s.incidents.length > 0 && <Badge tone="warn">{t('sessions.lagEvents', { count: s.incidents.length })}</Badge>} {/* lag */}
                             {s.vram && <Badge tone="warn">{t('sessions.vram.chip')}</Badge>} {/* vram */}
+                            {s.leak && <Badge tone="warn">{t('sessions.leak.chip')}</Badge>} {/* leak */}
                             {s.warmup && <span title={t('sessions.warmup.chipTitle')}><Badge>{t('sessions.warmup.chip')}</Badge></span>} {/* warmup */}
                             <RestoreBadge s={s} />
                           </button>
-                          {expanded && <Detail s={s} onShare={setSharingSession} openIncidentId={focusIncident} />} {/* lagwhy: openIncidentId */}
+                          {expanded && <Detail s={s} onShare={setSharingSession} openIncidentId={focusIncident} streak={leakStreak(snapshot.sessions, s.id)} />} {/* lagwhy: openIncidentId; leak: streak */}
                         </li>
                       )
                     })}

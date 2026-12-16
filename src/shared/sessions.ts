@@ -11,6 +11,7 @@ import { gammaPresetIdSchema } from './schemas'
 import { verdictSchema } from './bottleneck'
 // bottleneck: end
 import { vramNoteSchema } from './vram' // vram
+import { leakNoteSchema } from './leak' // leak
 import { defaultLagSettings, lagIncidentSchema, lagSettingsSchema, MAX_INCIDENTS_PER_SESSION, type LagSettings } from './lag' // lag
 
 export const SESSIONS_FILE = 'sessions.json'
@@ -137,6 +138,8 @@ export const sessionSchema = z
     crash: crashSchema.optional(), // crash
     /** Graphics memory was full during this session (vram: optional and unversioned, absent on older sessions and when it never was). */
     vram: vramNoteSchema.optional(), // vram
+    /** The game's memory climbed steadily during this session (leak: optional and unversioned, absent on older sessions and when it did not). */
+    leak: leakNoteSchema.optional(), // leak
     /**
      * warmup: the game's first session after a shader cache clean or a graphics driver change (shaders rebuild,
      * so it stutters). Left out of the stutter score, the recaps and the driver verdict. Optional and unversioned.
