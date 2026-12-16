@@ -20,6 +20,7 @@ import {
   segmentMatcher,
   storedPathFor,
   withGameSaveChoice,
+  type GameSaves,
   type SaveRoots,
   type SavesSettings
 } from '../src/shared/saves'
@@ -68,6 +69,10 @@ Any OS Game:
     "<base>/saves":
       tags:
         - save
+    "<base>/both.ini":
+      tags:
+        - config
+        - save
     "<home>/Saved Games/Any OS/*.dat":
       tags:
         - save
@@ -76,6 +81,16 @@ Any OS Game:
           os: windows
   installDir:
     AnyOS: {}
+Settings Only:
+  files:
+    "<winDocuments>/My Games/SettingsOnly/*.ini":
+      tags:
+        - config
+    "<home>/linux.cfg":
+      tags:
+        - config
+      when:
+        - os: linux
 "It's ''Quoted''":
   files:
     '<winDocuments>/It''s/save.bin':
@@ -86,12 +101,15 @@ Any OS Game:
 describe('the save list (Ludusavi manifest)', () => {
   const entries = parseLudusaviManifest(MANIFEST)
 
-  it('keeps only games with a Windows path tagged save, with their install folders and Steam id', () => {
-    expect(entries.map((e) => e.name)).toEqual(['Elden Ring', 'Any OS Game', "It's ''Quoted''"])
-    expect(entries[0]).toEqual({ name: 'Elden Ring', steamId: 1245620, installDirs: ['ELDEN RING'], paths: ['<winAppData>/EldenRing/<storeUserId>'] })
-    // no `when` = every os; a `when` whose os comes on a later line of the item still counts
-    expect(entries[1]?.paths).toEqual(['<base>/saves', '<home>/Saved Games/Any OS/*.dat'])
-    expect(entries[2]?.paths).toEqual(["<winDocuments>/It's/save.bin"])
+  it('keeps only games with a Windows path tagged save or config, with their install folders and Steam id', () => {
+    expect(entries.map((e) => e.name)).toEqual(['Elden Ring', 'Any OS Game', 'Settings Only', "It's ''Quoted''"])
+    expect(entries[0]).toEqual({ name: 'Elden Ring', steamId: 1245620, installDirs: ['ELDEN RING'], paths: ['<winAppData>/EldenRing/<storeUserId>'], configPaths: ['<winAppData>/EldenRing/GraphicsConfig.xml'] })
+    // no `when` = every os; a `when` whose os comes on a later line of the item still counts; tagged both = a save
+    expect(entries[1]?.paths).toEqual(['<base>/saves', '<base>/both.ini', '<home>/Saved Games/Any OS/*.dat'])
+    expect(entries[1]?.configPaths).toEqual([])
+    // settings files only (the Linux one left out)
+    expect(entries[2]).toMatchObject({ paths: [], configPaths: ['<winDocuments>/My Games/SettingsOnly/*.ini'] })
+    expect(entries[3]?.paths).toEqual(["<winDocuments>/It's/save.bin"])
   })
 
   it('raises on a line it cannot read', () => {
@@ -198,6 +216,10 @@ describe('backup and restore on a temp folder (safe mode, fixture list)', () => 
   let settings: SavesSettings
   const game = { id: 'elden-ring', name: 'Elden Ring', exe: 'eldenring.exe', presetId: null } as unknown as GameProfile
   const saveFile = (): string => path.join(fixture, 'winAppData', 'EldenRing', '76561198000000000', 'ER0000.sl2')
+  const configFile = (): string => path.join(fixture, 'winAppData', 'EldenRing', 'GraphicsConfig.xml')
+  type Rec = { files: { original: string; stored: string; bytes?: number; kind?: string }[] }
+  const copyDir = (id: string | undefined): string => path.join(dataDir, 'saves-safe', game.id, id ?? '')
+  const record = (id: string | undefined): Rec => JSON.parse(fs.readFileSync(path.join(copyDir(id), SAVE_COPY_FILE), 'utf8')) as Rec
 
   beforeEach(() => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-saves-'))
@@ -241,11 +263,88 @@ describe('backup and restore on a temp folder (safe mode, fixture list)', () => 
     expect(g.entry).toBe('Elden Ring')
     expect(g.copies).toHaveLength(1)
     const copyDir = path.join(dataDir, 'saves-safe', game.id, g.copies[0]?.id ?? '')
-    const record = JSON.parse(fs.readFileSync(path.join(copyDir, SAVE_COPY_FILE), 'utf8')) as { files: { original: string; stored: string }[] }
+    const record = JSON.parse(fs.readFileSync(path.join(copyDir, SAVE_COPY_FILE), 'utf8')) as { files: { original: string; stored: string; kind?: string }[] }
     expect(record.files).toHaveLength(1)
     expect(record.files[0]?.original.toLowerCase()).toBe(saveFile().toLowerCase())
+    expect(record.files[0]?.kind).toBe('save')
     expect(fs.readFileSync(path.join(copyDir, ...(record.files[0]?.stored ?? '').split('/')), 'utf8')).toBe('progress 1')
     expect(reports).toEqual([])
+  })
+
+  it('keeps the settings files in the same copy, each file marked save or settings', async () => {
+    fs.writeFileSync(configFile(), 'graphics 1')
+    const svc = service()
+    await svc.afterSession(game)
+    const g = await svc.gameSaves(game.id)
+    expect(g.copies[0]).toMatchObject({ files: 2, saves: 1, settings: 1 })
+    // the line on the game's page names the save folder only
+    expect(g.folders).toHaveLength(1)
+    const kinds = Object.fromEntries(record(g.copies[0]?.id).files.map((f) => [path.basename(f.original), f.kind]))
+    expect(kinds).toEqual({ 'ER0000.sl2': 'save', 'GraphicsConfig.xml': 'config' })
+  })
+
+  describe('restoring only what is ticked', () => {
+    const corruptBoth = (): void => {
+      fs.writeFileSync(saveFile(), 'corrupt')
+      fs.writeFileSync(configFile(), 'reset by update')
+    }
+    const setup = async (): Promise<{ svc: SavesService; first: string }> => {
+      fs.writeFileSync(configFile(), 'graphics 1')
+      const svc = service()
+      await svc.afterSession(game)
+      corruptBoth()
+      return { svc, first: (await svc.gameSaves(game.id)).copies[0]?.id ?? '' }
+    }
+    const safetyFiles = (after: GameSaves): string[] => {
+      expect(after.copies[0]?.reason).toBe('before-restore')
+      const id = after.copies[0]?.id
+      return record(id).files.map((f) => `${path.basename(f.original)}=${fs.readFileSync(path.join(copyDir(id), ...f.stored.split('/')), 'utf8')}`).sort()
+    }
+
+    it('saves only: the settings file stays, the safety copy holds exactly the overwritten save', async () => {
+      const { svc, first } = await setup()
+      // a save file that is not in the copy is not overwritten, so it is not in the safety copy either
+      fs.writeFileSync(path.join(path.dirname(saveFile()), 'ER0001.sl2'), 'other slot')
+      const after = await svc.restore(game.id, first, ['save'])
+      expect(fs.readFileSync(saveFile(), 'utf8')).toBe('progress 1')
+      expect(fs.readFileSync(configFile(), 'utf8')).toBe('reset by update')
+      expect(safetyFiles(after)).toEqual(['ER0000.sl2=corrupt'])
+    })
+
+    it('settings only', async () => {
+      const { svc, first } = await setup()
+      const after = await svc.restore(game.id, first, ['config'])
+      expect(fs.readFileSync(saveFile(), 'utf8')).toBe('corrupt')
+      expect(fs.readFileSync(configFile(), 'utf8')).toBe('graphics 1')
+      expect(safetyFiles(after)).toEqual(['GraphicsConfig.xml=reset by update'])
+      expect(after.copies[0]).toMatchObject({ saves: 0, settings: 1 })
+    })
+
+    it('both', async () => {
+      const { svc, first } = await setup()
+      const after = await svc.restore(game.id, first, ['save', 'config'])
+      expect(fs.readFileSync(saveFile(), 'utf8')).toBe('progress 1')
+      expect(fs.readFileSync(configFile(), 'utf8')).toBe('graphics 1')
+      expect(safetyFiles(after)).toEqual(['ER0000.sl2=corrupt', 'GraphicsConfig.xml=reset by update'])
+    })
+
+    it('a copy made before settings were kept (no kinds in its record) counts as saves only', async () => {
+      const { svc, first } = await setup()
+      const file = path.join(copyDir(first), SAVE_COPY_FILE)
+      const old = JSON.parse(fs.readFileSync(file, 'utf8')) as Rec
+      // as the earlier version wrote it: saves only, no kind
+      old.files = old.files.filter((f) => f.kind === 'save').map((f) => ({ original: f.original, stored: f.stored, bytes: f.bytes }))
+      fs.writeFileSync(file, JSON.stringify(old))
+      expect((await svc.gameSaves(game.id)).copies[0]).toMatchObject({ files: 1, saves: 1, settings: 0 })
+      await expect(svc.restore(game.id, first, ['config'])).rejects.toThrow(/Nothing was restored/)
+      expect(fs.readFileSync(configFile(), 'utf8')).toBe('reset by update')
+      const after = await svc.restore(game.id, first, ['save', 'config'])
+      expect(fs.readFileSync(saveFile(), 'utf8')).toBe('progress 1')
+      expect(fs.readFileSync(configFile(), 'utf8')).toBe('reset by update')
+      expect(safetyFiles(after)).toEqual(['ER0000.sl2=corrupt'])
+      // the safety copy keeps the kind
+      expect(record(after.copies[0]?.id).files[0]?.kind).toBe('save')
+    })
   })
 
   it('does nothing when the game is off, and refuses while it still runs', async () => {
@@ -280,11 +379,11 @@ describe('backup and restore on a temp folder (safe mode, fixture list)', () => 
     const first = (await svc.gameSaves(game.id)).copies[0]?.id ?? ''
 
     running = true
-    await expect(svc.restore(game.id, first)).rejects.toThrow(/Close Elden Ring first/)
+    await expect(svc.restore(game.id, first, ['save'])).rejects.toThrow(/Close Elden Ring first/)
     expect(fs.readFileSync(saveFile(), 'utf8')).toBe('corrupt')
 
     running = false
-    const after = await svc.restore(game.id, first)
+    const after = await svc.restore(game.id, first, ['save'])
     expect(fs.readFileSync(saveFile(), 'utf8')).toBe('progress 1')
     expect(after.copies).toHaveLength(2)
     const safety = after.copies[0]

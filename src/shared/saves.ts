@@ -2,9 +2,10 @@
  * saves: "Back up your game saves after each session". Pure: no I/O (the disk side is src/main/saves).
  *
  * Where a game keeps its saves comes from the Ludusavi manifest (PCGamingWiki data), downloaded on demand and
- * cached in the data folder; only what is needed is kept: per game the Windows `files` entries tagged `save`,
- * its `installDir` names and its Steam app id. A path's placeholders (<winAppData>, <base>, ...) are expanded
- * here; an entry with a placeholder that cannot be resolved is skipped.
+ * cached in the data folder; only what is needed is kept: per game the Windows `files` entries tagged `save`
+ * and those tagged `config` (its settings files, kept in the same copies), its `installDir` names and its Steam
+ * app id. A path's placeholders (<winAppData>, <base>, ...) are expanded here; an entry with a placeholder that
+ * cannot be resolved is skipped.
  *
  * Settings `saves` (data.json): the global switch, the copies folder, and a per-game choice that overrides the
  * switch. After a session, the game's save files are copied into <folder>\<game id>\<time>\ (the last
@@ -69,21 +70,27 @@ export function withGameSaveChoice(s: SavesSettings, gameId: string, choice: Gam
 
 // ---------------------------------------------------------------------------------------------- the manifest
 
-/** One game of the manifest, as kept: only games with at least one Windows save path. */
+/** One game of the manifest, as kept: only games with at least one Windows save or settings path. */
 export interface SaveGameEntry {
   name: string
   steamId: number | null
   installDirs: string[]
   /** Raw manifest paths (with placeholders), tagged `save`, for Windows. */
   paths: string[]
+  /** Raw manifest paths tagged `config` (and not `save`), for Windows: the game's settings files. */
+  configPaths: string[]
 }
 
-export const saveGameEntrySchema = z.object({
-  name: z.string().min(1),
-  steamId: z.number().int().positive().nullable(),
-  installDirs: z.array(z.string().min(1)),
-  paths: z.array(z.string().min(1)).min(1)
-})
+export const saveGameEntrySchema = z
+  .object({
+    name: z.string().min(1),
+    steamId: z.number().int().positive().nullable(),
+    installDirs: z.array(z.string().min(1)),
+    paths: z.array(z.string().min(1)),
+    // a version-1 cache has none; such a cache is downloaded again at once (src/main/saves)
+    configPaths: z.array(z.string().min(1)).default([])
+  })
+  .refine((e) => e.paths.length + e.configPaths.length > 0, 'a game with at least one path')
 
 function unquote(raw: string, line: number): string {
   if (raw.startsWith('"')) {
@@ -139,8 +146,10 @@ export function parseLudusaviManifest(text: string): SaveGameEntry[] {
   let fileKey = ''
   const flush = (): void => {
     if (!game) return
-    const paths = game.files.filter((f) => f.tags.includes('save') && (f.oses.length === 0 || f.oses.some((o) => o === null || o === 'windows'))).map((f) => f.path)
-    if (paths.length > 0) out.push({ name: game.name, steamId: game.steamId, installDirs: game.installDirs, paths })
+    const win = game.files.filter((f) => f.oses.length === 0 || f.oses.some((o) => o === null || o === 'windows'))
+    const paths = win.filter((f) => f.tags.includes('save')).map((f) => f.path)
+    const configPaths = win.filter((f) => f.tags.includes('config') && !f.tags.includes('save')).map((f) => f.path)
+    if (paths.length + configPaths.length > 0) out.push({ name: game.name, steamId: game.steamId, installDirs: game.installDirs, paths, configPaths })
   }
   const lines = text.split(/\r?\n/)
   for (let i = 0; i < lines.length; i++) {
@@ -331,6 +340,10 @@ export function segmentMatcher(segment: string): (name: string) => boolean {
 
 // ---------------------------------------------------------------------------------------------- copies
 
+/** What a copied file is: a save, or one of the game's settings files (Ludusavi tag `config`). */
+export const SAVE_FILE_KINDS = ['save', 'config'] as const
+export type SaveFileKind = (typeof SAVE_FILE_KINDS)[number]
+
 export const saveCopyFileSchema = z.object({
   version: z.literal(1),
   gameId: z.string().min(1),
@@ -339,10 +352,15 @@ export const saveCopyFileSchema = z.object({
   /** 'session': after a game; 'before-restore': the safety copy taken before a restore. */
   reason: z.enum(['session', 'before-restore']),
   bytes: z.number().int().min(0),
-  files: z.array(z.object({ original: z.string().min(3), stored: z.string().min(1), bytes: z.number().int().min(0) })),
+  /** `kind` absent: a copy made before settings files were kept, so a save. */
+  files: z.array(z.object({ original: z.string().min(3), stored: z.string().min(1), bytes: z.number().int().min(0), kind: z.enum(SAVE_FILE_KINDS).optional() })),
   skipped: z.array(z.object({ original: z.string().min(3), bytes: z.number().int().min(0) }))
 })
 export type SaveCopyFile = z.infer<typeof saveCopyFileSchema>
+
+export function copiedFileKind(f: SaveCopyFile['files'][number]): SaveFileKind {
+  return f.kind ?? 'save'
+}
 
 /** A finished copy as listed on a game's page. */
 export interface SaveCopy {
@@ -350,6 +368,9 @@ export interface SaveCopy {
   at: string
   reason: SaveCopyFile['reason']
   files: number
+  /** Of `files`: the saves and the settings files. */
+  saves: number
+  settings: number
   bytes: number
 }
 

@@ -13,6 +13,6 @@ export function createSavesHandlers(svc: SavesService, pickFolder: () => Promise
     'saves:game': (gameId) => svc.gameSaves(gameId),
     'saves:found': () => svc.found(),
     'saves:pickFolder': () => pickFolder(),
-    'saves:restore': (gameId, copyId) => svc.restore(gameId, copyId)
+    'saves:restore': (gameId, copyId, kinds) => svc.restore(gameId, copyId, kinds)
   }
 }

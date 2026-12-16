@@ -5,7 +5,9 @@
  *    then refreshed at most weekly with its ETag; the parsed part is cached in the data folder.
  *  - After a session the game's save files are copied into <folder>\<game id>\<time>\ (first as "<time>.partial",
  *    renamed when complete); the newest KEEP_COPIES are kept, older ones are deleted only after a new copy finished.
- *  - A restore first copies the current save files (the safety copy), then copies the chosen copy back.
+ *  - The game's settings files (Ludusavi tag `config`) go into the same copies, each file marked save or settings.
+ *  - A restore puts back the kinds the person ticked: first the files it will overwrite are copied (the safety
+ *    copy), then the chosen files are copied back.
  *  - Never while the game runs. A copy whose record cannot be read is listed as a problem and never deleted.
  *
  * Safe mode never downloads: VIZOR_SAVES_MANIFEST_FIXTURE=<file.yaml> is read instead, every placeholder stands
@@ -18,6 +20,7 @@ import { z } from 'zod'
 import type { GameProfile } from '../../shared/schemas'
 import {
   buildSaveIndex,
+  copiedFileKind,
   copiesToDelete,
   copyFolderName,
   DEFAULT_SAVES_FOLDER_NAME,
@@ -41,6 +44,7 @@ import {
   type GameSaves,
   type SaveCopy,
   type SaveCopyFile,
+  type SaveFileKind,
   type SaveGameEntry,
   type SaveIndex,
   type SaveRoots,
@@ -52,7 +56,8 @@ import { writeTextFileAtomic } from '../json-file'
 import { t } from '../i18n'
 
 const cacheSchema = z.object({
-  version: z.literal(1),
+  /** 1: saves only (no settings paths); downloaded again at once. */
+  version: z.union([z.literal(1), z.literal(2)]),
   source: z.string(),
   etag: z.string().nullable(),
   fetchedAt: z.iso.datetime(),
@@ -98,6 +103,7 @@ interface FoundFile {
   /** Windows path. */
   abs: string
   bytes: number
+  kind: SaveFileKind
 }
 
 const errCode = (err: unknown): string | undefined => (err as NodeJS.ErrnoException).code
@@ -223,6 +229,7 @@ export class SavesService {
       cache = null // a broken cache is a cache: it is downloaded again
     }
     const now = this.d.now()
+    if (cache?.version === 1) cache = null // no settings paths in it: downloaded again in full (it stays in use until then)
     if (cache && now - Date.parse(cache.fetchedAt) < MANIFEST_REFRESH_MS) return this.listState()
     try {
       // shortcut: the Ludusavi list's data is PCGamingWiki's (CC BY-NC-SA, non-commercial); replace it with a list Vizor may use before Vizor is ever sold.
@@ -233,7 +240,7 @@ export class SavesService {
         if (!res.ok) throw new Error(t('saves.err.download', { status: res.status }))
         const games = parseLudusaviManifest(await res.text())
         if (games.length === 0) throw new Error(t('saves.err.emptyList'))
-        next = { version: 1, source: SAVES_MANIFEST_URL, etag: res.headers.get('etag'), fetchedAt: new Date(now).toISOString(), games }
+        next = { version: 2, source: SAVES_MANIFEST_URL, etag: res.headers.get('etag'), fetchedAt: new Date(now).toISOString(), games }
       }
       writeTextFileAtomic(this.cacheFile(), JSON.stringify(next))
       this.cache = next
@@ -285,10 +292,10 @@ export class SavesService {
     return matchSaveEntry(this.loadIndex().index, { name: game.name, steamAppId: this.d.steamAppIdFor(game) })
   }
 
-  private async patternsFor(game: GameProfile, entry: SaveGameEntry): Promise<string[]> {
+  private async patternsFor(game: GameProfile, entry: SaveGameEntry, paths: readonly string[]): Promise<string[]> {
     const roots = await this.roots(game)
     const names = entry.installDirs.length > 0 ? entry.installDirs : [entry.name]
-    return [...new Set(entry.paths.flatMap((p) => expandSavePath(p, roots, names)))]
+    return [...new Set(paths.flatMap((p) => expandSavePath(p, roots, names)))]
   }
 
   /** The paths an expanded pattern matches (files or folders); links and junctions are never followed. */
@@ -330,29 +337,42 @@ export class SavesService {
     return out
   }
 
-  /** Every save file of the game now (files of a matched folder included), outside the copies folder. */
+  /**
+   * Every save and settings file of the game now (files of a matched folder included), outside the copies
+   * folder. A file found by both a save and a settings path takes the kind of the path with the longer part
+   * before its first wildcard (GraphicsConfig.xml named beside a save folder matched as <storeUserId> = *);
+   * equally long: a save.
+   */
   private async saveFiles(game: GameProfile, entry: SaveGameEntry): Promise<FoundFile[]> {
     const found = new Map<string, FoundFile>()
+    const closeness = new Map<string, number>()
     const skipDir = this.dir()
-    const add = async (p: string): Promise<void> => {
+    const add = async (p: string, kind: SaveFileKind, close: number): Promise<void> => {
       const win = path.win32.normalize(p)
       if (inside(win, skipDir)) return
       const st = await lstatOrNull(win)
       if (!st || st.isSymbolicLink()) return
       if (st.isDirectory()) {
-        for (const e of await this.readDir(win)) await add(path.win32.join(win, e.name))
+        for (const e of await this.readDir(win)) await add(path.win32.join(win, e.name), kind, close)
       } else if (st.isFile()) {
-        found.set(win.toLowerCase(), { abs: win, bytes: st.size })
+        const key = win.toLowerCase()
+        if (close > (closeness.get(key) ?? -1)) {
+          found.set(key, { abs: win, bytes: st.size, kind })
+          closeness.set(key, close)
+        }
         if (found.size > MAX_SAVE_FILES) throw new Error(t('saves.err.tooManyFiles', { game: game.name, max: MAX_SAVE_FILES }))
       }
     }
-    for (const pattern of await this.patternsFor(game, entry)) for (const p of await this.matchPattern(pattern)) await add(p)
+    for (const [kind, paths] of [['save', entry.paths], ['config', entry.configPaths]] as const) {
+      for (const pattern of await this.patternsFor(game, entry, paths)) for (const p of await this.matchPattern(pattern)) await add(p, kind, literalPrefix(pattern).length)
+    }
     return [...found.values()]
   }
 
+  /** The save folders that exist now (settings folders are not shown: the line names the save folder). */
   private async existingFolders(game: GameProfile, entry: SaveGameEntry): Promise<string[]> {
     const out = new Set<string>()
-    for (const pattern of await this.patternsFor(game, entry)) {
+    for (const pattern of await this.patternsFor(game, entry, entry.paths)) {
       const prefix = path.win32.normalize(literalPrefix(pattern))
       const st = await lstatOrNull(prefix)
       if (st?.isDirectory()) out.add(prefix)
@@ -388,7 +408,8 @@ export class SavesService {
         this.d.report(t('saves.err.badCopy', { folder: path.join(dir, e.name), detail: (err as Error).message.slice(0, 200) }))
         continue
       }
-      out.push({ id: e.name, at: file.at, reason: file.reason, files: file.files.length, bytes: file.bytes, file })
+      const settings = file.files.filter((f) => copiedFileKind(f) === 'config').length
+      out.push({ id: e.name, at: file.at, reason: file.reason, files: file.files.length, saves: file.files.length - settings, settings, bytes: file.bytes, file })
     }
     return out.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
   }
@@ -415,7 +436,7 @@ export class SavesService {
         const target = path.join(partial, ...stored.split('/'))
         await fs.promises.mkdir(path.dirname(target), { recursive: true })
         await fs.promises.copyFile(f.abs, target)
-        kept.push({ original: f.abs, stored, bytes: f.bytes })
+        kept.push({ original: f.abs, stored, bytes: f.bytes, kind: f.kind })
       }
       const record: SaveCopyFile = {
         version: 1,
@@ -489,23 +510,23 @@ export class SavesService {
     }
   }
 
-  /** The person's games whose save files are found now (the wizard step). */
+  /** The person's games whose save files are found now (the wizard step); the size counts their settings files too. */
   async found(): Promise<FoundSaveGame[]> {
     const out: FoundSaveGame[] = []
     for (const game of this.d.games()) {
       const entry = this.entryFor(game)
       if (!entry) continue
       const files = await this.saveFiles(game, entry)
-      if (files.length > 0) out.push({ gameId: game.id, name: game.name, bytes: files.reduce((s, f) => s + Math.min(f.bytes, MAX_SAVE_FILE_BYTES), 0) })
+      if (files.some((f) => f.kind === 'save')) out.push({ gameId: game.id, name: game.name, bytes: files.reduce((s, f) => s + Math.min(f.bytes, MAX_SAVE_FILE_BYTES), 0) })
     }
     return out
   }
 
   /**
-   * Puts a copy back: refused while the game runs; first a safety copy of the save files there now (the
-   * files the list finds and the chosen copy's own paths), then each file of the copy over its original.
+   * Puts back the chosen kinds of a copy: refused while the game runs; first a safety copy of exactly the files
+   * it will overwrite, then each chosen file of the copy over its original.
    */
-  restore(gameId: string, copyId: string): Promise<GameSaves> {
+  restore(gameId: string, copyId: string, kinds: readonly SaveFileKind[]): Promise<GameSaves> {
     return this.serial(async () => {
       const game = this.game(gameId)
       if (this.d.isRunning(game)) throw new Error(t('saves.err.restoreRunning', { game: game.name }))
@@ -513,25 +534,24 @@ export class SavesService {
       if (!chosen) throw new Error(t('saves.err.noCopy', { id: copyId }))
       const copyDir = path.join(this.gameDir(gameId), copyId)
       const fx = this.fixtureDir
-      for (const f of chosen.file.files) {
+      const files = chosen.file.files.filter((f) => kinds.includes(copiedFileKind(f)))
+      if (files.length === 0) throw new Error(t('saves.err.nothingChosen'))
+      for (const f of files) {
         const from = path.resolve(copyDir, ...f.stored.split('/'))
         if (!inside(from, copyDir) || !path.win32.isAbsolute(f.original) || !/^[A-Za-z]:\\/.test(f.original)) throw new Error(t('saves.err.badCopy', { folder: copyDir, detail: f.stored }))
         if (this.d.safeMode && (!fx || !inside(f.original, fx))) throw new Error(t('saves.err.safeRestore', { file: f.original }))
       }
-      // the safety copy: what is there now
-      const now = new Map<string, FoundFile>()
-      const entry = this.listState().state === 'ready' ? this.entryFor(game) : null
-      if (entry) for (const f of await this.saveFiles(game, entry)) now.set(f.abs.toLowerCase(), f)
-      for (const f of chosen.file.files) {
+      // the safety copy: exactly the files that will be overwritten
+      const now: FoundFile[] = []
+      for (const f of files) {
         const st = await lstatOrNull(f.original)
-        if (st?.isFile()) now.set(f.original.toLowerCase(), { abs: f.original, bytes: st.size })
+        if (st?.isFile()) now.push({ abs: f.original, bytes: st.size, kind: copiedFileKind(f) })
       }
-      const safety = await this.makeCopy(game, [...now.values()], 'before-restore')
-      if (safety) this.tellSkipped(game, safety.skipped)
+      const safety = await this.makeCopy(game, now, 'before-restore')
       // a file the safety copy could not hold is never overwritten
-      const unsafe = (safety?.skipped ?? []).filter((s) => chosen.file.files.some((f) => f.original.toLowerCase() === s.abs.toLowerCase()))
+      const unsafe = safety?.skipped ?? []
       if (unsafe.length > 0) throw new Error(t('saves.err.restoreTooBig', { files: unsafe.map((f) => f.abs).join(', ') }))
-      for (const f of chosen.file.files) {
+      for (const f of files) {
         await fs.promises.mkdir(path.win32.dirname(f.original), { recursive: true })
         await fs.promises.copyFile(path.join(copyDir, ...f.stored.split('/')), f.original)
       }

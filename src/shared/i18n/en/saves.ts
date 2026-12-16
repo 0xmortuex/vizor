@@ -17,6 +17,7 @@ export const saves = {
   'err.noCopy': 'Save copy {id} was not found.',
   'err.safeRestore': 'Safe mode: {file} is outside the fixture folder, so nothing was restored.',
   'err.restoreTooBig': 'Nothing was restored: these files are too big for the safety copy and would be overwritten: {files}',
+  'err.nothingChosen': 'Nothing was restored: the chosen parts of this copy hold no files.',
   'err.backupFailed': 'The saves of {game} could not be backed up: {error}',
   'notice.skippedTitle': 'Some saves of {game} were not copied',
   'notice.skippedBody': { one: '{count} file is bigger than {mb} MB and was left out: {files}', other: '{count} files are bigger than {mb} MB and were left out: {files}' },
@@ -26,7 +27,7 @@ export const saves = {
   'size.gb': '{n} GB',
   // the wizard step
   'wizard.title': 'Back up your game saves after each session?',
-  'wizard.text': "After you close a game, Vizor copies its save folder and keeps the last 5 copies, so a corrupt save or a game without cloud saves can't lose your progress. You can turn it off for any game later.",
+  'wizard.text': "After you close a game, Vizor copies its saves and settings and keeps the last 5 copies, so a corrupt save or a game without cloud saves can't lose your progress. You can turn it off for any game later.",
   'wizard.looking': "Looking for your games' save folders…",
   'wizard.listFailed': 'The list of save folders could not be downloaded',
   'wizard.where': 'Where copies go',
@@ -52,10 +53,10 @@ export const saves = {
   'settings.saveRun': 'Saving game save backup',
   'settings.pickRun': 'Choosing the copies folder',
   'settings.loadRun': 'Downloading the list of save folders',
-  'search.kw': 'save, saves, save game, backup, restore, copy, ludusavi, progress',
+  'search.kw': 'save, saves, save game, backup, restore, copy, ludusavi, progress, game settings, config',
   // each game's page
   'game.sec': 'Game saves',
-  'game.secSub': "Copies of this game's saves after each session.",
+  'game.secSub': "Copies of this game's saves and settings after each session.",
   'game.choice': 'Back up saves after each session',
   'game.follow': 'Like Settings ({state})',
   'game.followOn': 'on',
@@ -74,7 +75,10 @@ export const saves = {
   'game.loadRun': 'Reading the game saves',
   // the restore dialog
   'restore.title': 'Restore the saves of {game}',
-  'restore.text': 'Pick a copy. Vizor first copies your current saves (a safety copy), then puts the chosen copy back. Files that are not in the copy stay as they are.',
+  'restore.text': 'Pick a copy and what to bring back. Vizor first copies the files it will overwrite (a safety copy), then puts the chosen files back. Files that are not in the copy stay as they are.',
+  'restore.what': 'Bring back',
+  'restore.saves': { one: 'Saves ({count} file)', other: 'Saves ({count} files)' },
+  'restore.settings': { one: 'Settings (graphics, keys · {count} file)', other: 'Settings (graphics, keys · {count} files)' },
   'restore.running': 'Close {game} first: saves are never restored while the game runs.',
   'restore.copies': 'Copies',
   'restore.files': { one: '{count} file', other: '{count} files' },
@@ -82,7 +86,7 @@ export const saves = {
   'restore.confirm': 'Restore this copy',
   'restore.cancel': 'Cancel',
   'restore.run': 'Restoring saves',
-  'restore.done': 'Saves restored. A safety copy of the earlier saves was kept.',
+  'restore.done': 'Restored. A safety copy of the overwritten files was kept.',
   // About
   'about.credit': 'Game save locations: the {ludusavi} list (MIT), with data from {pcgw} (CC BY-NC-SA).'
 } as const satisfies AreaCatalog

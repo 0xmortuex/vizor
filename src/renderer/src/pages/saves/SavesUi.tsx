@@ -7,13 +7,13 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { FolderOpen, HardDriveDownload, RotateCcw } from 'lucide-react'
 import type { GameProfile } from '../../../../shared/schemas'
 import { agoText } from '../../../../shared/battery'
-import { gameSaveChoice, KEEP_COPIES, savesOf, withGameSaveChoice, type FoundSaveGame, type GameSaveChoice, type GameSaves, type SavesSettings, type SavesSnapshot } from '../../../../shared/saves'
+import { gameSaveChoice, KEEP_COPIES, savesOf, withGameSaveChoice, type FoundSaveGame, type GameSaveChoice, type GameSaves, type SaveFileKind, type SavesSettings, type SavesSnapshot } from '../../../../shared/saves'
 import type { Translate } from '../../../../shared/i18n'
 import { invoke } from '../../api'
 import { useI18n } from '../../i18n'
 import { useApp } from '../../state'
 import { nodeMark, withNodes } from '../../overlay-view'
-import { AsyncButton, Badge, Button, Card, Modal, Notice, Spinner, SwitchRow } from '../../components/ui'
+import { AsyncButton, Badge, Button, Card, CheckRow, Modal, Notice, Spinner, SwitchRow } from '../../components/ui'
 import { Rows, Section, SettingRow } from '../../components/ds'
 
 type Fmt = ReturnType<typeof useI18n>['fmt']
@@ -183,6 +183,11 @@ function RestoreModal({ game, saves, running, onClose, onRestored }: { game: Gam
   const { run } = useApp()
   const { t, fmt } = useI18n()
   const [chosen, setChosen] = useState<string | null>(null)
+  // as in the mockup: saves ticked, settings not
+  const [withSaves, setWithSaves] = useState(true)
+  const [withSettings, setWithSettings] = useState(false)
+  const copy = saves.copies.find((c) => c.id === chosen) ?? null
+  const kinds: SaveFileKind[] = copy ? [...(withSaves && copy.saves > 0 ? (['save'] as const) : []), ...(withSettings && copy.settings > 0 ? (['config'] as const) : [])] : []
   return (
     <Modal
       title={t('saves.restore.title', { game: game.name })}
@@ -193,10 +198,10 @@ function RestoreModal({ game, saves, running, onClose, onRestored }: { game: Gam
           <AsyncButton
             variant="danger"
             icon={RotateCcw}
-            disabled={chosen === null || running}
+            disabled={chosen === null || kinds.length === 0 || running}
             onRun={async () => {
               if (chosen === null) return
-              const r = await run(t('saves.restore.run'), () => invoke('saves:restore', game.id, chosen), t('saves.restore.done'))
+              const r = await run(t('saves.restore.run'), () => invoke('saves:restore', game.id, chosen, kinds), t('saves.restore.done'))
               if (r) onRestored(r)
             }}
           >
@@ -224,6 +229,13 @@ function RestoreModal({ game, saves, running, onClose, onRestored }: { game: Gam
             </div>
           ))}
         </fieldset>
+        {copy && (
+          <fieldset className="stack">
+            <legend className="small muted">{t('saves.restore.what')}</legend>
+            <CheckRow label={t('saves.restore.saves', { count: copy.saves })} checked={withSaves && copy.saves > 0} disabled={copy.saves === 0} onChange={setWithSaves} />
+            <CheckRow label={t('saves.restore.settings', { count: copy.settings })} checked={withSettings && copy.settings > 0} disabled={copy.settings === 0} onChange={setWithSettings} />
+          </fieldset>
+        )}
       </div>
     </Modal>
   )
