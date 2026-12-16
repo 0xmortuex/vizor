@@ -20,6 +20,7 @@ import './pplay/pplay.css' // pplay
 import { IspReportTab } from './netq/IspReport'
 // isp: end (imports)
 import { WifiTab } from './netq/Wifi' // wifi
+import { PingHoursCard } from './netq/PingHours' // pinghours
 import { NetFixCard } from './netfix/NetFix' // netfix
 import { DlPauseCard } from './dlpause/DlPauseCard' // dlpause
 // netbasic: begin (imports)
@@ -354,7 +355,8 @@ export function NetworkPage(): ReactNode {
   return (
     <Page>
       <PageHeader title={t('network.title')} description={t('pplay.net.subAdv')} />
-      <NetFixCard /> {/* netfix */}
+      <PingHoursCard /> {/* pinghours */}
+      <div className="pplay-gap"><NetFixCard /></div> {/* netfix */}
       <div className="pplay-gap-lg">
         <SubNavViews page="network" label={t('pplay.net.nav')} views={views} initial="ping" />
       </div>

@@ -220,6 +220,8 @@ import { realBenchDeps } from './netq/dns-bench'
 import { DOCTOR_HTTPS_URL, DOCTOR_INTERNET_HOST, httpsHead, readDefaultGateway } from './netq/doctor' // netfix: DOCTOR_INTERNET_HOST
 import { fixtureRouteRunner, loadNetqFixture } from './netq/fixture'
 import { createNetqHandlers } from './netq/handlers'
+import { PingHoursService } from './netq/ping-hours' // pinghours
+import { PINGHOURS_FILE } from '../shared/pinghours' // pinghours
 import { icmpProbe, probeTarget, tcpProbe } from './netq/probes'
 import { NetqService } from './netq/service'
 import { fixtureWifiReaders, readWlanInterfaces, readWlanNetworks, readWlanPowerSaving } from './netq/wifi-read' // wifi
@@ -3037,6 +3039,14 @@ export async function startApp(): Promise<void> {
   })
   netq.monitor.on('update', () => isp.observe())
   // isp: end (evidence log)
+  // pinghours: ping by time of day, from the same monitor loop, only for minutes while a game runs
+  const pingHours = new PingHoursService({
+    filePath: path.join(dataDir, PINGHOURS_FILE),
+    targets: () => netq.monitor.data(),
+    gameRunning: () => controller.runningGames().length > 0,
+    reportError: (message) => controller.reportError(message)
+  })
+  netq.monitor.on('update', () => pingHours.observe())
   // wifi: begin (Wi-Fi shield; read-only, driven by the same monitor loop, no second poller)
   const wifiReaders = netqFixture?.wifi
     ? fixtureWifiReaders(netqFixture.wifi)
@@ -3941,7 +3951,7 @@ export async function startApp(): Promise<void> {
     ...createBlackboxHandlers(blackbox), // blackbox: handlers
     ...createDevwatchHandlers(devWatch), // devwatch: handlers
     ...createDriverHandlers(driverService), // driver: handlers
-    ...createNetqHandlers(netq, wifiShield), // netq: handlers
+    ...createNetqHandlers(netq, wifiShield, pingHours), // netq: handlers; pinghours
     ...createNetfixHandlers(netfixDeps, netfixFake !== null), // netfix: handlers
     ...createSaferunHandlers(saferun), // saferun: handlers
     ...createIspHandlers(isp), // isp: handlers

@@ -2,12 +2,13 @@
 import type { InvokeMap, NetqChannel } from '../../shared/ipc'
 import type { NetqService } from './service'
 import type { WifiShield } from './wifi-service' // wifi
+import type { PingHoursService } from './ping-hours' // pinghours
 
 export type NetqHandlers = {
   [C in NetqChannel]: (...args: InvokeMap[C]['args']) => Promise<InvokeMap[C]['result']> | InvokeMap[C]['result']
 }
 
-export function createNetqHandlers(netq: NetqService, wifi: WifiShield): NetqHandlers {
+export function createNetqHandlers(netq: NetqService, wifi: WifiShield, pingHours: PingHoursService): NetqHandlers {
   return {
     'netq:get': () => netq.get(),
     'netq:subscribe': (on) => netq.subscribe(on),
@@ -19,6 +20,7 @@ export function createNetqHandlers(netq: NetqService, wifi: WifiShield): NetqHan
     'netq:settings': (s) => netq.setSettings(s),
     'netq:dnsBench': () => netq.runDnsBench(),
     'netq:doctor': () => netq.runDoctor(),
-    'netq:wifi': () => wifi.snapshot() // wifi
+    'netq:wifi': () => wifi.snapshot(), // wifi
+    'netq:pingHours': () => pingHours.snapshot() // pinghours
   }
 }

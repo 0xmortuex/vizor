@@ -490,5 +490,20 @@ export const network = {
   'save.title': 'Raporu internet sağlayıcım için kaydet',
   'save.markdown': 'Markdown dosyası',
   'save.text': 'Metin dosyası',
-  'save.html': 'Web sayfası'
+  'save.html': 'Web sayfası',
+  // pinghours
+  'hours.title': 'Günün saatine göre ping',
+  'hours.busy.morning': "Ping'iniz her sabah yükseliyor, {from}–{to}",
+  'hours.busy.afternoon': "Ping'iniz her öğleden sonra yükseliyor, {from}–{to}",
+  'hours.busy.evening': "Ping'iniz her akşam yükseliyor, {from}–{to}",
+  'hours.busy.night': "Ping'iniz her gece yükseliyor, {from}–{to}",
+  'hours.busyDetail': 'Çoğu gün +{rise} ms, her oyunda. Bu, internet sağlayıcınızın yoğun saatleridir; bilgisayarınızla ilgili değildir.',
+  'hours.steady': "Ping'iniz her saatte aşağı yukarı aynı",
+  'hours.steadyDetail': 'Son 30 günde oynarken genellikle {usual} ms.',
+  'hours.notEnough': 'Henüz yeterli veri yok',
+  'hours.notEnoughDetail': 'Vizor, bir oyun çalışırken ping\'inizi saate göre gruplar: şu ana kadar {days}/{min} gün. Kalite izleyicide "Oyun çalışırken izle" açıksa ping, oyun çalışırken ölçülür.',
+  'hours.aria': 'Günün saatine göre olağan ping',
+  'hours.bar': '{hour}: {ms} ms',
+  'hours.barNone': '{hour}: veri yok',
+  'hours.loadError': 'Saate göre ping günlüğü okunamıyor: {error}'
 } satisfies AreaTranslation<typeof en>

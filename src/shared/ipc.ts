@@ -37,6 +37,7 @@ import type { FpsDiagState, FpsTestResult } from './fps-diag'
 // netq: begin (imports)
 import type { DnsBenchResult, NetDoctorReport, NetqGameServer, NetqSettings, NetqSnapshot, NetqTargetInput } from './netq'
 import type { WifiSnapshot } from './wifi' // wifi
+import type { PingHoursSnapshot } from './pinghours' // pinghours
 // netq: end (imports)
 // isp: begin (imports)
 import type { IspReportOptions, IspReportResult, IspSnapshot, RouteRequest, RouteResult } from './isp'
@@ -309,6 +310,8 @@ export interface NetqInvokeMap {
   /** The Wi-Fi shield's current picture (read-only; refreshed by the monitor loop, never by this call). */
   'netq:wifi': { args: []; result: WifiSnapshot }
   // wifi: end
+  /** pinghours: ping by time of day over the last 30 days (read only). */
+  'netq:pingHours': { args: []; result: PingHoursSnapshot }
 }
 
 export const NETQ_INVOKE_CHANNELS = [
@@ -322,7 +325,8 @@ export const NETQ_INVOKE_CHANNELS = [
   'netq:settings',
   'netq:dnsBench',
   'netq:doctor',
-  'netq:wifi' // wifi
+  'netq:wifi', // wifi
+  'netq:pingHours' // pinghours
 ] as const satisfies readonly (keyof NetqInvokeMap)[]
 export type NetqChannel = (typeof NETQ_INVOKE_CHANNELS)[number]
 // netq: end (types)
