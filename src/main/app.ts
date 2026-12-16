@@ -92,6 +92,8 @@ import { desiredShortcut, ensureStartShortcut } from './start-shortcut'
 import os from 'node:os'
 import { MIC_FILE, micFileSchema } from '../shared/mic'
 import { MicService } from './mic/service'
+import { defaultSpawn } from './mic/engine-manager'
+import { forkScriptEngine } from './mic/utility-engine'
 // mic: end
 // zapret: begin
 import { BYPASS_EXTRA_FILE, ZAPRET_DIR_NAME } from '../shared/zapret'
@@ -2186,6 +2188,7 @@ export async function startApp(): Promise<void> {
       homeDir: os.homedir(),
       execPath: process.execPath,
       ownPids: new Set([process.pid]),
+      spawn: (spec) => (spec.script ? forkScriptEngine(spec) : defaultSpawn(spec)), // never run Vizor.exe as Node (RunAsNode fuse is off)
       log: (line) => helperLog.info(line),
       listProcesses,
       processPaths: getProcessPaths,

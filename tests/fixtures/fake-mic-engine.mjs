@@ -320,9 +320,9 @@ function finish() {
 }
 
 let buf = ''
-process.stdin.on('data', (chunk) => {
+function onInput(text) {
   if (silent) return
-  buf += chunk.toString('utf8')
+  buf += text
   let nl = buf.indexOf('\n')
   while (nl >= 0) {
     const line = buf.slice(0, nl).trim()
@@ -340,9 +340,16 @@ process.stdin.on('data', (chunk) => {
     }
     nl = buf.indexOf('\n')
   }
-})
-process.stdin.on('end', () => {
+}
+function onInputEnd() {
   if (flag('ignore-quit')) return
   finish()
-})
+}
+if (process.parentPort) {
+  // In the app this runs in an Electron utility process (src/main/mic/utility-engine.ts): no stdin, the lines come as messages.
+  process.parentPort.on('message', (e) => (typeof e.data === 'string' ? onInput(e.data) : onInputEnd()))
+} else {
+  process.stdin.on('data', (chunk) => onInput(chunk.toString('utf8')))
+  process.stdin.on('end', onInputEnd)
+}
 if (flag('ignore-quit')) setInterval(() => undefined, 1000) // stays alive even after stdin closes
