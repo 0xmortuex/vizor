@@ -210,6 +210,12 @@ export function crashDetails(t: Translate, s: SessionRecord, crash: CrashInfo): 
     ...(crash.modulePath ? [t('sessions.crash.copy.path', { path: crash.modulePath })] : []),
     ...(crash.code ? [t('sessions.crash.copy.code', { code: crash.code })] : []),
     t('sessions.crash.copy.cause', { cause: causeText(t, cause) }),
-    ...(s.context?.gpuDriver ? [t('sessions.crash.copy.driver', { version: s.context.gpuDriver })] : [])
+    ...(s.context?.gpuDriver ? [t('sessions.crash.copy.driver', { version: withRaw(s.context.gpuDriver) })] : [])
   ].join('\n')
+}
+
+/** A copied report keeps Windows' form too (it is what search results and bug reports use): "591.44 (32.0.15.9144)". */
+function withRaw(windowsVersion: string): string {
+  const shown = shownDriverVersion(windowsVersion)
+  return shown === windowsVersion ? shown : `${shown} (${windowsVersion})`
 }
