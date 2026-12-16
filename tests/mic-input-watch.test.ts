@@ -181,8 +181,11 @@ describe('a microphone that stops delivering sound while running', () => {
   })
 
   it('the restart cannot find the device yet (still re-enumerating): the error is shown and it starts once the device is back', async () => {
-    // the headset is only listed 1.5 s after the engine started; the start here is manual and the input dies at once
-    const { s, logs, meters, clock } = service(['--input-dies-after', '50', '--input-after', '1500'])
+    // the headset is only listed once the test plugs it in (a file, not a clock: under load a timed plug-in
+    // came before the restart); the start here is manual and the input dies at once
+    const plug = path.join(tempDir(), 'headset-plugged-in')
+    dirs.push(path.dirname(plug))
+    const { s, logs, meters, clock } = service(['--input-dies-after', '50', '--input-when-file', plug])
     await s.set({ input_name: '[Windows WASAPI] Microphone (Fake USB Mic)' })
     await s.start()
     await waitForFrozen(meters)
@@ -191,6 +194,7 @@ describe('a microphone that stops delivering sound while running', () => {
     await waitFor(() => logs.some((l) => l.startsWith('mic: restart failed')), 5000, 'the failed restart')
     expect(s.snapshot().status.error).toContain('not found among input devices')
     expect(s.snapshot().status.notice).toContain('No sound came from')
+    fs.writeFileSync(plug, '')
     await waitFor(() => s.snapshot().status.running, 8000, 'running once the headset is listed')
     expect(logs.some((l) => l.includes('the devices are there now'))).toBe(true)
     await waitFor(() => s.snapshot().status.error === null, 3000, 'the error to clear')

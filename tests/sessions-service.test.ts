@@ -92,8 +92,20 @@ describe('writing the history', () => {
   })
 
   it('keeps only the last 500 sessions', () => {
+    // 495 sessions go straight into the file (a copy of one real one): hundreds of atomic rewrites of a
+    // growing file made this test time out under full-suite load. The last 10 cross the limit for real.
+    const first = open()
+    first.gameStarted(game(), emptyApplied())
+    t += MIN
+    first.gameExited(game(), emptyApplied(), [])
+    const seeded = JSON.parse(fs.readFileSync(file, 'utf8')) as { sessions: Array<{ id: string }> }
+    const one = seeded.sessions[0]
+    if (!one) throw new Error('the first session was not written')
+    seeded.sessions = Array.from({ length: MAX_SESSIONS - 5 }, (_, i) => ({ ...one, id: `s-${i}` }))
+    fs.writeFileSync(file, JSON.stringify(seeded))
+    seq = MAX_SESSIONS - 5
     const s = open()
-    for (let i = 0; i < MAX_SESSIONS + 5; i++) {
+    for (let i = 0; i < 10; i++) {
       s.gameStarted(game(), emptyApplied())
       t += MIN
       s.gameExited(game(), emptyApplied(), [])

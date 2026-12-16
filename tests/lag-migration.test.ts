@@ -134,9 +134,21 @@ describe('service', () => {
 
   it('bounds the whole history by dropping the oldest incidents', () => {
     const many = (n: number): LagIncident[] => Array.from({ length: n }, (_, i) => ({ ...incident(`i${i}`), id: `i${i}` }))
-    const svc = open(() => many(30))
     const need = Math.ceil(MAX_INCIDENTS_TOTAL / 30) + 3
-    for (let i = 0; i < need; i++) {
+    // Up to just under the limit straight in the file (copies of one real session): dozens of atomic
+    // rewrites of a large file made this time out under full-suite load. The last 4 cross the limit for real.
+    const below = Math.floor(MAX_INCIDENTS_TOTAL / 30)
+    const first = open(() => many(30))
+    first.gameStarted(game(), emptyApplied())
+    first.gameExited(game(), emptyApplied(), [])
+    const file = path.join(dir, 'sessions.json')
+    const seeded = JSON.parse(fs.readFileSync(file, 'utf8')) as { sessions: Array<{ id: string }> }
+    const one = seeded.sessions[0]
+    if (!one) throw new Error('the first session was not written')
+    seeded.sessions = Array.from({ length: below }, (_, i) => ({ ...one, id: `seed-${i}` }))
+    fs.writeFileSync(file, JSON.stringify(seeded))
+    const svc = open(() => many(30))
+    for (let i = below; i < need; i++) {
       svc.gameStarted(game(), emptyApplied())
       svc.gameExited(game(), emptyApplied(), [])
     }

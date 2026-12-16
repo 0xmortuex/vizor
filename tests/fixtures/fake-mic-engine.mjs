@@ -8,6 +8,7 @@
 //   --no-cable             the device list has no "CABLE Input"
 //   --input-after MS       the headset microphone is plugged in MS ms after the start; like the real engine,
 //                          it is only seen from the next "devices" with refresh:true on
+//   --input-when-file PATH the same, but plugged in once PATH exists: the test decides when, not the clock
 //   --no-hello             never answer hello (a silent engine)
 //   --hello-delay MS       answer hello only after MS ms (a one-file exe that unpacks itself on start)
 //   --protocol N          say protocol N in hello
@@ -61,10 +62,11 @@ const OUTPUTS = flag('no-cable')
   ? ['[Windows WASAPI] Kopfhoerer (SteelSeries Arctis Nova 5)', '[Windows WASAPI] Speakers (Fake)']
   : ['[Windows WASAPI] CABLE Input (VB-Audio Virtual Cable)', '[Windows WASAPI] Kopfhoerer (SteelSeries Arctis Nova 5)', '[Windows WASAPI] Speakers (Fake)']
 
-// The inputs the engine knows about right now (all of them, unless --input-after holds the headset back).
+// The inputs the engine knows about right now (all of them, unless --input-after/--input-when-file holds the headset back).
 const inputAfter = value('input-after')
+const inputWhenFile = value('input-when-file')
 const startedAt = Date.now()
-let seenInputs = inputAfter === undefined ? INPUTS : INPUTS.slice(1)
+let seenInputs = inputAfter === undefined && inputWhenFile === undefined ? INPUTS : INPUTS.slice(1)
 
 const settingsPath = value('settings')
 const s = {
@@ -166,6 +168,7 @@ function handle(msg) {
       return
     case 'devices':
       if (msg.refresh === true && inputAfter !== undefined && Date.now() - startedAt >= Number(inputAfter)) seenInputs = INPUTS
+      if (msg.refresh === true && inputWhenFile !== undefined && fs.existsSync(inputWhenFile)) seenInputs = INPUTS
       // as the real engine: the re-scan only happens with no stream open
       if (msg.refresh === true && !running && inputState === 'stale') inputState = 'live'
       emit({ event: 'devices', inputs: seenInputs, outputs: OUTPUTS, defaults: { input: INPUTS[0], output: OUTPUTS[0], monitor: s.monitor_name } }, id)

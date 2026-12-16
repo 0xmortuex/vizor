@@ -20,9 +20,10 @@ export function averageFps(frametimesMs: readonly number[]): number | null {
 /** FPS of the mean of the slowest `fraction` of the frames (at least one); null for none. */
 export function lowFps(frametimesMs: readonly number[], fraction: number): number | null {
   if (frametimesMs.length === 0) return null
-  const sorted = [...frametimesMs].sort((a, b) => b - a)
+  // a typed-array numeric sort (ascending): several times faster than a comparator sort, same worst frames
+  const sorted = Float64Array.from(frametimesMs).sort()
   const n = Math.max(1, Math.ceil(sorted.length * fraction))
-  const worst = sorted.slice(0, n)
+  const worst = sorted.subarray(sorted.length - n)
   const mean = worst.reduce((a, b) => a + b, 0) / n
   return mean > 0 ? 1000 / mean : null
 }

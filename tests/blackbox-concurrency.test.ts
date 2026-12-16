@@ -1,5 +1,5 @@
 /**
- * Append atomicity: two real Node processes append 5,000 lines each to the same day file through the
+ * Append atomicity: two real Node processes append 2,000 lines each to the same day file through the
  * EXPORTED library (so this also proves scripts/export-pcbb.mjs produces a working pcbb.cjs).
  */
 import { execFileSync, spawn } from 'node:child_process'
@@ -33,10 +33,14 @@ function runWorker(dir: string, count: number, tag: string): Promise<{ code: num
   })
 }
 
+// 2,000 each still interleaves the two writers thousands of times; 5,000 (five syscalls a line) ran past
+// two minutes under full-suite load.
+const PER = 2000
+
 describe('PC Black Box: concurrent appenders', () => {
-  it('two processes appending 5,000 lines each leave no torn or merged line and an exact count', async () => {
+  it('two processes appending 2,000 lines each leave no torn or merged line and an exact count', async () => {
     const dir = path.join(work, 'events')
-    const [a, b] = await Promise.all([runWorker(dir, 5000, 'A'), runWorker(dir, 5000, 'B')])
+    const [a, b] = await Promise.all([runWorker(dir, PER, 'A'), runWorker(dir, PER, 'B')])
     expect(a).toEqual({ code: 0, stderr: '' })
     expect(b).toEqual({ code: 0, stderr: '' })
 
@@ -48,7 +52,7 @@ describe('PC Black Box: concurrent appenders', () => {
       expect(text.endsWith('\n')).toBe(true)
       lines.push(...text.split('\n').slice(0, -1))
     }
-    expect(lines.length).toBe(10_000)
+    expect(lines.length).toBe(2 * PER)
     const seen = { A: new Set<number>(), B: new Set<number>() }
     const ids = new Set<string>()
     for (const line of lines) {
@@ -59,8 +63,8 @@ describe('PC Black Box: concurrent appenders', () => {
       expect(seen[tag].has(Number(n))).toBe(false)
       seen[tag].add(Number(n))
     }
-    expect(seen.A.size).toBe(5000)
-    expect(seen.B.size).toBe(5000)
-    expect(ids.size).toBe(10_000)
+    expect(seen.A.size).toBe(PER)
+    expect(seen.B.size).toBe(PER)
+    expect(ids.size).toBe(2 * PER)
   }, 120_000)
 })

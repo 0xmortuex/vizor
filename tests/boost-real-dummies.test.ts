@@ -62,19 +62,34 @@ describe('real boost operations on dummy processes', () => {
   it('suspend stops a process from running and resume lets it continue', async () => {
     const c = spawnTicker()
     const pid = await waitSpawn(c)
+    const out = c.stdout
+    if (!out) throw new Error('no stdout')
     let ticks = 0
-    c.stdout?.on('data', (d: Buffer) => {
+    out.on('data', (d: Buffer) => {
       ticks += d.length
     })
-    await new Promise((r) => setTimeout(r, 400))
-    expect(ticks).toBeGreaterThan(0)
+    // Waits on the output itself, not a fixed time: a node child can take well over 400 ms to start under load.
+    const nextTick = (): Promise<void> => new Promise((r) => out.once('data', () => r()))
+    await nextTick()
     suspendProcess(pid)
-    await new Promise((r) => setTimeout(r, 150)) // let buffered output drain
+    // drain: wait until the pipe has been quiet for 150 ms (output written just before the suspend can arrive late)
+    await new Promise<void>((r) => {
+      const done = (): void => {
+        out.off('data', onData)
+        r()
+      }
+      let timer = setTimeout(done, 150)
+      const onData = (): void => {
+        clearTimeout(timer)
+        timer = setTimeout(done, 150)
+      }
+      out.on('data', onData)
+    })
     const frozen = ticks
     await new Promise((r) => setTimeout(r, 500))
     expect(ticks).toBe(frozen)
     resumeProcess(pid)
-    await new Promise((r) => setTimeout(r, 400))
+    await nextTick()
     expect(ticks).toBeGreaterThan(frozen)
   })
 

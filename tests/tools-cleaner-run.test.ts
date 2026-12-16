@@ -13,6 +13,9 @@ import { estimateRemaining } from '../src/renderer/src/pages/tools-format'
 const NOW = Date.UTC(2026, 9, 12)
 const DAY = 24 * 60 * 60 * 1000
 const FILES = 300
+// The service test cancels right after the start, while the first batches of DELETE_CONCURRENCY files are in flight;
+// 12 batches leave files over to prove the cancel (3000 only slowed the setup under load).
+const SVC_FILES = DELETE_CONCURRENCY * 12
 
 let base: string
 let env: CleanerEnv
@@ -210,7 +213,7 @@ describe('ToolsService clean state, second start and cancel', () => {
   let fx: string
   beforeAll(() => {
     fx = path.join(base, 'svc-fixture')
-    fill(path.join(fx, 'Local', 'Temp'), 3000)
+    fill(path.join(fx, 'Local', 'Temp'), SVC_FILES)
   })
 
   function service(): { svc: ToolsService; events: ToolsProgress[] } {
@@ -256,29 +259,29 @@ describe('ToolsService clean state, second start and cancel', () => {
     const { svc, events } = service()
     const scan = await svc.cleanScan()
     const cat = scan.categories.find((c) => c.id === 'user-temp-old')
-    expect(cat?.fileCount).toBe(3000)
+    expect(cat?.fileCount).toBe(SVC_FILES)
     const first = svc.cleanRun(scan.scanId, ['user-temp-old'], cat?.fileCount ?? 0, cat?.bytes ?? 0, 'delete')
 
     // while it runs
     const st = svc.cleanState()
-    expect(st).toMatchObject({ running: true, cancelling: false, total: 3000, totalBytes: cat?.bytes, mode: 'delete', result: null })
+    expect(st).toMatchObject({ running: true, cancelling: false, total: SVC_FILES, totalBytes: cat?.bytes, mode: 'delete', result: null })
     expect(st.startedAt).toBeGreaterThan(0)
-    await expect(svc.cleanRun(scan.scanId, ['user-temp-old'], 3000, cat?.bytes ?? 0, 'delete')).rejects.toThrow(CLEAN_ALREADY_RUNNING)
+    await expect(svc.cleanRun(scan.scanId, ['user-temp-old'], SVC_FILES, cat?.bytes ?? 0, 'delete')).rejects.toThrow(CLEAN_ALREADY_RUNNING)
     await expect(svc.cleanScan()).rejects.toThrow(CLEAN_ALREADY_RUNNING)
-    expect(events.some((e) => e.job === 'clean-run' && e.total === 3000 && e.totalBytes === cat?.bytes && typeof e.startedAt === 'number')).toBe(true)
+    expect(events.some((e) => e.job === 'clean-run' && e.total === SVC_FILES && e.totalBytes === cat?.bytes && typeof e.startedAt === 'number')).toBe(true)
 
     svc.cleanCancel()
     expect(svc.cleanState().cancelling).toBe(true)
     const r = await first
     expect(r.cancelled).toBe(true)
     expect(r.leftCount).toBeGreaterThan(0)
-    expect(r.removedCount + r.skippedCount + r.leftCount).toBe(3000)
-    expect(count(path.join(fx, 'Local', 'Temp'))).toBe(3000 - r.removedCount)
+    expect(r.removedCount + r.skippedCount + r.leftCount).toBe(SVC_FILES)
+    expect(count(path.join(fx, 'Local', 'Temp'))).toBe(SVC_FILES - r.removedCount)
 
     expect(svc.cleanState()).toMatchObject({ running: false, cancelling: false, result: r })
     expect(events[events.length - 1]).toMatchObject({ job: 'clean-run', label: '' }) // the "finished" event the page waits for
     // after the run the old list is stale: a new start says that, not "already running"
-    await expect(svc.cleanRun(scan.scanId, ['user-temp-old'], 3000, 1, 'delete')).rejects.toThrow(/out of date/)
+    await expect(svc.cleanRun(scan.scanId, ['user-temp-old'], SVC_FILES, 1, 'delete')).rejects.toThrow(/out of date/)
   })
 
   it('a run that finishes keeps its result for a page that was away', async () => {
