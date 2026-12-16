@@ -151,6 +151,14 @@ describe('backup and restore safety (safe mode, fixture list)', () => {
       await refusedAsAWhole(path.join(saveDir(), 'junc', 'evil.sl2'))
     })
 
+    it('refuses an alternate data stream', async () => {
+      await refusedAsAWhole(`${saveFile()}:hidden`)
+    })
+
+    it('refuses a name Windows would trim (trailing dot)', async () => {
+      await refusedAsAWhole(`${saveDir()}\\sub.\\evil.sl2`)
+    })
+
     it('still restores a good copy', async () => {
       const svc = service()
       await svc.afterSession(game)

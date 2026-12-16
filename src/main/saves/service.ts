@@ -544,6 +544,8 @@ export class SavesService {
    */
   private async inPlaceOf(file: string, places: readonly string[]): Promise<boolean> {
     if (file.split(/[\\/]/).some((s) => s === '.' || s === '..')) return false
+    // a ":" past the drive is an alternate data stream; a trailing dot or space is dropped by Windows (another name for the same file)
+    if (file.slice(2).includes(':') || file.split(/[\\/]/).slice(1).some((s) => /[. ]$/.test(s))) return false
     const win = path.win32.normalize(file)
     if (inside(win, this.dir())) return false
     const real = await realPathOf(win)
@@ -624,6 +626,9 @@ export class SavesService {
       if (unsafe.length > 0) throw new Error(t('saves.err.restoreTooBig', { files: unsafe.map((f) => f.abs).join(', ') }))
       for (const f of files) {
         await fs.promises.mkdir(path.win32.dirname(f.original), { recursive: true })
+        // checked again right before the write: a junction made since the first check must not lead elsewhere
+        // shortcut: a link swapped in between this check and copyFile still wins; closing that needs handle-based writes
+        if (!(await this.inPlaceOf(f.original, places)) || (await lstatOrNull(f.original))?.isSymbolicLink()) throw new Error(t('saves.err.restoreOutside', { file: f.original, game: game.name }))
         await fs.promises.copyFile(path.join(copyDir, ...f.stored.split('/')), f.original)
       }
       this.rotate(gameId)
