@@ -5,6 +5,16 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
+## 3.9.20 - 2026-12-16
+
+A small fix for the setup wizard.
+
+### Fixed
+- Setup wizard, Pick your look: the "Winter themes" heading is on its own line again, above its description.
+- The same step now says you can change the look later in Settings › Appearance; it named a place that no longer exists.
+
+### Install or upgrade
+If you have 2.4.37 or newer, Vizor offers this update by itself: click Restart to install. Otherwise download **Vizor-Setup-3.9.20.exe** below (64-bit Windows 11). Not code-signed yet, so SmartScreen may warn: More info › Run anyway.
 ## 3.8.99 - 2026-12-15
 
 Two fixes for the Tools page.

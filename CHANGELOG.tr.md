@@ -4,6 +4,16 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
+## 3.9.20 - 2026-12-16
+
+Kurulum sihirbazı için küçük bir düzeltme.
+
+### Düzeltildi
+- Kurulum sihirbazı, Görünümünüzü seçin: "Kış temaları" başlığı yeniden kendi satırında, açıklamasının üstünde.
+- Aynı adım artık görünümü daha sonra Ayarlar › Görünüm'den değiştirebileceğinizi söylüyor; daha önce artık var olmayan bir yeri gösteriyordu.
+
+### Kurulum veya yükseltme
+2.4.37 veya daha yenisine sahipseniz Vizor bu güncellemeyi kendisi önerir: kurmak için Yeniden başlat'a tıklayın. Aksi halde aşağıdan **Vizor-Setup-3.9.20.exe** dosyasını indirin (64 bit Windows 11). Henüz kod imzalı değildir, bu yüzden SmartScreen uyarabilir: Ek bilgi › Yine de çalıştır.
 ## 3.8.99 - 2026-12-15
 
 Araçlar sayfası için iki düzeltme.
