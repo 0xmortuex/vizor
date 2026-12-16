@@ -29,7 +29,7 @@ import { fmt, t } from '../i18n'
 import { VersionedStore, type VersionedFileSpec } from '../versioned-store'
 import { RecapPingTracker } from './ping-tracker'
 import { buildBoundRecap, type BoundRunData, type RecapBound } from '../../shared/bound-recap' // bound
-import { buildWeeklyRecap, lastWeekKey, type WeeklyRecap } from '../../shared/weekly-recap' // weekly
+import { buildMonthlyRecap, buildWeeklyRecap, lastWeekKey, type MonthlyRecap, type WeeklyRecap } from '../../shared/weekly-recap' // weekly; month
 
 /** Upgrade steps from older recap.json versions (none yet). */
 export const RECAP_MIGRATIONS: Record<number, (raw: unknown) => unknown> = {}
@@ -75,13 +75,19 @@ export class RecapService {
   }
 
   snapshot(): RecapSnapshot {
-    return recapSnapshot(this.store.get(), this.store.loadError, this.weekly())
+    return recapSnapshot(this.store.get(), this.store.loadError, this.weekly(), this.monthly()) // month: monthly
   }
 
   // weekly: begin
   private weekly(): WeeklyRecap | null {
     const recaps = Object.values(this.store.get().games).flat()
     return buildWeeklyRecap(this.d.now(), this.d.history(), recaps, this.d.fixedAt())
+  }
+
+  /** month: this month so far, against the month before. */
+  private monthly(): MonthlyRecap | null {
+    const recaps = Object.values(this.store.get().games).flat()
+    return buildMonthlyRecap(this.d.now(), this.d.history(), recaps, this.d.fixedAt())
   }
 
   /**

@@ -6,7 +6,7 @@
  */
 import type { Recap } from './recap'
 import type { SessionRecord } from './sessions'
-import { overlapMs, startOfWeek } from './sessions-logic'
+import { overlapMs, startOfMonth, startOfWeek } from './sessions-logic'
 
 /** A stutter score change smaller than this (points of 100) is "about the same". */
 export const WEEKLY_STUTTER_SAME = 5
@@ -81,19 +81,14 @@ function weekNumbers(from: number, to: number, sessions: readonly SessionRecord[
   return { playedMs, avgFps: fpsWeight > 0 ? fpsSum / fpsWeight : null, stutter: stWeight > 0 ? stSum / stWeight : null }
 }
 
-/** Last week's recap, or null when nothing was played last week. `fixedAt`: when Vizor re-applied a tweak (ISO). */
-export function buildWeeklyRecap(now: number, sessions: readonly SessionRecord[], recaps: readonly Recap[], fixedAt: readonly string[]): WeeklyRecap | null {
-  const to = startOfWeek(now)
-  const from = weekBefore(now)
-  const prevFrom = weekBefore(from)
+/** The numbers of a period [from, to) against the period [prevFrom, from); null when nothing was played in it. */
+function periodRecap(from: number, to: number, prevFrom: number, sessions: readonly SessionRecord[], recaps: readonly Recap[], fixedAt: readonly string[]): Omit<WeeklyRecap, 'week' | 'weekEnd'> | null {
   const cur = weekNumbers(from, to, sessions, recaps)
   if (cur.playedMs === 0) return null
   const prev = weekNumbers(prevFrom, from, sessions, recaps)
   const fpsChange = cur.avgFps !== null && prev.avgFps !== null && prev.avgFps > 0 ? Math.round(((cur.avgFps - prev.avgFps) / prev.avgFps) * 100) : null
   const diff = cur.stutter !== null && prev.stutter !== null ? cur.stutter - prev.stutter : null
   return {
-    week: dateKey(from),
-    weekEnd: dateKey(to - DAY / 2), // the Sunday (half a day back is safe across a DST change)
     playedMs: cur.playedMs,
     avgFps: cur.avgFps,
     fpsChange,
@@ -105,3 +100,27 @@ export function buildWeeklyRecap(now: number, sessions: readonly SessionRecord[]
     }).length
   }
 }
+
+/** Last week's recap, or null when nothing was played last week. `fixedAt`: when Vizor re-applied a tweak (ISO). */
+export function buildWeeklyRecap(now: number, sessions: readonly SessionRecord[], recaps: readonly Recap[], fixedAt: readonly string[]): WeeklyRecap | null {
+  const to = startOfWeek(now)
+  const from = weekBefore(now)
+  const r = periodRecap(from, to, weekBefore(from), sessions, recaps, fixedAt)
+  // weekEnd: the Sunday (half a day back is safe across a DST change)
+  return r && { week: dateKey(from), weekEnd: dateKey(to - DAY / 2), ...r }
+}
+
+// month: begin
+/** month: this calendar month so far (local time) against the whole month before. */
+export interface MonthlyRecap extends Omit<WeeklyRecap, 'week' | 'weekEnd'> {
+  /** Local date (YYYY-MM-DD) of the 1st of the month; also its id. */
+  month: string
+}
+
+/** This month's recap so far, or null when nothing was played this month yet. */
+export function buildMonthlyRecap(now: number, sessions: readonly SessionRecord[], recaps: readonly Recap[], fixedAt: readonly string[]): MonthlyRecap | null {
+  const from = startOfMonth(now)
+  const r = periodRecap(from, now, startOfMonth(from - 1), sessions, recaps, fixedAt)
+  return r && { month: dateKey(from), ...r }
+}
+// month: end

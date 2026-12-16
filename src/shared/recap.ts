@@ -16,7 +16,7 @@ import { durationText } from './sessions-logic'
 import { buildSlowdowns, recapSlowdownsSchema, slowdownsFailureSchema, type SlowdownInputs } from './recap-slowdowns' // lagwhy; recapsafe: slowdownsFailureSchema
 import { recapObsSchema, type RecapObs } from './obs' // obs
 import { recapBoundSchema } from './bound-recap' // bound
-import type { WeeklyRecap } from './weekly-recap' // weekly
+import type { MonthlyRecap, WeeklyRecap } from './weekly-recap' // weekly; month
 
 export const RECAP_FILE = 'recap.json'
 export const RECAP_FILE_VERSION = 1
@@ -172,6 +172,8 @@ export interface RecapSnapshot {
   /** weekly: last week's recap (null when nothing was played), and whether "Got it" hid it from the Dashboard. */
   weekly: WeeklyRecap | null
   weeklySeen: boolean
+  /** month: this month's recap so far (null when nothing was played this month yet); Sessions page only. */
+  monthly: MonthlyRecap | null
 }
 
 // ---- building a recap -------------------------------------------------------------------------------
@@ -268,14 +270,14 @@ export function dismissRecap(file: RecapFile, gameId: string, sessionId: string)
   return { ...file, games: { ...file.games, [gameId]: list.map((r) => (r.sessionId === sessionId ? { ...r, dismissed: true } : r)) } }
 }
 
-export function recapSnapshot(file: RecapFile, loadError: string | null, weekly: WeeklyRecap | null): RecapSnapshot {
+export function recapSnapshot(file: RecapFile, loadError: string | null, weekly: WeeklyRecap | null, monthly: MonthlyRecap | null): RecapSnapshot { // month: monthly
   const games: Record<string, Recap[]> = {}
   let latest: Recap | null = null
   for (const [id, list] of Object.entries(file.games)) {
     games[id] = [...list].reverse()
     for (const r of list) if (!r.dismissed && (latest === null || r.endedAt > latest.endedAt)) latest = r
   }
-  return { settings: file.settings, games, latest, loadError, weekly, weeklySeen: weekly !== null && file.weekly?.seen === weekly.week }
+  return { settings: file.settings, games, latest, loadError, weekly, weeklySeen: weekly !== null && file.weekly?.seen === weekly.week, monthly }
 }
 
 // ---- words ------------------------------------------------------------------------------------------

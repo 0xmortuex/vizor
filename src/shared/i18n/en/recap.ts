@@ -168,6 +168,14 @@ export const recap = {
   'week.notice.title': 'Your week in games is ready',
   'week.notice.body': '{dur} played last week. Open Vizor to see FPS, stutter and what Vizor fixed.',
   // weekly: end
+  // month: begin
+  'month.title': 'Your month · {month}',
+  'month.none': 'Nothing played this month yet.',
+  'week.none': 'Nothing was played last week.',
+  'period.label': 'Recap period',
+  'period.week': 'Week',
+  'period.month': 'Month',
+  // month: end
   'files.label': 'Game recaps: the last recaps per game and the notification switch',
   'files.count': { one: '{count} recap', other: '{count} recaps' },
   'files.notifyOn': 'notification on',

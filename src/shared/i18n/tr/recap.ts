@@ -169,6 +169,14 @@ export const recap = {
   'week.notice.title': 'Oyun haftanızın özeti hazır',
   'week.notice.body': 'Geçen hafta {dur} oynandı. FPS’i, takılmayı ve Vizor’un düzelttiklerini görmek için Vizor’u açın.',
   // weekly: end
+  // month: begin
+  'month.title': 'Ayınız · {month}',
+  'month.none': 'Bu ay henüz oyun oynanmadı.',
+  'week.none': 'Geçen hafta oyun oynanmadı.',
+  'period.label': 'Özet dönemi',
+  'period.week': 'Hafta',
+  'period.month': 'Ay',
+  // month: end
   'files.label': 'Oyun özetleri: oyun başına son özetler ve bildirim ayarı',
   'files.count': { one: '{count} özet', other: '{count} özet' },
   'files.notifyOn': 'bildirim açık',

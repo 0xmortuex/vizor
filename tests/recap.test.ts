@@ -156,10 +156,10 @@ describe('recap.json', () => {
 
   it('the Dashboard shows the newest recap that was not dismissed', () => {
     let f = addRecap(addRecap(createDefaultRecapFile(), recap('cs2', 1)), recap('valorant', 2))
-    expect(recapSnapshot(f, null, null).latest?.gameId).toBe('valorant')
+    expect(recapSnapshot(f, null, null, null).latest?.gameId).toBe('valorant')
     f = dismissRecap(f, 'valorant', 'valorant-2') as typeof f
-    expect(recapSnapshot(f, null, null).latest?.gameId).toBe('cs2')
-    expect(recapSnapshot(f, null, null).games['valorant']?.[0]?.dismissed).toBe(true)
+    expect(recapSnapshot(f, null, null, null).latest?.gameId).toBe('cs2')
+    expect(recapSnapshot(f, null, null, null).games['valorant']?.[0]?.dismissed).toBe(true)
     expect(dismissRecap(f, 'valorant', 'nope')).toBeNull()
     expect(dismissRecap(f, 'nope', 'x')).toBeNull()
   })

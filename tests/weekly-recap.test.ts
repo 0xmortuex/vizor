@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { buildWeeklyRecap, lastWeekKey } from '../src/shared/weekly-recap'
+import { buildMonthlyRecap, buildWeeklyRecap, lastWeekKey } from '../src/shared/weekly-recap'
 import { createDefaultRecapFile, recapFileSchema, type Recap } from '../src/shared/recap'
 import { emptyApplied, type SessionRecord } from '../src/shared/sessions'
 import { RecapService } from '../src/main/recap/service'
@@ -131,5 +131,55 @@ describe('the weekly notification and "Got it"', () => {
 
   it('a recap.json from before the weekly recap still loads', () => {
     expect(recapFileSchema.safeParse(createDefaultRecapFile()).success).toBe(true)
+  })
+})
+
+// month: this calendar month so far (local time) against the whole month before
+describe('buildMonthlyRecap', () => {
+  const nov = (d: number, h = 20): number => new Date(2026, 10, d, h).getTime()
+
+  it('compares this month so far with the month before', () => {
+    const sessions = [sess(at(3), 2, 120), sess(nov(10), 3, 100), sess(at(16, 12), 1, 300)] // the last one is after NOW
+    const recaps = [recap(at(3), 80, 120), recap(nov(10), 60, 180)]
+    const fixed = [new Date(at(5)).toISOString(), new Date(nov(20)).toISOString(), new Date(at(16, 12)).toISOString()]
+    expect(buildMonthlyRecap(NOW, sessions, recaps, fixed)).toEqual({
+      month: '2026-12-01',
+      playedMs: 2 * H,
+      avgFps: 120,
+      fpsChange: 20,
+      stutter: 80,
+      stutterChange: 'better',
+      fixed: 1 // only the one inside this month so far
+    })
+  })
+
+  it('splits a session and its stutter across the 1st (00:00 local) by the part played in each month', () => {
+    // Mon 30 Nov 23:00 for 2 h: one hour in November, one in December
+    const across = sess(nov(30, 23), 2, 100)
+    const r = buildMonthlyRecap(NOW, [across, sess(at(3), 1, 100)], [recap(nov(30, 23), 40, 120), recap(at(3), 80, 60)], [])
+    expect(r?.playedMs).toBe(2 * H)
+    expect(r?.stutter).toBe(60) // (40*60 + 80*60) / 120
+    expect(buildMonthlyRecap(at(1, 0), [across], [], [])).toBeNull() // at midnight on the 1st nothing of December has passed yet
+  })
+
+  it('compares January with December across the year', () => {
+    const jan = new Date(2027, 0, 10).getTime()
+    const r = buildMonthlyRecap(jan, [sess(new Date(2027, 0, 4, 20).getTime(), 1, 110), sess(at(20), 1, 100), sess(nov(20), 1, 50)], [], [])
+    expect(r).toMatchObject({ month: '2027-01-01', playedMs: 1 * H, fpsChange: 10 }) // November is not the month before
+  })
+
+  it('is null when nothing was played this month yet, even with games last month', () => {
+    expect(buildMonthlyRecap(NOW, [sess(nov(10), 2, 100)], [], [])).toBeNull()
+    expect(buildMonthlyRecap(NOW, [], [], [])).toBeNull()
+  })
+
+  it('is in the snapshot next to the weekly recap', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-monthly-'))
+    try {
+      const svc = new RecapService({ fixedAt: () => [], filePath: path.join(dir, 'recap.json'), now: () => NOW, history: () => [sess(at(3), 2, 100)], emit: () => {}, notify: () => {}, log: () => {} })
+      expect(svc.snapshot()).toMatchObject({ weekly: null, monthly: { month: '2026-12-01', playedMs: 2 * H } })
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
   })
 })
