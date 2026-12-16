@@ -26,6 +26,7 @@ import { sessionsToCsv } from '../../shared/sessions-logic'
 import { defaultLagSettings, MAX_INCIDENTS_TOTAL, type LagIncident, type LagSettings } from '../../shared/lag' // lag
 import { boundIncidentTotal } from '../../shared/lag-engine' // lag
 import type { VramNote } from '../../shared/vram' // vram
+import type { LeakNote } from '../../shared/leak' // leak
 import type { GameProfile } from '../../shared/schemas'
 import { VersionedStore, type VersionedFileSpec } from '../versioned-store'
 import { recoverSessions, SessionTracker } from './tracker'
@@ -102,6 +103,8 @@ export interface SessionsDeps {
   incidentsFor?: (gameId: string) => LagIncident[]
   /** vram: whether graphics memory was full during a game's run, handed over when its session ends (the watcher forgets the run). */
   vramFor?: (gameId: string) => VramNote | null
+  /** leak: whether the game's memory climbed steadily during its run, handed over when its session ends (the watcher forgets it). */
+  leakFor?: (gameId: string) => LeakNote | null
   // regress: begin
   /** One read of the PC's facts when a game starts (driver, Windows build, game file, power plan, refresh rate). */
   readContext?: (game: GameProfile) => Promise<SessionContext>
@@ -242,8 +245,9 @@ export class SessionsService {
     const ctx = this.contexts.get(rec.gameId)
     this.contexts.delete(rec.gameId)
     const vram = this.d.vramFor?.(rec.gameId) ?? null // vram
+    const leak = this.d.leakFor?.(rec.gameId) ?? null // leak
     const warm = this.warmups.delete(rec.gameId) // warmup
-    return { ...rec, ...(ctx ? { context: ctx } : {}), ...(vram ? { vram } : {}), ...(warm ? { warmup: true as const } : {}) }
+    return { ...rec, ...(ctx ? { context: ctx } : {}), ...(vram ? { vram } : {}), ...(leak ? { leak } : {}), ...(warm ? { warmup: true as const } : {}) }
   }
   // regress: end
 

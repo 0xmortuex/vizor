@@ -161,6 +161,34 @@ export function readProcesses(): RawProcess[] {
   return out
 }
 
+/** leak: the private bytes of these processes together. Read-only. Raises when none of them could be read. */
+export function readPrivateBytes(pids: readonly number[]): number {
+  const w = load()
+  let sum = 0
+  let read = 0
+  let code = 0
+  for (const pid of pids) {
+    const h = w.openProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid)
+    if (!h) {
+      code = w.lastError()
+      continue
+    }
+    try {
+      const mem: Record<string, unknown> = { cb: koffi.sizeof(w.memType) }
+      if (!w.getMemInfo(h, mem, koffi.sizeof(w.memType))) {
+        code = w.lastError()
+        continue
+      }
+      sum += Number(mem['PrivateUsage'])
+      read++
+    } finally {
+      w.closeHandle(h)
+    }
+  }
+  if (read === 0) throw new Error(t('tools.win32.failed', { api: 'GetProcessMemoryInfo', code }))
+  return sum
+}
+
 export interface RawMemoryInfo {
   totalBytes: number
   availableBytes: number

@@ -321,6 +321,16 @@ export const sessions = {
   'vram.err.size': 'Ekran kartı belleğinin boyutu okunamadı: {detail}',
   'vram.err.counter': 'Ekran kartı belleğinin kullanımı okunamadı: {detail}',
   // vram: end
+  // leak: begin
+  'leak.chip': 'Bellek sızıntısı',
+  'leak.grewRam': 'Oyunun belleği saatte {rate} GB arttı (RAM {from} → {to} GB).',
+  'leak.grewVram': 'Oyunun ekran kartı belleği saatte {rate} GB arttı (VRAM {from} → {to} GB).',
+  'leak.stutter': '{hours} saat sonra takılma arttı.',
+  'leak.restart': { one: 'Oyunu saatte bir yeniden başlatın.', other: 'Oyunu {count} saatte bir yeniden başlatın.' },
+  'leak.streak': 'Bellek sızıntısı üst üste {count} oturumda görüldü.',
+  'leak.err.ram': 'Oyunun bellek kullanımı okunamadı: {detail}',
+  'leak.err.counter': 'Oyunun ekran kartı belleği kullanımı okunamadı: {detail}',
+  // leak: end
   // warmup: begin
   'warmup.chip': 'Isınma · sayılmadı',
   'warmup.chipTitle': 'Gölgelendirici önbelleği temizlendikten veya ekran kartı sürücüsü değiştikten sonraki ilk açılışta gölgelendiriciler yeniden oluşturulurken takılma olur. Bu oturum takılma puanına, özete ve sürücü karşılaştırmasına katılmaz.',

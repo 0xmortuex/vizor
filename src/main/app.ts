@@ -107,7 +107,7 @@ import { randomNonce } from './helper/setup'
 import { spawn } from 'node:child_process'
 import { createToolsHandlers } from './tools/handlers'
 import { ToolsService } from './tools/service'
-import { emptyWorkingSet, readMemoryInfo, readProcesses } from './tools/win32-tools'
+import { emptyWorkingSet, readMemoryInfo, readPrivateBytes, readProcesses } from './tools/win32-tools' // leak: readPrivateBytes
 import { readUninstallEntries } from './tools/uninstall'
 // tools: end (imports)
 // sounds: begin
@@ -401,7 +401,7 @@ import { LagCounterSource } from './lag/counters'
 import { FixtureLagInputs } from './lag/fixture'
 import { RealLagInputs } from './lag/inputs'
 import { LagRecorder, OverheadMeter, type LagInputs } from './lag/recorder'
-import { FixtureVramSource, RealVramSource, VRAM_INTERVAL_SEC, VramWatcher } from './vram/watcher' // vram
+import { FixtureVramSource, fixturePrivateBytes, RealVramSource, VRAM_INTERVAL_SEC, VramWatcher } from './vram/watcher' // vram; leak: fixturePrivateBytes
 // flight: begin (imports)
 import { exportFileName, incidentMarkdown, sessionIncidentsMarkdown } from '../shared/lag-export'
 import { buildLeaderboard, leaderboardMarkdown } from '../shared/culprits' // leaderboard
@@ -1163,6 +1163,7 @@ export async function startApp(): Promise<void> {
     emit: (snapshot) => send(mainWindow, 'sessions:snapshot', snapshot),
     incidentsFor: (gameId) => lagRecorder?.incidentsFor(gameId) ?? [], // lag: the lag events of this run
     vramFor: (gameId) => vramWatcher?.noteFor(gameId) ?? null, // vram: whether graphics memory was full in this run
+    leakFor: (gameId) => vramWatcher?.leakFor(gameId) ?? null, // leak: whether the game's memory climbed steadily in this run
     // regress: begin (one read of the PC's facts when a game starts; a failed field is reported, then left out)
     reportProblem: (m) => controller.reportError(m),
     readContext: (game) =>
@@ -3409,10 +3410,12 @@ export async function startApp(): Promise<void> {
     if (!safeMode || vramFixture) {
       const watcher = new VramWatcher({
         now: () => Date.now(),
-        running: () => controller.runningGames().filter((g) => g.pids.length > 0).map((g) => ({ gameId: g.gameId, exe: g.exe })),
+        running: () => controller.runningGames().filter((g) => g.pids.length > 0).map((g) => ({ gameId: g.gameId, exe: g.exe, pids: g.pids })),
         source: vramFixture ? new FixtureVramSource() : new RealVramSource({ localPath: localCounterPath, now: () => Date.now(), report: (m) => controller.reportError(m) }),
         frames: (exe) => frames.frameTotals(exe),
-        onLive: (live) => send(mainWindow, 'vram:live', live)
+        onLive: (live) => send(mainWindow, 'vram:live', live),
+        privateBytes: vramFixture ? fixturePrivateBytes(() => Date.now()) : readPrivateBytes, // leak (safe mode never reads this PC's processes)
+        report: (m) => controller.reportError(m)
       })
       vramWatcher = watcher
       setInterval(() => watcher.tick(), VRAM_INTERVAL_SEC * 1000).unref()

@@ -106,7 +106,8 @@ describe('the watcher and the session record', () => {
       stop() {
         this.stops++
       },
-      read: () => readings[Math.min(i++, readings.length - 1)] ?? null
+      read: () => readings[Math.min(i++, readings.length - 1)] ?? null,
+      processUsed: () => null
     }
   }
 
@@ -114,10 +115,10 @@ describe('the watcher and the session record', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-vram-'))
     try {
       let now = Date.parse('2026-12-16T18:00:00.000Z')
-      let running: { gameId: string; exe: string }[] = []
+      let running: { gameId: string; exe: string; pids: number[] }[] = []
       const live: (VramReading | null)[] = []
       const source = fakeSource([FULL])
-      const watcher = new VramWatcher({ now: () => now, running: () => running, source, frames: () => null, onLive: (l) => live.push(l) })
+      const watcher = new VramWatcher({ now: () => now, running: () => running, source, frames: () => null, onLive: (l) => live.push(l), privateBytes: () => GB, report: (m) => { throw new Error(m) } })
       watcher.tick()
       expect(source.starts).toBe(0)
 
@@ -127,7 +128,7 @@ describe('the watcher and the session record', () => {
       const file = path.join(dir, 'sessions.json')
       const sessions = new SessionsService({ filePath: file, safeMode: false, now: () => now, newId: () => 's-1', emit: () => undefined, chooseExportPath: async () => null, vramFor: (id) => watcher.noteFor(id) })
       sessions.gameStarted(game, emptyApplied())
-      running = [{ gameId: 'cp', exe: 'cp.exe' }]
+      running = [{ gameId: 'cp', exe: 'cp.exe', pids: [42] }]
       for (let i = 0; i <= 12 * 12; i++, now += 5000) watcher.tick() // 12 min full
       expect(source.starts).toBe(1)
       expect(live).toEqual([FULL]) // once, after 30 s
