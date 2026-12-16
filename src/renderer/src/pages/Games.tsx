@@ -1,6 +1,6 @@
 import { Level } from '../levels'
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
-import { Gauge, Gamepad2, Library, Plus, Rocket, Settings2, ShieldCheck, SunMedium, Trash, Undo2, Zap } from 'lucide-react'
+import { Fragment, useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { Download, Gauge, Gamepad2, Library, Plus, Rocket, Settings2, Share2, ShieldCheck, SunMedium, Trash, Undo2, Zap } from 'lucide-react'
 import type { GameProfile, GammaPresetId } from '../../../shared/schemas'
 import type { ProcessGroup, RunningGame } from '../../../shared/types'
 import { libraryHint } from '../../../shared/game-tree'
@@ -24,6 +24,7 @@ import { checkNewGame, GAME_PAGE, GAMES_VIEWS, MAX_GAME_EXE, MAX_GAME_NAME, open
 import { matchingPreset, PRESETS, TWEAKS, type ConfigPatch, type GameAdvancedConfig, type GamesBoostOverview } from '../../../shared/boost2'
 import { useSnapshot, type SnapshotHandle } from './Boost2'
 import { requestSearchTab, useSearchTab } from '../search/tabs'
+import { SETUP_CODE_PREFIX, setupLines, type SharedSetup } from '../../../shared/setup-share' // setupshare
 import './games.css'
 
 function newGame(name: string, exe: string): GameProfile {
@@ -125,6 +126,87 @@ function AddGameModal({ onClose }: { onClose: () => void }): ReactNode {
     </Modal>
   )
 }
+
+// setupshare: begin
+function SetupLines({ setup }: { setup: SharedSetup }): ReactNode {
+  const t = useT()
+  return <dl className="kv">{setupLines(t, setup).map((l) => <Fragment key={l.label}><dt>{l.label}</dt><dd>{l.value}</dd></Fragment>)}</dl>
+}
+
+/** "Share" on a game's page: the code and what it holds. Nothing is written. */
+function ShareSetupModal({ game, onClose }: { game: GameProfile; onClose: () => void }): ReactNode {
+  const { run } = useApp()
+  const t = useT()
+  // false: the code could not be made (run() already showed why)
+  const [made, setMade] = useState<{ setup: SharedSetup; code: string } | null | false>(null)
+  useEffect(() => {
+    void run(t('games.share.title'), () => invoke('setupShare:make', game.id)).then((r) => setMade(r ?? false))
+  }, [run, t, game.id])
+  return (
+    <Modal
+      title={t('games.share.title')}
+      onClose={onClose}
+      footer={<>
+        <Button variant="ghost" onClick={onClose}>{t('games.cancel')}</Button>
+        <AsyncButton variant="primary" disabled={!made} onRun={() => run(t('games.share.copy'), () => invoke('setupShare:copy', game.id), t('games.share.copied'))}>{t('games.share.copy')}</AsyncButton>
+      </>}
+    >
+      {made === null ? <Spinner /> : made && <div className="stack">
+        <textarea className="input mono" rows={3} readOnly value={made.code} aria-label={t('games.share.code')} spellCheck={false} />
+        <SetupLines setup={made.setup} />
+        <p className="small muted">{t('games.share.intro')}</p>
+      </div>}
+    </Modal>
+  )
+}
+
+/** "Import a setup" on the Games list: paste, preview, then Apply. Nothing is written before Apply. */
+function ImportSetupModal({ onClose }: { onClose: () => void }): ReactNode {
+  const { run, data } = useApp()
+  const t = useT()
+  const [text, setText] = useState('')
+  const [preview, setPreview] = useState<SharedSetup | null>(null)
+  const [targetId, setTargetId] = useState('')
+  const read = async (): Promise<void> => {
+    const setup = await run(t('games.share.read'), () => invoke('setupShare:read', text))
+    if (!setup) return
+    setPreview(setup)
+    setTargetId((data.games.find((g) => setup.libraryId !== null && g.presetId === setup.libraryId) ?? data.games[0])?.id ?? '')
+  }
+  const target = data.games.find((g) => g.id === targetId)
+  return (
+    <Modal
+      title={t('games.share.import')}
+      onClose={onClose}
+      footer={<>
+        <Button variant="ghost" onClick={onClose}>{t('games.cancel')}</Button>
+        {!preview ? <AsyncButton variant="primary" disabled={!text.trim()} onRun={read}>{t('games.share.read')}</AsyncButton>
+          : <AsyncButton variant="primary" disabled={!target} onRun={async () => {
+            if (!target) return
+            const r = await run(t('games.share.apply'), () => invoke('setupShare:apply', target.id, text), t('games.share.applied', { name: target.name }))
+            if (r) onClose()
+          }}>{t('games.share.apply')}</AsyncButton>}
+      </>}
+    >
+      <div className="stack">
+        <Field label={t('games.share.code')} htmlFor="gs-code" hint={t('games.share.pasteHint', { prefix: SETUP_CODE_PREFIX })}>
+          <textarea id="gs-code" className="input mono" rows={3} value={text} spellCheck={false} onChange={(e) => { setText(e.target.value); setPreview(null) }} />
+        </Field>
+        {preview && <>
+          <strong>{t('games.share.from', { game: preview.game })}</strong>
+          <SetupLines setup={preview} />
+          {data.games.length === 0 ? <Notice tone="warn">{t('games.share.noGames')}</Notice> : <Field label={t('games.share.target')} htmlFor="gs-target">
+            <select id="gs-target" className="input" value={targetId} onChange={(e) => setTargetId(e.target.value)}>
+              {data.games.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+            </select>
+          </Field>}
+          <p className="small muted">{t('games.share.previewNote')}</p>
+        </>}
+      </div>
+    </Modal>
+  )
+}
+// setupshare: end
 
 /** planc step 3: what a list row and the game page share: the boost overview and one boost action at a time. */
 interface BoostModel {
@@ -289,6 +371,7 @@ function GamePage({ game, model, play, notices, onBack }: { game: GameProfile; m
     void run(t('games.save'), () => invoke('games:save', { ...game, ...patch }))
   }
   const change = (patch: ConfigPatch): Promise<void> => model.perform(t('games.save'), () => invoke('boost2:setConfig', game.id, patch))
+  const [sharing, setSharing] = useState(false) // setupshare
   return (
     <>
       <PageHeader title={game.name} crumbs={[{ label: t('games.title'), onClick: onBack }, { label: game.name }]} />
@@ -300,13 +383,14 @@ function GamePage({ game, model, play, notices, onBack }: { game: GameProfile; m
         tone={running ? 'ok' : 'accent'}
         title={game.name}
         status={<StatusChip tone={active ? 'on' : running ? 'ok' : 'off'}>{active ? t('games.rows.active') : running ? t('games.rows.running') : t('games.notRunning')}</StatusChip>}
-        actions={<div data-search-id="games.play" /* launch */><GameActions game={game} facts={facts} model={model} play={play} /></div>}
+        actions={<div data-search-id="games.play" /* launch */><GameActions game={game} facts={facts} model={model} play={play}><Button icon={Share2} onClick={() => setSharing(true)}>{t('games.share.button')}</Button>{/* setupshare */}</GameActions></div>}
       >
         <p>{t('games.rows.preset')}<span aria-hidden="true"> · </span>{facts.preset ? t(`tune.preset.${facts.preset}.title`) : t('tune.ui.customMix')}</p>
         <Level min="debug"><p className="mono small">{game.exe}</p></Level>
         <PlayNotices game={game} model={play} /> {/* launch */}
         <LibraryHintLine game={game} running={running} />
       </PageHero>
+      {sharing && <ShareSetupModal game={game} onClose={() => setSharing(false)} />}
       {notices}
       {!config ? <Spinner /> : <>
         {/* pplay: the boost presets */}
@@ -399,6 +483,7 @@ export function GamesPage(): ReactNode {
   const { data, status, run, focusGameId } = useApp()
   const t = useT()
   const [adding, setAdding] = useState(false)
+  const [importing, setImporting] = useState(false) // setupshare
   const [openId, setOpenId] = useState<string | null>(focusGameId ?? lastOpenId)
   const [view, setView] = useSearchTab<GamesView>('games', GAMES_VIEWS, focusGameId ? GAME_PAGE : 'list')
   const [filter, setFilter] = useState('')
@@ -440,7 +525,7 @@ export function GamesPage(): ReactNode {
         eyebrow={t('pplay.games.hero.eyebrow')}
         title={nowRunning ? t('pplay.games.hero.running', { name: nowRunning.name }) : t('pplay.games.hero.none')}
         status={boosted ? <StatusChip tone="on">{t('pplay.games.hero.boosted')}</StatusChip> : undefined}
-        actions={<Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>{t('games.add')}</Button>}
+        actions={<><Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>{t('games.add')}</Button><Button icon={Download} onClick={() => setImporting(true)}>{t('games.share.import')}</Button></>}
       >
         <p>{nowRunning ? t('pplay.games.hero.runningText') : t('pplay.games.hero.noneText')}</p>
       </PageHero>
@@ -473,6 +558,7 @@ export function GamesPage(): ReactNode {
       </Section>}
       </>}
       {adding && <AddGameModal onClose={() => setAdding(false)} />}
+      {importing && <ImportSetupModal onClose={() => setImporting(false)} />}
     </Page>
   )
 }

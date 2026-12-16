@@ -153,6 +153,10 @@ import { PRESETS, TWEAKS, matchingPreset } from '../shared/boost2'
 import { RUNCARDS_FILE } from '../shared/runcard'
 import { RunCardService } from './runcard/service'
 // runcard: end
+// setupshare: begin
+import { buildSharedSetup, type SharedSetup } from '../shared/setup-share'
+import { decodeSetup, encodeSetup } from './setup-share/codec'
+// setupshare: end
 // diary: begin
 import { DIARY_FILE, type DiaryFacts } from '../shared/diary'
 import { DiaryService } from './diary/service'
@@ -186,7 +190,7 @@ import { fakeLauncher as fakeGameLauncher, realLauncher as realGameLauncher, res
 import { createLaunchHandlers } from './launch/handlers'
 import { LAUNCH_FILE } from '../shared/launch'
 // launch: end (imports)
-import { PROFILES_FILE } from '../shared/profiles'
+import { emptyProfile, PROFILES_FILE } from '../shared/profiles' // setupshare: emptyProfile
 import { MemoryOutputDeviceBackend, outputDevicesState, PowerShellOutputDeviceBackend } from './audio/output-device' // profaudio
 // profiles: end (imports)
 // optimize: begin (imports)
@@ -3690,6 +3694,14 @@ export async function startApp(): Promise<void> {
   })
   profileEngine = profiles
   // profiles: end
+  // setupshare: begin (share a game's setup: only the fields of SharedSetup are read)
+  const gameOrThrow = (id: string): AppData['games'][number] => {
+    const game = store.get().games.find((g) => g.id === id)
+    if (!game) throw new Error(t('games.fc.gameGone'))
+    return game
+  }
+  const sharedSetupOf = (id: string): SharedSetup => buildSharedSetup(gameOrThrow(id), advanced.config(id), profiles.profileOf(id))
+  // setupshare: end
   const batteryService = new BatteryService({
     filePath: path.join(dataDir, BATTERY_FILE),
     mode: batteryFixture ? 'fixture' : safeMode ? 'safe-mode' : 'live',
@@ -4201,6 +4213,39 @@ export async function startApp(): Promise<void> {
     'runcard:importFile': () => runcards.importFile(),
     'runcard:remove': (id) => runcards.remove(id),
     // runcard: end
+    // setupshare: begin
+    'setupShare:make': (id) => {
+      const setup = sharedSetupOf(id)
+      return { setup, code: encodeSetup(setup) }
+    },
+    'setupShare:copy': (id) => {
+      const code = encodeSetup(sharedSetupOf(id))
+      clipboard.writeText(code)
+      return code
+    },
+    'setupShare:read': (text) => decodeSetup(text),
+    'setupShare:apply': (id, text) => {
+      const s = decodeSetup(text)
+      const game = gameOrThrow(id)
+      // three stores: when a later write fails, the earlier ones are put back, so no half-imported setup is left
+      const prevConfig = advanced.config(id)
+      const prevProfile = profiles.profileOf(id)
+      advanced.setConfig(id, { tweaks: s.tweaks, backgroundApps: s.backgroundApps })
+      try {
+        profiles.set(id, { ...(prevProfile ?? emptyProfile()), resolution: s.resolution, filter: s.filter })
+        return commit(store.update((d) => upsertGame(d, { ...game, overlay: s.overlay, gammaPreset: s.gamma ?? game.gammaPreset })))
+      } catch (err) {
+        try {
+          advanced.setConfig(id, { tweaks: prevConfig.tweaks, backgroundApps: prevConfig.backgroundApps })
+          profiles.set(id, prevProfile ?? emptyProfile()) // no profile before: an empty one changes nothing either
+        } catch (undoErr) {
+          const text = (e: unknown): string => (e instanceof Error ? e.message : String(e))
+          throw new Error(`${text(err)} (putting the earlier settings back failed too: ${text(undoErr)})`, { cause: undoErr })
+        }
+        throw err
+      }
+    },
+    // setupshare: end
     // coach: begin
     'coach:status': () => coach.status(),
     'coach:setModel': (model) => coach.setModel(model),

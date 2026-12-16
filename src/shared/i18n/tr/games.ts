@@ -508,6 +508,36 @@ export const games = {
     other: 'Henüz yeterli geçmiş yok: şimdiye kadar {game} için {count} oturum var (karşılaştırmak için {needed} oturum gerekir). Yalnızca bu bilgisayarın şu anki durumu listelenir.'
   },
 
+  // ---- share a game's setup (pages/Games.tsx, shared/setup-share.ts, main/setup-share/) --------
+  'share.button': 'Paylaş',
+  'share.title': 'Bu ayarları paylaşın',
+  'share.intro': 'Vizor kullanan herkes bu kodu Oyunlar › Ayarları içe aktar bölümüne yapıştırabilir. Yollarınız, cihazlarınız, Bypass profiliniz, mikrofonunuz ve kapatılan uygulamalar dahil edilmez.',
+  'share.copy': 'Kodu kopyala',
+  'share.copied': 'Kod kopyalandı',
+  'share.import': 'Ayarları içe aktar',
+  'share.code': 'Ayar kodu',
+  'share.pasteHint': '{prefix} ile başlayan bir kod yapıştırın.',
+  'share.read': 'Önizlemeyi göster',
+  'share.from': '{game} oyununun ayarları',
+  'share.target': 'Uygulanacak oyun',
+  'share.previewNote': '"Uygula"ya basana kadar hiçbir şey değişmez. Bu ayarlar, seçtiğiniz oyunun hızlandırma, gösterge, gama, çözünürlük ve filtre ayarlarının yerine geçer.',
+  'share.apply': 'Uygula',
+  'share.applied': 'Ayarlar uygulandı: {name}',
+  'share.noGames': 'Önce bir oyun ekleyin, sonra ayarları ona aktarın.',
+  'share.tweaks': 'İnce ayarlar',
+  'share.backgroundApps': 'Arka plan uygulamaları',
+  'share.noBoost': 'Seçilmedi (Güvenli kullanılır)',
+  'share.on': 'Açık',
+  'share.off': 'Kapalı',
+  'share.gammaCustom': 'Paylaşılmadı (özel)',
+  'share.err.invalid': 'Bu ayar kodu geçerli değil ({detail}).',
+  'share.err.private': 'Bu ayarlardaki oyun adı dosya yolu, adres, e-posta ya da bağlantı gibi görünüyor; bu yüzden reddedildi.',
+  'share.err.tooLong': 'Bu kod {n} karakter uzunluğunda; bir ayar kodu asla {max} karakteri geçmez.',
+  'share.err.empty': 'Kod boş. {prefix} ile başlayan bir kod yapıştırın.',
+  'share.err.notCode': 'Bu bir ayar kodu değil. Ayar kodları {prefix} ile başlar.',
+  'share.err.chars': 'Kodda bir ayar kodunda bulunamayacak karakterler var ({prefix} sonrasında yalnızca harf, rakam, - ve _ olabilir).',
+  'share.err.unpack': 'Kod açılamadı (bozuk ya da bir ayar kodunun olabileceğinden büyük).',
+
   // ---- main/forecast/service.ts --------------------------------------------------------------
   'fc.gameGone': 'Bu oyun artık Oyunlar sayfasında değil.'
 } satisfies AreaTranslation<typeof en>

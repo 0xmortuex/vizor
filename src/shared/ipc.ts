@@ -54,6 +54,7 @@ import type { VoicePatch, VoiceState } from './voice'
 // voice: end
 import type { SceneApplyResult, SceneBinding, SceneInput, SceneLeaveResult, ScenePreview, ScenesState } from './scenes' // scenes
 import type { CardInclude, CardMade, CardPrepared, CardUserInput, CardImportResult, StoredCard } from './runcard' // runcard
+import type { SharedSetup } from './setup-share' // setupshare
 import type { CoachPreview, CoachResult, CoachStatus, CoachSubject } from './coach' // coach
 import type { RuleQuestionId, StorageAskResult, StorageAnswer, StoragePreview, StorageStatus } from './storage-chat' // storagechat
 // lag: begin (imports)
@@ -1635,6 +1636,16 @@ export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMa
   'runcard:importFile': { args: []; result: CardImportResult | null }
   'runcard:remove': { args: [string]; result: StoredCard[] }
   // runcard: end
+  // setupshare: begin
+  /** A game's shareable setup and its code (nothing is written). */
+  'setupShare:make': { args: [string]; result: { setup: SharedSetup; code: string } }
+  /** Put a game's setup code on the clipboard; returns the code. */
+  'setupShare:copy': { args: [string]; result: string }
+  /** Read a pasted code for the preview. Nothing is written; refusals raise with a sentence. */
+  'setupShare:read': { args: [string]; result: SharedSetup }
+  /** Read the code again and apply it to a game (a game id, the code), after the person confirmed the preview. */
+  'setupShare:apply': { args: [string, string]; result: AppData }
+  // setupshare: end
   // coach: begin
   /** Whether the local AI coach is off, ready, or cannot reach Ollama on this PC. Never raises for an absent Ollama. */
   'coach:status': { args: []; result: CoachStatus }
@@ -1979,6 +1990,12 @@ export const INVOKE_CHANNELS = [
   'runcard:importFile',
   'runcard:remove',
   // runcard: end
+  // setupshare: begin
+  'setupShare:make',
+  'setupShare:copy',
+  'setupShare:read',
+  'setupShare:apply',
+  // setupshare: end
   // coach: begin
   'coach:status',
   'coach:setModel',

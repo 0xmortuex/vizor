@@ -114,15 +114,37 @@ export function parseEnvelopeText(text: string): RunCardEnvelope {
 
 // ---- code ------------------------------------------------------------------------------------------
 
-/** `maxChars` is the limit (a test lowers it; a real card is far below it). */
-export function encodeCode(e: RunCardEnvelope, maxChars: number = MAX_CODE_CHARS): string {
-  const body = deflateRawSync(Buffer.from(JSON.stringify(e), 'utf8'), { level: 9 })
+/** base64url(deflate(text) + CRC-16 of the deflated bytes): the part of a code after its prefix. Also used by the setup codes (src/main/setup-share/codec.ts). */
+export function packCodeBody(text: string): string {
+  const body = deflateRawSync(Buffer.from(text, 'utf8'), { level: 9 })
   const crc = crc16(body)
   const all = new Uint8Array(body.length + 2)
   all.set(body, 0)
   all[body.length] = crc >> 8
   all[body.length + 1] = crc & 0xff
-  const code = RUNCARD_CODE_PREFIX + toBase64Url(all)
+  return toBase64Url(all)
+}
+
+export type CodeBodyProblem = 'codeCount' | 'codeShort' | 'codeCrc' | 'codeUnpack'
+
+/** The text inside a code body made by packCodeBody. `rest` must already be base64url characters only; each refusal raises `fail(problem)`. */
+export function unpackCodeBody(rest: string, maxBytes: number, fail: (problem: CodeBodyProblem) => Error): string {
+  if (rest.length % 4 === 1) throw fail('codeCount')
+  const bytes = fromBase64Url(rest)
+  if (bytes.length < 4) throw fail('codeShort')
+  const body = bytes.subarray(0, bytes.length - 2)
+  const crc = ((bytes[bytes.length - 2] ?? 0) << 8) | (bytes[bytes.length - 1] ?? 0)
+  if (crc16(body) !== crc) throw fail('codeCrc')
+  try {
+    return inflateRawSync(body, { maxOutputLength: maxBytes }).toString('utf8')
+  } catch {
+    throw fail('codeUnpack')
+  }
+}
+
+/** `maxChars` is the limit (a test lowers it; a real card is far below it). */
+export function encodeCode(e: RunCardEnvelope, maxChars: number = MAX_CODE_CHARS): string {
+  const code = RUNCARD_CODE_PREFIX + packCodeBody(JSON.stringify(e))
   if (code.length > maxChars) {
     throw new RunCardError(t('runcard.err.codeTooBig', { n: code.length, max: maxChars }))
   }
@@ -148,18 +170,7 @@ export function decodeCode(text: string): RunCardEnvelope {
   if (!rest || !/^[A-Za-z0-9_-]+$/.test(rest)) {
     throw new RunCardError(t('runcard.err.codeChars', { prefix: RUNCARD_CODE_PREFIX }))
   }
-  if (rest.length % 4 === 1) throw new RunCardError(t('runcard.err.codeCount'))
-  const bytes = fromBase64Url(rest)
-  if (bytes.length < 4) throw new RunCardError(t('runcard.err.codeShort'))
-  const body = bytes.subarray(0, bytes.length - 2)
-  const crc = ((bytes[bytes.length - 2] ?? 0) << 8) | (bytes[bytes.length - 1] ?? 0)
-  if (crc16(body) !== crc) throw new RunCardError(t('runcard.err.codeCrc'))
-  let json: string
-  try {
-    json = inflateRawSync(body, { maxOutputLength: MAX_CARD_FILE_BYTES }).toString('utf8')
-  } catch {
-    throw new RunCardError(t('runcard.err.codeUnpack'))
-  }
+  const json = unpackCodeBody(rest, MAX_CARD_FILE_BYTES, (problem) => new RunCardError(t(`runcard.err.${problem}`)))
   return parseEnvelopeText(json)
 }
 
