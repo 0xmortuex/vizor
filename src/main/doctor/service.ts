@@ -54,6 +54,7 @@ export interface DoctorReaders {
   devwatch?(): DoctorCheck
   // devwatch: end
   micdoc?(): Promise<DoctorCheck> // micdoc: "Windows audio is broken for this mic" (optional so a test without it still builds)
+  mouseCheck?(): DoctorCheck // mousecheck: the last mouse test (optional so a test without it still builds)
   // blackbox: begin (the PC Black Box row; optional so a test without it still builds)
   blackbox?(): BlackBoxFacts
   // blackbox: end
@@ -196,6 +197,13 @@ export class DoctorService {
       report.counts[row.status] += 1
     }
     // micdoc: end
+    // mousecheck: begin (reads mouse-check.json only)
+    if (r.mouseCheck) {
+      const m = r.mouseCheck()
+      report.checks.push(m)
+      report.counts[m.status] += 1
+    }
+    // mousecheck: end
     // blackbox: begin (read-only)
     if (r.blackbox) {
       const b = blackBoxCheck(r.blackbox())

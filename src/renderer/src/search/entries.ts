@@ -46,6 +46,7 @@ import './entries-ptt' // ptt: push to talk
 import './entries-adshide' // adshide
 import './entries-schedab' // schedab: Foreground scheduling
 import './entries-dpcdoc' // dpcdoc: stutter driver finder and crackle doctor
+import './entries-mousecheck' // mousecheck: Doctor › Mouse & controller
 import './entries-corepark' // corepark: CPU choice of a game profile
 import './entries-nvprofile' // nvprofile: NVIDIA driver settings on the Games page
 import './entries-cpulimit' // cpulimit: Keep background apps light while playing
