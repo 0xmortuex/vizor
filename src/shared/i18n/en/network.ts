@@ -489,5 +489,20 @@ export const network = {
   'save.title': 'Save the report for my internet provider',
   'save.markdown': 'Markdown file',
   'save.text': 'Text file',
-  'save.html': 'Web page'
+  'save.html': 'Web page',
+  // pinghours: ping by time of day (pages/netq/PingHours.tsx)
+  'hours.title': 'Ping by time of day',
+  'hours.busy.morning': 'Your ping rises every morning, {from}–{to}',
+  'hours.busy.afternoon': 'Your ping rises every afternoon, {from}–{to}',
+  'hours.busy.evening': 'Your ping rises every evening, {from}–{to}',
+  'hours.busy.night': 'Your ping rises every night, {from}–{to}',
+  'hours.busyDetail': "+{rise} ms on most days, in every game. That's your provider's busy hours, not your PC.",
+  'hours.steady': 'Your ping stays about the same at every hour',
+  'hours.steadyDetail': 'Usually {usual} ms over the last 30 days while you played.',
+  'hours.notEnough': 'Not enough data yet',
+  'hours.notEnoughDetail': 'Vizor groups your ping by hour while a game runs: {days} of {min} days so far. It is measured while a game runs when "Monitor while a game runs" is on in the Quality monitor.',
+  'hours.aria': 'Usual ping by hour of the day',
+  'hours.bar': '{hour}: {ms} ms',
+  'hours.barNone': '{hour}: no data',
+  'hours.loadError': 'The ping-by-hour log cannot be read: {error}'
 } as const satisfies AreaCatalog

@@ -16,6 +16,7 @@ export const doctor = {
   "fix.openGames": "Open Games",
   "fix.openCoreIsolation": "Open Core isolation", // uxfix
   "fix.openDriver": "Driver options", // driververdict
+  "fix.turnOffAccel": "Turn off", // mouseaccel
   'status.info': 'INFO', // uxfix
   'page.infoMore': 'Show details', // uxfix
   'page.source': 'Source (Debug):', // uxfix
@@ -50,6 +51,7 @@ export const doctor = {
   'source.nvprofile': 'NVIDIA driver settings', // nvprofile
   'source.appout': 'App devices', // appout
   'source.resolution': 'Screen resolution', // pivottools
+  'source.mouseaccel': 'Mouse acceleration', // mouseaccel
 
   // pages/Doctor.tsx
   'page.sub': 'Checks that this PC and the app are set up the way each feature expects. It only reads: nothing is fixed or changed for you.',

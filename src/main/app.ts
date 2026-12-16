@@ -66,7 +66,7 @@ import { realDetectFs, steamLibraryFolders } from './library/detect'
 import { fixtureDetectContext } from './library/fixture'
 import { LibraryService } from './library/service'
 import { readSteamPathFromRegistry } from './library/steam-registry'
-import { pidsWithVisibleWindow, processCreationTime, readForegroundWindow, readGammaRamp, snapshotProcesses, writeGammaRamp } from './native/win32'
+import { pidsWithVisibleWindow, processCreationTime, readForegroundWindow, readGammaRamp, readMouseParams, snapshotProcesses, writeGammaRamp, writeMouseParams } from './native/win32' // mouseaccel: readMouseParams, writeMouseParams
 import { OverlayKeeper, type KeeperDisplay } from './overlay/overlay-keeper'
 import { readUserNotificationState } from './native/notification-state'
 import type { TargetProbe } from './overlay/fps-target'
@@ -221,6 +221,8 @@ import { realBenchDeps } from './netq/dns-bench'
 import { DOCTOR_HTTPS_URL, DOCTOR_INTERNET_HOST, httpsHead, readDefaultGateway } from './netq/doctor' // netfix: DOCTOR_INTERNET_HOST
 import { fixtureRouteRunner, loadNetqFixture } from './netq/fixture'
 import { createNetqHandlers } from './netq/handlers'
+import { PingHoursService } from './netq/ping-hours' // pinghours
+import { PINGHOURS_FILE } from '../shared/pinghours' // pinghours
 import { icmpProbe, probeTarget, tcpProbe } from './netq/probes'
 import { NetqService } from './netq/service'
 import { fixtureWifiReaders, readWlanInterfaces, readWlanNetworks, readWlanPowerSaving } from './netq/wifi-read' // wifi
@@ -378,6 +380,7 @@ import { createMouseCheckHandlers } from './mousecheck/handlers'
 import { MOUSECHECK_FILE } from '../shared/mousecheck'
 import { TEMPTREND_FILE, TEMPTREND_SAMPLE_MS } from '../shared/temptrend' // temptrend
 import { TempTrendService } from './temptrend/service' // temptrend
+import { MemoryMouseParams, MouseAccelService } from './mouseaccel/service' // mouseaccel
 // mousecheck: end (imports)
 // shaderdriver: begin (imports)
 import { ShaderDriverService } from './shaderdriver/service'
@@ -2626,6 +2629,13 @@ export async function startApp(): Promise<void> {
     now: () => new Date(),
     log: (line) => helperLog.info(line)
   })
+  // mouseaccel: Windows' "Enhance pointer precision" for this user, journal first; safe mode: in memory (starts on, like Windows)
+  const mouseAccel = new MouseAccelService({
+    backend: safeMode ? new MemoryMouseParams() : { read: readMouseParams, write: writeMouseParams },
+    recorder: journal,
+    log: (line) => helperLog.info(line),
+    changed: () => controller.notifyChanged()
+  })
   // mousecheck: end
   // doctor: begin
   // Read-only checks, backup/restore of the app's own data files and a masked diagnostics report.
@@ -2737,6 +2747,7 @@ export async function startApp(): Promise<void> {
         return micDoc.doctorCheck()
       }, // micdoc
       mouseCheck: () => mouseCheck.doctorCheck(), // mousecheck
+      mouseAccel: () => mouseAccel.doctorCheck(), // mouseaccel: only while it is on
       driverVerdict: () => driverVerdictCheck(t, driverVerdict(sessionsService.snapshot().sessions)), // driververdict: only when a game got clearly slower or faster
       padCheck: () => mouseCheck.padDoctorCheck(), // mousecheck: the controller test
       tempTrend: () => tempTrend.doctorCheck(), // temptrend: only when a part runs 8 °C hotter than 3 months before
@@ -3080,6 +3091,14 @@ export async function startApp(): Promise<void> {
   })
   netq.monitor.on('update', () => isp.observe())
   // isp: end (evidence log)
+  // pinghours: ping by time of day, from the same monitor loop, only for minutes while a game runs
+  const pingHours = new PingHoursService({
+    filePath: path.join(dataDir, PINGHOURS_FILE),
+    targets: () => netq.monitor.data(),
+    gameRunning: () => controller.runningGames().length > 0,
+    reportError: (message) => controller.reportError(message)
+  })
+  netq.monitor.on('update', () => pingHours.observe())
   // wifi: begin (Wi-Fi shield; read-only, driven by the same monitor loop, no second poller)
   const wifiReaders = netqFixture?.wifi
     ? fixtureWifiReaders(netqFixture.wifi)
@@ -3986,7 +4005,7 @@ export async function startApp(): Promise<void> {
     ...createBlackboxHandlers(blackbox), // blackbox: handlers
     ...createDevwatchHandlers(devWatch), // devwatch: handlers
     ...createDriverHandlers(driverService), // driver: handlers
-    ...createNetqHandlers(netq, wifiShield), // netq: handlers
+    ...createNetqHandlers(netq, wifiShield, pingHours), // netq: handlers; pinghours
     ...createNetfixHandlers(netfixDeps, netfixFake !== null), // netfix: handlers
     ...createSaferunHandlers(saferun), // saferun: handlers
     ...createIspHandlers(isp), // isp: handlers
@@ -4041,7 +4060,7 @@ export async function startApp(): Promise<void> {
       await shell.openExternal('ms-settings:sound')
     }),
     // micdoc: end
-    ...createMouseCheckHandlers(mouseCheck), // mousecheck: handlers
+    ...createMouseCheckHandlers(mouseCheck, mouseAccel), // mousecheck: handlers; mouseaccel
     ...createShaderDriverHandlers(shaderDriver), // shaderdriver: handlers
     ...createBypassAutoHandlers(bypassAutoService), // dashwarn: handlers
     ...createBackupHandlers(settingsBackup), // backup: handlers
@@ -4760,6 +4779,7 @@ export async function startApp(): Promise<void> {
     restoreService.register(msiMode.owner()) // msimode: the MSI mode of one device
     restoreService.register(sched.owner()) // schedab: Win32PrioritySeparation
     restoreService.register(pivotToolsService.owner()) // pivottools: a screen resolution change
+    restoreService.register(mouseAccel.owner()) // mouseaccel: Enhance pointer precision
   }
   // scenes: a scene left on by a crash is left now (its display and colour steps were already put back above)
   try {

@@ -63,6 +63,16 @@ export const mousecheck = {
   'doc.padTodo': "Raise the deadzone in your game's controller settings as suggested. A stick that drifts a lot or a trigger that stops short usually needs cleaning or repair. Test again in Doctor › Mouse & controller afterwards.",
   'doc.loadErrorTodo': 'Close Vizor, delete mouse-check.json in the Vizor data folder, then test your mouse again.',
 
+  // mouseaccel: Windows' "Enhance pointer precision" (src/main/mouseaccel, a Doctor row)
+  'accel.title': 'Mouse acceleration is on',
+  'accel.detail': '"Enhance pointer precision" makes aim depend on how fast you move. Most shooters play best with it off.',
+  'accel.todo': 'Turn it off here. Vizor keeps the earlier setting, so Undo in Doctor › History puts it back.',
+  'accel.run': 'Turn off mouse acceleration',
+  'accel.journal': 'Turned off "Enhance pointer precision"',
+  'accel.valueOn': 'On ({values})',
+  'accel.valueOff': 'Off ({values})',
+  'accel.verify': 'Windows did not keep the change: it reads {now}, not {want}.',
+
   'files.label': 'Mouse test',
   'files.last': 'Last test: {hz} Hz',
   'files.none': 'Not tested yet',

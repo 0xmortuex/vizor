@@ -69,3 +69,33 @@ tr.isp-start-hop td {
 /* wifi: begin */
 .wifi-spark { width: 100%; max-width: 480px; height: 60px; color: var(--accent, currentColor); }
 /* wifi: end */
+
+/* pinghours: the usual ping per hour (pages/netq/PingHours.tsx); the busy hours in the accent colour */
+.ph-bars {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  gap: 3px;
+  height: 54px;
+  align-items: end;
+}
+.ph-bars li {
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+.ph-bar {
+  display: block;
+  width: 100%;
+  background: var(--panel-raised);
+  border-radius: 3px 3px 0 0;
+}
+.ph-bar[data-busy='yes'] {
+  background: var(--accent);
+}
+.ph-axis {
+  display: flex;
+  justify-content: space-between;
+}

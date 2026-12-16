@@ -55,6 +55,8 @@ export interface DoctorReaders {
   // devwatch: end
   micdoc?(): Promise<DoctorCheck> // micdoc: "Windows audio is broken for this mic" (optional so a test without it still builds)
   mouseCheck?(): DoctorCheck // mousecheck: the last mouse test (optional so a test without it still builds)
+  /** mouseaccel: the row while Windows' mouse acceleration is on; null while it is off. May raise. */
+  mouseAccel?(): DoctorCheck | null
   /** driververdict: the driver before/after row; null when no game got clearly slower or faster. */
   driverVerdict?(): DoctorCheck | null
   padCheck?(): DoctorCheck | null // mousecheck: the last controller test; null when the mouse row already reports an unreadable file
@@ -214,6 +216,19 @@ export class DoctorService {
       report.counts[p.status] += 1
     }
     // mousecheck: end
+    // mouseaccel: begin (reads the pointer setting; a row only while acceleration is on)
+    if (r.mouseAccel) {
+      const read = r.mouseAccel.bind(r)
+      const probed = await probe(() => read())
+      const row: DoctorCheck | null = probed.ok
+        ? probed.value
+        : { id: 'mouse-accel', group: 'system', title: t('mousecheck.accel.title'), status: 'warn', detail: t('doctor.checks.unreadable', { error: probed.error }), todo: null }
+      if (row) {
+        report.checks.push(row)
+        report.counts[row.status] += 1
+      }
+    }
+    // mouseaccel: end
     // driververdict: begin (reads the session history only)
     const dv = r.driverVerdict?.() ?? null
     if (dv) {
