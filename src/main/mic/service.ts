@@ -44,7 +44,7 @@ export interface MicServiceDeps {
   /** The folder that holds engine\micboost-engine.exe in an install. */
   resourcesDir: string
   homeDir: string
-  /** The node/electron binary used to run a script engine (safe mode and tests only). */
+  /** The Node binary for a script engine's LaunchSpec (safe mode and tests only; the app runs scripts in a utility process, see spawn). */
   execPath: string
   ownPids: ReadonlySet<number>
   log: (line: string) => void
@@ -278,8 +278,7 @@ export class MicService {
     if (this.deps.safeMode) env['MICBOOST_FAKE_AUDIO'] = '1'
     if (SCRIPT_ENGINE.test(loc.path)) {
       if (!this.deps.safeMode) throw new Error(t('mic.error.script', { path: loc.path }))
-      env['ELECTRON_RUN_AS_NODE'] = '1'
-      return { command: this.deps.execPath, args: [loc.path, ...args], env }
+      return { command: this.deps.execPath, args: [loc.path, ...args], env, script: true }
     }
     return { command: loc.path, args, env }
   }
