@@ -271,5 +271,14 @@ export const sessions = {
   'ctx.powerPlan': 'the power plan',
   'ctx.exePath': 'where the game runs from',
   'ctx.file': 'the game file',
-  'ctx.failed': 'What changed: {detail}'
+  'ctx.failed': 'What changed: {detail}',
+  // vram: begin
+  'vram.chip': 'VRAM full',
+  'vram.full': 'Graphics memory was full for {min} min ({used} of {total} GB).',
+  'vram.stutter': 'Stutter was {ratio}× higher then.',
+  'vram.advice': 'Lower texture quality one step.',
+  'vram.err.noSize': 'No graphics card reports its memory size in the registry.',
+  'vram.err.size': 'Graphics memory size could not be read: {detail}',
+  'vram.err.counter': 'Graphics memory use could not be read: {detail}'
+  // vram: end
 } as const satisfies AreaCatalog

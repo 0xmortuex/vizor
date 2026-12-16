@@ -5,9 +5,10 @@
  * Every state comes from typed fields (src/shared/livebar.ts), never from text.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Mic, MicOff, type LucideIcon } from 'lucide-react'
+import { MemoryStick, Mic, MicOff, type LucideIcon } from 'lucide-react'
 import { bypassTone, doctorTone, effectiveLiveBar, meterOn, micTone, showFps, type LiveBarMode, type LiveTone } from '../../../shared/livebar'
 import { dbToFraction, type MicSnapshot } from '../../../shared/mic'
+import type { VramReading } from '../../../shared/vram' // vram
 import { errorMessage, invoke, on } from '../api'
 import { useDoctorLast } from '../hooks'
 import { useI18n } from '../i18n'
@@ -77,6 +78,23 @@ function FpsChip({ mode, unavailable }: { mode: LiveBarMode; unavailable: boolea
   return <Chip icon={NAV_ICONS.overlay} tone={unavailable ? 'warn' : 'ok'} mode={mode} name={name} label={name} onClick={() => go('overlay')} />
 }
 
+// vram: begin
+/** The reading while graphics memory has been full for 30 s (main sends it on vram:live), else null. */
+function useVramLive(): VramReading | null {
+  const [live, setLive] = useState<VramReading | null>(null)
+  useEffect(() => on('vram:live', setLive), [])
+  return live
+}
+
+function VramChip({ mode, live }: { mode: LiveBarMode; live: VramReading }): ReactNode {
+  const { t, fmt } = useI18n()
+  const { go } = useApp()
+  const gb = (n: number): string => fmt.number(n / 2 ** 30, { maximumFractionDigits: 1 })
+  const name = t('layout.live.vram', { used: gb(live.usedBytes), total: gb(live.totalBytes) })
+  return <Chip icon={MemoryStick} tone="warn" mode={mode} name={name} label={name} onClick={() => go('sessions')} />
+}
+// vram: end
+
 export function LiveBar(): ReactNode {
   const { data, status, go } = useApp()
   const { t, fmt } = useI18n()
@@ -85,6 +103,7 @@ export function LiveBar(): ReactNode {
   const windowShown = useWindowShown()
   const mic = useMicStatus()
   const doctor = useDoctorLast()
+  const vram = useVramLive() // vram
   if (mode === 'hidden') return null
 
   const game = status.runningGames[0]
@@ -123,6 +142,7 @@ export function LiveBar(): ReactNode {
         onClick={() => go('games', game?.gameId)}
       />
       {showFps(mode, gameRunning, status.overlay.visible) && <FpsChip mode={mode} unavailable={status.overlay.fps === 'unavailable'} />}
+      {gameRunning && vram && <VramChip mode={mode} live={vram} />} {/* vram */}
       <Chip icon={micRunning ? Mic : MicOff} tone={micT} mode={mode} name={micLabel} label={micLabel} onClick={() => go('audio')}>
         {meterOn({ mode, micRunning, gameRunning, pageVisible, windowShown }) && <ChipMeter />}
       </Chip>

@@ -269,5 +269,14 @@ export const sessions = {
   'ctx.powerPlan': 'güç planı',
   'ctx.exePath': 'oyunun çalıştığı konum',
   'ctx.file': 'oyun dosyası',
-  'ctx.failed': 'Ne değişti: {detail}'
+  'ctx.failed': 'Ne değişti: {detail}',
+  // vram: begin
+  'vram.chip': 'VRAM dolu',
+  'vram.full': 'Ekran kartı belleği {min} dk boyunca doluydu ({used} / {total} GB).',
+  'vram.stutter': 'O sırada takılma {ratio} kat daha fazlaydı.',
+  'vram.advice': 'Doku kalitesini bir kademe düşürün.',
+  'vram.err.noSize': 'Hiçbir ekran kartı bellek boyutunu kayıt defterinde bildirmiyor.',
+  'vram.err.size': 'Ekran kartı belleğinin boyutu okunamadı: {detail}',
+  'vram.err.counter': 'Ekran kartı belleğinin kullanımı okunamadı: {detail}'
+  // vram: end
 } satisfies AreaTranslation<typeof en>

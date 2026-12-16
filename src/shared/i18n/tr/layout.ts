@@ -12,6 +12,7 @@ export const layout = {
   'live.label': 'Canlı durum',
   'live.game': 'Şu anki oyun: {game}',
   'live.fpsUnavailable': 'FPS okunamıyor',
+  'live.vram': 'VRAM dolu · {used} / {total} GB', // vram
   'live.micLevel': 'Mikrofon seviyesi',
   'live.doctorNever': 'Doktor henüz çalıştırılmadı',
   'live.doctorAt': 'Son denetim: {time}',

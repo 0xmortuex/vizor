@@ -13,6 +13,7 @@ export const layout = {
   'live.label': 'Live status',
   'live.game': 'Current game: {game}',
   'live.fpsUnavailable': 'FPS unavailable',
+  'live.vram': 'VRAM full · {used} / {total} GB', // vram
   'live.micLevel': 'Microphone level',
   'live.doctorNever': 'Doctor not run yet',
   'live.doctorAt': 'Last check-up: {time}',
