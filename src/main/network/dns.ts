@@ -19,6 +19,14 @@ export const DNS_PRESETS: Record<DnsPresetId, { label: string; servers: string[]
   isp: { label: 'ISP default (automatic)', servers: [] }
 }
 
+/**
+ * Is this exactly the server list of one preset? The helper sets no other DNS (a program that could reach it
+ * must not be able to send all lookups to its own server); "automatic" is dns.reset.
+ */
+export function isOfferedDns(servers: readonly string[]): boolean {
+  return Object.values(DNS_PRESETS).some((p) => p.servers.length > 0 && p.servers.length === servers.length && p.servers.every((s, i) => s === servers[i]))
+}
+
 export const adapterDnsSchema = z.object({
   interfaceIndex: z.number().int().positive(),
   alias: z.string(),

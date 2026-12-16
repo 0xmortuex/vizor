@@ -1,10 +1,11 @@
 /**
  * Helper side of the pipe: the elevated helper is the CLIENT. The app created
- * the pipe; the helper connects (retrying briefly), sends the token first,
+ * the pipe; the helper connects (retrying briefly), checks that the process
+ * serving that connection is its own exe (else it refuses and gives up), sends the token first,
  * waits for the app's "auth-ok", then answers requests from the fixed list.
  * It ends when the app says "bye" or the connection drops.
  */
-import net from 'node:net'
+import type { Duplex } from 'node:stream'
 import {
   appMessageSchema,
   encodeMessage,
@@ -14,6 +15,7 @@ import {
   type HelperEvent,
   type HelperMessage
 } from '../main/helper/protocol'
+import { checkPipeServer, openPipe, PipeServerRefusedError, processImagePath, type PipeConnection } from './pipe-client'
 
 export interface AppLinkOptions {
   pipePath: string
@@ -25,6 +27,12 @@ export interface AppLinkOptions {
   retryDelayMs?: number
   /** How long to wait for "auth-ok" after sending the token. */
   authTimeoutMs?: number
+  /** The exe the pipe server must be (this helper's own exe, the Vizor app). Default process.execPath. */
+  ownExe?: string
+  /** Connect and say which process serves the connection (tests replace this). Default: the real pipe client. */
+  openPipe?: (pipePath: string) => PipeConnection | Promise<PipeConnection>
+  /** The exe of a running process (tests replace this). Default: QueryFullProcessImageNameW. */
+  imagePathOf?: (pid: number) => string
 }
 
 export interface AppLink {
@@ -32,17 +40,6 @@ export interface AppLink {
   /** Resolves with the reason once the connection has ended. */
   closed: Promise<string>
   close(): void
-}
-
-function attempt(pipePath: string): Promise<net.Socket> {
-  return new Promise((resolve, reject) => {
-    const socket = net.connect(pipePath)
-    socket.once('connect', () => {
-      socket.off('error', reject)
-      resolve(socket)
-    })
-    socket.once('error', reject)
-  })
 }
 
 /** Connect to the app's pipe and authenticate. Rejects after connectTimeoutMs without a working connection. */
@@ -53,12 +50,20 @@ export async function connectToApp(opts: AppLinkOptions): Promise<AppLink> {
   for (;;) {
     tries++
     try {
-      const socket = await attempt(opts.pipePath)
+      const { stream, serverPid } = await (opts.openPipe ?? openPipe)(opts.pipePath)
       opts.log(`pipe connect attempt ${tries}: connected`)
-      const link = await authenticate(socket, opts)
+      try {
+        checkPipeServer(serverPid, opts.ownExe ?? process.execPath, opts.imagePathOf ?? processImagePath)
+      } catch (err) {
+        stream.destroy()
+        throw err
+      }
+      opts.log(`pipe server is this app (PID ${serverPid})`)
+      const link = await authenticate(stream, opts)
       opts.log('authenticated with the app')
       return link
     } catch (err) {
+      if (err instanceof PipeServerRefusedError) throw err // never retried: the token is not sent to that pipe
       const code = (err as NodeJS.ErrnoException).code ?? (err as Error).message
       opts.log(`pipe connect attempt ${tries}: failed (${code}): ${(err as Error).message}`)
       if (Date.now() >= deadline) {
@@ -69,7 +74,7 @@ export async function connectToApp(opts: AppLinkOptions): Promise<AppLink> {
   }
 }
 
-function authenticate(socket: net.Socket, opts: AppLinkOptions): Promise<AppLink> {
+function authenticate(socket: Duplex, opts: AppLinkOptions): Promise<AppLink> {
   socket.setEncoding('utf8')
   const splitter = new LineSplitter()
   let authed = false

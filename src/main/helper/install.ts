@@ -17,6 +17,7 @@ import {
   sha256File,
   type HelperLaunchSpec
 } from './setup'
+import { readSddl, writableInstallPath } from './folder-acl'
 
 export interface InstallContext {
   isPackaged: boolean
@@ -61,8 +62,20 @@ export function helperLaunchSpec(ctx: InstallContext): HelperLaunchSpec {
   }
 }
 
+/**
+ * Why the helper must not run from this exe, in plain words, or null when it may: the task runs the exe with
+ * admin rights and no prompt, so a normal program able to change it (or its app files) would get admin rights.
+ * The helper checks the same itself when it starts.
+ */
+export function installFolderProblem(execPath: string, appPath: string | null, read: (p: string) => string = readSddl, exists?: (p: string) => boolean): string | null {
+  const hit = writableInstallPath(execPath, appPath, read, exists)
+  return hit === null ? null : t('main.helper.unsafeFolder', { path: hit.path, who: hit.who })
+}
+
 /** Registers (or re-registers) the helper task: one UAC prompt. Says whether a winws.exe was pinned. */
 export async function installHelper(ctx: InstallContext): Promise<{ winwsPinned: boolean }> {
+  const problem = installFolderProblem(ctx.execPath, ctx.isPackaged ? null : ctx.appPath)
+  if (problem !== null) throw new Error(problem)
   const spec = helperLaunchSpec(ctx)
   const xml = buildHelperTaskXml(spec, await currentUserSid())
   await runElevated(buildInstallScript(xml, randomNonce()))

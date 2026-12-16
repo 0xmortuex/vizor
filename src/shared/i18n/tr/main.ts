@@ -225,6 +225,7 @@ export const main = {
   'ctrl.dns.noSnapshot': 'Geri yüklenecek kayıtlı bir DNS durumu yok; uygulama DNS\'i değiştirmedi.',
   'ctrl.dns.adapterFailed': 'bağdaştırıcı {index}: {error}',
   'ctrl.dns.restoreFailed': 'DNS geri yüklenemedi: {errors}',
+  'ctrl.dns.restoreCustom': '{adapter} bağdaştırıcısında Vizor değiştirmeden önce elle girilmiş {servers} DNS\'i vardı. Yönetici yardımcısı yalnızca Vizor\'un sunduğu DNS sunucularını ayarlar; {servers} adresini Windows\'ta yeniden girin (Ayarlar > Ağ > bağdaştırıcı > DNS sunucusu ataması).',
 
   'hotkeys.feature.overlay': 'oyun içi gösterge',
   'hotkeys.feature.gamma': 'gama',
@@ -276,6 +277,7 @@ export const main = {
     '{winws}, son Zapret içe aktarmasında onayladığınız winws.exe dosyasından farklı (içe aktarılan {imported}..., şimdiki {actual}...). Hiçbir şey kurulmadı. Bypass sayfasında "Dosyaları şimdi doğrula" düğmesini kullanın, sonra Zapret\'i yeniden içe aktarın.',
   'helper.winwsMissing': 'Bir içe aktarma kaydedilmiş olmasına rağmen winws.exe uygulamanın Zapret kopyasında yok ({winws}). Hiçbir şey kurulmadı. Bypass sayfasında Zapret\'i yeniden içe aktarın.',
   'helper.taskMissing': 'Yönetici onayı tamamlandı ama yardımcı görevi yok. Hiçbir şey kurulmadı.',
+  'helper.unsafeFolder': 'Yönetici yardımcısı Vizor\'un bu kopyasından kullanılmaz: {path} sıradan programlar tarafından değiştirilebilir ({who}); sizin adınıza çalışan herhangi bir program yardımcıyı kullanarak onay istemeden yönetici hakları alabilir. Vizor\'u yükleyicisiyle kurun (Program Files\'a gider) ve yardımcıyı o kopyadan kurun.',
   'helper.taskStillThere': 'Yardımcı görevi kaldırıldıktan sonra hâlâ duruyor.',
   'helper.promptCancelled': 'Windows yönetici onayı iptal edildi; hiçbir şey değiştirilmedi.',
   'helper.elevatedFailed': 'Yükseltilmiş haklarla çalışan adım başarısız oldu (çıkış kodu {code}).',

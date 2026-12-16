@@ -21,7 +21,7 @@ import { neverTouchOf } from '../shared/never-touch' // nevertouch
 import type { GammaController } from './gamma/controller'
 import type { HelperConnection } from './helper/connection'
 import { readJsonFile, removeFile, writeJsonFile } from './json-file'
-import { dnsSnapshotSchema, presetAction, restoreActions, type DnsAction } from './network/dns'
+import { dnsSnapshotSchema, isOfferedDns, presetAction, restoreActions, type DnsAction } from './network/dns'
 import { ipv4Schema } from '../shared/schemas' // drift
 import type { ChangeRecorder } from './restore/types' // restore
 import type { PingMonitor } from './network/monitor'
@@ -1862,6 +1862,8 @@ export class AppController {
     for (const a of restoreActions(snap)) {
       const snapAdapter = snap.adapters.find((x) => x.interfaceIndex === a.interfaceIndex) // restore
       try {
+        // The helper sets only Vizor's presets, so DNS typed in by hand before Vizor changed it is set back by hand.
+        if (a.kind === 'set' && !isOfferedDns(a.servers)) throw new Error(t('main.ctrl.dns.restoreCustom', { servers: a.servers.join(', '), adapter: snapAdapter?.alias ?? String(a.interfaceIndex) }))
         await this.runDnsAction(a)
         if (snapAdapter) this.d.restore?.recorder.reverted('dns', dnsTargetOf(snapAdapter), { ok: true }) // restore
       } catch (err) {

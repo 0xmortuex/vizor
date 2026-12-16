@@ -234,6 +234,7 @@ export const main = {
   'ctrl.dns.noSnapshot': 'There is no saved DNS state to restore; the app has not changed DNS.',
   'ctrl.dns.adapterFailed': 'adapter {index}: {error}',
   'ctrl.dns.restoreFailed': 'DNS restore failed for {errors}',
+  'ctrl.dns.restoreCustom': '{adapter} had DNS {servers} set by hand before Vizor changed it. The admin helper sets only the DNS servers Vizor offers, so set {servers} again in Windows (Settings > Network > the adapter > DNS server assignment).',
 
   // gamma/controller.ts: the change history's lines
   // hotkeys.ts
@@ -292,6 +293,7 @@ export const main = {
     '{winws} differs from the winws.exe you confirmed at the last Zapret import (imported {imported}..., now {actual}...). Nothing was set up. Use "Verify files now" on the Bypass page, then import Zapret again.',
   'helper.winwsMissing': "winws.exe is missing from the app's Zapret copy ({winws}) although an import was recorded. Nothing was set up. Import Zapret again on the Bypass page.",
   'helper.taskMissing': 'The admin prompt finished but the helper task does not exist. Nothing was set up.',
+  'helper.unsafeFolder': 'The admin helper is not used from this copy of Vizor: {path} can be changed by ordinary programs ({who}), so any program running as you could use the helper to get admin rights without a prompt. Install Vizor with its installer (it goes to Program Files) and set up the helper from that copy.',
   'helper.taskStillThere': 'The helper task still exists after removal.',
   'helper.promptCancelled': 'The Windows admin prompt was cancelled; nothing was changed.',
   'helper.elevatedFailed': 'Elevated step failed (exit code {code}).',
