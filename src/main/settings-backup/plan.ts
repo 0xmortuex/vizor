@@ -62,6 +62,7 @@ import { AUTO_BACKUP_FILE } from '../../shared/auto-backup' // autobackup
 import { OBS_FILE, OBS_SECRET_FILE } from '../../shared/obs' // obs
 import { BRIDGE_FILE, VEXLINK_FILE } from '../../shared/vexlink' // bridge
 import { DLPAUSE_FILE } from '../../shared/dlpause' // dlpause
+import { STAY_FILE } from '../../shared/stayingame' // stayingame
 import { CS2CLIPS_FILE } from '../../shared/cs2clips' // cs2clips
 import { MSIMODE_FILE } from '../../shared/msimode' // msimode
 import { APPOUT_FILE } from '../../shared/appout' // appout
@@ -186,6 +187,7 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   [LAUNCH_FILE]: excluded('paths'), // program paths picked on this PC for starting games
   [BRIDGE_FILE]: excluded('live'), // bridge: what Vizor tells Vex right now (rewritten while it runs)
   [DLPAUSE_FILE]: excluded('undo'), // dlpause: holds the Windows download limit to put back on this PC (a copy on another PC would put back the wrong value)
+  [STAY_FILE]: excluded('undo'), // stayingame: the Sticky Keys flags and mouse clip to put back on this PC
   [CS2CLIPS_FILE]: excluded('token'), // cs2clips: the GSI token, the cfg file written on this PC and this PC's clip paths
   [MSIMODE_FILE]: excluded('undo'), // msimode: the original MSI values of this PC's devices, for Undo (a copy on another PC would undo the wrong devices)
   [APPOUT_FILE]: excluded('undo'), // appout: what each app's device was on this PC before Vizor changed it (device ids of this PC only)

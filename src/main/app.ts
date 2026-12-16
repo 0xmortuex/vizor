@@ -387,6 +387,12 @@ import { MOUSECHECK_FILE } from '../shared/mousecheck'
 import { TEMPTREND_FILE, TEMPTREND_SAMPLE_MS } from '../shared/temptrend' // temptrend
 import { TempTrendService } from './temptrend/service' // temptrend
 import { MemoryMouseParams, MouseAccelService } from './mouseaccel/service' // mouseaccel
+// stayingame: begin
+import { MemoryStayBackend, STAY_TICK_MS, StayInGameService } from './stayingame/service'
+import { WinKeyHook } from './stayingame/winkey'
+import { clipCursor, postQuitToThread, readAccessFlags, readClipCursor, readForegroundMonitor, writeAccessFlags } from './native/win32'
+import { STAY_FILE, stayFileSchema } from '../shared/stayingame'
+// stayingame: end
 // mousecheck: end (imports)
 // shaderdriver: begin (imports)
 import { ShaderDriverService } from './shaderdriver/service'
@@ -745,6 +751,7 @@ export async function startApp(): Promise<void> {
   }, undefined, journal) // restore: the change journal
 
   let screenColor: ScreenColorService | null = null // screen: set below; the crash handler puts its colour matrix back
+  let stayInGame: StayInGameService | null = null // stayingame: set below; the crash handler frees the mouse and puts the shortcuts back
   // Last line of defence: put the screen back even if the app crashes.
   process.on('uncaughtException', (err) => {
     const problems: string[] = []
@@ -760,6 +767,7 @@ export async function startApp(): Promise<void> {
       problems.push(t('screen.color.resetFailed', { error: (resetErr as Error).message }))
     }
     // screen: end
+    problems.push(...(stayInGame?.shutdown() ?? [])) // stayingame
     dialog.showErrorBox(t('main.crashed.title', { app: APP_NAME }), [err.stack ?? String(err), ...problems].join('\n\n'))
     app.exit(1)
   })
@@ -2670,6 +2678,34 @@ export async function startApp(): Promise<void> {
     changed: () => controller.notifyChanged()
   })
   // mousecheck: end
+  // stayingame: begin (a game's "While this game is in front" switches; safe mode: an in-memory PC, nothing is touched)
+  const stayFile = path.join(dataDir, STAY_FILE)
+  const winKeyHook = new WinKeyHook({
+    // The worker requires koffi by path; an installed build keeps koffi outside the asar archive (asarUnpack).
+    koffiPath: require.resolve('koffi').replace(/app\.asar([\\/])/, 'app.asar.unpacked$1'),
+    postQuit: postQuitToThread,
+    problem: (m) => controller.reportError(m),
+    log: (line) => helperLog.info(line)
+  })
+  stayInGame = new StayInGameService({
+    backend: safeMode
+      ? new MemoryStayBackend()
+      : { front: readForegroundMonitor, readClip: readClipCursor, clip: clipCursor, readKeys: readAccessFlags, writeKeys: writeAccessFlags, winKey: (pids) => winKeyHook.set(pids) },
+    store: { load: () => readJsonFile(stayFile, stayFileSchema), save: (f) => writeJsonFile(stayFile, f), clear: () => removeFile(stayFile) },
+    running: () => {
+      const games = store.get().games
+      // Games recognised only by a shared program name get nothing automatically (as everywhere else).
+      return controller.runningGames().filter((r) => r.weak !== true).flatMap((r) => {
+        const game = games.find((g) => g.id === r.gameId)
+        return game ? [{ game, pids: r.pids }] : []
+      })
+    },
+    kernelAc: (g) => acgate.profileForGame(g).kernel === true,
+    now: () => new Date(),
+    log: (line) => helperLog.info(line)
+  })
+  const stay = stayInGame
+  // stayingame: end
   // doctor: begin
   // Read-only checks, backup/restore of the app's own data files and a masked diagnostics report.
   // VIZOR_DOCTOR_DIR (safe mode only) replaces the file dialogs: reports and backups are written to / read from that folder.
@@ -4658,6 +4694,7 @@ export async function startApp(): Promise<void> {
         problems.push(t('main.quit.micEngine', { error: (err as Error).message }))
       }
       // mic: end
+      problems.push(...stay.shutdown()) // stayingame: the mouse free, the Windows key and the shortcuts back
       // pivottools: begin (a resolution change still waiting for Keep is put back)
       try {
         pivotToolsService.onQuit()
@@ -4771,6 +4808,20 @@ export async function startApp(): Promise<void> {
     controller.reportError(t('appout.err.recoverShort', { problems: (err as Error).message }))
   }
   // appout: end
+  // stayingame: begin (shortcut flags and a mouse clip a crashed run left changed come back, then the timer starts)
+  try {
+    const note = stay.recoverOnStartup()
+    if (note) helperLog.info(`stayingame: ${note}`)
+  } catch (err) {
+    controller.reportError(t('games.stay.err.recover', { error: (err as Error).message }))
+  }
+  let stayProblems = ''
+  setInterval(() => {
+    const text = stay.tick().join('\n')
+    if (text !== '' && text !== stayProblems) controller.reportError(text)
+    stayProblems = text
+  }, STAY_TICK_MS).unref()
+  // stayingame: end
   // pivottools: begin (a resolution change the last run left waiting for Keep is put back)
   try {
     pivotToolsService.recoverOnStartup()

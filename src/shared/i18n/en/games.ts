@@ -556,5 +556,28 @@ export const games = {
   'share.err.unpack': 'The code could not be unpacked (it is damaged, or larger than a setup can be).',
 
   // ---- main/forecast/service.ts --------------------------------------------------------------
-  'fc.gameGone': 'That game is no longer on the Games page.'
+  'fc.gameGone': 'That game is no longer on the Games page.',
+
+  // ---- stayingame: components/StayInGame.tsx, main/stayingame/ -----------------------------
+  'stay.title': 'While this game is in front',
+  'stay.sub': 'Back to normal the moment you Alt+Tab or the game closes.',
+  'stay.mouse': 'Keep the mouse on this monitor',
+  'stay.mouseSub': "It can't slide onto your second screen mid-fight.",
+  'stay.winKey': 'Turn off the Windows key',
+  'stay.winKeySub': "The Start menu won't open in the middle of a game.",
+  'stay.winKeyKernel': 'Not for games with kernel anti-cheat ({game}) yet.',
+  'stay.winKeyChecking': 'Checking the anti-cheat first…',
+  'stay.winKeyCheckFailed': 'Off until the anti-cheat list can be read: {error}',
+  'stay.sticky': 'No Sticky Keys popup',
+  'stay.stickySub': "Pressing Shift 5 times won't pop out of the game.",
+  'stay.switchLabel': '{what}: {game}',
+  'stay.err.front': 'Could not read which window is in front: {error}',
+  'stay.err.step': 'While a game is in front: {error}',
+  'stay.err.hook': 'The Windows key could not be turned off: {error}',
+  'stay.err.hookEnded': 'Turning off the Windows key stopped by itself (exit code {code}).',
+  'stay.err.recover': 'Could not put back the mouse and keyboard settings from last time: {error}',
+  'stay.recovered': 'Put back the mouse and keyboard settings the last run left changed.',
+  'stay.files.label': 'While a game is in front (what to put back)',
+  'stay.files.keys': 'The Sticky Keys shortcuts are off and will be put back.',
+  'stay.files.clipped': 'The mouse is kept on one monitor and will be freed.'
 } as const satisfies AreaCatalog

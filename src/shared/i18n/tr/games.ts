@@ -539,5 +539,28 @@ export const games = {
   'share.err.unpack': 'Kod açılamadı (bozuk ya da bir ayar kodunun olabileceğinden büyük).',
 
   // ---- main/forecast/service.ts --------------------------------------------------------------
-  'fc.gameGone': 'Bu oyun artık Oyunlar sayfasında değil.'
+  'fc.gameGone': 'Bu oyun artık Oyunlar sayfasında değil.',
+
+  // ---- stayingame: components/StayInGame.tsx, main/stayingame/ -----------------------------
+  'stay.title': 'Bu oyun öndeyken',
+  'stay.sub': 'Alt+Tab yaptığınız ya da oyun kapandığı anda her şey eski hâline döner.',
+  'stay.mouse': 'Fare bu ekranda kalsın',
+  'stay.mouseSub': 'Çatışmanın ortasında ikinci ekranınıza kaymaz.',
+  'stay.winKey': 'Windows tuşunu kapat',
+  'stay.winKeySub': 'Oyunun ortasında Başlat menüsü açılmaz.',
+  'stay.winKeyKernel': 'Çekirdek düzeyinde hile koruması olan oyunlarda ({game}) henüz yok.',
+  'stay.winKeyChecking': 'Önce hile koruması kontrol ediliyor…',
+  'stay.winKeyCheckFailed': 'Hile koruması listesi okunana kadar kapalı: {error}',
+  'stay.sticky': 'Yapışkan Tuşlar penceresi çıkmasın',
+  'stay.stickySub': "Shift'e 5 kez basınca oyundan atılmazsınız.",
+  'stay.switchLabel': '{what}: {game}',
+  'stay.err.front': 'Öndeki pencere okunamadı: {error}',
+  'stay.err.step': 'Bir oyun öndeyken: {error}',
+  'stay.err.hook': 'Windows tuşu kapatılamadı: {error}',
+  'stay.err.hookEnded': 'Windows tuşunu kapatma kendiliğinden durdu (çıkış kodu {code}).',
+  'stay.err.recover': 'Geçen seferden kalan fare ve klavye ayarları geri konamadı: {error}',
+  'stay.recovered': 'Geçen çalışmanın değiştirip bıraktığı fare ve klavye ayarları geri kondu.',
+  'stay.files.label': 'Bir oyun öndeyken (geri konacaklar)',
+  'stay.files.keys': 'Yapışkan Tuşlar kısayolları kapalı, geri konacak.',
+  'stay.files.clipped': 'Fare tek ekranda tutuluyor, serbest bırakılacak.'
 } satisfies AreaTranslation<typeof en>
