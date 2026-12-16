@@ -82,6 +82,7 @@ import { NL_FILE, NL_FILE_VERSION, nlFileSchema } from '../../shared/nlcontrol' 
 import { RECAP_FILE, RECAP_FILE_VERSION, recapFileSchema } from '../../shared/recap' // recap
 import { DEVWATCH_FILE, DEVWATCH_FILE_VERSION, devWatchFileSchema, isFixInEffect } from '../../shared/devwatch' // devwatch
 import { MOUSECHECK_FILE, MOUSECHECK_FILE_VERSION, mouseCheckFileSchema } from '../../shared/mousecheck' // mousecheck
+import { SHADERDRIVER_FILE, SHADERDRIVER_FILE_VERSION, shaderDriverFileSchema } from '../../shared/shaderdriver' // shaderdriver
 import { OLDAPP_FILE, OLDAPP_FILE_VERSION, oldAppFileSchema } from '../../shared/oldapp' // oldapp
 import { DRIVER_FILE, DRIVER_FILE_VERSION, driverFileSchema } from '../../shared/driver' // driver
 import { AUTO_BACKUP_FILE, AUTO_BACKUP_FILE_VERSION, autoBackupFileSchema } from '../../shared/auto-backup' // autobackup
@@ -977,6 +978,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // mousecheck: end
+  // shaderdriver: begin
+  {
+    name: SHADERDRIVER_FILE,
+    get label(): string {
+      return t('tools.driverNote.fileLabel')
+    },
+    required: false,
+    currentVersion: SHADERDRIVER_FILE_VERSION,
+    describe(_v, raw) {
+      const d = shaderDriverFileSchema.parse(raw)
+      return [d.lastSeen ? t('tools.driverNote.fileSeen', { version: d.lastSeen }) : t('tools.driverNote.fileNone')]
+    }
+  },
+  // shaderdriver: end
   // oldapp: begin
   {
     name: OLDAPP_FILE,

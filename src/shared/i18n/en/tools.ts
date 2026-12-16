@@ -314,5 +314,15 @@ export const tools = {
   'fileType.code': 'Code and data',
   'fileType.program': 'Programs and libraries',
   'fileType.disc': 'Disc images and virtual disks',
-  'fileType.other': 'Other'
+  'fileType.other': 'Other',
+  // shaderdriver: begin (the note after a graphics driver update, its notification and its file)
+  'driverNote.title': 'New graphics driver: {version}',
+  'driverNote.body': 'The shader caches below were made by the old driver. They are ticked for you.',
+  'driverNote.toastTitle': 'Graphics driver updated to {version}',
+  'driverNote.toastBody': 'Old shader caches are no longer used. Review them in the Cleaner?',
+  'driverNote.err': 'The note about the new graphics driver could not be saved: {error}',
+  'driverNote.fileLabel': 'Graphics driver note',
+  'driverNote.fileSeen': 'Last driver seen: {version}',
+  'driverNote.fileNone': 'No driver version read yet'
+  // shaderdriver: end
 } as const satisfies AreaCatalog

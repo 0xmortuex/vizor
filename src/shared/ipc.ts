@@ -1377,6 +1377,19 @@ export interface InvokeMap {
 export const MOUSECHECK_INVOKE_CHANNELS = ['mousecheck:get', 'mousecheck:save', 'mousecheck:pads'] as const satisfies readonly (keyof InvokeMap)[]
 export type MouseCheckChannel = (typeof MOUSECHECK_INVOKE_CHANNELS)[number]
 // mousecheck: end (types)
+// shaderdriver: begin (types; the Cleaner note after a graphics driver update)
+import type { ShaderDriverState } from './shaderdriver'
+
+export interface InvokeMap {
+  /** The Cleaner note about a new graphics driver (shader-driver.json). */
+  'shaderdriver:get': { args: []; result: ShaderDriverState }
+  /** Dismiss the note for good. */
+  'shaderdriver:dismiss': { args: []; result: ShaderDriverState }
+}
+
+export const SHADERDRIVER_INVOKE_CHANNELS = ['shaderdriver:get', 'shaderdriver:dismiss'] as const satisfies readonly (keyof InvokeMap)[]
+export type ShaderDriverChannel = (typeof SHADERDRIVER_INVOKE_CHANNELS)[number]
+// shaderdriver: end (types)
 
 // dashwarn: begin (types; the bypass starts while Roblox or Discord runs, src/shared/bypass-auto.ts)
 import type { BypassAutoPatch, BypassAutoState } from './bypass-auto'
@@ -1933,6 +1946,7 @@ export const INVOKE_CHANNELS = [
   ...DRIFT_INVOKE_CHANNELS, // drift: registered here
   ...MICDOC_INVOKE_CHANNELS, // micdoc: registered here
   ...MOUSECHECK_INVOKE_CHANNELS, // mousecheck: registered here
+  ...SHADERDRIVER_INVOKE_CHANNELS, // shaderdriver: registered here
   ...BYPASSAUTO_INVOKE_CHANNELS, // dashwarn: registered here
   ...PIVOTTOOLS_INVOKE_CHANNELS, // pivottools: registered here
   // sounds: begin

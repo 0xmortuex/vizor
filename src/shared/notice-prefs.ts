@@ -45,6 +45,7 @@ export const NOTICE_PREFS: Readonly<Record<NoticeAbout, NoticePref>> = {
   drift: { group: 'devices', safety: false }, // drift
   'bypass-auto': { group: 'network', safety: false }, // dashwarn
   weekly: { group: 'games', safety: false }, // weekly
+  'shader-driver': { group: 'devices', safety: false }, // shaderdriver
 }
 
 export const noticePrefsSchema = z

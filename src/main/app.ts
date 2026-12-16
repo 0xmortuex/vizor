@@ -376,6 +376,12 @@ import { MouseCheckService } from './mousecheck/service'
 import { createMouseCheckHandlers } from './mousecheck/handlers'
 import { MOUSECHECK_FILE } from '../shared/mousecheck'
 // mousecheck: end (imports)
+// shaderdriver: begin (imports)
+import { ShaderDriverService } from './shaderdriver/service'
+import { createShaderDriverHandlers } from './shaderdriver/handlers'
+import { SHADERDRIVER_FILE } from '../shared/shaderdriver'
+import { isShaderCategory } from '../shared/tools'
+// shaderdriver: end (imports)
 // dashwarn: begin (imports)
 import { BypassAutoService } from './bypass-auto/service'
 import { createBypassAutoHandlers } from './bypass-auto/handlers'
@@ -843,6 +849,7 @@ export async function startApp(): Promise<void> {
   // dnd: begin ("Quiet while I play": toasts are held while a game runs; the summary opens the bell)
   let gameRunsNow = (): boolean => false // set once the controller exists
   let weeklyTick = (): void => undefined // weekly: set once the drift service exists
+  let shaderDriverTick = (): void => undefined // shaderdriver: set once its service exists
   const quietPlay = new QuietPlay({
     enabled: () => store.get().settings.quietPlay === true,
     playing: () => gameRunsNow(),
@@ -1184,17 +1191,20 @@ export async function startApp(): Promise<void> {
   blackboxSessions = sessionsService // blackbox
   // blackbox: begin (OS build, GPU driver and app version are compared once with the last start; one read, no timer)
   let diaryGpuDriver: string | null = null // diary: the driver read once at start (the Black Box read), reused as a session's start fact
-  void (async () => {
-    let gpuDriver: string | null = null
-    if (!safeMode) {
-      try {
-        const { stdout } = await runFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '(Get-CimInstance Win32_VideoController | Select-Object -First 1).DriverVersion'], 8000)
-        gpuDriver = stdout.trim() === '' ? null : stdout.trim().slice(0, 40)
-        knownGpuDriver = gpuDriver // regress
-      } catch (err) {
-        restoreLog(`PC Black Box: the GPU driver version could not be read: ${(err as Error).message}`)
-      }
+  // shaderdriver: the one read is shared with the shader cache note (src/main/shaderdriver), which does not need the Black Box on
+  const gpuDriverRead = (async (): Promise<string | null> => {
+    if (safeMode) return null
+    try {
+      const { stdout } = await runFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '(Get-CimInstance Win32_VideoController | Select-Object -First 1).DriverVersion'], 8000)
+      return stdout.trim() === '' ? null : stdout.trim().slice(0, 40)
+    } catch (err) {
+      restoreLog(`PC Black Box: the GPU driver version could not be read: ${(err as Error).message}`)
+      return null
     }
+  })()
+  void (async () => {
+    const gpuDriver = await gpuDriverRead
+    knownGpuDriver = gpuDriver // regress
     diaryGpuDriver = gpuDriver // diary
     blackbox.startup({ osBuild: os.release(), gpuDriver, appVersion: app.getVersion() })
   })()
@@ -1783,6 +1793,7 @@ export async function startApp(): Promise<void> {
           const status = controller.getStatus()
           quietPlay.check() // dnd: the last game closed -> the summary of what was held
           weeklyTick() // weekly: last week's recap, told once no game runs
+          shaderDriverTick() // shaderdriver: the new-driver notification, told once no game runs
           send(mainWindow, 'status', status)
           if (tray) updateTray(tray, status, store.get(), trayActions, mic.trayItems()) // mic: arg
         }, 80)
@@ -2483,6 +2494,34 @@ export async function startApp(): Promise<void> {
   weeklyTimer.unref()
   // weekly: end
   // drift: end
+  // shaderdriver: begin (after a graphics driver update: one notification, never while a game runs, then a note in Tools › Cleaner)
+  const shaderDriver = new ShaderDriverService({
+    filePath: path.join(dataDir, SHADERDRIVER_FILE),
+    playing: () => gameRunsNow(),
+    notify: (version) => {
+      const title = t('tools.driverNote.toastTitle', { version })
+      const body = t('tools.driverNote.toastBody')
+      recordNotice('info', title, body)
+      if (safeMode) {
+        // Safe mode shows nothing outside the app window.
+        console.log(`[safe mode] notification: ${title} - ${body}`)
+        return
+      }
+      toasts.show('shader-driver', title, body, () => openNotice('shader-driver'))
+    },
+    log: (line) => helperLog.info(line)
+  })
+  const reportShaderDriver = (err: unknown): void => controller.reportError(t('tools.driverNote.err', { error: err instanceof Error ? err.message : String(err) }))
+  shaderDriverTick = () => {
+    try {
+      shaderDriver.tick()
+    } catch (err) {
+      reportShaderDriver(err)
+    }
+  }
+  // Safe mode never reads the PC: VIZOR_SHADERDRIVER_FIXTURE=<version> stands in for the driver read.
+  gpuDriverRead.then((v) => shaderDriver.seen(safeMode ? (process.env['VIZOR_SHADERDRIVER_FIXTURE'] ?? null) : v)).catch(reportShaderDriver)
+  // shaderdriver: end
   // mousecheck: begin (the last mouse test, measured in the renderer; controllers read through XInput, read only. Safe mode: no controller)
   const mouseCheck = new MouseCheckService({
     filePath: path.join(dataDir, MOUSECHECK_FILE),
@@ -3789,6 +3828,14 @@ export async function startApp(): Promise<void> {
     ...createExtrasHandlers({ startup, display, notifications, gameIds: () => store.get().games.map((g) => g.id) }),
     'tools:cleanRun': async (...args) => {
       const r = await toolsHandlers['tools:cleanRun'](...args)
+      // shaderdriver: a finished clean that included the shader caches ends the new-driver note
+      if (!r.cancelled && args[1].some(isShaderCategory)) {
+        try {
+          shaderDriver.dismiss()
+        } catch (err) {
+          reportShaderDriver(err)
+        }
+      }
       recordNotice(
         'cleaner',
         r.cancelled ? t('main.clean.stopped') : t('main.clean.finished'),
@@ -3873,6 +3920,7 @@ export async function startApp(): Promise<void> {
     }),
     // micdoc: end
     ...createMouseCheckHandlers(mouseCheck), // mousecheck: handlers
+    ...createShaderDriverHandlers(shaderDriver), // shaderdriver: handlers
     ...createBypassAutoHandlers(bypassAutoService), // dashwarn: handlers
     ...createBackupHandlers(settingsBackup), // backup: handlers
     ...createAutoBackupHandlers(autoBackup), // autobackup: handlers

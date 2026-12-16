@@ -49,6 +49,7 @@ import { NL_FILE } from '../../shared/nlcontrol'
 import { RECAP_FILE } from '../../shared/recap'
 import { DEVWATCH_FILE } from '../../shared/devwatch'
 import { MOUSECHECK_FILE } from '../../shared/mousecheck' // mousecheck
+import { SHADERDRIVER_FILE } from '../../shared/shaderdriver' // shaderdriver
 import { DRIVER_FILE } from '../../shared/driver'
 import { STARTOPTS_FILE } from '../../shared/startopts' // startopts
 import { LAUNCH_FILE } from '../../shared/launch'
@@ -160,6 +161,7 @@ export const FILE_RULES: Readonly<Record<string, FileRule>> = {
   [BATTERY_FILE]: excluded('devices'), // the device ids and battery levels of devices connected to this PC
   [DEVWATCH_FILE]: excluded('devices'), // this PC's audio devices and the fixes made for them
   [MOUSECHECK_FILE]: excluded('measured'), // mousecheck: the last report rate measured on this PC's mouse
+  [SHADERDRIVER_FILE]: excluded('measured'), // shaderdriver: the graphics driver version last seen on this PC
   [JOURNAL_FILE]: excluded('journal'), // the change journal: undo records of changes made to this PC
   [STARTUP_FILE]: excluded('undo'), // startup programs this PC switched off, kept to put them back
   [DISPLAY_FILE]: excluded('display'), // refresh rates of this PC's monitor and a change in progress
