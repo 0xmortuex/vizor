@@ -196,7 +196,7 @@ function RestoreModal({ game, saves, running, onClose, onRestored }: { game: Gam
               <input id={`saves-${game.id}-${c.id}`} type="radio" name={`saves-${game.id}`} checked={chosen === c.id} onChange={() => setChosen(c.id)} />
               <label htmlFor={`saves-${game.id}-${c.id}`}>
                 <span className="check-title">
-                  {fmt.date(Date.parse(c.at), { dateStyle: 'medium', timeStyle: 'short' })} {c.reason === 'before-restore' && <Badge>{t('saves.restore.safety')}</Badge>}
+                  {fmt.date(Date.parse(c.at), { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })} {c.reason === 'before-restore' && <Badge>{t('saves.restore.safety')}</Badge>}
                 </span>
                 <span className="check-desc">
                   {t('saves.restore.files', { count: c.files })} · {sizeText(c.bytes, t, fmt)}
