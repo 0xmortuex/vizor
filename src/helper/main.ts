@@ -15,6 +15,7 @@ import { takeSession } from '../main/helper/session'
 import { isElevatedFromWhoami, parseHelperArgs, type HelperArgs } from './args'
 import { HelperHandlers, type HandlerContext } from './handlers'
 import { connectToApp } from './link'
+import { writableInstallPath } from '../main/helper/folder-acl'
 import { realGateDeps } from './presentmon-deps'
 import { preparePresentMon, shippedPresentMonPath } from '../main/overlay/presentmon-gate'
 import type { HelperCommand } from '../main/helper/protocol'
@@ -42,6 +43,11 @@ export interface RunHelperDeps {
   presentMon?: HandlerContext['presentMon']
   log?: HelperLog
   connectTimeoutMs?: number
+  /**
+   * Why this exe (or its app files) could be changed by a normal program, or null when it cannot (tests replace
+   * this). Default: the permissions of process.execPath, its folder and app files, and the app folder in development.
+   */
+  installProblem?: (argv: readonly string[]) => string | null
   /** When this process was created (ms since epoch), or null if unknown. Electron's process.getCreationTime by default. */
   processCreatedAt?: () => number | null
   // zapret: begin
@@ -63,6 +69,14 @@ function electronProcessCreatedAt(): number | null {
 /** How long Windows took to get this process to its first line of JavaScript (a busy PC can take longer than the app waits). */
 export function startupDelayText(createdAt: number | null, now: number): string {
   return createdAt === null ? 'process creation time unknown' : `${Math.max(0, Math.round(now - createdAt))} ms after the process was created`
+}
+
+/** The exe and (development) app folder this helper runs from, as launchFromArgv reads them, checked with folder-acl. */
+export function realInstallProblem(argv: readonly string[]): string | null {
+  const second = argv[1]
+  const appPath = second !== undefined && second !== HELPER_FLAG && !second.startsWith('--') ? second : null
+  const hit = writableInstallPath(process.execPath, appPath)
+  return hit === null ? null : `${hit.path} can be changed by ${hit.who}`
 }
 
 async function whoamiElevated(): Promise<boolean> {
@@ -154,6 +168,19 @@ export async function runHelper(argv: readonly string[], exit: (code: number) =>
   log.info(
     `helper starting (${startupDelayText((deps.processCreatedAt ?? electronProcessCreatedAt)(), Date.now())}): data-dir=${args.dataDir} ${args.winwsSha256 === null ? 'no winws pinned' : `zapret-dir=${args.zapretDir} winws-sha256=${args.winwsSha256.slice(0, 12)}...`} (${argv.length} arguments)`
   )
+  // An exe that normal programs can change must not run with admin rights: refuse before anything else (also the logon task).
+  let installProblem: string | null
+  try {
+    installProblem = (deps.installProblem ?? realInstallProblem)(argv)
+  } catch (err) {
+    installProblem = `its permissions could not be checked: ${(err as Error).message}`
+  }
+  if (installProblem !== null) {
+    log.error(`helper refused to run: ${installProblem}; ordinary programs could use it to get admin rights. Install Vizor with its installer and set up the helper from that copy.`)
+    log.info('helper exiting with code 1: unsafe install folder')
+    exit(1)
+    return
+  }
   // zapret: begin
   const startBypass = parseStartBypass(argv)
   if (startBypass !== null) {

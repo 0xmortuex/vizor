@@ -53,7 +53,7 @@ import { GammaController, gammaRestoreSchema, type GammaDevice } from './gamma/c
 import { listenForHelper } from './helper/host'
 import { HelperLog } from './helper/log'
 import { HelperConnection } from './helper/connection'
-import { installHelper, uninstallHelper, type InstallContext } from './helper/install'
+import { installFolderProblem, installHelper, uninstallHelper, type InstallContext } from './helper/install'
 import { writeSession } from './helper/session'
 import { dataDirFromArguments, isHelperTaskInstalled, readHelperTaskArguments, readHelperTaskState, runHelperTask } from './helper/setup' // rename: dataDirFromArguments, readHelperTaskArguments
 import { readDiskIndex } from './tools/mft/client'
@@ -816,7 +816,8 @@ export async function startApp(): Promise<void> {
     logPath: helperLog.file,
     log: (line) => helperLog.info(line),
     taskDataDir: async () => dataDirFromArguments(await readHelperTaskArguments()), // rename
-    dataDir // rename
+    dataDir, // rename
+    installProblem: () => installFolderProblem(process.execPath, app.isPackaged ? null : app.getAppPath())
   })
   const bypass = new BypassManager({
     request: (cmd) => helper.request(cmd),

@@ -361,7 +361,7 @@ describe('runHelper with a fake app and fake handlers', () => {
     writeSession(dir, session)
     const stops: string[] = []
     const exited = new Promise<number>((resolve) => {
-      void runHelper(argv, resolve, { log, isElevated: async () => true, createActions: fakeActions(stops) })
+      void runHelper(argv, resolve, { log, installProblem: () => null, isElevated: async () => true, createActions: fakeActions(stops) })
     })
     await vi.waitFor(() => expect(app.lines[0]).toMatchObject({ kind: 'auth' }))
     expect(fs.existsSync(path.join(dir, 'helper-session.json'))).toBe(false) // read once, deleted
@@ -380,7 +380,7 @@ describe('runHelper with a fake app and fake handlers', () => {
     const { dir, argv, log } = setup()
     writeSession(dir, newSession())
     const exited = new Promise<number>((resolve) => {
-      void runHelper(argv, resolve, { log, isElevated: async () => true, createActions: fakeActions(), connectTimeoutMs: 300 })
+      void runHelper(argv, resolve, { log, installProblem: () => null, isElevated: async () => true, createActions: fakeActions(), connectTimeoutMs: 300 })
     })
     expect(await exited).toBe(1)
     const text = fs.readFileSync(path.join(dir, 'helper.log'), 'utf8')
@@ -391,7 +391,7 @@ describe('runHelper with a fake app and fake handlers', () => {
   it('logs how long after process creation it reached its first line', async () => {
     const { dir, argv, log } = setup()
     const exited = new Promise<number>((resolve) => {
-      void runHelper(argv, resolve, { log, isElevated: async () => true, createActions: fakeActions(), processCreatedAt: () => Date.now() - 47_000 })
+      void runHelper(argv, resolve, { log, installProblem: () => null, isElevated: async () => true, createActions: fakeActions(), processCreatedAt: () => Date.now() - 47_000 })
     })
     expect(await exited).toBe(1) // no session file: the app had stopped waiting
     const first = fs.readFileSync(path.join(dir, 'helper.log'), 'utf8').split('\n')[0] ?? ''
@@ -403,7 +403,7 @@ describe('runHelper with a fake app and fake handlers', () => {
   it('exits 1 when there is no session file', async () => {
     const { dir, argv, log } = setup()
     const exited = new Promise<number>((resolve) => {
-      void runHelper(argv, resolve, { log, isElevated: async () => true, createActions: fakeActions() })
+      void runHelper(argv, resolve, { log, installProblem: () => null, isElevated: async () => true, createActions: fakeActions() })
     })
     expect(await exited).toBe(1)
     expect(fs.readFileSync(path.join(dir, 'helper.log'), 'utf8')).toMatch(/no helper session file/)

@@ -14,7 +14,7 @@ import type { FpsTestRaw } from '../shared/fps-diag'
 import { buildWinwsCommand, winwsExePath } from '../main/bypass/winws-args'
 import { listProcesses } from '../main/processes/list'
 import { ExecError, explainWindowsCode, runFile, runPowerShell } from '../main/exec'
-import { buildResetDnsScript, buildSetDnsScript } from '../main/network/dns'
+import { buildResetDnsScript, buildSetDnsScript, isOfferedDns } from '../main/network/dns'
 import { sha256File } from '../main/helper/setup'
 import {
   LIVE_SESSION_NAME,
@@ -295,6 +295,7 @@ export class HelperHandlers {
       }
       // boost2: end
       case 'dns.set':
+        if (!isOfferedDns(cmd.servers)) throw new Error(`refused: ${cmd.servers.join(', ')} is not one of the DNS presets Vizor offers`)
         await runPowerShell(buildSetDnsScript(cmd.interfaceIndex, cmd.servers))
         return {}
       case 'dns.reset':
