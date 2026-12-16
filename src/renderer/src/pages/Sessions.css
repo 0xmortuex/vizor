@@ -53,6 +53,14 @@
   cursor: pointer;
   border-radius: var(--radius-sm);
 }
+.sessions-startfail {
+  /* startfail: what is missing, under the row head (a button cannot hold the Install button) */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 12px 10px 38px;
+}
 .sessions-row-head:hover {
   background: var(--accent-soft);
 }

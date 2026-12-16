@@ -405,6 +405,8 @@ import { HEARTBEAT_MS, SessionsService } from './sessions/service'
 import { readSessionContext } from './sessions/context' // regress
 import { crashFinder } from './sessions/crash-reader' // crash
 import { causeText, crashCause, suggestVerify } from '../shared/crash' // crash; verify: suggestVerify
+import { startFailFinder } from './sessions/startfail-reader' // startfail
+import { missingText, runtimesOf, runtimeUrl, unknownDlls, type Bits, type Runtime } from '../shared/startfail' // startfail
 import { buildRegression } from './sessions/regression' // regress
 import { ForecastService } from './forecast/service' // forecast
 import { blackBoxFacts } from '../shared/regression-facts' // forecast
@@ -885,7 +887,7 @@ export async function startApp(): Promise<void> {
   })
   // dnd: end
   const toasts = new ToastKeeper({
-    make: (title, body) => new Notification({ title, body, icon: iconPath }),
+    make: (title, body, buttons) => new Notification({ title, body, icon: iconPath, ...(buttons ? { actions: buttons.map((text) => ({ type: 'button' as const, text })) } : {}) }), // startfail: buttons
     failed: (title, error) => helperLog.error(`Notification "${title}" could not be shown: ${error}`),
     allowed: (about) => noticeAllowed(store.get().settings.notices, about), // notifprefs: the per-kind switches
     hold: (about) => quietPlay.hold(about) // dnd
@@ -1202,6 +1204,20 @@ export async function startApp(): Promise<void> {
   let shaderWarmupStart = (gameId: string, gameName: string): boolean => {
     throw new Error(`shader warm-up: not set up yet (${gameName}, ${gameId})`)
   }
+  // regress / startfail: the running game's program path (null in safe mode, or when Windows does not tell)
+  const runningExePath = async (gameId: string): Promise<string | null> => {
+    if (safeMode) return null
+    const pids = controller.runningGames().find((g) => g.gameId === gameId)?.pids ?? []
+    if (pids.length === 0) return null
+    for (const p of (await getProcessPaths(pids)).values()) if (p) return p
+    return null
+  }
+  // startfail: Microsoft's download page for a package; Vizor never downloads or runs the installer itself
+  const openRuntimePages = (runtimes: readonly Runtime[], bits: Bits): void => {
+    for (const url of new Set(runtimes.map((r) => runtimeUrl(r, bits)))) {
+      shell.openExternal(url).catch((err: unknown) => controller.reportError(t('sessions.startfail.openFailed', { detail: err instanceof Error ? err.message : String(err) })))
+    }
+  }
   const sessionsService = new SessionsService({
     filePath: path.join(dataDir, SESSIONS_FILE),
     safeMode,
@@ -1213,6 +1229,7 @@ export async function startApp(): Promise<void> {
     leakFor: (gameId) => vramWatcher?.leakFor(gameId) ?? null, // leak: whether the game's memory climbed steadily in this run
     // regress: begin (one read of the PC's facts when a game starts; a failed field is reported, then left out)
     reportProblem: (m) => controller.reportError(m),
+    exePathAtStart: (game) => runningExePath(game.id), // startfail
     readContext: (game) =>
       readSessionContext(
         {
@@ -1221,13 +1238,7 @@ export async function startApp(): Promise<void> {
           refreshHz: () => display.state().current.refreshHz,
           // Safe mode never reads this PC's power plans or processes.
           powerPlan: async () => (safeMode ? null : ((await listPowerPlans()).find((p) => p.active)?.name ?? null)),
-          exePath: async () => {
-            if (safeMode) return null
-            const pids = controller.runningGames().find((g) => g.gameId === game.id)?.pids ?? []
-            if (pids.length === 0) return null
-            for (const p of (await getProcessPaths(pids)).values()) if (p) return p
-            return null
-          },
+          exePath: () => runningExePath(game.id),
           statFile: (p) => fs.statSync(p)
         },
         (m) => controller.reportError(m)
@@ -1252,6 +1263,26 @@ export async function startApp(): Promise<void> {
       toasts.show('crash', title, body, () => openNotice('crash', undefined, rec.id))
     },
     // crash: end
+    // startfail: begin (a game that closed right after starting: the DLLs it needs that are missing; VIZOR_STARTFAIL_FIXTURE stands in, safe mode only)
+    findStartFail: startFailFinder(safeMode, process.env['VIZOR_STARTFAIL_FIXTURE'], (line) => helperLog.info(line)),
+    onStartFail: (rec) => {
+      const sf = rec.startFail
+      if (!sf) return
+      const runtimes = runtimesOf(sf)
+      const unknown = unknownDlls(sf)
+      const title = t('sessions.startfail.notice.title', { game: rec.gameName })
+      const known = runtimes.length > 0 ? t('sessions.startfail.notice.body', { what: missingText(t, sf) }) : t('sessions.startfail.notice.bodyUnknown', { files: unknown.join(', ') })
+      const body = runtimes.length > 0 && unknown.length > 0 ? `${known} ${t('sessions.startfail.unknown', { files: unknown.join(', ') })}` : known
+      recordNotice('problem', title, body)
+      if (safeMode) {
+        // Safe mode shows nothing outside the app window.
+        console.log(`[safe mode] notification: ${title} - ${body}`)
+        return
+      }
+      const buttons = runtimes.length > 0 ? [{ text: t('sessions.startfail.notice.install'), run: () => openRuntimePages(runtimes, sf.bits) }, { text: t('sessions.startfail.notice.notNow'), run: () => undefined }] : []
+      toasts.show('start-fail', title, body, () => openNotice('start-fail', undefined, rec.id), buttons)
+    },
+    // startfail: end
     warmupStart: (game) => shaderWarmupStart(game.id, game.name), // warmup
     chooseExportPath: async (defaultName) => {
       // Safe mode shows no dialog; a probe may name the file with VIZOR_SESSIONS_EXPORT_FILE.
@@ -4434,6 +4465,12 @@ export async function startApp(): Promise<void> {
       await shell.openExternal(action.url)
     },
     // verify: end
+    // startfail: begin
+    'sessions:installRuntime': async (runtime, bits) => {
+      if (safeMode) throw new Error(t('main.safe.nothingOpened'))
+      await shell.openExternal(runtimeUrl(runtime, bits))
+    },
+    // startfail: end
     // diary: begin
     'diary:get': () => diary.snapshot(),
     'diary:set': (edit) => diary.set(edit),

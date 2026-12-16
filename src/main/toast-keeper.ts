@@ -13,11 +13,20 @@ import type { NoticeAbout } from '../shared/notice-targets' // notifprefs
 export interface ToastLike {
   on(event: 'click', listener: () => void): unknown
   on(event: 'failed', listener: (event: unknown, error: string) => void): unknown
+  /** startfail: one of the toast's buttons was pressed. */
+  on(event: 'action', listener: (details: { actionIndex: number }) => void): unknown
   show(): void
 }
 
+/** startfail: a button on a toast. */
+export interface ToastButton {
+  text: string
+  run: () => void
+}
+
 export interface ToastKeeperDeps {
-  make(title: string, body: string): ToastLike
+  /** `buttons`: the toast's button labels (startfail), absent for none. */
+  make(title: string, body: string, buttons?: readonly string[]): ToastLike
   /** A failed toast: logged by the caller, not shown again (a notice about a notice would loop). */
   failed(title: string, error: string): void
   /** notifprefs: whether this kind of notification is turned on (Settings > Notifications). */
@@ -37,11 +46,14 @@ export class ToastKeeper {
     return this.kept.length
   }
 
-  /** Shows the notification if its kind is turned on (and it is not held while a game runs). Returns whether it was shown. */
-  show(about: NoticeAbout, title: string, body: string, onClick: () => void): boolean {
+  /**
+   * Shows the notification if its kind is turned on (and it is not held while a game runs). Returns whether it was shown.
+   * startfail: `buttons` are shown on the toast, each with what it does.
+   */
+  show(about: NoticeAbout, title: string, body: string, onClick: () => void, buttons: readonly ToastButton[] = []): boolean {
     if (!this.d.allowed(about)) return false
     if (this.d.hold?.(about)) return false // dnd
-    this.display(title, body, onClick)
+    this.display(title, body, onClick, buttons)
     return true
   }
 
@@ -57,8 +69,8 @@ export class ToastKeeper {
     return true
   }
 
-  private display(title: string, body: string, onClick: () => void): void {
-    const n = this.d.make(title, body)
+  private display(title: string, body: string, onClick: () => void, buttons: readonly ToastButton[] = []): void {
+    const n = buttons.length > 0 ? this.d.make(title, body, buttons.map((b) => b.text)) : this.d.make(title, body)
     this.kept.push(n)
     const limit = this.d.limit ?? 30
     while (this.kept.length > limit) this.kept.shift()
@@ -70,6 +82,12 @@ export class ToastKeeper {
       release()
       onClick()
     })
+    if (buttons.length > 0) {
+      n.on('action', (details) => {
+        release()
+        buttons[details.actionIndex]?.run()
+      })
+    }
     n.on('failed', (_event, error) => {
       release()
       this.d.failed(title, error)

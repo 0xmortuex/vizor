@@ -19,6 +19,7 @@ export const SESSIONS_FILE = 'sessions.json'
 import { throttleSummarySchema } from './throttle'
 // throttle: end
 import { crashSchema } from './crash' // crash
+import { startFailSchema } from './startfail' // startfail
 
 export const SESSIONS_FILE_VERSION = 6 // throttle: 4 -> 5; crash: 5 -> 6
 /** The history keeps this many finished sessions; the oldest are dropped. */
@@ -144,7 +145,9 @@ export const sessionSchema = z
      * warmup: the game's first session after a shader cache clean or a graphics driver change (shaders rebuild,
      * so it stutters). Left out of the stutter score, the recaps and the driver verdict. Optional and unversioned.
      */
-    warmup: z.literal(true).optional()
+    warmup: z.literal(true).optional(),
+    /** startfail: the game closed right after starting and needs DLLs the PC does not have (optional and unversioned, absent otherwise). */
+    startFail: startFailSchema.optional()
   })
   .strict()
 export type SessionRecord = z.infer<typeof sessionSchema>

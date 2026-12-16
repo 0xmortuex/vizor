@@ -105,6 +105,7 @@ import { cardIncludeSchema, cardUserInputSchema } from '../shared/runcard' // ru
 import { MAX_SETUP_CODE_CHARS } from '../shared/setup-share' // setupshare
 import { coachModelSchema, coachSubjectSchema } from '../shared/coach' // coach: import
 import { ruleQuestionIdSchema, storageQuestionSchema } from '../shared/storage-chat' // storagechat: import
+import { RUNTIMES } from '../shared/startfail' // startfail
 // boost2: begin
 import { configPatchSchema } from '../shared/boost2'
 // boost2: end
@@ -318,6 +319,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   'sessions:resetBroken': none,
   'sessions:verifyTarget': z.tuple([idSchema]), // verify
   'sessions:verifyFiles': z.tuple([idSchema]), // verify
+  'sessions:installRuntime': z.tuple([z.enum(RUNTIMES), z.union([z.literal(32), z.literal(64)])]), // startfail
   // diary: begin
   'diary:get': none,
   'diary:set': z.tuple([diaryEditSchema]),
