@@ -256,7 +256,7 @@ export function DoctorPage(): ReactNode {
         </div>
       )
     },
-    { id: 'mouse', label: t('mousecheck.view.label'), sub: t('mousecheck.view.sub'), icon: Mouse, content: <MouseCheckView /> }, // mousecheck
+    { id: 'mouse', label: t('mousecheck.view.label'), sub: t('mousecheck.view.sub'), icon: Mouse, content: <MouseCheckView onSaved={() => void check()} /> }, // mousecheck: a kept test rescans, so the mouse row is current
     {
       id: 'pc',
       label: t('phealth.doc.view.pc'),

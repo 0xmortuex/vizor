@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vizor — plan E: controller test and monthly recap, options</title>
+<style>
+  :root { --bg:#514c44; --panel:#615b50; --well:#464139; --raise:#696256; --border:#948a78; --fg:#faf7f0; --muted:#e5dfd3; --dim:#d2c8b7; --acc:#e1caa2; --accTxt:#332a1e; --ok:#9fd4a0; --warn:#f0c674; }
+  * { box-sizing: border-box; }
+  body { margin:0; color:var(--fg); font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
+  h1 { font-size:20px; margin:0 0 4px; color:var(--foreground, #faf7f0); }
+  h2 { font-size:16px; margin:34px 0 4px; color:var(--foreground, #faf7f0); }
+  .q { color:var(--muted-foreground, #e5dfd3); margin:0 0 12px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .opt { min-width:0; }
+  .opt { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:14px; }
+  .tag { display:inline-block; font-weight:700; color:var(--accTxt); background:var(--acc); border-radius:6px; padding:2px 8px; margin-bottom:6px; }
+  .why { color:var(--dim); font-size:12.5px; margin:4px 0 12px; }
+  .crumbs { color:var(--dim); font-size:12px; }
+  .title { font-size:18px; font-weight:700; margin:2px 0 10px; }
+  .sec { font-size:11px; font-weight:700; letter-spacing:.12em; color:var(--muted); margin:14px 0 6px; }
+  .sec::before { content:""; display:inline-block; width:12px; height:2px; background:var(--acc); vertical-align:middle; margin-right:7px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 0; }
+  .row + .row { border-top:1px solid rgba(148,138,120,.45); }
+  .sub { color:var(--muted); font-size:12px; }
+  .btn { border:1px solid var(--border); background:transparent; color:var(--fg); border-radius:7px; padding:5px 11px; font:inherit; font-size:12.5px; white-space:nowrap; }
+  .btn.p { background:var(--acc); color:var(--accTxt); border-color:var(--acc); font-weight:600; }
+  .side { display:grid; grid-template-columns:120px 1fr; gap:10px; }
+  .nav { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:6px; font-size:12.5px; }
+  .nav div { padding:5px 8px; border-radius:6px; color:var(--muted); }
+  .nav .on { background:var(--raise); color:var(--fg); box-shadow:inset 2px 0 var(--acc); }
+  .big { font-size:26px; font-weight:700; }
+  .chip { display:inline-block; font-size:11px; border-radius:20px; padding:2px 8px; background:var(--well); color:var(--muted); margin-right:4px; }
+  .chip.ok { color:var(--ok); } .chip.warn { color:var(--warn); }
+  .code { font-family:Consolas,monospace; font-size:12px; background:var(--well); border:1px solid var(--border); border-radius:7px; padding:7px 9px; word-break:break-all; color:var(--dim); }
+  .bar { height:8px; border-radius:4px; background:var(--well); overflow:hidden; } .bar i { display:block; height:100%; background:var(--acc); }
+  .bars { display:flex; align-items:flex-end; gap:5px; height:54px; }
+  .bars i { flex:1; background:var(--raise); border-radius:3px 3px 0 0; } .bars i.now { background:var(--acc); }
+  .hero { display:flex; gap:12px; align-items:center; }
+  .ring { width:58px; height:58px; border-radius:50%; border:6px solid var(--acc); display:grid; place-items:center; font-weight:700; font-size:13px; flex:none; }
+  .dash { opacity:.55; }
+  .dialog { background:var(--raise); border:1px solid var(--border); border-radius:10px; padding:12px; margin-top:10px; box-shadow:0 8px 20px rgba(0,0,0,.3); }
+</style>
+<style>
+  .stick { width:92px; height:92px; border-radius:50%; background:var(--well); border:1px solid var(--border); position:relative; flex:none; }
+  .stick .dz { position:absolute; inset:34%; border-radius:50%; border:1px dashed var(--dim); }
+  .stick .dot { position:absolute; width:12px; height:12px; border-radius:50%; background:var(--acc); transform:translate(-50%,-50%); }
+  .stick .trail { position:absolute; width:4px; height:4px; border-radius:50%; background:var(--warn); opacity:.7; transform:translate(-50%,-50%); }
+  .trig { width:18px; height:80px; background:var(--well); border:1px solid var(--border); border-radius:5px; position:relative; overflow:hidden; flex:none; }
+  .trig i { position:absolute; left:0; right:0; bottom:0; background:var(--acc); }
+  .lbl { font-size:11px; color:var(--dim); text-align:center; margin-top:4px; }
+  .pad { display:flex; gap:14px; align-items:flex-end; justify-content:center; padding:6px 0; }
+  .steps { display:flex; gap:6px; margin:6px 0 10px; } .steps span { flex:1; height:4px; border-radius:2px; background:var(--well); } .steps span.on { background:var(--acc); }
+  .tabs { display:flex; gap:4px; margin-bottom:8px; } .tabs span { font-size:12px; padding:3px 10px; border-radius:6px; color:var(--muted); border:1px solid transparent; } .tabs span.on { border-color:var(--border); background:var(--raise); color:var(--fg); }
+  .wk { display:grid; grid-template-columns:70px 1fr 60px; gap:8px; align-items:center; font-size:12.5px; padding:4px 0; }
+</style>
+</head>
+<body style="background:#3d3933;padding:22px">
+<h1>Plan E: where the three new features go</h1>
+<p class="q">Warm Stone, Advanced level. Pick A or B for each.</p>
+
+<h2>1 · Controller stick and trigger test</h2>
+<p class="q">Leave the sticks alone and Vizor sees drift; move them and it sees the range; squeeze the triggers and it sees if they reach 100%. It suggests a deadzone. Works on Xbox-compatible controllers (XInput).</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Pad A · Live, inside the Controllers card</span>
+    <p class="why">In Doctor › Mouse &amp; controller. Each connected controller gets a "Test" button that opens a live view in the card: both sticks, both triggers, moving as you use them. Drift and the suggested deadzone are shown as you go. No steps.</p>
+    <div class="crumbs">Doctor › Mouse &amp; controller</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><span>Controller in slot 1</span><button class="btn">Stop test</button></div>
+      <div class="pad">
+        <div><div class="trig"><i style="height:100%"></i></div><div class="lbl">LT 100%</div></div>
+        <div><div class="stick"><div class="dz"></div><div class="trail" style="left:55%;top:47%"></div><div class="trail" style="left:56%;top:46%"></div><div class="dot" style="left:56%;top:46%"></div></div><div class="lbl">Left stick</div></div>
+        <div><div class="stick"><div class="dz"></div><div class="dot" style="left:50%;top:50%"></div></div><div class="lbl">Right stick</div></div>
+        <div><div class="trig"><i style="height:93%"></i></div><div class="lbl">RT 93%</div></div>
+      </div>
+      <div class="row"><span>Left stick at rest</span><span class="chip warn">drifts 7% · deadzone 10% suggested</span></div>
+      <div class="row"><span>Right stick at rest</span><span class="chip ok">centred</span></div>
+      <div class="row"><span>Right trigger</span><span class="chip warn">reaches 93%, not 100%</span></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Pad B · A guided test, step by step</span>
+    <p class="why">The same place, but "Test controller" walks you through 3 short steps (hands off · circle both sticks · squeeze both triggers), then shows one result card. The last result is kept and the Doctor warns about drift, like the mouse check.</p>
+    <div class="crumbs">Doctor › Mouse &amp; controller</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><span>Controller in slot 1 · step 2 of 3</span><button class="btn">Cancel</button></div>
+      <div class="steps"><span class="on"></span><span class="on"></span><span></span></div>
+      <div style="font-weight:600">Move both sticks in full circles</div>
+      <div class="sub">3 seconds left. Vizor checks they reach every edge.</div>
+    </div>
+    <div class="card" style="margin-top:8px">
+      <div class="row"><span style="font-weight:600">Result · today</span><span class="chip warn">1 problem</span></div>
+      <div class="row"><span>Left stick</span><span class="chip warn">drifts 7% · set your game's deadzone to 10%</span></div>
+      <div class="row"><span>Right stick</span><span class="chip ok">fine</span></div>
+      <div class="row"><span>Triggers</span><span class="chip ok">both reach 100%</span></div>
+    </div>
+  </div>
+</div>
+
+
+<h2>2 · Shader caches after a graphics driver update</h2>
+<p class="q">When your NVIDIA/AMD/Intel driver version changes, the old shader caches are useless (games rebuild them anyway). Vizor notices the new version and offers to clean them. The "I understand games may stutter at first" tick is still asked every time.</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Shader A · One notification, then a note in the Cleaner</span>
+    <p class="why">One notification when Vizor first sees the new driver (never while you play). Clicking it opens Tools › Cleaner with a note on top and the shader caches already ticked. Nothing is cleaned until you confirm.</p>
+    <div class="dialog" style="margin:0 0 10px"><div style="font-weight:600">Graphics driver updated to 591.44</div><div class="sub">Old shader caches are no longer used. Review them in the Cleaner?</div></div>
+    <div class="crumbs">Tools › Disk cleaner</div>
+    <div class="card" style="margin-top:6px;border-color:var(--warn)">
+      <div class="row"><div><div style="font-weight:600">New graphics driver: 591.44</div><div class="sub">The shader caches below were made by the old driver. They are ticked for you.</div></div><button class="btn">Dismiss</button></div>
+    </div>
+    <div class="card" style="margin-top:8px">
+      <div class="row"><span>☑ NVIDIA shader cache</span><span class="sub">412 MB</span></div>
+      <div class="row"><span>☑ DirectX shader cache</span><span class="sub">96 MB</span></div>
+      <div class="row"><span>☑ Steam shader cache</span><span class="sub">1.2 GB</span></div>
+      <div class="row"><span></span><button class="btn p">Clean ticked...</button></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Shader B · A Doctor check</span>
+    <p class="why">No notification. The Doctor gets a check "Shader caches from an old driver" with the size, and a "Clean them" button that opens the Cleaner with them ticked. It goes away after cleaning or a "Keep them".</p>
+    <div class="crumbs">Doctor › Checks</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><div><div>Graphics driver</div><div class="sub">591.44 · up to date</div></div><span class="chip ok">ok</span></div>
+      <div class="row"><div><div>Shader caches from an old driver</div><div class="sub">1.7 GB made by 590.12. Games rebuild them; the first launch can stutter.</div></div><span style="display:flex;gap:6px"><button class="btn">Keep them</button><button class="btn p">Clean them</button></span></div>
+      <div class="row"><div><div>Mouse report rate</div><div class="sub">1000 Hz · steady</div></div><span class="chip ok">ok</span></div>
+    </div>
+  </div>
+</div>
+
+<h2>3 · Monthly recap</h2>
+<p class="q">The weekly recap's numbers for a whole month: play time, average FPS and stutter against the month before, and what Vizor fixed.</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Month A · A Week / Month switch on the recap card</span>
+    <p class="why">The recap card already on the Sessions page gets a small Week / Month switch. Same rows, same look; Month compares with the month before. Nothing new on the Dashboard.</p>
+    <div class="crumbs">Sessions</div>
+    <div class="card" style="margin-top:6px">
+      <div class="tabs"><span>Week</span><span class="on">Month</span></div>
+      <div class="row"><div><div style="font-weight:600">Your month · November</div><div class="sub">26 h 40 min played</div></div><span></span></div>
+      <div class="row"><span>Average FPS</span><span>131 FPS <span class="chip ok">+8%</span></span></div>
+      <div class="row"><span>Stutter score</span><span>84 / 100 <span class="chip ok">Smoother</span></span></div>
+      <div class="row"><span>Vizor fixed</span><span>6 tweaks Windows undid</span></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Month B · Its own "Months" view, week by week</span>
+    <p class="why">A new "Months" view in the Sessions side list. Pick a month: its totals on top, then one line per week with play time as a bar, so you see which weeks you played most and how FPS moved.</p>
+    <div class="crumbs">Sessions</div>
+    <div class="side" style="margin-top:6px">
+      <div class="nav"><div>Play time</div><div>History</div><div class="on">Months</div><div>Insights</div><div>Timeline</div></div>
+      <div class="card">
+        <div class="row"><div><div style="font-weight:600">November · 26 h 40 min</div><div class="sub">131 FPS average <span class="chip ok">+8%</span> · stutter 84 <span class="chip ok">Smoother</span></div></div><button class="btn">‹ ›</button></div>
+        <div class="wk"><span class="sub">Nov 3</span><div class="bar"><i style="width:45%"></i></div><span class="sub">5 h · 126</span></div>
+        <div class="wk"><span class="sub">Nov 10</span><div class="bar"><i style="width:80%"></i></div><span class="sub">9 h · 133</span></div>
+        <div class="wk"><span class="sub">Nov 17</span><div class="bar"><i style="width:30%"></i></div><span class="sub">3 h · 129</span></div>
+        <div class="wk"><span class="sub">Nov 24</span><div class="bar"><i style="width:85%"></i></div><span class="sub">9 h · 134</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

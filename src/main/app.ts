@@ -4223,9 +4223,9 @@ export async function startApp(): Promise<void> {
       const setup = sharedSetupOf(id)
       return { setup, code: encodeSetup(setup) }
     },
-    'setupShare:copy': (id) => {
+    'setupShare:copy': async (id) => {
       const code = encodeSetup(sharedSetupOf(id))
-      clipboard.writeText(code)
+      await clipboard.writeText(code) // a failed copy reaches the page as an error, not "Code copied"
       return code
     },
     'setupShare:read': (text) => decodeSetup(text),

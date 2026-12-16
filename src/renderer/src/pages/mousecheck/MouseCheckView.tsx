@@ -37,7 +37,8 @@ function recordMouse(signal: AbortSignal): Promise<number[] | null> {
   })
 }
 
-export function MouseCheckView(): ReactNode {
+/** onSaved: runs after a test is kept, so the Doctor can scan again and show the new mouse row at once. */
+export function MouseCheckView({ onSaved }: { onSaved?: () => void }): ReactNode {
   const { run } = useApp()
   const { t, fmt } = useI18n()
   const [state, setState] = useState<MouseCheckState | null>(null)
@@ -87,6 +88,7 @@ export function MouseCheckView(): ReactNode {
       const rate = mouseRate(stamps)
       if (rate === null) throw new Error(t('mousecheck.ui.tooLittle'))
       setState(await invoke('mousecheck:save', rate))
+      onSaved?.()
     })
 
   const last = state?.last ?? null

@@ -16,6 +16,7 @@ if ((git branch --show-current) -ne 'vizor-merge') { throw 'Switch to vizor-merg
 $dirty = @(git status --porcelain | ForEach-Object { $_.Substring(3) } | Where-Object { $_ -notin $logs })
 if ($dirty.Count) { throw "Only the changelogs may be uncommitted. Also changed: $($dirty -join ', ')" }
 
+Invoke-Step 'Unawaited promises' { pnpm lint:floating } # not part of pnpm lint; a missed await let a 4.0.27 copy fail silently
 Invoke-Step 'Version from points' { node scripts/version-points.mjs --write }
 $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
 $d = Get-Date -Format 'yyyy-MM-dd'
