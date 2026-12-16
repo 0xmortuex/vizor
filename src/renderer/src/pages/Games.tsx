@@ -17,6 +17,7 @@ import { GameRunSheet } from '../components/RunSheetPanel' // conductor
 import { GameProfilePanel } from './GameProfilePanel' // profiles
 import { NvProfileCard } from './nvprofile/NvProfileCard' // nvprofile
 import { GameSavesSection } from './saves/SavesUi' // saves
+import { GameStayInGame } from '../components/StayInGame' // stayingame
 import { PlayButton, PlayNotices, usePlay, type PlayModel } from '../components/PlayButton' // launch
 import { ForecastSummary, ForecastView, useForecast } from '../components/ForecastPanel' // forecast
 import { gateModeLabel, resolveGateMode } from '../../../shared/acgate' // acgate
@@ -437,6 +438,7 @@ function GamePage({ game, model, play, notices, onBack }: { game: GameProfile; m
         />
         <NvProfileCard game={game} /> {/* nvprofile: NVIDIA driver settings (nothing without an NVIDIA card) */}
         <GameSavesSection game={game} running={!!running} /> {/* saves: this game's save backup */}
+        <GameStayInGame game={game} /> {/* stayingame: mouse on this monitor, Windows key, Sticky Keys */}
         {/* planc: this game's other choices, and Remove */}
         <Section title={t('pplay.games.opt.this')} sub={t('pplay.games.opt.thisSub')}>
           <Card>

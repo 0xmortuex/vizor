@@ -332,8 +332,9 @@ export function buildProfileFromSelection(preset: GamePreset, sel: PresetSelecti
     presetId: preset.id,
     // acgate: begin (the owner's anti-cheat choices for this game survive "Reset to preset")
     ...(existing?.antiCheatGate !== undefined ? { antiCheatGate: existing.antiCheatGate } : {}),
-    ...(existing?.stopBypassBeforeGame !== undefined ? { stopBypassBeforeGame: existing.stopBypassBeforeGame } : {})
+    ...(existing?.stopBypassBeforeGame !== undefined ? { stopBypassBeforeGame: existing.stopBypassBeforeGame } : {}),
     // acgate: end
+    ...(existing?.stayInGame !== undefined ? { stayInGame: existing.stayInGame } : {}) // stayingame: kept by "Reset to preset" too
   }
 }
 

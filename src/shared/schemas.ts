@@ -16,6 +16,7 @@ import { noticePrefsSchema } from './notice-prefs' // notifprefs
 import { neverTouchListSchema } from './never-touch' // nevertouch
 import { autoBoostSettingsSchema } from './autoboost' // boostui
 import { savesSettingsSchema } from './saves' // saves
+import { stayChoiceSchema } from './stayingame' // stayingame
 
 export * from './crosshair-schema'
 
@@ -93,8 +94,10 @@ export const gameProfileSchema = z.object({
   /** What the anti-cheat gate does before this game starts (absent: "warn"; older files have none). */
   antiCheatGate: z.enum(['warn', 'block', 'off']).optional(),
   /** Stop the bypass when this game starts (absent: no). The bypass's own stop path is used. */
-  stopBypassBeforeGame: z.boolean().optional()
+  stopBypassBeforeGame: z.boolean().optional(),
   // acgate: end
+  /** "While this game is in front" (absent: every switch off). */
+  stayInGame: stayChoiceSchema.optional() // stayingame
 })
 export type GameProfile = z.infer<typeof gameProfileSchema>
 

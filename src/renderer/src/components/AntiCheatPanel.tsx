@@ -27,7 +27,7 @@ import { Term } from './Term'
 // acgate: begin
 let tableOnce: Promise<AcTable> | null = null
 /** The bundled table never changes while the app runs, so it is read once. */
-function readTable(): Promise<AcTable> {
+export function readTable(): Promise<AcTable> {
   if (tableOnce === null) {
     tableOnce = invoke('acgate:table')
     tableOnce.catch(() => {
@@ -38,7 +38,7 @@ function readTable(): Promise<AcTable> {
 }
 
 let presetsOnce: Promise<readonly GamePreset[]> | null = null
-function readPresets(): Promise<readonly GamePreset[]> {
+export function readPresets(): Promise<readonly GamePreset[]> {
   if (presetsOnce === null) {
     presetsOnce = invoke('library:get').then((s) => s.presets)
     presetsOnce.catch(() => {

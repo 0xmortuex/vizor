@@ -12,6 +12,9 @@
  *  - EnumWindows / IsWindowVisible / GetWindowRect / DwmGetWindowAttribute (read only: which PIDs own
  *    a real, visible, uncloaked top-level window)
  *  - SystemParametersInfoW(SPI_GETMOUSE / SPI_SETMOUSE) (mouseaccel: Windows' "Enhance pointer precision")
+ *  - MonitorFromWindow / GetMonitorInfoW / Get/ClipCursor, SystemParametersInfoW(Sticky / Filter / Toggle Keys),
+ *    PostThreadMessageW (stayingame: keep the mouse on the game's monitor, the accessibility shortcuts, and
+ *    stopping the Windows-key hook's thread)
  * Loaded lazily so tests and non-Windows tooling never touch it.
  */
 import koffi from 'koffi'
@@ -50,6 +53,13 @@ interface Bindings {
   NtQueryTimerResolution: (min: Uint32Array, max: Uint32Array, current: Uint32Array) => number
   // boost2: end
   SystemParametersInfoW: (action: number, param: number, value: Int32Array, winIni: number) => number // mouseaccel
+  // stayingame: begin
+  MonitorFromWindow: (hwnd: unknown, flags: number) => unknown
+  GetMonitorInfoW: (hmon: unknown, info: Int32Array) => number
+  GetClipCursor: (rect: Int32Array) => number
+  ClipCursor: (rect: Int32Array | null) => number
+  PostThreadMessageW: (tid: number, msg: number, w: number, l: number) => number
+  // stayingame: end
 }
 
 let bindings: Bindings | null = null
@@ -92,7 +102,14 @@ function load(): Bindings {
     NtSetTimerResolution: ntdll.func('int32_t __stdcall NtSetTimerResolution(uint32_t desired, uint8_t set, _Out_ uint32_t *current)'),
     NtQueryTimerResolution: ntdll.func('int32_t __stdcall NtQueryTimerResolution(_Out_ uint32_t *min, _Out_ uint32_t *max, _Out_ uint32_t *current)'),
     // boost2: end
-    SystemParametersInfoW: user32.func('int __stdcall SystemParametersInfoW(uint32_t action, uint32_t param, _Inout_ int32_t *value, uint32_t winIni)') // mouseaccel
+    SystemParametersInfoW: user32.func('int __stdcall SystemParametersInfoW(uint32_t action, uint32_t param, _Inout_ int32_t *value, uint32_t winIni)'), // mouseaccel
+    // stayingame: begin
+    MonitorFromWindow: user32.func('void * __stdcall MonitorFromWindow(void *hwnd, uint32_t flags)'),
+    GetMonitorInfoW: user32.func('int __stdcall GetMonitorInfoW(void *hmon, _Inout_ int32_t *info)'),
+    GetClipCursor: user32.func('int __stdcall GetClipCursor(_Out_ int32_t *rect)'),
+    ClipCursor: user32.func('int __stdcall ClipCursor(int32_t *rect)'),
+    PostThreadMessageW: user32.func('int __stdcall PostThreadMessageW(uint32_t tid, uint32_t msg, uintptr_t w, intptr_t l)')
+    // stayingame: end
   } as Bindings
   return bindings
 }
@@ -399,3 +416,83 @@ export function writeMouseParams(p: readonly [number, number, number]): void {
   }
 }
 // mouseaccel: end
+
+// stayingame: begin
+export interface ScreenRect {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+const rectOf = (r: Int32Array, at = 0): ScreenRect => ({ left: r[at] ?? 0, top: r[at + 1] ?? 0, right: r[at + 2] ?? 0, bottom: r[at + 3] ?? 0 })
+const MONITOR_DEFAULTTONEAREST = 2
+
+/** The window in front (read only): its PID and the whole monitor it is on, in physical pixels. null when there is none. */
+export function readForegroundMonitor(): { pid: number; monitor: ScreenRect } | null {
+  const b = load()
+  const hwnd = b.GetForegroundWindow()
+  if (!hwnd) return null
+  const pid = new Uint32Array(1)
+  if (b.GetWindowThreadProcessId(hwnd, pid) === 0) throw new Error(`GetWindowThreadProcessId failed (Win32 error ${b.GetLastError()})`)
+  const hmon = b.MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)
+  if (!hmon) throw new Error('MonitorFromWindow found no monitor')
+  const info = new Int32Array(10) // MONITORINFO: cbSize, rcMonitor, rcWork, dwFlags
+  info[0] = 40
+  if (!b.GetMonitorInfoW(hmon, info)) throw new Error(`GetMonitorInfoW failed (Win32 error ${b.GetLastError()})`)
+  return { pid: pid[0] ?? 0, monitor: rectOf(info, 1) }
+}
+
+/** Where the mouse may go right now (the whole desktop when nothing confines it). */
+export function readClipCursor(): ScreenRect {
+  const b = load()
+  const r = new Int32Array(4)
+  if (!b.GetClipCursor(r)) throw new Error(`GetClipCursor failed (Win32 error ${b.GetLastError()})`)
+  return rectOf(r)
+}
+
+/** Confines the mouse to `r`, or frees it (null). */
+export function clipCursor(r: ScreenRect | null): void {
+  const b = load()
+  if (!b.ClipCursor(r ? Int32Array.from([r.left, r.top, r.right, r.bottom]) : null)) throw new Error(`ClipCursor failed (Win32 error ${b.GetLastError()})`)
+}
+
+// SPI_GET/SETSTICKYKEYS, FILTERKEYS, TOGGLEKEYS and the size of each structure (cbSize, dwFlags, then FILTERKEYS' four timings).
+const ACCESS = {
+  sticky: { get: 0x003a, set: 0x003b, size: 8 },
+  filter: { get: 0x0032, set: 0x0033, size: 24 },
+  toggle: { get: 0x0034, set: 0x0035, size: 8 }
+} as const
+type AccessKind = keyof typeof ACCESS
+
+function readAccess(b: Bindings, kind: AccessKind): Int32Array {
+  const a = ACCESS[kind]
+  const v = new Int32Array(a.size / 4)
+  v[0] = a.size
+  if (!b.SystemParametersInfoW(a.get, a.size, v, 0)) throw new Error(`SystemParametersInfo(get ${kind} keys) failed (Win32 error ${b.GetLastError()})`)
+  return v
+}
+
+/** The dwFlags of Sticky Keys, Filter Keys and Toggle Keys for this session (read only). */
+export function readAccessFlags(): { sticky: number; filter: number; toggle: number } {
+  const b = load()
+  const f = (k: AccessKind): number => (readAccess(b, k)[1] ?? 0) >>> 0
+  return { sticky: f('sticky'), filter: f('filter'), toggle: f('toggle') }
+}
+
+/** Writes the three dwFlags for this session only (not saved to the registry, as Microsoft's games sample does); FILTERKEYS' timings are kept. */
+export function writeAccessFlags(flags: { sticky: number; filter: number; toggle: number }): void {
+  const b = load()
+  for (const kind of ['sticky', 'filter', 'toggle'] as const) {
+    const v = readAccess(b, kind)
+    v[1] = flags[kind] | 0
+    if (!b.SystemParametersInfoW(ACCESS[kind].set, ACCESS[kind].size, v, 0)) throw new Error(`SystemParametersInfo(set ${kind} keys) failed (Win32 error ${b.GetLastError()})`)
+  }
+}
+
+const WM_QUIT = 0x0012
+/** Ends another thread's message loop (the Windows-key hook's thread). */
+export function postQuitToThread(threadId: number): void {
+  const b = load()
+  if (!b.PostThreadMessageW(threadId, WM_QUIT, 0, 0)) throw new Error(`PostThreadMessageW(${threadId}) failed (Win32 error ${b.GetLastError()})`)
+}
+// stayingame: end
