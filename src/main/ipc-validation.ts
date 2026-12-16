@@ -113,12 +113,14 @@ import { configPatchSchema } from '../shared/boost2'
 import { tuneGamePatchSchema, tuneOverrideSchema } from '../shared/autotune'
 // tune: end
 
+import { GUARD_PAGES } from '../shared/guard' // guard
 const none = z.tuple([])
 
 export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args']> } = {
   'app:info': none,
   'app:selfUsage': none, // light
   'temptrend:get': none, // temptrend
+  'guard:open': z.tuple([z.enum(GUARD_PAGES)]), // guard
   'i18n:get': none,
   'window:minimize': none,
   'window:toggleMaximize': none,

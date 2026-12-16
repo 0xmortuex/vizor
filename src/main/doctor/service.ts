@@ -62,6 +62,8 @@ export interface DoctorReaders {
   padCheck?(): DoctorCheck | null // mousecheck: the last controller test; null when the mouse row already reports an unreadable file
   /** temptrend: a part runs 8 °C or more hotter at high load than 3 months before; null otherwise. */
   tempTrend?(): DoctorCheck | null
+  /** guard: Windows Security rows (real-time protection off, ransomware protection blocked a game); none when all is fine. May raise. */
+  guard?(): Promise<DoctorCheck[]>
   // blackbox: begin (the PC Black Box row; optional so a test without it still builds)
   blackbox?(): BlackBoxFacts
   // blackbox: end
@@ -243,6 +245,17 @@ export class DoctorService {
       report.counts[tt.status] += 1
     }
     // temptrend: end
+    // guard: begin (one PowerShell read of Windows Security; rows only when something is off)
+    if (r.guard) {
+      const read = r.guard.bind(r)
+      const probed = await probe(() => read())
+      const rows: DoctorCheck[] = probed.ok
+        ? probed.value
+        : [{ id: 'guard-rtp', group: 'system', title: t('doctor.guard.rtpUnreadTitle'), status: 'warn', detail: t('doctor.checks.unreadable', { error: probed.error }), todo: t('doctor.guard.rtpTodo') }]
+      report.checks.push(...rows)
+      for (const c of rows) report.counts[c.status] += 1
+    }
+    // guard: end
     // blackbox: begin (read-only)
     if (r.blackbox) {
       const b = blackBoxCheck(r.blackbox())

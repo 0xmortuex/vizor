@@ -18,6 +18,8 @@ export const doctor = {
   "fix.openCoreIsolation": "Çekirdek yalıtımını açın", // uxfix
   "fix.openDriver": "Sürücü seçenekleri", // driververdict
   "fix.turnOffAccel": "Kapat", // mouseaccel
+  "fix.openWindowsSecurity": "Windows Güvenliği'ni açın", // guard
+  "fix.allowGame": "Bu oyuna izin verin", // guard
   'status.info': 'BİLGİ', // uxfix
   'page.infoMore': 'Ayrıntıları gösterin', // uxfix
   'page.source': 'Kaynak (Hata ayıklama):', // uxfix
@@ -118,6 +120,16 @@ export const doctor = {
 
   'checks.gameModeParse': 'Oyun Modu kayıt defteri değeri reg.exe\'nin yanıtından okunamadı.',
   'checks.unreadable': 'Okunamadı: {error}',
+  // guard: begin (Windows Güvenliği satırları; src/main/guard/read.ts)
+  'guard.rtpTitle': 'Gerçek zamanlı virüs koruması kapalı',
+  'guard.rtpDetail': 'Windows Güvenliği yeni dosyaları denetlemiyor. Uzaktan erişim araçları gibi zararlı yazılımlar bu yoldan girer.',
+  'guard.rtpTodo': 'Windows Güvenliği\'ni açın düğmesine basın ve Virüs ve tehdit koruması ayarları altında Gerçek zamanlı korumayı açın. Windows izin ister; Vizor kendisi hiçbir şeyi değiştirmez.',
+  'guard.rtpUnreadTitle': 'Virüs koruması denetlenemedi',
+  'guard.cfaTitle': 'Fidye yazılımı koruması {game} oyununun kayıt yapmasını engelledi',
+  'guard.cfaDetail': '{when} · {folder}. İlerlemeniz kaydedilmemiş olabilir.',
+  'guard.cfaTodo': 'Bu oyuna izin verin düğmesine basın, sonra İzin verilen bir uygulama ekle › Son engellenen uygulamalar\'ı seçip {exe} dosyasını seçin. Windows izin ister; Vizor kendisi hiçbir şeyi değiştirmez.',
+  'guard.cfaUnreadTitle': 'Fidye yazılımı korumasının engelleri okunamadı',
+  // guard: end
   'checks.listMore': '{items} ve {count} tane daha',
   'checks.runAgain': 'Denetimi yeniden çalıştırın.',
   'checks.unknown': 'bilinmiyor',

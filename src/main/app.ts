@@ -389,6 +389,8 @@ import { createMouseCheckHandlers } from './mousecheck/handlers'
 import { MOUSECHECK_FILE } from '../shared/mousecheck'
 import { TEMPTREND_FILE, TEMPTREND_SAMPLE_MS } from '../shared/temptrend' // temptrend
 import { TempTrendService } from './temptrend/service' // temptrend
+import { guardChecks, guardFixture, readGuardFacts } from './guard/read' // guard
+import { GUARD_URIS } from '../shared/guard' // guard
 import { MemoryMouseParams, MouseAccelService } from './mouseaccel/service' // mouseaccel
 // stayingame: begin
 import { MemoryStayBackend, STAY_TICK_MS, StayInGameService } from './stayingame/service'
@@ -2863,6 +2865,12 @@ export async function startApp(): Promise<void> {
       driverVerdict: () => driverVerdictCheck(t, driverVerdict(sessionsService.snapshot().sessions)), // driververdict: only when a game got clearly slower or faster
       padCheck: () => mouseCheck.padDoctorCheck(), // mousecheck: the controller test
       tempTrend: () => tempTrend.doctorCheck(), // temptrend: only when a part runs 8 °C hotter than 3 months before
+      // guard: Windows Security, read only; safe mode reads nothing (VIZOR_GUARD_FIXTURE=1 shows both rows)
+      guard: async () => {
+        const games = store.get().games
+        if (safeMode) return process.env['VIZOR_GUARD_FIXTURE'] === '1' ? guardChecks(guardFixture(games, Date.now()), games) : []
+        return guardChecks(await readGuardFacts(), games)
+      },
       ...(dataMove ? { dataFolder: () => dataDirCheck(dataMove) } : {}), // rename
       autoBackup: () => autoBackup.doctorCheck(), // autobackup
       freeSpace: () => {
@@ -4223,6 +4231,11 @@ export async function startApp(): Promise<void> {
     'app:info': () => ({ appName: APP_NAME, version: app.getVersion(), safeMode, dataDir, isDev: !app.isPackaged }),
     'app:selfUsage': () => selfUsage.read(), // light
     'temptrend:get': () => tempTrend.months(), // temptrend
+    // guard: Windows Security's own pages; Vizor changes nothing in Defender. Safe mode opens nothing outside the app window.
+    'guard:open': async (page) => {
+      if (safeMode) throw new Error(t('main.safe.nothingOpened'))
+      await shell.openExternal(GUARD_URIS[page])
+    },
     'window:minimize': () => mainWindow?.minimize(),
     'window:toggleMaximize': () => {
       if (!mainWindow) return
