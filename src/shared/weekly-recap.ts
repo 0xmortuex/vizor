@@ -67,11 +67,15 @@ function weekNumbers(from: number, to: number, sessions: readonly SessionRecord[
   let stSum = 0
   let stWeight = 0
   for (const r of recaps) {
-    const at = Date.parse(r.startedAt)
     const st = r.bound?.stutter
-    if (at >= from && at < to && st && st.minutes > 0) {
-      stSum += st.score * st.minutes
-      stWeight += st.minutes
+    if (!st || st.minutes <= 0) continue
+    // a run across the Monday boundary counts in each week by the part of it played there, as play time does
+    const a = Date.parse(r.startedAt)
+    const b = Date.parse(r.endedAt)
+    const share = b > a ? Math.max(0, Math.min(b, to) - Math.max(a, from)) / (b - a) : a >= from && a < to ? 1 : 0
+    if (share > 0) {
+      stSum += st.score * st.minutes * share
+      stWeight += st.minutes * share
     }
   }
   return { playedMs, avgFps: fpsWeight > 0 ? fpsSum / fpsWeight : null, stutter: stWeight > 0 ? stSum / stWeight : null }

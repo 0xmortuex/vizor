@@ -37,8 +37,8 @@ function sess(start: number, hours: number, fps: number | null): SessionRecord {
 }
 
 /** A recap with only what the weekly recap reads. */
-function recap(start: number, score: number, minutes: number): Recap {
-  return { startedAt: new Date(start).toISOString(), bound: { stutter: { score, minutes } } } as unknown as Recap
+function recap(start: number, score: number, minutes: number, hours = minutes / 60): Recap {
+  return { startedAt: new Date(start).toISOString(), endedAt: new Date(start + hours * H).toISOString(), bound: { stutter: { score, minutes } } } as unknown as Recap
 }
 
 describe('buildWeeklyRecap', () => {
@@ -63,6 +63,12 @@ describe('buildWeeklyRecap', () => {
     expect(r?.playedMs).toBe(1 * H)
     expect(lastWeekKey(at(14, 0))).toBe('2026-12-07')
     expect(lastWeekKey(at(13, 23))).toBe('2026-11-30')
+  })
+
+  it('splits the stutter of a run across Monday by the part played in each week', () => {
+    // Sun 13 23:00 for 2 h: one hour in last week, one in this week; with a 1 h run at score 80 inside last week
+    const r = buildWeeklyRecap(NOW, [sess(at(8), 1, 100)], [recap(at(13, 23), 40, 120), recap(at(8), 80, 60)], [])
+    expect(r?.stutter).toBe(60) // (40*60 + 80*60) / 120, not (40*120 + 80*60) / 180
   })
 
   it('is null when nothing was played last week, even with games this week and the week before', () => {
