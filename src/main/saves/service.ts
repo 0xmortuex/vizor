@@ -9,7 +9,8 @@
  *  - A restore puts back the kinds the person ticked, only into the game's save and settings folders as the save
  *    list gives them now: first the files it will overwrite are copied (the safety copy), then the chosen files
  *    are copied back.
- *  - Links and junctions are never followed or copied; a search that reads too much is stopped.
+ *  - Links and junctions are never followed or copied, except a save folder that is itself one (saves moved to
+ *    another drive): its target folder is read, links inside it never are. A search that reads too much is stopped.
  *  - Never while the game runs. A copy whose record cannot be read is listed as a problem and never deleted.
  *
  * Safe mode never downloads: VIZOR_SAVES_MANIFEST_FIXTURE=<file.yaml> is read instead, every placeholder stands
@@ -319,13 +320,19 @@ export class SavesService {
     return [...new Set(paths.flatMap((p) => expandSavePath(p, roots, names)))]
   }
 
+  /** Is `p`, a link or junction, one to a folder outside the copies folder? */
+  private async linkedSaveFolder(p: string): Promise<boolean> {
+    const real = await realPathOf(path.win32.normalize(p))
+    return !inside(real, this.dir()) && Boolean((await lstatOrNull(real))?.isDirectory())
+  }
+
   /** The paths an expanded pattern matches (files or folders); links and junctions are never followed. */
   private async matchPattern(pattern: string, walk: Walk): Promise<string[]> {
     const segs = pattern.split('/')
     const prefix = literalPrefix(pattern)
     const st = await lstatOrNull(prefix)
-    // a junction reads as a link too (Node on Windows)
-    if (!st || st.isSymbolicLink()) return []
+    // a junction reads as a link too (Node on Windows); the save folder itself may be one
+    if (!st || (st.isSymbolicLink() && !(await this.linkedSaveFolder(prefix)))) return []
     let current = [prefix]
     for (let i = prefix.split('/').length; i < segs.length; i++) {
       const seg = segs[i] as string
@@ -384,8 +391,10 @@ export class SavesService {
       const win = path.win32.normalize(p)
       if (inside(win, skipDir)) return
       const st = await lstatOrNull(win)
-      if (!st || st.isSymbolicLink()) return
-      if (st.isDirectory()) {
+      if (!st) return
+      // only a matched save folder (depth 0) may be a link or junction, and only to a folder
+      if (st.isSymbolicLink() && (depth > 0 || !(await this.linkedSaveFolder(win)))) return
+      if (st.isDirectory() || st.isSymbolicLink()) {
         if (depth > MAX_WALK_DEPTH) throw this.walkTooBig(walk)
         for (const e of await this.readDir(win, walk)) await add(path.win32.join(win, e.name), kind, close, depth + 1)
       } else if (st.isFile()) {

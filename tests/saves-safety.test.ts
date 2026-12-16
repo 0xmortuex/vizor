@@ -5,7 +5,7 @@
  *  - a restore writes only into the game's save and settings folders, else nothing at all
  *  - no copy is made (and none deleted) when no file could be copied
  *  - a search that reads too much is stopped
- *  - links and junctions are never followed or copied
+ *  - links and junctions are never followed or copied, except a save folder that is itself one
  *  - a file that changes while it is copied fails the copy (after one retry)
  *  - the wizard step downloads nothing before "Yes"
  */
@@ -199,15 +199,38 @@ describe('backup and restore safety (safe mode, fixture list)', () => {
   })
 
   describe('4. links and junctions are never followed or copied', () => {
-    it('a junction inside a save folder, beside it, or as the folder itself', async () => {
+    it('a junction inside a save folder or beside it', async () => {
       fs.writeFileSync(path.join(outside, 'stolen.sl2'), 'not a save')
       fs.writeFileSync(path.join(outside, 'stolen.sav'), 'not a save')
       junction(outside, path.join(saveDir(), 'junc'))
       junction(outside, appData('EldenRing', 'junc2'))
-      junction(outside, appData('Linked'))
-      // Node on Windows reports a junction as a link, both ways it is read
-      expect(fs.lstatSync(appData('Linked')).isSymbolicLink()).toBe(true)
+      // Node on Windows reports a junction as a link when a folder is read
       expect(fs.readdirSync(appData('EldenRing'), { withFileTypes: true }).find((e) => e.name === 'junc2')?.isSymbolicLink()).toBe(true)
+      await service().afterSession(game)
+      const id = copies()[0] as string
+      expect(record(id).files.map((f) => path.basename(f.original))).toEqual(['ER0000.sl2'])
+    })
+
+    it('a save folder that is itself a junction (moved to another drive) is backed up and restored, links inside it are not', async () => {
+      const moved = path.join(outside, 'moved')
+      fs.mkdirSync(moved)
+      fs.writeFileSync(path.join(moved, 'slot1.sav'), 'moved save')
+      junction(outside, path.join(moved, 'inner'))
+      fs.writeFileSync(path.join(outside, 'stolen.sav'), 'not a save')
+      junction(moved, appData('Linked'))
+      expect(fs.lstatSync(appData('Linked')).isSymbolicLink()).toBe(true)
+      const svc = service()
+      await svc.afterSession(game)
+      const id = copies()[0] as string
+      expect(record(id).files.map((f) => path.basename(f.original)).sort()).toEqual(['ER0000.sl2', 'slot1.sav'])
+      fs.writeFileSync(path.join(moved, 'slot1.sav'), 'corrupt')
+      await svc.restore(game.id, id, ['save'])
+      expect(fs.readFileSync(path.join(moved, 'slot1.sav'), 'utf8')).toBe('moved save')
+    })
+
+    it('a save folder that is a junction into the copies folder is not read', async () => {
+      fs.mkdirSync(gameDir(), { recursive: true })
+      junction(gameDir(), appData('Linked'))
       await service().afterSession(game)
       const id = copies()[0] as string
       expect(record(id).files.map((f) => path.basename(f.original))).toEqual(['ER0000.sl2'])
