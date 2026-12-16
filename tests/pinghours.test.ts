@@ -7,7 +7,9 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  PINGHOURS_FILE_VERSION,
   PINGHOURS_MIN_MINUTES,
+  pingHoursFileSchema,
   addMinute,
   createDefaultPingHoursFile,
   minuteMedian,
@@ -111,5 +113,18 @@ describe('the service', () => {
     svc2.observe()
     const file = JSON.parse(fs.readFileSync(path.join(dir, 'ping-hours.json'), 'utf8')) as PingHoursFile
     expect(file.days).toEqual({ '2026-12-16': { '20': [42] } })
+  })
+})
+
+describe('ping by hour: review fixes', () => {
+  it('drops a day after today (the clock moved back) and keeps 120 minutes for a repeated hour', () => {
+    const now = new Date(2026, 11, 16, 12).getTime()
+    let f: PingHoursFile = { version: PINGHOURS_FILE_VERSION, days: { '2026-12-20': { '20': [30] } } }
+    f = prunePingHours(f, now)
+    expect(f.days['2026-12-20']).toBeUndefined()
+    const start = new Date(2026, 11, 16, 2).getTime()
+    for (let i = 0; i < 120; i++) f = addMinute(f, start + (i % 60) * 60_000, 30 + i, now)
+    expect(f.days['2026-12-16']?.['2']).toHaveLength(120)
+    expect(pingHoursFileSchema.safeParse(f).success).toBe(true)
   })
 })

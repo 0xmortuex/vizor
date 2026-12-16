@@ -33,7 +33,7 @@ export const pingHoursFileSchema = z
   .object({
     version: z.literal(PINGHOURS_FILE_VERSION),
     /** Local day -> local hour (0-23) -> the median ping (ms) of each measured minute in it. */
-    days: z.record(dayKey, z.record(hourKey, z.array(z.number().nonnegative().max(60_000)).max(60)))
+    days: z.record(dayKey, z.record(hourKey, z.array(z.number().nonnegative().max(60_000)).max(120))) // 120: the hour clocks repeat when summer time ends
   })
   .strict()
 export type PingHoursFile = z.infer<typeof pingHoursFileSchema>
@@ -54,11 +54,12 @@ export function minuteMedian(samples: readonly { at: number; ms: number | null }
   return Math.round((median(ok) as number) * 10) / 10
 }
 
-/** Drop the days older than the last PINGHOURS_KEEP_DAYS local days (today included). */
+/** Keep only the last PINGHOURS_KEEP_DAYS local days (today included); a day after today (the clock or time zone moved back) is dropped too. */
 export function prunePingHours(file: PingHoursFile, nowMs: number): PingHoursFile {
   const now = new Date(nowMs)
   const oldest = localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (PINGHOURS_KEEP_DAYS - 1)))
-  return { ...file, days: Object.fromEntries(Object.entries(file.days).filter(([day]) => day >= oldest)) }
+  const today = localDay(now)
+  return { ...file, days: Object.fromEntries(Object.entries(file.days).filter(([day]) => day >= oldest && day <= today)) }
 }
 
 /** Add one measured minute (its start time, local day and hour) and prune. */
@@ -67,7 +68,7 @@ export function addMinute(file: PingHoursFile, startMs: number, medianMs: number
   const day = localDay(at)
   const hour = String(at.getHours())
   const hours = { ...(file.days[day] ?? {}) }
-  hours[hour] = [...(hours[hour] ?? []), medianMs].slice(-60)
+  hours[hour] = [...(hours[hour] ?? []), medianMs].slice(-120) // a repeated local hour (summer time ends) holds two real hours
   return prunePingHours({ ...file, days: { ...file.days, [day]: hours } }, nowMs)
 }
 
