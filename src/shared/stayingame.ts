@@ -33,8 +33,8 @@ export const stayFileSchema = z.object({
   version: z.literal(STAY_FILE_VERSION),
   /** The flags found before Vizor cleared the shortcuts; null while they are not changed. */
   keys: z.object({ sticky: flags, filter: flags, toggle: flags }).nullable(),
-  /** Vizor confined the mouse; the next start frees it if Vizor ended without doing so. */
-  clipped: z.boolean(),
+  /** The rectangle Vizor confined the mouse to; the next start frees it, only if it is still that one. */
+  clipped: z.object({ left: z.number().int(), top: z.number().int(), right: z.number().int(), bottom: z.number().int() }).nullable(),
   savedAt: z.string()
 })
 export type StayFile = z.infer<typeof stayFileSchema>

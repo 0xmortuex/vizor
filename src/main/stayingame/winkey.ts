@@ -125,8 +125,10 @@ export class WinKeyHook {
     try {
       this.d.postQuit(r.threadId as number)
     } catch (err) {
-      // The hook stays until Vizor ends, but it still only swallows the key while the game's window is in front.
       this.d.problem(t('games.stay.err.hook', { error: (err as Error).message }))
+      // shortcut: terminate cannot interrupt the thread while it waits in GetMessageW, so the hook may stay until Vizor
+      // ends (it still only swallows the key while the game's window is in front); upgrade with a waitable quit event if seen
+      void r.worker.terminate()
     }
   }
 }

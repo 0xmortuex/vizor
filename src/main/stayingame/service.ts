@@ -68,7 +68,7 @@ export class StayInGameService {
   /** The clip Vizor set last (null: Vizor confines nothing). */
   private clipped: Rect | null = null
   private winKeyFor: string | null = null
-  private keysOff = false
+  private keysOff: boolean | 'partial' = false
   private frontGame: string | null = null
   /** What the restore file holds (written before each change; the file is read only at start). */
   private file: StayFile | null = null
@@ -137,7 +137,7 @@ export class StayInGameService {
   }
 
   private record(patch: Partial<Pick<StayFile, 'keys' | 'clipped'>>): void {
-    const next: StayFile = { version: STAY_FILE_VERSION, keys: this.file?.keys ?? null, clipped: this.file?.clipped ?? false, ...patch, savedAt: this.d.now().toISOString() }
+    const next: StayFile = { version: STAY_FILE_VERSION, keys: this.file?.keys ?? null, clipped: this.file?.clipped ?? null, ...patch, savedAt: this.d.now().toISOString() }
     this.d.store.save(next)
     this.file = next
   }
@@ -146,7 +146,7 @@ export class StayInGameService {
     if (want) {
       // Already inside the monitor (Vizor's clip, the game's own tighter one, or a single-monitor desktop): nothing to do.
       if (inside(this.d.backend.readClip(), want)) return
-      if (!this.file?.clipped) this.record({ clipped: true })
+      if (!this.file?.clipped || !sameRect(this.file.clipped, want)) this.record({ clipped: want })
       this.d.backend.clip(want)
       if (!this.clipped || !sameRect(this.clipped, want)) this.d.log(`stayingame: mouse kept on ${want.left},${want.top} to ${want.right},${want.bottom}`)
       this.clipped = want
@@ -155,7 +155,7 @@ export class StayInGameService {
     if (!this.clipped) return
     if (sameRect(this.d.backend.readClip(), this.clipped)) this.d.backend.clip(null)
     this.clipped = null
-    this.record({ clipped: false })
+    this.record({ clipped: null })
     this.d.log('stayingame: mouse free')
   }
 
@@ -172,6 +172,9 @@ export class StayInGameService {
       // A value a crashed run could not put back at start is the real original, not what is set now.
       const original = this.file?.keys ?? this.d.backend.readKeys()
       this.record({ keys: original })
+      // 'partial' until the write is done: one that fails partway (Sticky changed, Filter not) is tried again
+      // while the game is in front, and put back on the way out
+      this.keysOff = 'partial'
       this.d.backend.writeKeys(withoutShortcuts(original))
       this.keysOff = true
       this.d.log('stayingame: accessibility shortcuts off')
@@ -190,7 +193,8 @@ export class StayInGameService {
     if (!left) return null
     this.file = left
     if (left.keys) this.d.backend.writeKeys(left.keys)
-    if (left.clipped) this.d.backend.clip(null)
+    // only Vizor's own clip: one set since (another app, or Windows resetting it) is left alone
+    if (left.clipped && sameRect(this.d.backend.readClip(), left.clipped)) this.d.backend.clip(null)
     this.d.store.clear()
     this.file = null
     return t('games.stay.recovered')

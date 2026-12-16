@@ -78,7 +78,7 @@ describe('stayingame: while the game is in front', () => {
     expect(s.pc.winKeyPids).toEqual([100, 101])
     expect(s.pc.keys).toEqual(withoutShortcuts(DEFAULT_KEYS))
     expect(s.pc.keys).toEqual({ sticky: 0x1f2, filter: 0x72, toggle: 0x12 })
-    expect(s.file()).toMatchObject({ keys: DEFAULT_KEYS, clipped: true })
+    expect(s.file()).toMatchObject({ keys: DEFAULT_KEYS, clipped: MONITOR })
   })
 
   it('puts everything back the moment another window is in front (Alt+Tab), and again when the game comes back', () => {
@@ -188,7 +188,7 @@ describe('stayingame: while the game is in front', () => {
 
 describe('stayingame: after a crash', () => {
   it('puts back what the last run left changed, then forgets it', () => {
-    const s = setup({ file: { version: 1, keys: DEFAULT_KEYS, clipped: true, savedAt: '2026-12-16T11:00:00Z' } })
+    const s = setup({ file: { version: 1, keys: DEFAULT_KEYS, clipped: MONITOR, savedAt: '2026-12-16T11:00:00Z' } })
     s.pc.keys = withoutShortcuts(DEFAULT_KEYS)
     s.pc.clipRect = MONITOR
     expect(s.svc.recoverOnStartup()).toMatch(/Put back/)
@@ -198,8 +198,31 @@ describe('stayingame: after a crash', () => {
     expect(s.svc.recoverOnStartup()).toBeNull()
   })
 
+  it('leaves a clip another app set since the crash alone', () => {
+    const s = setup({ file: { version: 1, keys: null, clipped: MONITOR, savedAt: '2026-12-16T11:00:00Z' } })
+    const other = { left: 10, top: 10, right: 500, bottom: 500 }
+    s.pc.clipRect = other
+    s.svc.recoverOnStartup()
+    expect(s.pc.clipRect).toEqual(other)
+  })
+
+  it('a write of the shortcuts that fails partway is still put back on the way out', () => {
+    const s = setup({ stay: { noStickyKeys: true } })
+    const write = s.pc.writeKeys.bind(s.pc)
+    s.pc.writeKeys = (f) => {
+      s.pc.keys = { ...s.pc.keys, sticky: f.sticky } // Sticky Keys changed, then Filter Keys refused
+      throw new Error('refused')
+    }
+    s.inFront()
+    s.svc.tick()
+    s.pc.writeKeys = write
+    s.away()
+    s.svc.tick()
+    expect(s.pc.keys).toEqual(DEFAULT_KEYS)
+  })
+
   it('when the put-back failed at start, the next change still keeps the real original', () => {
-    const s = setup({ stay: { noStickyKeys: true }, file: { version: 1, keys: DEFAULT_KEYS, clipped: false, savedAt: '2026-12-16T11:00:00Z' } })
+    const s = setup({ stay: { noStickyKeys: true }, file: { version: 1, keys: DEFAULT_KEYS, clipped: null, savedAt: '2026-12-16T11:00:00Z' } })
     s.pc.keys = withoutShortcuts(DEFAULT_KEYS)
     const write = s.pc.writeKeys.bind(s.pc)
     s.pc.writeKeys = () => {
