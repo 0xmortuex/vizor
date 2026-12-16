@@ -16,6 +16,7 @@ export const doctor = {
   "fix.openCleaner": "Temizleyiciyi açın",
   "fix.openGames": "Oyunları açın",
   "fix.openCoreIsolation": "Çekirdek yalıtımını açın", // uxfix
+  "fix.openDriver": "Sürücü seçenekleri", // driververdict
   'status.info': 'BİLGİ', // uxfix
   'page.infoMore': 'Ayrıntıları gösterin', // uxfix
   'page.source': 'Kaynak (Hata ayıklama):', // uxfix

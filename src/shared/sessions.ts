@@ -130,7 +130,12 @@ export const sessionSchema = z
     /** Lag events the lag detective explained during this session (version 3; absent when there were none). */
     incidents: z.array(lagIncidentSchema).max(MAX_INCIDENTS_PER_SESSION).optional(), // lag
     /** What the PC looked like when the game started (regress: optional, absent on older sessions). */
-    context: sessionContextSchema.optional() // regress
+    context: sessionContextSchema.optional(), // regress
+    /**
+     * warmup: the game's first session after a shader cache clean or a graphics driver change (shaders rebuild,
+     * so it stutters). Left out of the stutter score, the recaps and the driver verdict. Optional and unversioned.
+     */
+    warmup: z.literal(true).optional()
   })
   .strict()
 export type SessionRecord = z.infer<typeof sessionSchema>

@@ -271,5 +271,13 @@ export const sessions = {
   'ctx.powerPlan': 'the power plan',
   'ctx.exePath': 'where the game runs from',
   'ctx.file': 'the game file',
-  'ctx.failed': 'What changed: {detail}'
+  'ctx.failed': 'What changed: {detail}',
+  // warmup: begin (plan F: the first session of a game after a shader clean or a driver change)
+  'warmup.chip': 'Warm-up · not counted',
+  'warmup.chipTitle': 'The first launch after a shader cache clean or a graphics driver change stutters while the shaders rebuild. This session is left out of the stutter score, the recap and the driver comparison.',
+  'warmup.toastTitle': 'Shaders are rebuilding',
+  'warmup.toastBody.clean': 'First launch of {game} after a shader clean: expect some stutter for a few minutes.',
+  'warmup.toastBody.driver': 'First launch of {game} after a graphics driver update: expect some stutter for a few minutes.',
+  'warmup.err': 'The shader warm-up mark could not be read or saved: {error}',
+  // warmup: end
 } as const satisfies AreaCatalog

@@ -269,5 +269,13 @@ export const sessions = {
   'ctx.powerPlan': 'güç planı',
   'ctx.exePath': 'oyunun çalıştığı konum',
   'ctx.file': 'oyun dosyası',
-  'ctx.failed': 'Ne değişti: {detail}'
+  'ctx.failed': 'Ne değişti: {detail}',
+  // warmup: begin
+  'warmup.chip': 'Isınma · sayılmadı',
+  'warmup.chipTitle': 'Gölgelendirici önbelleği temizlendikten veya ekran kartı sürücüsü değiştikten sonraki ilk açılışta gölgelendiriciler yeniden oluşturulurken takılma olur. Bu oturum takılma puanına, özete ve sürücü karşılaştırmasına katılmaz.',
+  'warmup.toastTitle': 'Gölgelendiriciler yeniden oluşturuluyor',
+  'warmup.toastBody.clean': 'Gölgelendirici temizliğinden sonra {game} ilk kez açıldı: birkaç dakika biraz takılma bekleyin.',
+  'warmup.toastBody.driver': 'Ekran kartı sürücüsü güncellendikten sonra {game} ilk kez açıldı: birkaç dakika biraz takılma bekleyin.',
+  'warmup.err': 'Gölgelendirici ısınma işareti okunamadı veya kaydedilemedi: {error}',
+  // warmup: end
 } satisfies AreaTranslation<typeof en>

@@ -80,5 +80,23 @@ export const driver = {
 
   'search.title': 'Daha yeni bir ekran kartı sürücüsü olup olmadığını denetleyin',
   'search.card': 'Ekran kartı sürücüsü',
-  'search.kw': 'ekran kartı sürücüsü, gpu sürücüsü, sürücü güncelle, sürücü sürümü, nvidia, geforce, game ready, studio, amd, radeon, intel'
+  'search.kw': 'ekran kartı sürücüsü, gpu sürücüsü, sürücü güncelle, sürücü sürümü, nvidia, geforce, game ready, studio, amd, radeon, intel',
+  // driververdict: begin
+  'verdict.title': 'Sürücü güncellemesinden önce ve sonra',
+  'verdict.intro': 'Her iki sürücüde de oynadığınız her oyunun ortalama FPS’si ve %1 düşük değerleri. Bir değişiklik yalnızca en az %5 olduğunda ve oturumdan oturuma olağan dalgalanmanın açıkça dışında kaldığında sayılır. Isınma oturumları hesaba katılmaz.',
+  'verdict.pair': '{from} → {to}',
+  'verdict.sessions': 'önce {before} oturum, sonra {after}',
+  'verdict.few': 'henüz yeterli oturum yok',
+  'verdict.same': '±%{pct}',
+  'verdict.metric.avgFps': 'FPS %{pct}',
+  'verdict.metric.low1Fps': '%1 düşük %{pct}',
+  'verdict.name.avgFps': 'Ortalama FPS',
+  'verdict.name.low1Fps': '%1 düşük değerler',
+  'verdict.doc.worseTitle': '{to} sürücüsü {game} oyununda daha yavaş',
+  'verdict.doc.betterTitle': '{to} sürücüsü {game} oyununda daha hızlı',
+  'verdict.doc.worseDetail': '{metric}, {from} sürümüne göre %{pct} daha düşük (önce {before} oturum, sonra {after}).',
+  'verdict.doc.betterDetail': '{metric}, {from} sürümüne göre %{pct} daha yüksek (önce {before} oturum, sonra {after}).',
+  'verdict.doc.others': 'Diğer oyunlar: {list}.',
+  'verdict.doc.todo': 'Yavaş kalmaya devam ederse sürücü sayfası, {from} sürümüne geri dönebileceğiniz sürücü indirme sayfasına bağlantı verir.',
+  // driververdict: end
 } satisfies AreaTranslation<typeof en>

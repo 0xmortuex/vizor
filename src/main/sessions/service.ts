@@ -102,6 +102,8 @@ export interface SessionsDeps {
   /** A failure of that read: raised to the owner, never swallowed. */
   reportProblem?: (message: string) => void
   // regress: end
+  /** warmup: a game started; true when its session is a warm-up (first after a shader clean or driver change). */
+  warmupStart?: (game: GameProfile) => boolean
 }
 
 /** How often the heartbeat is written while a game runs: what a crash can lose is at most this. */
@@ -112,6 +114,8 @@ export class SessionsService {
   private readonly tracker: SessionTracker
   /** regress: what was read at each running game's start, until its session ends. */
   private readonly contexts = new Map<string, SessionContext>()
+  /** warmup: the running games whose session is a warm-up. */
+  private readonly warmups = new Set<string>()
 
   constructor(private readonly d: SessionsDeps) {
     this.store = VersionedStore.open(d.filePath, SESSIONS_SPEC)
@@ -156,6 +160,14 @@ export class SessionsService {
   gameStarted(game: GameProfile, applied: Applied): void {
     if (!this.tracker.start({ gameId: game.id, gameName: game.name, exe: game.exe }, applied)) return
     this.persist()
+    // warmup: asked once at the start; a failure is raised to the owner and the session is not marked
+    if (this.d.warmupStart) {
+      try {
+        if (this.d.warmupStart(game)) this.warmups.add(game.id)
+      } catch (err) {
+        this.d.reportProblem?.(t('sessions.warmup.err', { error: err instanceof Error ? err.message : String(err) }))
+      }
+    }
     // regress: begin (one read at the start; the session keeps the result when it ends)
     const read = this.d.readContext
     if (read) {
@@ -188,11 +200,12 @@ export class SessionsService {
   }
 
   // regress: begin
-  /** The record with what was read at its start (when anything was). */
+  /** The record with what was read at its start (when anything was), and its warm-up mark (warmup). */
   private withContext(rec: SessionRecord): SessionRecord {
     const ctx = this.contexts.get(rec.gameId)
     this.contexts.delete(rec.gameId)
-    return ctx ? { ...rec, context: ctx } : rec
+    const warm = this.warmups.delete(rec.gameId) // warmup
+    return { ...rec, ...(ctx ? { context: ctx } : {}), ...(warm ? { warmup: true as const } : {}) }
   }
   // regress: end
 

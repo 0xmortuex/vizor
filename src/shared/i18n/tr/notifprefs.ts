@@ -64,6 +64,8 @@ export const notifprefs = {
   'kind.weekly.desc': 'Pazartesileri: geçen haftanın oynama süresi, FPS ve takılma. Hiçbir oyun çalışmıyorken gösterilir.', // weekly
   'kind.shader-driver.title': 'Yeni ekran kartı sürücüsü', // shaderdriver
   'kind.shader-driver.desc': 'Ekran kartı sürücüsü güncellendikten sonra bir kez: eski gölgelendirici önbellekleri Araçlar › Disk temizleyici’de temizlenebilir. Hiçbir oyun çalışmıyorken gösterilir.', // shaderdriver
+  'kind.shader-warmup.title': 'Gölgelendiriciler yeniden oluşturuluyor', // warmup
+  'kind.shader-warmup.desc': 'Bir oyun, gölgelendirici temizliğinden veya ekran kartı sürücüsü güncellemesinden sonra ilk kez açıldığında: birkaç dakika biraz takılma bekleyin.', // warmup
   'ex.boost-ready.title': 'Örnek oyun başladı: hızlandırma hazır',
   'ex.boost-ready.body': 'Bu bir örnektir. Oyunu hızlandırmak için Vizor\'u açıp Uygula\'ya basın.',
   'ex.profile.title': 'Örnek oyun: profil uygulandı',
@@ -102,6 +104,8 @@ export const notifprefs = {
   'ex.weekly.body': 'Bu bir örnektir. Geçen hafta 11 sa 20 dk oynandı.', // weekly
   'ex.shader-driver.title': 'Ekran kartı sürücüsü 591.44 sürümüne güncellendi', // shaderdriver
   'ex.shader-driver.body': 'Bu bir örnektir. Eski gölgelendirici önbellekleri artık kullanılmıyor. Disk temizleyicide gözden geçirmek ister misiniz?', // shaderdriver
+  'ex.shader-warmup.title': 'Gölgelendiriciler yeniden oluşturuluyor', // warmup
+  'ex.shader-warmup.body': 'Bu bir örnektir. Gölgelendirici temizliğinden sonraki ilk açılış: birkaç dakika biraz takılma bekleyin.', // warmup
   'search.title': 'Bildirimler',
   'search.kw': 'bildirimler, bildirim, uyarılar, açılır pencere, sessiz, bildirimleri kapat, zil'
 } satisfies AreaTranslation<typeof en>

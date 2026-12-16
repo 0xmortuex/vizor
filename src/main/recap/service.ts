@@ -173,10 +173,14 @@ export class RecapService {
   // recapsafe: end
 
   // bound: begin
-  /** What limited the FPS and the stutter score, compared with this game's earlier recaps. Absent without the collector. */
+  /**
+   * What limited the FPS and the stutter score, compared with this game's earlier recaps. Absent without the collector.
+   * warmup: a warm-up session is not compared, and is never part of another session's comparison.
+   */
   private boundOf(rec: SessionRecord): { bound?: RecapBound } {
     if (!this.d.bound) return {}
-    const previous = (this.store.get().games[rec.gameId] ?? []).filter((r) => r.sessionId !== rec.id).map((r) => r.bound)
+    const warm = new Set(this.d.history().filter((s) => s.warmup).map((s) => s.id))
+    const previous = rec.warmup ? [] : (this.store.get().games[rec.gameId] ?? []).filter((r) => r.sessionId !== rec.id && !warm.has(r.sessionId)).map((r) => r.bound)
     return { bound: buildBoundRecap(this.d.bound.take(rec.exe), rec.summary, previous) }
   }
   // bound: end

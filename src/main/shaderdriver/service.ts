@@ -4,14 +4,14 @@
  * fixture or null), so nothing here reads the PC. The notification waits while a game runs: `tick` is
  * asked again on every status change.
  */
-import { afterDriverRead, createDefaultShaderDriverFile, SHADERDRIVER_FILE, SHADERDRIVER_FILE_VERSION, shaderDriverFileSchema, withoutNote, type ShaderDriverFile, type ShaderDriverState } from '../../shared/shaderdriver'
+import { afterDriverRead, afterShaderClean, createDefaultShaderDriverFile, SHADERDRIVER_FILE, SHADERDRIVER_FILE_VERSION, SHADERDRIVER_MIGRATIONS, shaderDriverFileSchema, takeWarmup, withoutNote, type ShaderDriverFile, type ShaderDriverState, type WarmupReason } from '../../shared/shaderdriver'
 import { VersionedStore, type VersionedFileSpec } from '../versioned-store'
 
 export const SHADERDRIVER_SPEC: VersionedFileSpec<ShaderDriverFile> = {
   label: SHADERDRIVER_FILE,
   version: SHADERDRIVER_FILE_VERSION,
   schema: shaderDriverFileSchema,
-  migrations: {},
+  migrations: SHADERDRIVER_MIGRATIONS, // warmup
   createDefault: createDefaultShaderDriverFile
 }
 
@@ -54,9 +54,25 @@ export class ShaderDriverService {
     this.d.notify(f.note)
   }
 
-  /** Dismiss, or a clean that included the shader caches: the note goes away for good. */
+  /** Dismiss: the note goes away for good. */
   dismiss(): ShaderDriverState {
     if (this.store.get().note !== null || this.store.get().notify) this.store.update(withoutNote)
     return this.state()
   }
+
+  // warmup: begin
+  /** A finished clean that included the shader caches: the note goes, and every game's next session is a warm-up. */
+  cleaned(): void {
+    this.store.update(afterShaderClean)
+    this.d.log('shaderdriver: shader caches cleaned; the next session of each game is a warm-up')
+  }
+
+  /** A game started: why its session is a warm-up (saved first, so each game is marked once), or null. */
+  warmupStart(gameId: string): WarmupReason | null {
+    const taken = takeWarmup(this.store.get(), gameId)
+    if (taken === null) return null
+    this.store.update(() => taken.file)
+    return taken.reason
+  }
+  // warmup: end
 }

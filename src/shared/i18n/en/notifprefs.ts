@@ -66,6 +66,8 @@ export const notifprefs = {
   'kind.weekly.desc': 'On Mondays: last week’s play time, FPS and stutter. It waits until no game is running.', // weekly
   'kind.shader-driver.title': 'New graphics driver', // shaderdriver
   'kind.shader-driver.desc': 'Once after a graphics driver update: the old shader caches can be cleaned in Tools › Disk cleaner. It waits until no game is running.', // shaderdriver
+  'kind.shader-warmup.title': 'Shaders are rebuilding', // warmup
+  'kind.shader-warmup.desc': 'When a game starts for the first time after a shader clean or a graphics driver update: expect some stutter for a few minutes.', // warmup
   // "Show an example" (a sample, not a real event)
   'ex.boost-ready.title': 'Example game started: boost ready',
   'ex.boost-ready.body': 'This is an example. Open Vizor and press Apply to boost the game.',
@@ -105,6 +107,8 @@ export const notifprefs = {
   'ex.weekly.body': 'This is an example. 11 h 20 min played last week.', // weekly
   'ex.shader-driver.title': 'Graphics driver updated to 591.44', // shaderdriver
   'ex.shader-driver.body': 'This is an example. Old shader caches are no longer used. Review them in the Cleaner?', // shaderdriver
+  'ex.shader-warmup.title': 'Shaders are rebuilding', // warmup
+  'ex.shader-warmup.body': 'This is an example. First launch after a shader clean: expect some stutter for a few minutes.', // warmup
   // search
   'search.title': 'Notifications',
   'search.kw': 'notifications, toasts, windows notifications, alerts, popups, mute, quiet, turn off notifications, bell'

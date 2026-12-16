@@ -7,9 +7,21 @@
 import { z } from 'zod'
 
 export const SHADERDRIVER_FILE = 'shader-driver.json'
-export const SHADERDRIVER_FILE_VERSION = 1
+export const SHADERDRIVER_FILE_VERSION = 2 // warmup: 1 -> 2
 
 const driverVersion = z.string().min(1).max(40)
+
+// warmup: begin
+/** Why the games' next sessions are warm-ups: a clean that included the shader caches, or a new driver. */
+export type WarmupReason = 'clean' | 'driver'
+export const warmupSchema = z
+  .object({
+    reason: z.enum(['clean', 'driver']),
+    /** The games whose warm-up session already started since then (each game is marked once). */
+    done: z.array(z.string().min(1).max(64)).max(2000)
+  })
+  .strict()
+// warmup: end
 
 export const shaderDriverFileSchema = z
   .object({
@@ -19,13 +31,21 @@ export const shaderDriverFileSchema = z
     /** The new version the Cleaner note is about; null when there is no note (dismissed or cleaned). */
     note: driverVersion.nullable(),
     /** The Windows notification about `note` still waits (it is held while a game runs). */
-    notify: z.boolean()
+    notify: z.boolean(),
+    /** warmup (version 2): the last shader clean or driver change; null before the first one. */
+    warmup: warmupSchema.nullable()
   })
   .strict()
 export type ShaderDriverFile = z.infer<typeof shaderDriverFileSchema>
 
+/** Upgrade steps from older shader-driver.json versions. */
+export const SHADERDRIVER_MIGRATIONS: Record<number, (raw: unknown) => unknown> = {
+  /** 1 -> 2: no warm-up is waiting (the last clean or driver change is not known). */
+  1: (raw) => (typeof raw === 'object' && raw !== null ? { ...(raw as object), version: 2, warmup: null } : raw)
+}
+
 export function createDefaultShaderDriverFile(): ShaderDriverFile {
-  return { version: SHADERDRIVER_FILE_VERSION, lastSeen: null, note: null, notify: false }
+  return { version: SHADERDRIVER_FILE_VERSION, lastSeen: null, note: null, notify: false, warmup: null }
 }
 
 /** What one read of the driver version means. A version that could not be read is never a change. */
@@ -43,7 +63,7 @@ export function afterDriverRead(file: ShaderDriverFile, read: string | null): Sh
     case 'baseline':
       return { ...file, lastSeen: read }
     case 'changed':
-      return { ...file, lastSeen: read, note: read, notify: true }
+      return { ...file, lastSeen: read, note: read, notify: true, warmup: { reason: 'driver', done: [] } } // warmup: every game's next session
     default:
       return file
   }
@@ -53,6 +73,20 @@ export function afterDriverRead(file: ShaderDriverFile, read: string | null): Sh
 export function withoutNote(file: ShaderDriverFile): ShaderDriverFile {
   return { ...file, note: null, notify: false }
 }
+
+// warmup: begin
+/** A finished clean that included the shader caches: the note goes, and every game's next session is a warm-up. */
+export function afterShaderClean(file: ShaderDriverFile): ShaderDriverFile {
+  return { ...withoutNote(file), warmup: { reason: 'clean', done: [] } }
+}
+
+/** A game started: the file with it marked, and why, when this session is its warm-up; null when it is not. */
+export function takeWarmup(file: ShaderDriverFile, gameId: string): { file: ShaderDriverFile; reason: WarmupReason } | null {
+  const w = file.warmup
+  if (w === null || w.done.includes(gameId)) return null
+  return { file: { ...file, warmup: { ...w, done: [...w.done, gameId] } }, reason: w.reason }
+}
+// warmup: end
 
 /** What the Cleaner page shows. */
 export interface ShaderDriverState {
