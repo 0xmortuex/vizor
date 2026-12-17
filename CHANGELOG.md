@@ -5,6 +5,42 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
+## 4.4.0 - 2026-12-17
+
+A big update: one bypass for Roblox and Discord, crash and lag finders, game save backups, and a safer admin helper.
+
+### Roblox and Discord
+- One switch, "Start for Roblox and Discord", and one profile, "Roblox + Discord", now cover both. The separate built-in Discord profile is gone; games, scenes and sign-in start that used it now use this one. Profiles you made are kept. Your old switches are carried over, and the old settings files are kept as backups.
+- Discord Clips: when Discord's clip recorder uses 10% or more of a CPU core for at least a minute while you play, Vizor tells you once per game ("Don't tell me again" turns it off; turn it back on in Settings › Notifications). The session gets a "Discord Clips" chip in Sessions › History.
+
+### Find what goes wrong
+- Crashes: when a game crashes, Vizor shows what failed (the game, the graphics driver or Windows) in a notification, in Sessions › History and in Doctor › Crashes. After two or more crashes in the game's own files within 30 days, "Verify game files" appears.
+- Start check: a game that closes right after starting is checked for missing Microsoft runtimes, and Vizor names the one to install.
+- Memory leak watch: a game whose RAM or graphics memory climbs steadily gets a "Memory leak" chip and a line in Sessions › History.
+- VRAM full: the live bar shows a chip after 30 seconds of full graphics memory, and the session gets a note.
+- Driver verdict: after a graphics driver change Vizor compares each game before and after (Doctor row and Insights card). The first session after a driver change or a shader clean counts as a warm-up.
+- Temperatures over the months: GPU and CPU temperatures at high load, month by month, with a Doctor dust check.
+- Network: "Ping by time of day" shows your usual ping for each hour. On Wi-Fi, network scans are a fourth lag-spike cause, and "Pause scanning while I play" stops them during games.
+- Doctor: mouse acceleration is checked, with a Turn off you can undo in Doctor › History. New Windows Security rows: real-time virus protection, and games that ransomware protection stopped from saving.
+
+### New
+- Game save backup: your saves are copied after each session (setup wizard, Settings, or per game) and can be restored. Game settings files are backed up with them.
+- While this game is in front (on the game's page, all off by default): keep the mouse on this monitor, turn off the Windows key, no Sticky Keys popup. Back to normal the moment you Alt+Tab or the game closes.
+- Your recap has a Week / Month switch on the Sessions page.
+- Doctor › Mouse & controller has a guided stick and trigger test.
+- After a graphics driver update, one notification points to the shader caches in Tools › Cleaner.
+
+### Safer
+- The admin helper only talks to the real Vizor, only sets the DNS servers Vizor offers, runs the bypass only from a checked copy in Program Files, and refuses an install folder a normal program could change. Set up the admin helper again after updating; if the bypass started at sign-in, switch that off and on once.
+- Vizor.exe can no longer be used to run other JavaScript or be opened for remote debugging.
+
+### Fixed
+- Saves restore and the core parking debug line no longer crash on their dates.
+- Driver versions are shown the NVIDIA way (591.44) in the crash finder.
+
+### Install or upgrade
+If you have 2.4.37 or newer, Vizor offers this update by itself: click Restart to install. Otherwise download **Vizor-Setup-4.4.0.exe** below (64-bit Windows 11). Not code-signed yet, so SmartScreen may warn: More info › Run anyway.
+
 ## 4.0.27 - 2026-12-16
 
 Four new features: a mouse and controller check, shader cache cleanup, sharing a game's setup as a code, and a weekly recap.

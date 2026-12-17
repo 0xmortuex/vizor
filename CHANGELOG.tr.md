@@ -4,6 +4,42 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
+## 4.4.0 - 2026-12-17
+
+Büyük bir güncelleme: Roblox ve Discord için tek bypass, çökme ve gecikme bulucular, oyun kaydı yedekleri ve daha güvenli bir yönetici yardımcısı.
+
+### Roblox ve Discord
+- Artık tek bir anahtar, "Roblox ve Discord için başlat", ve tek bir profil, "Roblox + Discord", ikisini birden kapsıyor. Ayrı yerleşik Discord profili kaldırıldı; onu kullanan oyunlar, sahneler ve oturum açılışında başlatma artık bu profili kullanıyor. Sizin oluşturduğunuz profiller korunur. Eski anahtarlarınız aktarılır ve eski ayar dosyaları yedek olarak saklanır.
+- Discord Klipler: oynarken Discord'un klip kaydedicisi en az bir dakika boyunca bir işlemci çekirdeğinin %10'u veya daha fazlasını kullanırsa Vizor bunu her oyun için bir kez söyler ("Bir daha söyleme" bunu kapatır; Ayarlar › Bildirimler'den yeniden açabilirsiniz). Oturum, Oturumlar › Geçmiş'te "Discord Klipler" etiketi alır.
+
+### Sorunları bulun
+- Çökmeler: bir oyun çöktüğünde Vizor neyin bozulduğunu (oyun, grafik sürücüsü veya Windows) bir bildirimde, Oturumlar › Geçmiş'te ve Doktor › Çökmeler'de gösterir. 30 gün içinde oyunun kendi dosyalarında iki veya daha fazla çökme olursa "Oyun dosyalarını doğrula" görünür.
+- Başlatma denetimi: başladıktan hemen sonra kapanan bir oyun eksik Microsoft çalışma zamanları için denetlenir ve Vizor kurulması gerekeni söyler.
+- Bellek sızıntısı izleme: RAM'i veya grafik belleği sürekli artan bir oyun "Bellek sızıntısı" etiketi ve Oturumlar › Geçmiş'te bir satır alır.
+- VRAM dolu: grafik belleği 30 saniye dolu kalırsa canlı çubukta bir etiket görünür ve oturuma bir not eklenir.
+- Sürücü kararı: grafik sürücüsü değiştikten sonra Vizor her oyunu öncesi ve sonrasıyla karşılaştırır (Doktor satırı ve İçgörüler kartı). Sürücü değişikliğinden veya gölgelendirici temizliğinden sonraki ilk oturum ısınma sayılır.
+- Aylara göre sıcaklıklar: yüksek yükte GPU ve CPU sıcaklıkları ay ay, Doktor'da toz denetimiyle.
+- Ağ: "Günün saatine göre ping" her saat için olağan pinginizi gösterir. Wi-Fi'da ağ taramaları dördüncü bir gecikme nedeni olarak gösterilir ve "Oynarken taramayı durdur" oyun sırasında bunları durdurur.
+- Doktor: fare ivmesi denetlenir; Kapat düğmesini Doktor › Geçmiş'ten geri alabilirsiniz. Yeni Windows Güvenliği satırları: gerçek zamanlı virüs koruması ve fidye yazılımı korumasının kaydetmesini engellediği oyunlar.
+
+### Yeni
+- Oyun kaydı yedeği: kayıtlarınız her oturumdan sonra kopyalanır (kurulum sihirbazı, Ayarlar veya oyun başına) ve geri yüklenebilir. Oyun ayar dosyaları da onlarla birlikte yedeklenir.
+- Bu oyun öndeyken (oyunun sayfasında, hepsi varsayılan olarak kapalı): fareyi bu monitörde tut, Windows tuşunu kapat, Yapışkan Tuşlar penceresi çıkmasın. Alt+Tab yaptığınız veya oyun kapandığı anda her şey normale döner.
+- Özetinizde Oturumlar sayfasında Hafta / Ay seçimi var.
+- Doktor › Fare ve kumanda'da adım adım çubuk ve tetik testi var.
+- Bir grafik sürücüsü güncellemesinden sonra tek bir bildirim Araçlar › Temizleyici'deki gölgelendirici önbelleklerini gösterir.
+
+### Daha güvenli
+- Yönetici yardımcısı yalnızca gerçek Vizor ile konuşur, yalnızca Vizor'un önerdiği DNS sunucularını ayarlar, bypass'ı yalnızca Program Files'taki denetlenmiş bir kopyadan çalıştırır ve sıradan bir programın değiştirebileceği bir kurulum klasörünü reddeder. Güncellemeden sonra yönetici yardımcısını yeniden kurun; bypass oturum açılışında başlıyorsa bunu bir kez kapatıp açın.
+- Vizor.exe artık başka JavaScript çalıştırmak veya uzaktan hata ayıklama için açılmak üzere kullanılamaz.
+
+### Düzeltildi
+- Kayıt geri yükleme ve çekirdek park etme hata ayıklama satırı artık tarihleri yüzünden çökmüyor.
+- Sürücü sürümleri çökme bulucuda NVIDIA'nın gösterdiği gibi (591.44) gösterilir.
+
+### Kurulum veya yükseltme
+2.4.37 veya daha yenisine sahipseniz Vizor bu güncellemeyi kendisi önerir: kurmak için Yeniden başlat'a tıklayın. Aksi halde aşağıdan **Vizor-Setup-4.4.0.exe** dosyasını indirin (64 bit Windows 11). Henüz kod imzalı değildir, bu yüzden SmartScreen uyarabilir: Ek bilgi › Yine de çalıştır.
+
 ## 4.0.27 - 2026-12-16
 
 Dört yeni özellik: fare ve kumanda denetimi, gölgelendirici önbelleği temizliği, bir oyunun ayarlarını kodla paylaşma ve haftalık özet.

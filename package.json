@@ -1,7 +1,7 @@
 {
   "name": "vizor",
   "productName": "Vizor",
-  "version": "4.0.27",
+  "version": "4.4.0",
   "private": true,
   "license": "GPL-3.0-only",
   "description": "Bypass, game boost, network, overlay and gamma controls for a Windows gaming PC.",
