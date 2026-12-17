@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vizor — one bypass, Discord Clips warning — options</title>
+<style>
+  :root { --bg:#514c44; --panel:#615b50; --well:#464139; --raise:#696256; --border:#948a78; --fg:#faf7f0; --muted:#e5dfd3; --dim:#d2c8b7; --acc:#e1caa2; --accTxt:#332a1e; --ok:#9fd4a0; --warn:#f0c674; }
+  * { box-sizing: border-box; }
+  body { margin:0; color:var(--fg); font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
+  h1 { font-size:20px; margin:0 0 4px; color:var(--foreground, #faf7f0); }
+  h2 { font-size:16px; margin:34px 0 4px; color:var(--foreground, #faf7f0); }
+  .q { color:var(--muted-foreground, #e5dfd3); margin:0 0 12px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .opt { min-width:0; }
+  .opt { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:14px; }
+  .tag { display:inline-block; font-weight:700; color:var(--accTxt); background:var(--acc); border-radius:6px; padding:2px 8px; margin-bottom:6px; }
+  .why { color:var(--dim); font-size:12.5px; margin:4px 0 12px; }
+  .crumbs { color:var(--dim); font-size:12px; }
+  .title { font-size:18px; font-weight:700; margin:2px 0 10px; }
+  .sec { font-size:11px; font-weight:700; letter-spacing:.12em; color:var(--muted); margin:14px 0 6px; }
+  .sec::before { content:""; display:inline-block; width:12px; height:2px; background:var(--acc); vertical-align:middle; margin-right:7px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 0; }
+  .row + .row { border-top:1px solid rgba(148,138,120,.45); }
+  .sub { color:var(--muted); font-size:12px; }
+  .btn { border:1px solid var(--border); background:transparent; color:var(--fg); border-radius:7px; padding:5px 11px; font:inherit; font-size:12.5px; white-space:nowrap; }
+  .btn.p { background:var(--acc); color:var(--accTxt); border-color:var(--acc); font-weight:600; }
+  .side { display:grid; grid-template-columns:120px 1fr; gap:10px; }
+  .nav { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:6px; font-size:12.5px; }
+  .nav div { padding:5px 8px; border-radius:6px; color:var(--muted); }
+  .nav .on { background:var(--raise); color:var(--fg); box-shadow:inset 2px 0 var(--acc); }
+  .big { font-size:26px; font-weight:700; }
+  .chip { display:inline-block; font-size:11px; border-radius:20px; padding:2px 8px; background:var(--well); color:var(--muted); margin-right:4px; }
+  .chip.ok { color:var(--ok); } .chip.warn { color:var(--warn); }
+  .code { font-family:Consolas,monospace; font-size:12px; background:var(--well); border:1px solid var(--border); border-radius:7px; padding:7px 9px; word-break:break-all; color:var(--dim); }
+  .bar { height:8px; border-radius:4px; background:var(--well); overflow:hidden; } .bar i { display:block; height:100%; background:var(--acc); }
+  .bars { display:flex; align-items:flex-end; gap:5px; height:54px; }
+  .bars i { flex:1; background:var(--raise); border-radius:3px 3px 0 0; } .bars i.now { background:var(--acc); }
+  .hero { display:flex; gap:12px; align-items:center; }
+  .ring { width:58px; height:58px; border-radius:50%; border:6px solid var(--acc); display:grid; place-items:center; font-weight:700; font-size:13px; flex:none; }
+  .dash { opacity:.55; }
+  .dialog { background:var(--raise); border:1px solid var(--border); border-radius:10px; padding:12px; margin-top:10px; box-shadow:0 8px 20px rgba(0,0,0,.3); }
+</style>
+<style>
+  .stick { width:92px; height:92px; border-radius:50%; background:var(--well); border:1px solid var(--border); position:relative; flex:none; }
+  .stick .dz { position:absolute; inset:34%; border-radius:50%; border:1px dashed var(--dim); }
+  .stick .dot { position:absolute; width:12px; height:12px; border-radius:50%; background:var(--acc); transform:translate(-50%,-50%); }
+  .stick .trail { position:absolute; width:4px; height:4px; border-radius:50%; background:var(--warn); opacity:.7; transform:translate(-50%,-50%); }
+  .trig { width:18px; height:80px; background:var(--well); border:1px solid var(--border); border-radius:5px; position:relative; overflow:hidden; flex:none; }
+  .trig i { position:absolute; left:0; right:0; bottom:0; background:var(--acc); }
+  .lbl { font-size:11px; color:var(--dim); text-align:center; margin-top:4px; }
+  .pad { display:flex; gap:14px; align-items:flex-end; justify-content:center; padding:6px 0; }
+  .steps { display:flex; gap:6px; margin:6px 0 10px; } .steps span { flex:1; height:4px; border-radius:2px; background:var(--well); } .steps span.on { background:var(--acc); }
+  .tabs { display:flex; gap:4px; margin-bottom:8px; } .tabs span { font-size:12px; padding:3px 10px; border-radius:6px; color:var(--muted); border:1px solid transparent; } .tabs span.on { border-color:var(--border); background:var(--raise); color:var(--fg); }
+  .wk { display:grid; grid-template-columns:70px 1fr 60px; gap:8px; align-items:center; font-size:12.5px; padding:4px 0; }
+</style>
+</head>
+<body style="background:#3d3933;padding:22px">
+<h1>One bypass for Roblox and Discord · Discord Clips warning</h1>
+<p class="q">Warm Stone, Advanced level. Pick A or B for each.</p>
+
+<h2>1 · One bypass for both</h2>
+<p class="q">Today: two switches, two profiles, and only one can run; Roblox wins. Measured on this PC: Discord already works under the Roblox bypass. So one profile serves both. Vizor also makes sure the site list has Discord's sites, as it already does for Roblox.</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Bypass A · One switch</span>
+    <p class="why">One switch, one profile. It starts when either opens and stops 1 min after both have closed. The separate Discord profile goes away (custom profiles you made stay).</p>
+    <div class="crumbs">Bypass › Start automatically</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><div><div style="font-weight:600">Start for Roblox and Discord</div><div class="sub">Roblox (and Bloxstrap, Fishstrap…) or Discord: whichever opens first.</div></div><span class="chip ok">On</span></div>
+      <div class="row"><div><div style="font-weight:600">Profile</div></div><span class="chip">Roblox + Discord (default)</span></div>
+      <div class="row"><div class="sub">Site list: Roblox 6/6 · Discord 7/7 covered</div></div>
+      <div class="row"><div class="sub" style="color:var(--ok)">The bypass is running because Roblox and Discord are open.</div></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Bypass B · Two switches, one profile</span>
+    <p class="why">Keep "Start for Roblox" and "Start for Discord" as separate choices (say, Discord only), but both use the same single profile, so it never has to pick one.</p>
+    <div class="crumbs">Bypass › Start automatically</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><div><div style="font-weight:600">Start for Roblox</div></div><span class="chip ok">On</span></div>
+      <div class="row"><div><div style="font-weight:600">Start for Discord</div></div><span class="chip ok">On</span></div>
+      <div class="row"><div><div style="font-weight:600">Profile (both)</div></div><span class="chip">Roblox + Discord (default)</span></div>
+      <div class="row"><div class="sub">Site list: Roblox 6/6 · Discord 7/7 covered</div></div>
+    </div>
+  </div>
+</div>
+
+<h2>2 · Discord Clips warning</h2>
+<p class="q">Measured on this PC with Roblox open: Discord Clips (with its moment-detection AI on) used 56% of a CPU core. Vizor notices when it runs during a game. Turning it off is done in Discord; Vizor only says where.</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Clips A · On the session, and once while you play</span>
+    <p class="why">The first time per game it's seen, one notification. Every session it ran in gets a line in Sessions › History.</p>
+    <div class="dialog" style="margin-top:0">
+      <div style="font-weight:700">Discord Clips is recording Roblox</div>
+      <div class="sub" style="margin:4px 0 8px">It's using 56% of a CPU core and can cause lag. Turn it off: Discord › Settings › Clips.</div>
+      <div style="display:flex;gap:6px"><button class="btn p">Don't tell me again</button></div>
+    </div>
+    <div class="crumbs" style="margin-top:14px">Sessions › History</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><div><div style="font-weight:600">Roblox <span class="chip warn">Discord Clips</span></div><div class="sub">Discord Clips used 56% of a CPU core during this session.</div></div></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Clips B · A Doctor check</span>
+    <p class="why">A row in Doctor › Checks while Discord Clips runs, with how much CPU it used in your last game. No notification during play.</p>
+    <div class="crumbs">Doctor › Checks</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><div><div style="font-weight:600">Discord Clips slows your games</div><div class="sub">It used 56% of a CPU core during Roblox yesterday. Turn it off: Discord › Settings › Clips.</div></div><button class="btn">Check again</button></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

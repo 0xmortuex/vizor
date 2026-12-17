@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vizor — plan H: mouse acceleration, settings backup, ping by hour — options</title>
+<style>
+  :root { --bg:#514c44; --panel:#615b50; --well:#464139; --raise:#696256; --border:#948a78; --fg:#faf7f0; --muted:#e5dfd3; --dim:#d2c8b7; --acc:#e1caa2; --accTxt:#332a1e; --ok:#9fd4a0; --warn:#f0c674; }
+  * { box-sizing: border-box; }
+  body { margin:0; color:var(--fg); font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
+  h1 { font-size:20px; margin:0 0 4px; color:var(--foreground, #faf7f0); }
+  h2 { font-size:16px; margin:34px 0 4px; color:var(--foreground, #faf7f0); }
+  .q { color:var(--muted-foreground, #e5dfd3); margin:0 0 12px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .opt { min-width:0; }
+  .opt { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:14px; }
+  .tag { display:inline-block; font-weight:700; color:var(--accTxt); background:var(--acc); border-radius:6px; padding:2px 8px; margin-bottom:6px; }
+  .why { color:var(--dim); font-size:12.5px; margin:4px 0 12px; }
+  .crumbs { color:var(--dim); font-size:12px; }
+  .title { font-size:18px; font-weight:700; margin:2px 0 10px; }
+  .sec { font-size:11px; font-weight:700; letter-spacing:.12em; color:var(--muted); margin:14px 0 6px; }
+  .sec::before { content:""; display:inline-block; width:12px; height:2px; background:var(--acc); vertical-align:middle; margin-right:7px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 0; }
+  .row + .row { border-top:1px solid rgba(148,138,120,.45); }
+  .sub { color:var(--muted); font-size:12px; }
+  .btn { border:1px solid var(--border); background:transparent; color:var(--fg); border-radius:7px; padding:5px 11px; font:inherit; font-size:12.5px; white-space:nowrap; }
+  .btn.p { background:var(--acc); color:var(--accTxt); border-color:var(--acc); font-weight:600; }
+  .side { display:grid; grid-template-columns:120px 1fr; gap:10px; }
+  .nav { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:6px; font-size:12.5px; }
+  .nav div { padding:5px 8px; border-radius:6px; color:var(--muted); }
+  .nav .on { background:var(--raise); color:var(--fg); box-shadow:inset 2px 0 var(--acc); }
+  .big { font-size:26px; font-weight:700; }
+  .chip { display:inline-block; font-size:11px; border-radius:20px; padding:2px 8px; background:var(--well); color:var(--muted); margin-right:4px; }
+  .chip.ok { color:var(--ok); } .chip.warn { color:var(--warn); }
+  .code { font-family:Consolas,monospace; font-size:12px; background:var(--well); border:1px solid var(--border); border-radius:7px; padding:7px 9px; word-break:break-all; color:var(--dim); }
+  .bar { height:8px; border-radius:4px; background:var(--well); overflow:hidden; } .bar i { display:block; height:100%; background:var(--acc); }
+  .bars { display:flex; align-items:flex-end; gap:5px; height:54px; }
+  .bars i { flex:1; background:var(--raise); border-radius:3px 3px 0 0; } .bars i.now { background:var(--acc); }
+  .hero { display:flex; gap:12px; align-items:center; }
+  .ring { width:58px; height:58px; border-radius:50%; border:6px solid var(--acc); display:grid; place-items:center; font-weight:700; font-size:13px; flex:none; }
+  .dash { opacity:.55; }
+  .dialog { background:var(--raise); border:1px solid var(--border); border-radius:10px; padding:12px; margin-top:10px; box-shadow:0 8px 20px rgba(0,0,0,.3); }
+</style>
+<style>
+  .stick { width:92px; height:92px; border-radius:50%; background:var(--well); border:1px solid var(--border); position:relative; flex:none; }
+  .stick .dz { position:absolute; inset:34%; border-radius:50%; border:1px dashed var(--dim); }
+  .stick .dot { position:absolute; width:12px; height:12px; border-radius:50%; background:var(--acc); transform:translate(-50%,-50%); }
+  .stick .trail { position:absolute; width:4px; height:4px; border-radius:50%; background:var(--warn); opacity:.7; transform:translate(-50%,-50%); }
+  .trig { width:18px; height:80px; background:var(--well); border:1px solid var(--border); border-radius:5px; position:relative; overflow:hidden; flex:none; }
+  .trig i { position:absolute; left:0; right:0; bottom:0; background:var(--acc); }
+  .lbl { font-size:11px; color:var(--dim); text-align:center; margin-top:4px; }
+  .pad { display:flex; gap:14px; align-items:flex-end; justify-content:center; padding:6px 0; }
+  .steps { display:flex; gap:6px; margin:6px 0 10px; } .steps span { flex:1; height:4px; border-radius:2px; background:var(--well); } .steps span.on { background:var(--acc); }
+  .tabs { display:flex; gap:4px; margin-bottom:8px; } .tabs span { font-size:12px; padding:3px 10px; border-radius:6px; color:var(--muted); border:1px solid transparent; } .tabs span.on { border-color:var(--border); background:var(--raise); color:var(--fg); }
+  .wk { display:grid; grid-template-columns:70px 1fr 60px; gap:8px; align-items:center; font-size:12.5px; padding:4px 0; }
+</style>
+</head>
+<body style="background:#3d3933;padding:22px">
+<h1>Plan H: three new features, where they go</h1>
+<p class="q">Warm Stone, Advanced level. Pick A or B for each.</p>
+
+<h2>1 · Mouse acceleration check</h2>
+<p class="q">Windows' "Enhance pointer precision" is on by default and changes how far the cursor moves with speed, so aim is inconsistent. Turning it off is one switch, and Vizor can put it back.</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Accel A · A Doctor check</span>
+    <p class="why">In Doctor › Checks with the other fixes. Only shows while it is on.</p>
+    <div class="crumbs">Doctor › Checks</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><div><div style="font-weight:600">Mouse acceleration is on</div><div class="sub">"Enhance pointer precision" makes aim depend on how fast you move. Most shooters play best with it off.</div></div><button class="btn p">Turn off</button></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Accel B · In the Mouse card</span>
+    <p class="why">In Doctor › Mouse &amp; controller, next to the report-rate test, as a switch that shows its state either way.</p>
+    <div class="crumbs">Doctor › Mouse &amp; controller</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><div><div>Last test · 1,000 Hz · steady</div></div><button class="btn">Test my mouse</button></div>
+      <div class="row"><div><div>Mouse acceleration</div><div class="sub">"Enhance pointer precision" · on (Windows' default)</div></div><button class="btn p">Turn off</button></div>
+    </div>
+  </div>
+</div>
+
+<h2>2 · Game settings backup (part of Saves)</h2>
+<p class="q">The same list that finds save folders also marks each game's settings files. A game update that resets your graphics settings can be undone.</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Settings A · Included with saves</span>
+    <p class="why">One switch: backups hold saves and settings. Restore asks which to bring back.</p>
+    <div class="crumbs">Games › Elden Ring › Restore…</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><span style="font-weight:600">Copy from today 21:14</span><span class="sub">38 MB</span></div>
+      <div class="row"><span>☑ Saves (3 files)</span></div>
+      <div class="row"><span>☐ Settings (graphics, keys · 2 files)</span></div>
+      <div class="row"><span></span><button class="btn p">Restore…</button></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Settings B · Its own switch and button</span>
+    <p class="why">A separate "Back up settings" switch per game and a "Restore settings only" button, apart from saves.</p>
+    <div class="crumbs">Games › Elden Ring</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><div><div>Back up saves after each session</div><div class="sub">5 copies · 38 MB</div></div><button class="btn">Restore…</button></div>
+      <div class="row"><div><div>Back up game settings</div><div class="sub">graphics.ini, keys.ini · last change Dec 14</div></div><button class="btn">Restore settings</button></div>
+    </div>
+  </div>
+</div>
+
+<h2>3 · Ping by time of day</h2>
+<p class="q">Vizor groups the ping it already measures by hour, over the last 30 days, across all games. A rise at the same hours every day points to the internet provider, not the PC.</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Ping A · A card on the Network page</span>
+    <p class="why">Where people already look for lag. One line of verdict above the bars.</p>
+    <div class="crumbs">Network</div>
+    <div class="card" style="margin-top:6px">
+      <div style="font-weight:600">Your ping rises every evening, 20:00–23:00</div>
+      <div class="sub" style="margin-bottom:8px">+38 ms on most days, in every game. That's your provider's busy hours, not your PC.</div>
+      <div class="bars"><i style="height:30%"></i><i style="height:28%"></i><i style="height:32%"></i><i style="height:35%"></i><i style="height:40%"></i><i class="now" style="height:85%"></i><i class="now" style="height:95%"></i><i class="now" style="height:90%"></i><i style="height:45%"></i></div>
+      <div class="sub" style="display:flex;justify-content:space-between"><span>15:00</span><span>20:00</span><span>23:00</span></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Ping B · A card in Sessions › Insights</span>
+    <p class="why">With the other "what changed" cards (driver verdict, temperatures). Same content.</p>
+    <div class="crumbs">Sessions › Insights</div>
+    <div class="card" style="margin-top:6px">
+      <div style="font-weight:600">Ping by time of day · last 30 days</div>
+      <div class="sub">Evenings 20:00–23:00: +38 ms. Your provider's busy hours.</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

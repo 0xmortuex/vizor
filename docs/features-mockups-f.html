@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vizor — plan F: crash finder, VRAM, driver verdict, save backup, shader warm-up — options</title>
+<style>
+  :root { --bg:#514c44; --panel:#615b50; --well:#464139; --raise:#696256; --border:#948a78; --fg:#faf7f0; --muted:#e5dfd3; --dim:#d2c8b7; --acc:#e1caa2; --accTxt:#332a1e; --ok:#9fd4a0; --warn:#f0c674; }
+  * { box-sizing: border-box; }
+  body { margin:0; color:var(--fg); font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
+  h1 { font-size:20px; margin:0 0 4px; color:var(--foreground, #faf7f0); }
+  h2 { font-size:16px; margin:34px 0 4px; color:var(--foreground, #faf7f0); }
+  .q { color:var(--muted-foreground, #e5dfd3); margin:0 0 12px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .opt { min-width:0; }
+  .opt { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:14px; }
+  .tag { display:inline-block; font-weight:700; color:var(--accTxt); background:var(--acc); border-radius:6px; padding:2px 8px; margin-bottom:6px; }
+  .why { color:var(--dim); font-size:12.5px; margin:4px 0 12px; }
+  .crumbs { color:var(--dim); font-size:12px; }
+  .title { font-size:18px; font-weight:700; margin:2px 0 10px; }
+  .sec { font-size:11px; font-weight:700; letter-spacing:.12em; color:var(--muted); margin:14px 0 6px; }
+  .sec::before { content:""; display:inline-block; width:12px; height:2px; background:var(--acc); vertical-align:middle; margin-right:7px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 0; }
+  .row + .row { border-top:1px solid rgba(148,138,120,.45); }
+  .sub { color:var(--muted); font-size:12px; }
+  .btn { border:1px solid var(--border); background:transparent; color:var(--fg); border-radius:7px; padding:5px 11px; font:inherit; font-size:12.5px; white-space:nowrap; }
+  .btn.p { background:var(--acc); color:var(--accTxt); border-color:var(--acc); font-weight:600; }
+  .side { display:grid; grid-template-columns:120px 1fr; gap:10px; }
+  .nav { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:6px; font-size:12.5px; }
+  .nav div { padding:5px 8px; border-radius:6px; color:var(--muted); }
+  .nav .on { background:var(--raise); color:var(--fg); box-shadow:inset 2px 0 var(--acc); }
+  .big { font-size:26px; font-weight:700; }
+  .chip { display:inline-block; font-size:11px; border-radius:20px; padding:2px 8px; background:var(--well); color:var(--muted); margin-right:4px; }
+  .chip.ok { color:var(--ok); } .chip.warn { color:var(--warn); }
+  .code { font-family:Consolas,monospace; font-size:12px; background:var(--well); border:1px solid var(--border); border-radius:7px; padding:7px 9px; word-break:break-all; color:var(--dim); }
+  .bar { height:8px; border-radius:4px; background:var(--well); overflow:hidden; } .bar i { display:block; height:100%; background:var(--acc); }
+  .bars { display:flex; align-items:flex-end; gap:5px; height:54px; }
+  .bars i { flex:1; background:var(--raise); border-radius:3px 3px 0 0; } .bars i.now { background:var(--acc); }
+  .hero { display:flex; gap:12px; align-items:center; }
+  .ring { width:58px; height:58px; border-radius:50%; border:6px solid var(--acc); display:grid; place-items:center; font-weight:700; font-size:13px; flex:none; }
+  .dash { opacity:.55; }
+  .dialog { background:var(--raise); border:1px solid var(--border); border-radius:10px; padding:12px; margin-top:10px; box-shadow:0 8px 20px rgba(0,0,0,.3); }
+</style>
+<style>
+  .stick { width:92px; height:92px; border-radius:50%; background:var(--well); border:1px solid var(--border); position:relative; flex:none; }
+  .stick .dz { position:absolute; inset:34%; border-radius:50%; border:1px dashed var(--dim); }
+  .stick .dot { position:absolute; width:12px; height:12px; border-radius:50%; background:var(--acc); transform:translate(-50%,-50%); }
+  .stick .trail { position:absolute; width:4px; height:4px; border-radius:50%; background:var(--warn); opacity:.7; transform:translate(-50%,-50%); }
+  .trig { width:18px; height:80px; background:var(--well); border:1px solid var(--border); border-radius:5px; position:relative; overflow:hidden; flex:none; }
+  .trig i { position:absolute; left:0; right:0; bottom:0; background:var(--acc); }
+  .lbl { font-size:11px; color:var(--dim); text-align:center; margin-top:4px; }
+  .pad { display:flex; gap:14px; align-items:flex-end; justify-content:center; padding:6px 0; }
+  .steps { display:flex; gap:6px; margin:6px 0 10px; } .steps span { flex:1; height:4px; border-radius:2px; background:var(--well); } .steps span.on { background:var(--acc); }
+  .tabs { display:flex; gap:4px; margin-bottom:8px; } .tabs span { font-size:12px; padding:3px 10px; border-radius:6px; color:var(--muted); border:1px solid transparent; } .tabs span.on { border-color:var(--border); background:var(--raise); color:var(--fg); }
+  .wk { display:grid; grid-template-columns:70px 1fr 60px; gap:8px; align-items:center; font-size:12.5px; padding:4px 0; }
+</style>
+</head>
+<body style="background:#3d3933;padding:22px">
+<h1>Plan F: five new features, where they go</h1>
+<p class="q">Warm Stone, Advanced level. Pick A or B for each.</p>
+
+<h2>1 · Game crash finder</h2>
+<p class="q">When a game closes by crashing, Vizor reads Windows' crash record and says what failed, in plain words.</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Crash A · A notification, then a note on the session</span>
+    <p class="why">One notification right after the crash. The session in Sessions › History gets a "Crashed" row with the cause and advice.</p>
+    <div class="dialog" style="margin-top:0"><div style="font-weight:600">Valorant crashed</div><div class="sub">The NVIDIA graphics driver (nvwgf2umx.dll) failed. Its first crash since driver 591.44.</div></div>
+    <div class="crumbs" style="margin-top:10px">Sessions › History</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><span style="font-weight:600">Valorant · today 21:14 · 48 min</span><span class="chip warn">Crashed</span></div>
+      <div class="row"><div><div>Failed in nvwgf2umx.dll</div><div class="sub">The NVIDIA graphics driver. Try the driver before 591.44.</div></div><button class="btn">Copy details</button></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Crash B · A "Crashes" view in the Doctor</span>
+    <p class="why">No notification. A Doctor side-list view lists recent crashes, grouped by what failed, so a repeat cause stands out.</p>
+    <div class="crumbs">Doctor › Crashes</div>
+    <div class="side" style="margin-top:6px">
+      <div class="nav"><div>Checks</div><div>Mouse &amp; controller</div><div class="on">Crashes</div><div>History</div></div>
+      <div class="card">
+        <div class="row"><div><div style="font-weight:600">NVIDIA graphics driver · 3 crashes</div><div class="sub">Valorant ×2, CS2 · all since driver 591.44</div></div><span class="chip warn">Repeats</span></div>
+        <div class="row"><div><div style="font-weight:600">The game itself · 1 crash</div><div class="sub">Elden Ring · eldenring.exe</div></div><span class="chip">Once</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2>2 · Graphics memory (VRAM) full</h2>
+<p class="q">Vizor watches graphics memory during a game. When it was full and stutter rose with it, Vizor says so.</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">VRAM A · A note after the session</span>
+    <p class="why">Nothing during play. The session's card gets a row: how long memory was full and whether the stutter matched.</p>
+    <div class="crumbs">Sessions › History</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><span style="font-weight:600">Cyberpunk 2077 · today · 1 h 32 min</span><span class="chip warn">VRAM full</span></div>
+      <div class="row"><div><div>Graphics memory was full for 12 min (7.9 of 8 GB)</div><div class="sub">Stutter was 3× higher then. Lower texture quality one step.</div></div></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">VRAM B · A warning on the live bar while you play</span>
+    <p class="why">A small chip on the in-game live bar when memory is full for 30 s, plus the same note after the session.</p>
+    <div class="crumbs">In game · live bar</div>
+    <div class="card" style="margin-top:6px;display:flex;gap:8px;align-items:center">
+      <span class="chip">142 FPS</span><span class="chip">1% 88</span><span class="chip warn">VRAM full · 7.9 / 8 GB</span>
+    </div>
+    <p class="why" style="margin-top:8px">Risk: on screen while you play, even if you can't change settings mid-match.</p>
+  </div>
+</div>
+
+<h2>3 · Driver before/after verdict</h2>
+<p class="q">After a GPU driver update and a few sessions, Vizor compares the same games before and after.</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Driver A · A Doctor check</span>
+    <p class="why">Shows only when a game got clearly worse (or better). Links to the driver page for a rollback.</p>
+    <div class="crumbs">Doctor › Checks</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><div><div style="font-weight:600">Driver 591.44 is slower in CS2</div><div class="sub">1% lows 11% lower than on 590.12 (6 sessions each).</div></div><button class="btn p">Driver options</button></div>
+      <div class="row"><div><div>Valorant, Elden Ring</div><div class="sub">No real change</div></div><span class="chip ok">ok</span></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Driver B · A card in Sessions › Insights</span>
+    <p class="why">Always there after an update: every game you played on both drivers, before vs after.</p>
+    <div class="crumbs">Sessions › Insights</div>
+    <div class="card" style="margin-top:6px">
+      <div style="font-weight:600;margin-bottom:4px">590.12 → 591.44</div>
+      <div class="row"><span>CS2</span><span class="chip warn">1% lows −11%</span></div>
+      <div class="row"><span>Valorant</span><span class="chip">±1%</span></div>
+      <div class="row"><span>Elden Ring</span><span class="chip ok">FPS +4%</span></div>
+    </div>
+  </div>
+</div>
+
+<h2>4 · Save game backup</h2>
+<p class="q">After a session, Vizor copies that game's save folder and keeps the last 5 copies. Save locations come from a list of 19,000+ games (downloaded, not built in).</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Saves A · On for every game</span>
+    <p class="why">One switch in Settings, on by default. Each game's page shows the last backup and Restore.</p>
+    <div class="crumbs">Games › Elden Ring</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><div><div style="font-weight:600">Saves backed up 5 min ago</div><div class="sub">5 copies kept · 38 MB · Documents › Vizor Saves</div></div><button class="btn">Restore…</button></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Saves B · You turn it on per game</span>
+    <p class="why">Off until you switch it on for a game. Less disk use, nothing copied you didn't ask for.</p>
+    <div class="crumbs">Games › Elden Ring</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><div><div style="font-weight:600">Back up saves after each session</div><div class="sub">Save folder found: AppData › Roaming › EldenRing</div></div><button class="btn p">Turn on</button></div>
+    </div>
+  </div>
+</div>
+
+<h2>5 · Shader warm-up</h2>
+<p class="q">The first launch of a game after a shader clean or driver update stutters while shaders rebuild. Vizor marks that session so it isn't blamed.</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Warm A · A quiet note, after the fact</span>
+    <p class="why">The session gets a "Warm-up" chip and is left out of the stutter score, the recap and the driver verdict.</p>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><span style="font-weight:600">CS2 · today · 22 min</span><span class="chip">Warm-up · not counted</span></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Warm B · Also a toast at game start</span>
+    <p class="why">As A, plus a short toast when the game starts: "First launch after a shader clean: expect stutter for a few minutes."</p>
+    <div class="dialog" style="margin-top:6px"><div style="font-weight:600">Shaders are rebuilding</div><div class="sub">First launch after a shader clean: expect some stutter for a few minutes.</div></div>
+  </div>
+</div>
+<h2>4b · Saves: the setup wizard step (your choice: the wizard decides)</h2>
+<p class="q">A new step after "Games". Whatever is picked here sets the Settings switch; each game's page can still turn it on or off for that game. Save locations come from the Ludusavi list (PCGamingWiki data, non-commercial: to be replaced before Vizor is ever sold).</p>
+<div class="opt" style="max-width:760px">
+  <span class="tag">Wizard · step 6 of 8 · Game saves</span>
+  <div class="card" style="margin-top:8px;padding:0;overflow:hidden">
+    <div class="row" style="padding:8px 14px;border-bottom:1px solid var(--border)"><span style="font-weight:700">Vizor</span><span class="sub">Step 6 of 8 · ✕</span></div>
+    <div style="padding:26px 30px">
+      <div class="sec">GAME SAVES</div>
+      <div class="title" style="font-size:22px">Back up your game saves after each session?</div>
+      <p class="sub" style="max-width:520px">After you close a game, Vizor copies its save folder and keeps the last 5 copies, so a corrupt save or a game without cloud saves can't lose your progress. It finds the folder for 19,000+ games; you can turn it off for any game later.</p>
+      <div class="card" style="margin:14px 0;max-width:520px">
+        <div class="row"><div><div>Where copies go</div><div class="sub">Documents › Vizor Saves</div></div><button class="btn">Change…</button></div>
+        <div class="row"><div><div>Your games with a save folder found</div><div class="sub">Elden Ring, CS2, Cyberpunk 2077 + 6 more · about 1.2 GB for 5 copies each</div></div></div>
+      </div>
+      <div style="display:flex;gap:8px"><button class="btn p">Yes, back them up</button><button class="btn">Not now</button></div>
+    </div>
+    <div class="row" style="padding:8px 14px;border-top:1px solid var(--border)"><button class="btn">Back</button><span class="sub">● ● ● ● ● <b style="color:var(--acc)">●</b> ○ ○</span><button class="btn">Skip</button></div>
+  </div>
+</div>
+</body>
+</html>

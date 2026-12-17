@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vizor — plan G: memory leak watch, verify game files, temperature trend — options</title>
+<style>
+  :root { --bg:#514c44; --panel:#615b50; --well:#464139; --raise:#696256; --border:#948a78; --fg:#faf7f0; --muted:#e5dfd3; --dim:#d2c8b7; --acc:#e1caa2; --accTxt:#332a1e; --ok:#9fd4a0; --warn:#f0c674; }
+  * { box-sizing: border-box; }
+  body { margin:0; color:var(--fg); font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
+  h1 { font-size:20px; margin:0 0 4px; color:var(--foreground, #faf7f0); }
+  h2 { font-size:16px; margin:34px 0 4px; color:var(--foreground, #faf7f0); }
+  .q { color:var(--muted-foreground, #e5dfd3); margin:0 0 12px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .opt { min-width:0; }
+  .opt { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:14px; }
+  .tag { display:inline-block; font-weight:700; color:var(--accTxt); background:var(--acc); border-radius:6px; padding:2px 8px; margin-bottom:6px; }
+  .why { color:var(--dim); font-size:12.5px; margin:4px 0 12px; }
+  .crumbs { color:var(--dim); font-size:12px; }
+  .title { font-size:18px; font-weight:700; margin:2px 0 10px; }
+  .sec { font-size:11px; font-weight:700; letter-spacing:.12em; color:var(--muted); margin:14px 0 6px; }
+  .sec::before { content:""; display:inline-block; width:12px; height:2px; background:var(--acc); vertical-align:middle; margin-right:7px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 0; }
+  .row + .row { border-top:1px solid rgba(148,138,120,.45); }
+  .sub { color:var(--muted); font-size:12px; }
+  .btn { border:1px solid var(--border); background:transparent; color:var(--fg); border-radius:7px; padding:5px 11px; font:inherit; font-size:12.5px; white-space:nowrap; }
+  .btn.p { background:var(--acc); color:var(--accTxt); border-color:var(--acc); font-weight:600; }
+  .side { display:grid; grid-template-columns:120px 1fr; gap:10px; }
+  .nav { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:6px; font-size:12.5px; }
+  .nav div { padding:5px 8px; border-radius:6px; color:var(--muted); }
+  .nav .on { background:var(--raise); color:var(--fg); box-shadow:inset 2px 0 var(--acc); }
+  .big { font-size:26px; font-weight:700; }
+  .chip { display:inline-block; font-size:11px; border-radius:20px; padding:2px 8px; background:var(--well); color:var(--muted); margin-right:4px; }
+  .chip.ok { color:var(--ok); } .chip.warn { color:var(--warn); }
+  .code { font-family:Consolas,monospace; font-size:12px; background:var(--well); border:1px solid var(--border); border-radius:7px; padding:7px 9px; word-break:break-all; color:var(--dim); }
+  .bar { height:8px; border-radius:4px; background:var(--well); overflow:hidden; } .bar i { display:block; height:100%; background:var(--acc); }
+  .bars { display:flex; align-items:flex-end; gap:5px; height:54px; }
+  .bars i { flex:1; background:var(--raise); border-radius:3px 3px 0 0; } .bars i.now { background:var(--acc); }
+  .hero { display:flex; gap:12px; align-items:center; }
+  .ring { width:58px; height:58px; border-radius:50%; border:6px solid var(--acc); display:grid; place-items:center; font-weight:700; font-size:13px; flex:none; }
+  .dash { opacity:.55; }
+  .dialog { background:var(--raise); border:1px solid var(--border); border-radius:10px; padding:12px; margin-top:10px; box-shadow:0 8px 20px rgba(0,0,0,.3); }
+</style>
+<style>
+  .stick { width:92px; height:92px; border-radius:50%; background:var(--well); border:1px solid var(--border); position:relative; flex:none; }
+  .stick .dz { position:absolute; inset:34%; border-radius:50%; border:1px dashed var(--dim); }
+  .stick .dot { position:absolute; width:12px; height:12px; border-radius:50%; background:var(--acc); transform:translate(-50%,-50%); }
+  .stick .trail { position:absolute; width:4px; height:4px; border-radius:50%; background:var(--warn); opacity:.7; transform:translate(-50%,-50%); }
+  .trig { width:18px; height:80px; background:var(--well); border:1px solid var(--border); border-radius:5px; position:relative; overflow:hidden; flex:none; }
+  .trig i { position:absolute; left:0; right:0; bottom:0; background:var(--acc); }
+  .lbl { font-size:11px; color:var(--dim); text-align:center; margin-top:4px; }
+  .pad { display:flex; gap:14px; align-items:flex-end; justify-content:center; padding:6px 0; }
+  .steps { display:flex; gap:6px; margin:6px 0 10px; } .steps span { flex:1; height:4px; border-radius:2px; background:var(--well); } .steps span.on { background:var(--acc); }
+  .tabs { display:flex; gap:4px; margin-bottom:8px; } .tabs span { font-size:12px; padding:3px 10px; border-radius:6px; color:var(--muted); border:1px solid transparent; } .tabs span.on { border-color:var(--border); background:var(--raise); color:var(--fg); }
+  .wk { display:grid; grid-template-columns:70px 1fr 60px; gap:8px; align-items:center; font-size:12.5px; padding:4px 0; }
+</style>
+</head>
+<body style="background:#3d3933;padding:22px">
+<h1>Plan G: three new features, where they go</h1>
+<p class="q">Warm Stone, Advanced level. Pick A or B for each (or both, where both fit).</p>
+
+<h2>1 · Memory leak watch</h2>
+<p class="q">During a session of 1 h or more, Vizor samples the game's RAM and graphics memory. A steady climb (not ups and downs) counts as a leak.</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Leak A · A note after the session</span>
+    <p class="why">Nothing during play. The session gets a "Memory leak" chip and a row with the rate and a restart tip. Repeats across sessions are said once.</p>
+    <div class="crumbs">Sessions › History</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><span style="font-weight:600">CS2 · today · 3 h 10 min</span><span class="chip warn">Memory leak</span></div>
+      <div class="row"><div><div>Its memory grew 1.8 GB per hour (RAM 3.1 → 8.8 GB)</div><div class="sub">Stutter rose after 2 h. Restart the game every 3 hours. 3rd session in a row.</div></div></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Leak B · Also a chip on the live bar</span>
+    <p class="why">As A, plus a live-bar chip once the climb is clear (after 45 min or more), so you can restart at a good moment.</p>
+    <div class="crumbs">In game · live bar</div>
+    <div class="card" style="margin-top:6px;display:flex;gap:8px;align-items:center">
+      <span class="chip">141 FPS</span><span class="chip">1% 92</span><span class="chip warn">Memory +1.8 GB/h</span>
+    </div>
+  </div>
+</div>
+
+<h2>2 · Verify game files</h2>
+<p class="q">When the crash finder blames "the game itself" twice or more, Vizor offers the launcher's own repair (Steam, Epic, GOG, Battle.net where they have a link for it).</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Verify A · On the crash row and in the notification</span>
+    <p class="why">The button sits where you read about the crash: the session's Crashed row, and the crash notification.</p>
+    <div class="crumbs">Sessions › History</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><span style="font-weight:600">Elden Ring · today 22:40</span><span class="chip warn">Crashed</span></div>
+      <div class="row"><div><div>Failed in eldenring.exe (2nd time this week)</div><div class="sub">The game's own files may be damaged.</div></div><button class="btn p">Verify game files</button></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Verify B · In Doctor › Crashes only</span>
+    <p class="why">One place: the "The game itself" group in the Crashes view gets the button. The notification stays as it is.</p>
+    <div class="crumbs">Doctor › Crashes</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><div><div style="font-weight:600">The game itself · 2 crashes</div><div class="sub">Elden Ring ×2 · eldenring.exe</div></div><button class="btn p">Verify game files</button></div>
+    </div>
+  </div>
+</div>
+
+<h2>3 · Temperatures over the months (dust reminder)</h2>
+<p class="q">Vizor keeps the GPU and CPU temperature at a similar load for each month and compares. A steady rise usually means dust.</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Temp A · A Doctor check</span>
+    <p class="why">Shows only when a part runs 8 °C or more hotter than 3 months ago at the same load.</p>
+    <div class="crumbs">Doctor › Checks</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><div><div style="font-weight:600">Your GPU runs 9 °C hotter than in September</div><div class="sub">76 °C in games now, 67 °C then, at the same load. Clean the dust filters and fans.</div></div><span class="chip warn">warn</span></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Temp B · A card in Sessions › Insights, plus the Doctor check</span>
+    <p class="why">Month by month for GPU and CPU, so you can also see that cleaning helped.</p>
+    <div class="crumbs">Sessions › Insights</div>
+    <div class="card" style="margin-top:6px">
+      <div style="font-weight:600;margin-bottom:6px">Temperature in games · GPU</div>
+      <div class="wk"><span class="sub">Sep</span><div class="bar"><i style="width:67%"></i></div><span class="sub">67 °C</span></div>
+      <div class="wk"><span class="sub">Oct</span><div class="bar"><i style="width:70%"></i></div><span class="sub">70 °C</span></div>
+      <div class="wk"><span class="sub">Nov</span><div class="bar"><i style="width:73%"></i></div><span class="sub">73 °C</span></div>
+      <div class="wk"><span class="sub">Dec</span><div class="bar"><i style="width:76%;background:var(--warn)"></i></div><span class="sub">76 °C</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

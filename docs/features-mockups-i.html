@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vizor — plan I: won't start, stay in the game, Wi-Fi scans — options</title>
+<style>
+  :root { --bg:#514c44; --panel:#615b50; --well:#464139; --raise:#696256; --border:#948a78; --fg:#faf7f0; --muted:#e5dfd3; --dim:#d2c8b7; --acc:#e1caa2; --accTxt:#332a1e; --ok:#9fd4a0; --warn:#f0c674; }
+  * { box-sizing: border-box; }
+  body { margin:0; color:var(--fg); font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
+  h1 { font-size:20px; margin:0 0 4px; color:var(--foreground, #faf7f0); }
+  h2 { font-size:16px; margin:34px 0 4px; color:var(--foreground, #faf7f0); }
+  .q { color:var(--muted-foreground, #e5dfd3); margin:0 0 12px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .opt { min-width:0; }
+  .opt { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:14px; }
+  .tag { display:inline-block; font-weight:700; color:var(--accTxt); background:var(--acc); border-radius:6px; padding:2px 8px; margin-bottom:6px; }
+  .why { color:var(--dim); font-size:12.5px; margin:4px 0 12px; }
+  .crumbs { color:var(--dim); font-size:12px; }
+  .title { font-size:18px; font-weight:700; margin:2px 0 10px; }
+  .sec { font-size:11px; font-weight:700; letter-spacing:.12em; color:var(--muted); margin:14px 0 6px; }
+  .sec::before { content:""; display:inline-block; width:12px; height:2px; background:var(--acc); vertical-align:middle; margin-right:7px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 0; }
+  .row + .row { border-top:1px solid rgba(148,138,120,.45); }
+  .sub { color:var(--muted); font-size:12px; }
+  .btn { border:1px solid var(--border); background:transparent; color:var(--fg); border-radius:7px; padding:5px 11px; font:inherit; font-size:12.5px; white-space:nowrap; }
+  .btn.p { background:var(--acc); color:var(--accTxt); border-color:var(--acc); font-weight:600; }
+  .side { display:grid; grid-template-columns:120px 1fr; gap:10px; }
+  .nav { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:6px; font-size:12.5px; }
+  .nav div { padding:5px 8px; border-radius:6px; color:var(--muted); }
+  .nav .on { background:var(--raise); color:var(--fg); box-shadow:inset 2px 0 var(--acc); }
+  .big { font-size:26px; font-weight:700; }
+  .chip { display:inline-block; font-size:11px; border-radius:20px; padding:2px 8px; background:var(--well); color:var(--muted); margin-right:4px; }
+  .chip.ok { color:var(--ok); } .chip.warn { color:var(--warn); }
+  .code { font-family:Consolas,monospace; font-size:12px; background:var(--well); border:1px solid var(--border); border-radius:7px; padding:7px 9px; word-break:break-all; color:var(--dim); }
+  .bar { height:8px; border-radius:4px; background:var(--well); overflow:hidden; } .bar i { display:block; height:100%; background:var(--acc); }
+  .bars { display:flex; align-items:flex-end; gap:5px; height:54px; }
+  .bars i { flex:1; background:var(--raise); border-radius:3px 3px 0 0; } .bars i.now { background:var(--acc); }
+  .hero { display:flex; gap:12px; align-items:center; }
+  .ring { width:58px; height:58px; border-radius:50%; border:6px solid var(--acc); display:grid; place-items:center; font-weight:700; font-size:13px; flex:none; }
+  .dash { opacity:.55; }
+  .dialog { background:var(--raise); border:1px solid var(--border); border-radius:10px; padding:12px; margin-top:10px; box-shadow:0 8px 20px rgba(0,0,0,.3); }
+</style>
+<style>
+  .stick { width:92px; height:92px; border-radius:50%; background:var(--well); border:1px solid var(--border); position:relative; flex:none; }
+  .stick .dz { position:absolute; inset:34%; border-radius:50%; border:1px dashed var(--dim); }
+  .stick .dot { position:absolute; width:12px; height:12px; border-radius:50%; background:var(--acc); transform:translate(-50%,-50%); }
+  .stick .trail { position:absolute; width:4px; height:4px; border-radius:50%; background:var(--warn); opacity:.7; transform:translate(-50%,-50%); }
+  .trig { width:18px; height:80px; background:var(--well); border:1px solid var(--border); border-radius:5px; position:relative; overflow:hidden; flex:none; }
+  .trig i { position:absolute; left:0; right:0; bottom:0; background:var(--acc); }
+  .lbl { font-size:11px; color:var(--dim); text-align:center; margin-top:4px; }
+  .pad { display:flex; gap:14px; align-items:flex-end; justify-content:center; padding:6px 0; }
+  .steps { display:flex; gap:6px; margin:6px 0 10px; } .steps span { flex:1; height:4px; border-radius:2px; background:var(--well); } .steps span.on { background:var(--acc); }
+  .tabs { display:flex; gap:4px; margin-bottom:8px; } .tabs span { font-size:12px; padding:3px 10px; border-radius:6px; color:var(--muted); border:1px solid transparent; } .tabs span.on { border-color:var(--border); background:var(--raise); color:var(--fg); }
+  .wk { display:grid; grid-template-columns:70px 1fr 60px; gap:8px; align-items:center; font-size:12.5px; padding:4px 0; }
+</style>
+</head>
+<body style="background:#3d3933;padding:22px">
+<h1>Plan I: three new features, where they go</h1>
+<p class="q">Warm Stone, Advanced level. Pick A or B for each.</p>
+
+<h2>1 · Why won't my game start?</h2>
+<p class="q">Vizor reads which Microsoft runtimes the game's .exe needs (Visual C++, DirectX 9 files) and compares that with what is installed. It only offers Microsoft's own installers and never downloads loose DLL files.</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Start A · Vizor notices by itself</span>
+    <p class="why">When a game closes within 20 s of starting, or Windows logs "X.dll is missing", Vizor checks it and tells you. Nothing to click until something is wrong.</p>
+    <div class="dialog" style="margin-top:0">
+      <div style="font-weight:700">Elden Ring closed right after starting</div>
+      <div class="sub" style="margin:4px 0 8px">It needs Visual C++ 2015–2022 (32-bit), and that is not installed.</div>
+      <div style="display:flex;gap:6px"><button class="btn p">Install from Microsoft</button><button class="btn">Not now</button></div>
+    </div>
+    <div class="crumbs" style="margin-top:14px">Sessions › History</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><div><div style="font-weight:600">Elden Ring <span class="chip warn">Didn't start</span></div><div class="sub">Missing: Visual C++ 2015–2022 (32-bit)</div></div><button class="btn p">Install</button></div>
+      <div class="row dash"><div><div style="font-weight:600">Valorant</div><div class="sub">1 h 12 min · normal</div></div></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Start B · A button on the game's page</span>
+    <p class="why">You open the game in Vizor and press "Check what it needs". Shows every runtime, ticked or missing. Nothing runs unless you ask.</p>
+    <div class="crumbs">Games › Elden Ring</div>
+    <div class="title">Elden Ring</div>
+    <div class="card">
+      <div class="row"><div><div style="font-weight:600">Won't start?</div><div class="sub">Checks the files this game needs from Windows.</div></div><button class="btn p">Check what it needs</button></div>
+    </div>
+    <div class="sec">WHAT IT NEEDS</div>
+    <div class="card">
+      <div class="row"><div>Visual C++ 2015–2022 (64-bit)</div><span class="chip ok">Installed</span></div>
+      <div class="row"><div>Visual C++ 2015–2022 (32-bit)<div class="sub">Used by the game's launcher</div></div><button class="btn p">Install from Microsoft</button></div>
+      <div class="row"><div>DirectX 9 files (d3dx9_43.dll)</div><span class="chip ok">Installed</span></div>
+      <div class="row"><div>Gaming Services (Xbox app games)</div><span class="chip">Not needed</span></div>
+    </div>
+  </div>
+</div>
+
+<h2>2 · Stay in the game</h2>
+<p class="q">While the game is in front: the mouse can't slide onto your other monitor, and optionally the Windows key and the Sticky Keys popup are off. Everything is back to normal the moment you Alt+Tab or the game closes. The keyboard parts stay off for anti-cheat games until tested.</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Stay A · Per game, on the game's page</span>
+    <p class="why">Each game has its own switches. Off for every game until you turn it on.</p>
+    <div class="crumbs">Games › Valorant</div>
+    <div class="title">Valorant</div>
+    <div class="sec">WHILE THIS GAME IS IN FRONT</div>
+    <div class="card">
+      <div class="row"><div><div style="font-weight:600">Keep the mouse on this monitor</div><div class="sub">It can't slide onto your second screen mid-fight.</div></div><span class="chip ok">On</span></div>
+      <div class="row dash"><div><div style="font-weight:600">Turn off the Windows key</div><div class="sub">Not for games with kernel anti-cheat (Valorant) yet.</div></div><span class="chip">Off</span></div>
+      <div class="row"><div><div style="font-weight:600">No Sticky Keys popup</div><div class="sub">Pressing Shift 5 times won't pop out of the game.</div></div><span class="chip">Off</span></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Stay B · One setting for every game</span>
+    <p class="why">Turn it on once in Settings; it works in all games. A game's page can switch it off for just that game.</p>
+    <div class="side">
+      <div class="nav"><div>General</div><div class="on">In game</div><div>Notifications</div><div>Saves</div></div>
+      <div>
+        <div class="crumbs">Settings › In game</div>
+        <div class="sec">WHILE A GAME IS IN FRONT</div>
+        <div class="card">
+          <div class="row"><div><div style="font-weight:600">Keep the mouse on the game's monitor</div><div class="sub">All games · 1 game excepted</div></div><span class="chip ok">On</span></div>
+          <div class="row"><div><div style="font-weight:600">Turn off the Windows key</div><div class="sub">Skipped in kernel anti-cheat games</div></div><span class="chip ok">On</span></div>
+          <div class="row"><div><div style="font-weight:600">No Sticky Keys popup</div></div><span class="chip ok">On</span></div>
+        </div>
+        <div class="sub" style="margin-top:8px">Excepted: Microsoft Flight Simulator (needs the second monitor)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2>3 · Wi-Fi lag-spike fixer</h2>
+<p class="q">Windows scans for other Wi-Fi networks in the background, about every 60 s, and ping jumps each time. Vizor can pause that scanning while you play. Windows turns scanning back on by itself if the Wi-Fi drops, and Vizor turns it back on when the game closes.</p>
+<div class="pair">
+  <div class="opt">
+    <span class="tag">Wi-Fi A · Only after Vizor proves it</span>
+    <p class="why">On the existing "Do your lag spikes come from Wi-Fi?" card, as a fourth cause. The switch appears only once the spikes are shown to line up with scans.</p>
+    <div class="crumbs">Network › Wi-Fi</div>
+    <div class="card" style="margin-top:6px">
+      <div style="font-weight:700;margin-bottom:6px">Do your lag spikes come from Wi-Fi?</div>
+      <div class="row"><div>Signal drops</div><span class="chip ok">No</span></div>
+      <div class="row"><div>Access point switches</div><span class="chip ok">No</span></div>
+      <div class="row"><div>Link speed drops</div><span class="chip ok">No</span></div>
+      <div class="row"><div><div style="font-weight:600">Network scans</div><div class="sub">9 of 11 spikes came every ~60 s, in time with scans.</div></div><span class="chip warn">Yes</span></div>
+      <div class="bars" style="margin:8px 0"><i style="height:12%"></i><i style="height:14%"></i><i class="now" style="height:90%"></i><i style="height:12%"></i><i style="height:13%"></i><i class="now" style="height:85%"></i><i style="height:11%"></i><i style="height:12%"></i><i class="now" style="height:88%"></i><i style="height:13%"></i></div>
+      <div class="row"><div><div style="font-weight:600">Pause scanning while I play</div><div class="sub">Back on when the game closes.</div></div><button class="btn p">Turn on</button></div>
+    </div>
+  </div>
+  <div class="opt">
+    <span class="tag">Wi-Fi B · A switch you can always use</span>
+    <p class="why">A plain switch on the Wi-Fi tab and in Doctor, offered to anyone on Wi-Fi. The scan check still shows as a hint, but is not required.</p>
+    <div class="crumbs">Network › Wi-Fi</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><div><div style="font-weight:600">Pause Wi-Fi scanning while I play</div><div class="sub">Stops the ping jump every ~60 s that background scans cause. Back on when the game closes.</div></div><span class="chip">Off</span></div>
+      <div class="row"><div class="sub">Hint: 9 of your last 11 spikes lined up with scans.</div></div>
+    </div>
+    <div class="crumbs" style="margin-top:14px">Doctor › Checks</div>
+    <div class="card" style="margin-top:6px">
+      <div class="row"><div><div style="font-weight:600">Wi-Fi scans can cause lag spikes</div><div class="sub">You play on Wi-Fi. Pausing scans during games usually helps.</div></div><button class="btn p">Turn on</button></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
