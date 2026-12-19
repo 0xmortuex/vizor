@@ -9,11 +9,16 @@
 !macroend
 
 # electron-builder's own check, unchanged; this is the one hook between its extract macro and the use of it.
-!macro customCheckAppRunning
-  !insertmacro IS_POWERSHELL_AVAILABLE
-  !insertmacro _CHECK_APP_RUNNING
-  !include "${BUILD_RESOURCES_DIR}\installer-extract.nsh"
-!macroend
+# It leaves out what its check needs when this hook exists, so that is included here. The uninstaller keeps its own.
+!ifndef BUILD_UNINSTALLER
+  !include "getProcessInfo.nsh"
+  Var pid
+  !macro customCheckAppRunning
+    !insertmacro IS_POWERSHELL_AVAILABLE
+    !insertmacro _CHECK_APP_RUNNING
+    !include "${BUILD_RESOURCES_DIR}\installer-extract.nsh"
+  !macroend
+!endif
 
 !macro vzScale OUT PX
   IntOp ${OUT} ${PX} * $vzDpi
