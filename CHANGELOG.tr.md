@@ -4,6 +4,15 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
+## 4.4.53 - 2026-12-20
+
+### Zapret dosyalarını içe aktarma
+
+- Kurulum sihirbazında, Bypass sayfasında ve ağ sorun gidericisinde **İncele ve içe aktar** düğmesi artık dosyaları indirme düğmesinin hemen altında gösteriyor. Temel modda kalabilirsiniz.
+- Dosya adlarını, boyutlarını ve SHA-256 değerlerini kontrol edin, ardından kutuyu işaretleyip kopyalamayı onaylayın. Kontrol veya kopyalama başarısız olursa hata mesajı düğmelerin yanında görünür. Buradan tekrar deneyebilirsiniz.
+
+**Kurmak için yeniden başlat** seçeneğine tıklayın veya 64 bit Windows 11 için **Vizor-Setup-4.4.53.exe** dosyasını indirin. Kurulum dosyası imzasız olduğu için Windows SmartScreen uyarı verebilir.
+
 ## 4.4.40 - 2026-12-20
 
 ### Güncellemeler

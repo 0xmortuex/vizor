@@ -5,6 +5,15 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
+## 4.4.53 - 2026-12-20
+
+### Zapret import
+
+- **Review and import** now shows the files directly below the download button in the setup wizard, on the Bypass page and in the network troubleshooter. You can stay in Basic mode.
+- Check the file names, sizes and SHA-256 values, then tick the box and confirm the copy. If checking or copying fails, the error appears beside the controls so you can retry.
+
+Choose **Restart to install** or download **Vizor-Setup-4.4.53.exe** for 64-bit Windows 11. The installer is unsigned, so Windows may show a SmartScreen warning.
+
 ## 4.4.40 - 2026-12-20
 
 ### Updates
