@@ -18,7 +18,7 @@ export const bypass = {
     'Probably your "Zapret Roblox Bypass" scheduled task. The app leaves it alone and will not start a second winws, because two would fight over the same traffic. Stop that one first if you want the app to run a profile.',
   'page.problem': 'Bypass problem',
   'page.noZapretTitle': 'Zapret is not imported yet',
-  'page.noZapretText': 'The bypass runs winws from Zapret, which does not come with the app. Import it from your Zapret folder in "Zapret in the app" below (Zapret files).',
+  'page.noZapretText': 'Download Zapret below, review the files and confirm the import. To use an existing folder, open Zapret files in Advanced mode.',
   'page.noHelperTitle': 'The admin helper is not set up',
   'page.noHelperText': 'Starting winws needs the one-time helper setup in Settings.',
   'page.profiles': 'Profiles',

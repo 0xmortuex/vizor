@@ -176,6 +176,7 @@ describe('download service', () => {
     let importedFrom: string | null = null
     const { svc } = setup({ zapretImportedFrom: () => importedFrom })
     const ready = await svc.download('zapret')
+    expect(cardActions(ZAPRET_DEP, ready)).toEqual(['reviewImport'])
     const dir = ready.readyDir as string
     const dest = tmp()
     const bundleDeps = { fileVersion: async () => null, now: () => new Date(), nonce: () => 'abc' }
@@ -187,6 +188,7 @@ describe('download service', () => {
     expect(r.changed).toBe(true)
     importedFrom = r.record.sourceDir
     expect(svc.status('zapret').phase).toBe('installed')
+    expect(cardActions(ZAPRET_DEP, svc.status('zapret'))).toEqual([])
     expect(fs.existsSync(dir)).toBe(false) // the download folder is tidied up after the import
   })
 
@@ -285,11 +287,11 @@ describe('VB-Cable guided install', () => {
     const a = setup({ runElevated: run })
     const ready = await a.svc.download('vbcable')
     expect(ready.phase).toBe('ready')
-    expect(cardActions(VBCABLE_DEP, ready, 'elsewhere')).toEqual(['runInstaller'])
+    expect(cardActions(VBCABLE_DEP, ready)).toEqual(['runInstaller'])
     const after = await a.svc.install('vbcable')
     expect(run).toHaveBeenCalledWith(path.join(ready.readyDir as string, 'VBCABLE_Setup_x64.exe'))
     expect(after.phase).toBe('reboot-needed')
-    expect(phaseText(VBCABLE_DEP, after, 'elsewhere')).toBe('deps.phase.rebootNeeded')
+    expect(phaseText(VBCABLE_DEP, after)).toBe('deps.phase.rebootNeeded')
 
     // The app starts again before Windows was restarted: still waiting for the restart.
     const sameBoot = setup({ rootDir: a.root, bootTime: () => new Date('2026-12-01T08:00:00Z') })
@@ -307,7 +309,7 @@ describe('VB-Cable guided install', () => {
     const s = await rebooted.svc.recheck('vbcable')
     expect(s.phase).toBe('failed')
     expect(s.error?.code).toBe('still-missing')
-    expect(cardActions(VBCABLE_DEP, s, 'elsewhere')).toEqual(['retry', 'recheck'])
+    expect(cardActions(VBCABLE_DEP, s)).toEqual(['retry', 'recheck'])
   })
 
   it('a cable found right after the installer needs no restart', async () => {
@@ -392,14 +394,13 @@ describe('IPC schemas', () => {
 describe('card logic', () => {
   it('shows the right buttons per phase', () => {
     const s = (phase: DepStatus['phase']): DepStatus => ({ ...idleStatus('zapret'), phase })
-    expect(cardActions(ZAPRET_DEP, s('idle'), 'bypass')).toEqual(['download'])
-    expect(cardActions(ZAPRET_DEP, s('downloading'), 'bypass')).toEqual(['cancel'])
-    expect(cardActions(ZAPRET_DEP, s('failed'), 'bypass')).toEqual(['retry'])
-    expect(cardActions(ZAPRET_DEP, s('ready'), 'bypass')).toEqual([])
-    expect(cardActions(ZAPRET_DEP, s('ready'), 'elsewhere')).toEqual(['reviewImport'])
-    expect(phaseText(ZAPRET_DEP, s('ready'), 'bypass')).toBe('deps.phase.readyZapretHere')
-    expect(cardActions(DEPS.ollama, s('idle'), 'elsewhere')).toEqual(['openPage'])
-    expect(cardActions(DEPS.speech, s('idle'), 'elsewhere')).toEqual(['openSettings'])
+    expect(cardActions(ZAPRET_DEP, s('idle'))).toEqual(['download'])
+    expect(cardActions(ZAPRET_DEP, s('downloading'))).toEqual(['cancel'])
+    expect(cardActions(ZAPRET_DEP, s('failed'))).toEqual(['retry'])
+    expect(cardActions(ZAPRET_DEP, s('ready'))).toEqual(['reviewImport'])
+    expect(phaseText(ZAPRET_DEP, s('ready'))).toBe('deps.phase.readyZapret')
+    expect(cardActions(DEPS.ollama, s('idle'))).toEqual(['openPage'])
+    expect(cardActions(DEPS.speech, s('idle'))).toEqual(['openSettings'])
     for (const id of DEP_IDS) expect(DEPS[id].id).toBe(id)
   })
 

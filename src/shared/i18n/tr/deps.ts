@@ -30,8 +30,7 @@ export const deps = {
   'phase.verifying': 'SHA-256 denetleniyor...',
   'phase.extracting': 'Arşivden çıkarılıyor...',
   'phase.installing': 'VB-Audio kurulumu bekleniyor. Penceresinde "Install Driver" düğmesine tıklayın ve bittiğini söyleyene kadar bekleyin.',
-  'phase.readyZapretHere': 'İndirildi ve doğrulandı. Aşağıdaki "Zapret dosyaları" bölümünde dosyaları inceleyin ve içe aktarmayı onaylayın.',
-  'phase.readyZapretElsewhere': 'İndirildi ve doğrulandı. Dosyaları incelemek ve içe aktarmayı onaylamak için Bypass sayfasını açın.',
+  'phase.readyZapret': 'İndirildi ve doğrulandı. Dosyaları burada kontrol etmek için “İncele ve içe aktar” seçeneğine tıklayın.',
   'phase.readyVbcable': 'İndirildi ve doğrulandı. Kurulumu çalıştırın: Windows yönetici onayı ister, ardından VB-Audio penceresinde "Install Driver" düğmesine tıklayın.',
   'phase.rebootNeeded': 'Kurulum çalıştı. Tamamlamak için Windows\'u yeniden başlatın, sonra "Yeniden denetle" düğmesine basın.',
   'phase.installed': '{name} yüklü.',
@@ -60,6 +59,7 @@ export const deps = {
   'zapret.licence': 'Zapret, bol-van tarafından MIT lisansıyla yayımlanır. İçinde WinDivert (LGPL-3.0 veya GPL-2.0) ve Cygwin çalışma zamanı (LGPL) bulunur. Dosyalar değiştirilmeden kullanılır.',
   'zapret.warning': 'Virüsten koruma programları WinDivert\'i ve winws.exe\'yi ağ trafiğini değiştirebildikleri için sıkça "HackTool" veya "RiskWare" olarak işaretler. Bu tür bir araç için bu beklenen bir durumdur. Yalnızca Zapret projesine güveniyorsanız indirin.',
   'zapret.quarantineHelp': 'Windows Güvenliği > Virüs ve tehdit koruması > Koruma geçmişi\'ni açın, güveniyorsanız Zapret dosyalarını geri yükleyin ve uygulamanın indirme klasörü için bir dışlama ekleyin. Sonra yeniden deneyin.',
+  'zapret.confirmFiles': 'İndirilen bu dosyaları içe aktarmak istiyorum',
   'zapret.reviewHint': 'Henüz hiçbir şey kopyalanmadı: içe aktarma her dosyayı SHA-256 değeriyle gösterir ve onayınızı ister.',
 
   'vbcable.why': 'Mikrofon, ses yönlendirme ve ses paneli sesi sanal bir kabloya gönderir. Windows\'ta yerleşik bir sanal kablo yoktur.',

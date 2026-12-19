@@ -304,7 +304,7 @@ export function NetFixCard(): ReactNode {
       {checked !== null && checking === null && checked.diag.fix.kind === 'install-zapret' && (
         <div className="stack netfix-zapret">
           <Notice tone="warn">{t('netfix.fix.installZapret')}</Notice>
-          <DependencyCard id="zapret" place="bypass" />
+          <DependencyCard id="zapret" />
         </div>
       )}
       {checked !== null && checking === null && <Details report={checked.report} />}

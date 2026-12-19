@@ -4,18 +4,19 @@
  * page already knows the thing is missing; the card itself never downloads or opens anything without a click.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Download, ExternalLink, HeartHandshake, PackageCheck, RefreshCw, Settings2, ShieldAlert, X } from 'lucide-react'
+import { Download, ExternalLink, HeartHandshake, RefreshCw, Settings2, ShieldAlert, X } from 'lucide-react'
 import { DEPS, idleStatus, type DepId, type DepLink, type DepStatus } from '../../../shared/deps'
 import { invoke, on } from '../api'
 import { useI18n } from '../i18n'
 import { useApp } from '../state'
-import { AsyncButton, Button, Card, Notice } from './ui'
-import { cardActions, formatSize, phaseText, type CardPlace } from './dependency-logic'
+import { AsyncButton, Card, Notice } from './ui'
+import { ZapretImport } from '../pages/bypass-extra/ZapretFiles'
+import { cardActions, formatSize, phaseText } from './dependency-logic'
 
-export function DependencyCard({ id, place = 'elsewhere', onStatus }: { id: DepId; place?: CardPlace; onStatus?: (s: DepStatus) => void }): ReactNode {
+export function DependencyCard({ id, onImported, onStatus }: { id: DepId; onImported?: () => Promise<void>; onStatus?: (s: DepStatus) => void }): ReactNode {
   const i18n = useI18n()
   const { t } = i18n
-  const { run, info, go } = useApp()
+  const { run, info } = useApp()
   const dep = DEPS[id]
   const [s, setS] = useState<DepStatus>(() => idleStatus(id))
   const onStatusRef = useRef(onStatus)
@@ -59,8 +60,8 @@ export function DependencyCard({ id, place = 'elsewhere', onStatus }: { id: DepI
     return <Notice tone="ok" title={t('deps.phase.installed', { name: dep.name })} />
   }
 
-  const actions = cardActions(dep, s, place)
-  const line = phaseText(dep, s, place)
+  const actions = cardActions(dep, s)
+  const line = phaseText(dep, s)
 
   return (
     <Card title={t('deps.card.title', { name: dep.name })} icon={dep.kind === 'download' ? Download : dep.kind === 'open-settings' ? Settings2 : ExternalLink}>
@@ -100,10 +101,9 @@ export function DependencyCard({ id, place = 'elsewhere', onStatus }: { id: DepI
           </div>
         )}
 
-        {line && (
+        {line && !actions.includes('reviewImport') && (
           <p className="small" style={{ margin: 0 }} aria-live="polite">
             {t(line)}
-            {s.phase === 'ready' && dep.id === 'zapret' && <> {t('deps.zapret.reviewHint')}</>}
           </p>
         )}
         {s.phase === 'downloading' && (
@@ -127,6 +127,9 @@ export function DependencyCard({ id, place = 'elsewhere', onStatus }: { id: DepI
           </Notice>
         )}
 
+        {actions.includes('reviewImport') && s.readyDir && (
+          <ZapretImport key={s.readyDir} downloadDir={s.readyDir} reload={onImported} />
+        )}
         <div className="btn-row">
           {actions.includes('download') && (
             <AsyncButton variant="primary" icon={Download} disabled={blocked} title={blockedTitle} onRun={act(dep.name, () => invoke('deps:download', id))}>
@@ -152,11 +155,6 @@ export function DependencyCard({ id, place = 'elsewhere', onStatus }: { id: DepI
             <AsyncButton icon={RefreshCw} disabled={blocked} title={blockedTitle} onRun={act(dep.name, () => invoke('deps:recheck', id))}>
               {t('deps.button.recheck')}
             </AsyncButton>
-          )}
-          {actions.includes('reviewImport') && (
-            <Button variant="primary" icon={PackageCheck} onClick={() => go('bypass')}>
-              {t('deps.button.reviewImport')}
-            </Button>
           )}
           {actions.includes('openPage') && (
             <AsyncButton variant="primary" icon={ExternalLink} disabled={blocked} title={blockedTitle} onRun={open('page')}>

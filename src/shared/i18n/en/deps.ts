@@ -29,8 +29,7 @@ export const deps = {
   'phase.verifying': 'Checking the SHA-256...',
   'phase.extracting': 'Unpacking...',
   'phase.installing': 'Waiting for the VB-Audio installer. Click "Install Driver" in its window and wait until it says it has finished.',
-  'phase.readyZapretHere': 'Downloaded and verified. Review the files in "Zapret files" below and confirm the import.',
-  'phase.readyZapretElsewhere': 'Downloaded and verified. Open the Bypass page to review the files and confirm the import.',
+  'phase.readyZapret': 'Downloaded and verified. Select “Review and import” to check the files here.',
   'phase.readyVbcable': 'Downloaded and verified. Run the installer: Windows asks for admin permission, then click "Install Driver" in the VB-Audio window.',
   'phase.rebootNeeded': 'The installer has run. Restart Windows to finish, then press "Check again".',
   'phase.installed': '{name} is installed.',
@@ -59,6 +58,7 @@ export const deps = {
   'zapret.licence': 'Zapret is MIT-licensed by bol-van. It contains WinDivert (LGPL-3.0 or GPL-2.0) and the Cygwin runtime (LGPL). The files are used unchanged.',
   'zapret.warning': 'Antivirus programs often flag WinDivert and winws.exe as "HackTool" or "RiskWare", because they can change network traffic. That is expected for this kind of tool. Download only if you trust the Zapret project.',
   'zapret.quarantineHelp': 'Open Windows Security > Virus & threat protection > Protection history, restore the Zapret files if you trust them, and add an exclusion for the app\'s download folder. Then try again.',
+  'zapret.confirmFiles': 'I want to import these downloaded files',
   'zapret.reviewHint': 'Nothing is copied yet: the import shows every file and its SHA-256 and asks you to confirm.',
 
   'vbcable.why': 'The microphone, audio routing and the soundboard send sound to a virtual cable. Windows has none built in.',

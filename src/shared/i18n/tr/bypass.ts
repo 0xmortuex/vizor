@@ -18,7 +18,7 @@ export const bypass = {
     'Büyük olasılıkla "Zapret Roblox Bypass" zamanlanmış göreviniz. Uygulama ona dokunmaz ve ikinci bir winws başlatmaz, çünkü ikisi aynı trafik için çakışır. Uygulamanın bir profil çalıştırmasını istiyorsanız önce onu durdurun.',
   'page.problem': 'Bypass sorunu',
   'page.noZapretTitle': 'Zapret henüz içe aktarılmadı',
-  'page.noZapretText': 'Bypass, uygulamayla birlikte gelmeyen Zapret\'teki winws ile çalışır. Aşağıdaki "Uygulamadaki Zapret" bölümünden (Zapret dosyaları) Zapret klasörünüzden içe aktarın.',
+  'page.noZapretText': 'Aşağıdan Zapret’i indirin, dosyaları inceleyip içe aktarmayı onaylayın. Mevcut bir klasörü kullanmak için Gelişmiş modda Zapret dosyalarını açın.',
   'page.noHelperTitle': 'Yönetici yardımcısı kurulmadı',
   'page.noHelperText': 'winws\'yi başlatmak için Ayarlar\'da yardımcıyı bir kez kurmanız gerekir.',
   'page.profiles': 'Profiller',

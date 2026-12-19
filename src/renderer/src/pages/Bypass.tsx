@@ -1,5 +1,5 @@
 import { Level } from '../levels'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { FileDown, Plus, Save, ScrollText, ShieldCheck, Trash } from 'lucide-react'
 import type { BypassProfile } from '../../../shared/schemas'
 import type { LogLine } from '../../../shared/types'
@@ -13,8 +13,7 @@ import { BypassBadge } from '../components/status'
 import { slug } from '../format'
 import { useI18n, useT } from '../i18n'
 // zapret: begin
-import type { ZapretOverview } from '../../../shared/zapret'
-import { BypassExtra } from './bypass-extra/BypassExtra'
+import { BypassExtra, useZapretOverview } from './bypass-extra/BypassExtra'
 // zapret: end
 import { DependencyCard } from '../components/DependencyCard' // deps
 import { BypassAutoCard } from './bypass-auto/BypassAutoCard' // dashwarn
@@ -102,9 +101,9 @@ export function BypassPage(): ReactNode {
   const [batName, setBatName] = useState('roblox.bat')
   const b = status.bypass
   // zapret: begin
-  /** No Zapret yet: Settings points at the app's own copy and nothing was imported into it (from the Zapret section's status). */
-  const [noZapret, setNoZapret] = useState(false)
-  const onZapretOverview = useCallback((o: ZapretOverview) => setNoZapret(o.bundle.settingsPointsHere && o.bundle.record === null), [])
+  const { overview, reload } = useZapretOverview()
+  const noZapret = overview?.bundle.settingsPointsHere && overview.bundle.record === null
+  const [showReceipt, setShowReceipt] = useState(false)
   // zapret: end
 
   useEffect(() => {
@@ -201,7 +200,12 @@ export function BypassPage(): ReactNode {
             {t('bypass.page.noZapretText')}
           </Notice>
         )}
-        {noZapret && <DependencyCard id="zapret" place="bypass" /> /* deps */}
+        {(noZapret || showReceipt) && (
+          <DependencyCard id="zapret" onImported={async () => {
+            setShowReceipt(true)
+            await reload()
+          }} />
+        )}
         {status.helper.state === 'not-installed' && !info.safeMode && (
           <Notice tone="warn" title={t('bypass.page.noHelperTitle')}>
             {t('bypass.page.noHelperText')}
@@ -325,7 +329,7 @@ export function BypassPage(): ReactNode {
       </div>
       </Section>
       {/* zapret: begin */}
-      <Level min="advanced"><BypassExtra onOverview={onZapretOverview} /></Level>
+      <Level min="advanced"><BypassExtra overview={overview} reload={reload} /></Level>
       {/* zapret: end */}
     </Page>
   )

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { FolderOpen, PackageCheck, ShieldCheck } from 'lucide-react'
 import type { ImportPlan, VerifyReport, ZapretOverview } from '../../../../shared/zapret'
-import { invoke } from '../../api'
+import { errorMessage, invoke } from '../../api'
 import { useApp } from '../../state'
 import { useI18n } from '../../i18n'
 import { AsyncButton, Badge, Button, Card, CheckRow, Field, Notice } from '../../components/ui'
@@ -48,39 +48,14 @@ function PlanTable({ plan }: { plan: ImportPlan }): ReactNode {
 }
 
 export function ZapretFiles({ overview, reload }: { overview: ZapretOverview | null; reload: () => Promise<void> }): ReactNode {
-  const { run, info, status } = useApp()
+  const { run } = useApp()
   const { t, fmt } = useI18n()
-  const [source, setSource] = useState('')
-  const [plan, setPlan] = useState<ImportPlan | null>(null)
-  const [ticked, setTicked] = useState(false)
+  const [readyDir, setReadyDir] = useState<string>()
+  useReadyDownload('zapret', setReadyDir)
   const [verify, setVerify] = useState<VerifyReport | null>(null)
-  const [justImported, setJustImported] = useState<string | null>(null)
   const [showNotice, setShowNotice] = useState(false)
-
-  useEffect(() => {
-    if (overview && source === '') setSource(overview.bundle.defaultSourceDir)
-  }, [overview, source])
-
-  const check = useCallback(
-    async (dir: string): Promise<void> => {
-      setPlan(null)
-      setTicked(false)
-      const p = await run(t('bypass.files.checkRun'), () => invoke('zapret:planImport', dir.trim()))
-      if (p) setPlan(p)
-    },
-    [run, t]
-  )
-  // deps: a Zapret release the app downloaded and verified goes through this same check and confirm screen.
-  useReadyDownload('zapret', (dir) => {
-    setSource(dir)
-    void check(dir)
-  })
-
   const bundle = overview?.bundle ?? null
   const record = bundle?.record ?? null
-  const summary = plan ? summarizePlan(plan, t) : null
-  const bypassBusy = status.bypass.state === 'running' || status.bypass.state === 'starting' || status.bypass.state === 'stopping'
-
   return (
     <div className="stack">
       <Notice tone="info" title={t('bypass.files.readOnlyTitle')}>
@@ -160,102 +135,185 @@ export function ZapretFiles({ overview, reload }: { overview: ZapretOverview | n
       </Card>
 
       <Card title={record ? t('bypass.files.updateTitle') : t('bypass.files.importTitle')} icon={FolderOpen}>
+        <ZapretImport defaultDir={readyDir ?? bundle?.defaultSourceDir} reload={reload} />
+      </Card>
+    </div>
+  )
+}
+
+/** The wizard, download cards and manual folder picker share one review and confirmation flow. */
+export function ZapretImport({ downloadDir, defaultDir, reload }: { downloadDir?: string; defaultDir?: string; reload?: () => Promise<void> }): ReactNode {
+  const { run, info, status } = useApp()
+  const { t } = useI18n()
+  const [source, setSource] = useState('')
+  const [plan, setPlan] = useState<ImportPlan | null>(null)
+  const [ticked, setTicked] = useState(false)
+  const [justImported, setJustImported] = useState<string | null>(null)
+  const [failure, setFailure] = useState<string | null>(null)
+  const [working, setWorking] = useState(false)
+  const review = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (defaultDir) {
+      setSource(defaultDir)
+      setPlan(null)
+      setTicked(false)
+    }
+  }, [defaultDir])
+  useEffect(() => {
+    if (plan || failure || justImported) review.current?.scrollIntoView({ block: 'start' })
+  }, [plan, failure, justImported])
+
+  async function attempt(action: () => Promise<void>): Promise<void> {
+    setWorking(true)
+    setFailure(null)
+    try {
+      await action()
+    } catch (error) {
+      setFailure(errorMessage(error))
+    } finally {
+      setWorking(false)
+    }
+  }
+
+  const check = (dir: string): Promise<void> => attempt(async () => {
+    setPlan(null)
+    setTicked(false)
+    setJustImported(null)
+    const result = await invoke('zapret:planImport', dir.trim())
+    if (!result.files.length && !result.problems.length) {
+      setFailure(t('bypass.plan.cannot'))
+      return
+    }
+    setPlan(result)
+  })
+
+  const summary = plan ? summarizePlan(plan, t) : null
+  const bypassBusy = status.bypass.state === 'running' || status.bypass.state === 'starting' || status.bypass.state === 'stopping'
+
+  return (
+    <div className="stack" ref={review}>
+      {downloadDir !== undefined ? (
+        !justImported && (
+          <div className="stack">
+            {!plan && <p className="small" role="status">{t('deps.phase.readyZapret')} {t('deps.zapret.reviewHint')}</p>}
+            <div className="btn-row">
+              <AsyncButton variant="primary" icon={PackageCheck} disabled={working} onRun={() => check(downloadDir)}>
+                {t('deps.button.reviewImport')}
+              </AsyncButton>
+            </div>
+          </div>
+        )
+      ) : (
+        <Field label={t('bypass.files.folder')} htmlFor="zf-source" hint={t('bypass.files.folderHint')}>
+          <div className="btn-row">
+            <input
+              id="zf-source"
+              className="input"
+              style={{ flex: 1 }}
+              disabled={working}
+              value={source}
+              onChange={(e) => {
+                setSource(e.target.value)
+                setPlan(null)
+                setFailure(null)
+                setJustImported(null)
+              }}
+              spellCheck={false}
+            />
+            <AsyncButton
+              icon={FolderOpen}
+              disabled={working || info.safeMode}
+              title={info.safeMode ? t('bypass.files.browseSafe') : undefined}
+              onRun={() =>
+                run(t('bypass.files.browse'), async () => {
+                  const dir = await invoke('zapret:browseFolder')
+                  if (dir) {
+                    setSource(dir)
+                    await check(dir)
+                  }
+                })
+              }
+            >
+              {t('bypass.files.browse')}
+            </AsyncButton>
+            <AsyncButton variant="primary" disabled={working || source.trim() === ''} onRun={() => check(source)}>
+              {t('bypass.files.checkFolder')}
+            </AsyncButton>
+          </div>
+        </Field>
+      )}
+      {failure && <div role="alert"><Notice tone="danger" title={t('bypass.files.cannotImport')}>{failure}</Notice></div>}
+
+      {plan && summary && (
         <div className="stack">
-          <Field label={t('bypass.files.folder')} htmlFor="zf-source" hint={t('bypass.files.folderHint')}>
-            <div className="btn-row">
-              <input id="zf-source" className="input" style={{ flex: 1 }} value={source} onChange={(e) => setSource(e.target.value)} spellCheck={false} />
-              <AsyncButton
-                icon={FolderOpen}
-                disabled={info.safeMode}
-                title={info.safeMode ? t('bypass.files.browseSafe') : undefined}
-                onRun={() =>
-                  run(t('bypass.files.browse'), async () => {
-                    const dir = await invoke('zapret:browseFolder')
-                    if (dir) {
-                      setSource(dir)
-                      await check(dir)
-                    }
-                  })
-                }
-              >
-                {t('bypass.files.browse')}
-              </AsyncButton>
-              <AsyncButton variant="primary" disabled={source.trim() === ''} onRun={() => check(source)}>
-                {t('bypass.files.checkFolder')}
-              </AsyncButton>
-            </div>
-          </Field>
-
-          {plan && summary && (
-            <div className="stack">
-              {plan.problems.map((p) => (
-                <Notice key={p} tone="danger" title={t('bypass.files.cannotImport')}>
-                  {p}
-                </Notice>
-              ))}
-              {plan.files.length > 0 && (
-                <>
-                  <p className="muted" style={{ margin: 0 }}>
-                    {t('bypass.files.compare', { summary: summary.sentence })}
-                  </p>
-                  <PlanTable plan={plan} />
-                  {plan.skipped.length > 0 && (
-                    <p className="faint small" style={{ margin: 0 }}>
-                      {t('bypass.files.leftOut', { list: plan.skipped.map((s) => t('bypass.files.leftOutItem', { name: s.name, reason: s.reason })).join(', ') })}
-                    </p>
-                  )}
-                  {bypassBusy && (
-                    <Notice tone="warn" title={t('bypass.files.runningTitle')}>
-                      {t('bypass.files.runningText')}
-                    </Notice>
-                  )}
-                  <CheckRow
-                    label={t('bypass.files.tick')}
-                    desc={t('bypass.files.tickDesc')}
-                    checked={ticked}
-                    onChange={setTicked}
-                  />
-                  <div className="btn-row">
-                    <AsyncButton
-                      variant="primary"
-                      icon={PackageCheck}
-                      disabled={!canConfirmImport(plan, ticked) || bypassBusy}
-                      onRun={() =>
-                        run(t('bypass.files.importRun'), async () => {
-                          const r = await invoke('zapret:import', plan.sourceDir, confirmationOf(plan))
-                          setJustImported(r.changed ? t('bypass.files.copied', { count: r.record.files.length, next: r.next }) : r.next)
-                          setPlan(null)
-                          setTicked(false)
-                          await reload()
-                        })
-                      }
-                    >
-                      {t('bypass.files.confirm', { count: summary.toCopy })}
-                    </AsyncButton>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-
-          {justImported && (
-            <Notice tone="ok" title={t('bypass.files.finished')}>
-              {justImported}
+          {plan.problems.map((p) => (
+            <Notice key={p} tone="danger" title={t('bypass.files.cannotImport')}>
+              {p}
             </Notice>
-          )}
-          {justImported && (
-            <div className="btn-row">
-              <AsyncButton
-                disabled={info.safeMode}
-                title={info.safeMode ? t('bypass.files.helperSafe') : t('bypass.files.helperPrompt')}
-                onRun={() => run(t('bypass.files.helperRun'), () => invoke('helper:install'), t('bypass.files.helperDone'))}
-              >
-                {t('bypass.files.helperAgain')}
-              </AsyncButton>
-            </div>
+          ))}
+          {plan.files.length > 0 && (
+            <>
+              <p className="muted" style={{ margin: 0 }}>
+                {t('bypass.files.compare', { summary: summary.sentence })}
+              </p>
+              <div style={{ overflowX: 'auto' }}><PlanTable plan={plan} /></div>
+              {plan.skipped.length > 0 && (
+                <p className="faint small" style={{ margin: 0 }}>
+                  {t('bypass.files.leftOut', { list: plan.skipped.map((s) => t('bypass.files.leftOutItem', { name: s.name, reason: s.reason })).join(', ') })}
+                </p>
+              )}
+              {bypassBusy && (
+                <Notice tone="warn" title={t('bypass.files.runningTitle')}>
+                  {t('bypass.files.runningText')}
+                </Notice>
+              )}
+              <CheckRow
+                label={t(downloadDir ? 'deps.zapret.confirmFiles' : 'bypass.files.tick')}
+                desc={t('bypass.files.tickDesc')}
+                disabled={working}
+                checked={ticked}
+                onChange={setTicked}
+              />
+              <div className="btn-row">
+                <AsyncButton
+                  variant="primary"
+                  icon={PackageCheck}
+                  disabled={working || !canConfirmImport(plan, ticked) || bypassBusy}
+                  onRun={() =>
+                    attempt(async () => {
+                      const r = await invoke('zapret:import', plan.sourceDir, confirmationOf(plan))
+                      setJustImported(r.changed ? t('bypass.files.copied', { count: r.record.files.length, next: r.next }) : r.next)
+                      setPlan(null)
+                      setTicked(false)
+                      await reload?.()
+                    })
+                  }
+                >
+                  {t('bypass.files.confirm', { count: summary.toCopy })}
+                </AsyncButton>
+              </div>
+            </>
           )}
         </div>
-      </Card>
+      )}
+
+      {justImported && (
+        <Notice tone="ok" title={t('bypass.files.finished')}>
+          {justImported}
+        </Notice>
+      )}
+      {justImported && (
+        <div className="btn-row">
+          <AsyncButton
+            disabled={info.safeMode}
+            title={info.safeMode ? t('bypass.files.helperSafe') : t('bypass.files.helperPrompt')}
+            onRun={() => run(t('bypass.files.helperRun'), () => invoke('helper:install'), t('bypass.files.helperDone'))}
+          >
+            {t('bypass.files.helperAgain')}
+          </AsyncButton>
+        </div>
+      )}
     </div>
   )
 }

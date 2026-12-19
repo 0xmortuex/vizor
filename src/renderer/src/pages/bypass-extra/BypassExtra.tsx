@@ -25,25 +25,26 @@ function around(text: string, node: ReactNode): ReactNode {
   )
 }
 
-/** The self-contained Zapret sections of the Bypass page (own folder, hostlists, sign-in start, other starters). */
-export function BypassExtra({ onOverview }: { onOverview?: (o: ZapretOverview) => void } = {}): ReactNode {
+export function useZapretOverview() {
   const { run } = useApp()
   const t = useT()
-  const [section, setSection] = useState<Section>('files')
   const [overview, setOverview] = useState<ZapretOverview | null>(null)
 
   const reload = useCallback(async (): Promise<void> => {
     const o = await run(t('bypass.extra.readStatus'), () => invoke('zapret:overview'))
-    if (o) {
-      setOverview(o)
-      onOverview?.(o)
-    }
-  }, [run, onOverview, t])
+    if (o) setOverview(o)
+  }, [run, t])
 
   useEffect(() => {
     void reload()
   }, [reload])
 
+  return { overview, reload }
+}
+
+export function BypassExtra({ overview, reload }: ReturnType<typeof useZapretOverview>): ReactNode {
+  const t = useT()
+  const [section, setSection] = useState<Section>('files')
   return (
     <LytSection title={t('bypass.extra.title')} sub={t('pplay.bypass.sec.zapretSub')}>
       {/* pplay: the longer introduction behind More */}

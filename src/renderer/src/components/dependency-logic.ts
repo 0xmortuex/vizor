@@ -4,10 +4,7 @@ import type { I18n, Translate } from '../../../shared/i18n'
 
 export type CardAction = 'download' | 'retry' | 'cancel' | 'runInstaller' | 'recheck' | 'reviewImport' | 'openPage' | 'openSettings'
 
-/** Where the card is mounted: on the Bypass page the Zapret import is right below it; elsewhere the card sends you there. */
-export type CardPlace = 'bypass' | 'elsewhere'
-
-export function cardActions(dep: Dep, s: DepStatus, place: CardPlace): CardAction[] {
+export function cardActions(dep: Dep, s: DepStatus): CardAction[] {
   if (dep.kind !== 'download') return dep.kind === 'open-page' ? ['openPage'] : ['openSettings']
   switch (s.phase) {
     case 'idle':
@@ -21,7 +18,7 @@ export function cardActions(dep: Dep, s: DepStatus, place: CardPlace): CardActio
     case 'installing':
       return []
     case 'ready':
-      if (dep.id === 'zapret') return place === 'bypass' ? [] : ['reviewImport']
+      if (dep.id === 'zapret') return ['reviewImport']
       return dep.installer ? ['runInstaller'] : []
     case 'reboot-needed':
       return ['recheck']
@@ -30,10 +27,10 @@ export function cardActions(dep: Dep, s: DepStatus, place: CardPlace): CardActio
   }
 }
 
-export type PhaseKey = `deps.phase.${'downloading' | 'verifying' | 'extracting' | 'installing' | 'readyZapretHere' | 'readyZapretElsewhere' | 'readyVbcable' | 'rebootNeeded'}`
+export type PhaseKey = `deps.phase.${'downloading' | 'verifying' | 'extracting' | 'installing' | 'readyZapret' | 'readyVbcable' | 'rebootNeeded'}`
 
 /** The sentence under the title for the phase, or null when the phase has none. */
-export function phaseText(dep: Dep, s: DepStatus, place: CardPlace): PhaseKey | null {
+export function phaseText(dep: Dep, s: DepStatus): PhaseKey | null {
   switch (s.phase) {
     case 'downloading':
       return 'deps.phase.downloading'
@@ -44,7 +41,7 @@ export function phaseText(dep: Dep, s: DepStatus, place: CardPlace): PhaseKey | 
     case 'installing':
       return 'deps.phase.installing'
     case 'ready':
-      if (dep.id === 'zapret') return place === 'bypass' ? 'deps.phase.readyZapretHere' : 'deps.phase.readyZapretElsewhere'
+      if (dep.id === 'zapret') return 'deps.phase.readyZapret'
       return 'deps.phase.readyVbcable'
     case 'reboot-needed':
       return 'deps.phase.rebootNeeded'
