@@ -5,6 +5,20 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
+## 4.4.40 - 2026-12-20
+
+### Updates
+
+- The taskbar battery bar no longer reopens as Vizor quits, so it won't block the next update.
+- A small progress window shows the installation in English or Turkish. The installer skips a second copy of the app files to save time.
+
+### Admin helper
+
+- If Vizor asks you to set up the helper again, go to Settings › General › Admin helper › Set up again. This now works in Basic mode even when the helper is connected.
+- The next request uses the new settings without restarting Vizor. Stop any running bypass before setup.
+
+Choose **Restart to install**. If your current version gets stuck, turn off taskbar battery levels, quit Vizor from the tray and run **Vizor-Setup-4.4.40.exe** (64-bit Windows 11). You can turn the levels back on after updating. The installer is unsigned, so Windows may show a SmartScreen warning.
+
 ## 4.4.0 - 2026-12-17
 
 A big update: one bypass for Roblox and Discord, crash and lag finders, game save backups, and a safer admin helper.

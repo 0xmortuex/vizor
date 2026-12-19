@@ -4,6 +4,20 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
+## 4.4.40 - 2026-12-20
+
+### Güncellemeler
+
+- Vizor kapanırken görev çubuğundaki pil göstergesi artık yeniden açılıp güncellemeyi engellemiyor.
+- Kurulumun ilerleyişini küçük bir pencerede Türkçe veya İngilizce takip edebilirsiniz. Kurulum süresini kısaltmak için uygulama dosyaları artık ikinci kez kopyalanmıyor.
+
+### Yönetici yardımcısı
+
+- Vizor yardımcının yeniden kurulmasını isterse Ayarlar › Genel › Yönetici yardımcısı › Yeniden kur yolunu izleyin. Yardımcı bağlıyken de bu seçenek artık Temel modda görünüyor.
+- Yeni ayarlar, Vizor'u yeniden başlatmadan bir sonraki istekte kullanılır. Kurulumdan önce çalışan bir bypass varsa durdurun.
+
+**Kurmak için yeniden başlat** seçeneğine tıklayın. Mevcut sürümünüz takılırsa görev çubuğundaki pil göstergesini kapatın, sistem tepsisinden Vizor'dan çıkın ve **Vizor-Setup-4.4.40.exe** dosyasını çalıştırın (64 bit Windows 11). Güncellemeden sonra göstergeyi tekrar açabilirsiniz. Kurulum dosyası imzasız olduğu için Windows SmartScreen uyarı verebilir.
+
 ## 4.4.0 - 2026-12-17
 
 Büyük bir güncelleme: Roblox ve Discord için tek bypass, çökme ve gecikme bulucular, oyun kaydı yedekleri ve daha güvenli bir yönetici yardımcısı.
