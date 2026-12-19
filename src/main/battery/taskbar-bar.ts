@@ -51,12 +51,14 @@ export class TaskbarBar {
   private ready = false
   private light = false
   private timer: unknown = null
+  private stopped = false
   private lastFailure: string | null = null
 
   constructor(private readonly d: TaskbarBarDeps) {}
 
   /** What to show now. An empty list or `enabled: false` hides the bar and stops its timer. */
   update(items: TaskbarItem[], enabled: boolean): void {
+    if (this.stopped) return
     this.items = items
     this.enabled = enabled
     if (!this.wanted()) {
@@ -70,7 +72,9 @@ export class TaskbarBar {
     this.timer ??= this.d.scheduler.setInterval(() => this.tick(), BAR_TICK_MS)
   }
 
+  /** For good (the app is quitting): a window made after this would keep the app from ending. */
   stop(): void {
+    this.stopped = true
     if (this.timer !== null) this.d.scheduler.clearInterval(this.timer)
     this.timer = null
     if (this.win && !this.win.isDestroyed()) this.win.destroy()

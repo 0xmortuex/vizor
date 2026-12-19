@@ -1,0 +1,161 @@
+# Bar A: the small window an in-app update shows while it installs (docs/DESIGN.md colours of Warm Stone).
+# electron-builder includes this file by its name. The app starts the installer with "--updated /S": an update is
+# made visible here, so it also works when an older Vizor starts it. A first install keeps the normal wizard.
+
+!macro customInit
+  ${if} ${isUpdated}
+    SetSilent normal
+  ${endIf}
+!macroend
+
+# electron-builder's own check, unchanged; this is the one hook between its extract macro and the use of it.
+!macro customCheckAppRunning
+  !insertmacro IS_POWERSHELL_AVAILABLE
+  !insertmacro _CHECK_APP_RUNNING
+  !include "${BUILD_RESOURCES_DIR}\installer-extract.nsh"
+!macroend
+
+!macro vzScale OUT PX
+  IntOp ${OUT} ${PX} * $vzDpi
+  IntOp ${OUT} ${OUT} / 96
+!macroend
+
+# $vzItem to x, y, w, h (in 96 dpi pixels)
+!macro vzPlace X Y W H
+  !insertmacro vzScale $R1 ${X}
+  !insertmacro vzScale $R2 ${Y}
+  !insertmacro vzScale $R3 ${W}
+  !insertmacro vzScale $R4 ${H}
+  System::Call 'user32::SetWindowPos(p $vzItem, p 0, i R1, i R2, i R3, i R4, i 0x0054)'
+!macroend
+
+!macro vzText TEXT SIZE WEIGHT COLOR
+  CreateFont $R5 "Segoe UI" ${SIZE} ${WEIGHT}
+  SendMessage $vzItem ${WM_SETFONT} $R5 1
+  SendMessage $vzItem ${WM_SETTEXT} 0 "STR:${TEXT}"
+  SetCtlColors $vzItem ${COLOR} 3D3933
+!macroend
+
+!macro vzHide ID
+  GetDlgItem $vzItem $HWNDPARENT ${ID}
+  ShowWindow $vzItem ${SW_HIDE}
+!macroend
+
+# Runs where the wizard's pages are declared, just before the install page.
+!macro customPageAfterChangeDir
+  Var /GLOBAL vzDpi
+  Var /GLOBAL vzPage
+  Var /GLOBAL vzItem
+
+  Function vizorUpdateShow
+    ${ifNot} ${isUpdated}
+      Return
+    ${endIf}
+    System::Call 'user32::GetDC(p 0) p .R0'
+    System::Call 'gdi32::GetDeviceCaps(p R0, i 88) i .s'
+    Pop $vzDpi
+    System::Call 'user32::ReleaseDC(p 0, p R0)'
+
+    # English, or Turkish on a Turkish Windows
+    StrCpy $R6 "Updating Vizor"
+    StrCpy $R7 "Vizor opens by itself when this is done."
+    StrCpy $R8 "Installing version ${VERSION}"
+    ${if} $LANGUAGE == 1055
+      StrCpy $R6 "Vizor güncelleniyor"
+      StrCpy $R7 "İşlem bitince Vizor kendiliğinden açılır."
+      StrCpy $R8 "Sürüm ${VERSION} yükleniyor"
+    ${endIf}
+    SendMessage $HWNDPARENT ${WM_SETTEXT} 0 "STR:$R6"
+
+    # Every part of the wizard's frame goes; the title (1037) and the line below it (1038) are used again.
+    !insertmacro vzHide 1
+    !insertmacro vzHide 2
+    !insertmacro vzHide 3
+    !insertmacro vzHide 1028
+    !insertmacro vzHide 1034
+    !insertmacro vzHide 1035
+    !insertmacro vzHide 1036
+    !insertmacro vzHide 1039
+    !insertmacro vzHide 1045
+    !insertmacro vzHide 1046
+    !insertmacro vzHide 1256
+
+    # A window without a title bar, in the middle of the screen, with Windows 11's round corners
+    System::Call 'user32::SetWindowLong(p $HWNDPARENT, i -16, i 0x92080000)'
+    !insertmacro vzScale $R3 380
+    !insertmacro vzScale $R4 150
+    System::Call 'user32::GetSystemMetrics(i 0) i .R1'
+    System::Call 'user32::GetSystemMetrics(i 1) i .R2'
+    IntOp $R1 $R1 - $R3
+    IntOp $R1 $R1 / 2
+    IntOp $R2 $R2 - $R4
+    IntOp $R2 $R2 / 2
+    System::Call 'user32::SetWindowPos(p $HWNDPARENT, p 0, i R1, i R2, i R3, i R4, i 0x0064)'
+    System::Call 'dwmapi::DwmSetWindowAttribute(p $HWNDPARENT, i 33, *i 2, i 4)'
+    SetCtlColors $HWNDPARENT FAF7F0 3D3933
+
+    GetDlgItem $vzItem $HWNDPARENT 1037
+    !insertmacro vzPlace 80 22 280 26
+    !insertmacro vzText $R6 12 600 FAF7F0
+    GetDlgItem $vzItem $HWNDPARENT 1038
+    !insertmacro vzPlace 80 48 280 20
+    !insertmacro vzText $R7 9 400 D3CBBD
+
+    # The installer's own icon (the Visor V)
+    !insertmacro vzScale $R3 44
+    System::Call 'kernel32::GetModuleHandle(p 0) p .R0'
+    System::Call 'user32::LoadImage(p R0, p 103, i 1, i R3, i R3, i 0) p .R5'
+    System::Call 'user32::CreateWindowEx(i 0, t "STATIC", t "", i 0x50000003, i 0, i 0, i R3, i R3, p $HWNDPARENT, p 0, p R0, p 0) p .s'
+    Pop $vzItem
+    SetCtlColors $vzItem FAF7F0 3D3933
+    SendMessage $vzItem 0x0170 $R5 0
+    !insertmacro vzPlace 20 22 44 44
+
+    # The install page: its real progress bar and one line of text
+    FindWindow $vzPage "#32770" "" $HWNDPARENT
+    SetCtlColors $vzPage FAF7F0 3D3933
+    StrCpy $vzItem $vzPage
+    !insertmacro vzPlace 20 84 340 50
+    GetDlgItem $vzItem $vzPage 1016
+    ShowWindow $vzItem ${SW_HIDE}
+    GetDlgItem $vzItem $vzPage 1027
+    ShowWindow $vzItem ${SW_HIDE}
+    GetDlgItem $vzItem $vzPage 1004
+    System::Call 'uxtheme::SetWindowTheme(p $vzItem, w " ", w " ")'
+    System::Call 'user32::SetWindowLong(p $vzItem, i -16, i 0x50000001)'
+    System::Call 'user32::SetWindowLong(p $vzItem, i -20, i 0)'
+    SendMessage $vzItem 0x0409 0 0x00A2CAE1
+    SendMessage $vzItem 0x2001 0 0x004B545A
+    !insertmacro vzPlace 0 0 340 8
+    GetDlgItem $vzItem $vzPage 1006
+    !insertmacro vzPlace 0 18 340 20
+    !insertmacro vzText $R8 9 400 D3CBBD
+    System::Call 'user32::RedrawWindow(p $HWNDPARENT, p 0, p 0, i 0x0185)'
+  FunctionEnd
+  !define MUI_PAGE_CUSTOMFUNCTION_SHOW vizorUpdateShow
+!macroend
+
+# The wizard's last page as electron-builder makes it; an update starts Vizor and closes instead of showing it.
+!macro customFinishPage
+  Function StartApp
+    ${if} ${isUpdated}
+      StrCpy $1 "--updated"
+    ${else}
+      StrCpy $1 ""
+    ${endif}
+    ${StdUtils.ExecShellAsUser} $0 "$launchLink" "open" "$1"
+  FunctionEnd
+
+  Function vizorFinishPre
+    ${if} ${isUpdated}
+      HideWindow
+      Call StartApp
+      !insertmacro quitSuccess
+    ${endIf}
+  FunctionEnd
+
+  !define MUI_PAGE_CUSTOMFUNCTION_PRE vizorFinishPre
+  !define MUI_FINISHPAGE_RUN
+  !define MUI_FINISHPAGE_RUN_FUNCTION "StartApp"
+  !insertmacro MUI_PAGE_FINISH
+!macroend

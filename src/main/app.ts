@@ -4910,6 +4910,7 @@ export async function startApp(): Promise<void> {
         dialog.showMessageBoxSync({ type: 'warning', title: APP_NAME, message: t('main.quit.notUndone'), detail: problems.join('\n') })
       }
       cleanedUp = true
+      batteryBar?.stop() // battery: its timer would make the window again while the windows close, and the app would never end
       app.quit()
     })
   })

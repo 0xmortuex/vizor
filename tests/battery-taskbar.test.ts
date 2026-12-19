@@ -227,4 +227,13 @@ describe('The battery bar on the taskbar', () => {
     expect(r.win.destroyed).toBe(true)
     expect(r.timers.running).toBe(false)
   })
+
+  it('makes no window after it is stopped, even when new levels arrive (the app could not quit)', () => {
+    const r = rig()
+    r.bar.update([headset], true)
+    r.bar.stop()
+    r.bar.update([headset, mouse], true)
+    expect(r.win.made).toBe(1)
+    expect(r.timers.running).toBe(false)
+  })
 })
