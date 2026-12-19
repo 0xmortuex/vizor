@@ -272,6 +272,7 @@ export const main = {
 
   // helper/
   'helper.closed': 'helper connection is closed',
+  'helper.stopBypass': 'Stop the bypass, then set up the admin helper again.',
   'helper.closedNow': 'helper connection closed',
   'helper.noAnswer': 'helper did not answer "{command}" in time',
   'helper.timeout':

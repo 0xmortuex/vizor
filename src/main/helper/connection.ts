@@ -91,6 +91,7 @@ export function describeHelperTimeout(
 export class HelperConnection extends EventEmitter<{ status: []; event: [HelperEvent] }> {
   private client: HelperClient | null = null
   private pending: Promise<HelperClient> | null = null
+  private retiring: Promise<void> | null = null
   private listener: HelperListener | null = null
   private _status: HelperStatus
 
@@ -119,6 +120,7 @@ export class HelperConnection extends EventEmitter<{ status: []; event: [HelperE
     if (this.deps.safeMode || this.isConnected() || this.pending) return
     const installed = await this.deps.isInstalled()
     const problem = installed ? (this.deps.installProblem?.() ?? (await this.dataDirProblem())) : null // rename
+    if (this.isConnected() || this.pending) return
     if (problem) return this.set({ state: 'error', message: problem }) // rename
     this.set({ state: installed ? 'installed' : 'not-installed', message: null })
   }
@@ -131,6 +133,35 @@ export class HelperConnection extends EventEmitter<{ status: []; event: [HelperE
     return problem
   }
   // rename: end
+
+  /** Registration changes the next launch only. A bypass may have started during the UAC prompt. */
+  async reloadAfterSetup(bypassBusy: () => boolean): Promise<void> {
+    if (this.pending) await this.pending.catch(() => undefined)
+    if (bypassBusy()) throw new Error(t('main.helper.stopBypass'))
+    if (this.client) {
+      const previous = this.client
+      this.client = null
+      previous.close()
+      this.retiring = this.waitForTaskExit()
+      this.set({ state: 'installed', message: null, elevated: null, presentMon: null })
+      await this.retiring
+      this.retiring = null
+    }
+    await this.refresh()
+  }
+
+  /** Task Scheduler ignores a new launch while the previous instance is exiting. */
+  private async waitForTaskExit(): Promise<void> {
+    if (!this.deps.taskState) return
+    try {
+      for (let attempt = 0; attempt < 4; attempt++) {
+        if ((await this.deps.taskState()).state !== 'Running') return
+        await new Promise((resolve) => setTimeout(resolve, 150))
+      }
+    } catch (err) {
+      this.deps.log?.(`Could not check helper exit: ${String(err)}`)
+    }
+  }
 
   /** Connected client, starting the helper if needed. */
   ensure(): Promise<HelperClient> {
@@ -145,6 +176,7 @@ export class HelperConnection extends EventEmitter<{ status: []; event: [HelperE
   }
 
   private async start(): Promise<HelperClient> {
+    if (this.retiring) await this.retiring
     const log = this.deps.log ?? ((): void => undefined)
     if (!(await this.deps.isInstalled())) {
       this.set({ state: 'not-installed', message: null })
@@ -194,7 +226,8 @@ export class HelperConnection extends EventEmitter<{ status: []; event: [HelperE
       this.client = client
       client.on('event', (e) => this.emit('event', e))
       client.on('close', () => {
-        if (this.client === client) this.client = null
+        if (this.client !== client) return
+        this.client = null
         log('helper connection closed')
         this.set({ state: 'installed', message: t('main.helper.stopped'), elevated: null })
       })

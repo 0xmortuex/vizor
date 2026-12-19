@@ -256,6 +256,7 @@ export const main = {
   'unhandled.message': 'Bir arka plan görevi başarısız oldu ve onu bekleyen yoktu: {reason}',
 
   'helper.closed': 'yardımcı bağlantısı kapalı',
+  'helper.stopBypass': 'Bypass’ı durdurup yönetici yardımcısını yeniden kurun.',
   'helper.closedNow': 'yardımcı bağlantısı kapandı',
   'helper.noAnswer': 'yardımcı "{command}" komutuna zamanında yanıt vermedi',
   'helper.timeout':

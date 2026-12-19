@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { hotkeyConflict, normalizeZapretDir, zapretDirProblem } from '../src/renderer/src/pages/settings-logic'
+import { helperBasicActions, hotkeyConflict, normalizeZapretDir, zapretDirProblem } from '../src/renderer/src/pages/settings-logic'
 import { settingsSchema } from '../src/shared/schemas'
 import { legacyDefaultData } from './legacy-data'
 import { i18nFor } from '../src/shared/i18n'
 
 const { t } = i18nFor('en')
+
+it('offers helper repair in Basic before and after connection, except during startup or safe mode', () => {
+  expect(helperBasicActions('installed')).toContain('install')
+  expect(helperBasicActions('connected')).toEqual(['install'])
+  expect(helperBasicActions('starting')).toEqual([])
+  expect(helperBasicActions('safe-mode')).toEqual([])
+})
 
 describe('zapretDirProblem', () => {
   it('accepts drive paths, paths with spaces and non-Latin letters, and network shares', () => {

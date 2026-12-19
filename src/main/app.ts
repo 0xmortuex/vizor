@@ -2248,25 +2248,27 @@ export async function startApp(): Promise<void> {
   const zapretFixtureFile = safeMode ? (process.env['VIZOR_ZAPRET_FIXTURE'] ?? null) : null
   const zapretFixture = zapretFixtureFile ? loadZapretFixture(zapretFixtureFile) : null
   const zapretExtra = new ExtraStore(path.join(dataDir, BYPASS_EXTRA_FILE)) // deps: also read by the download card
+  const bypassBusy = (): boolean => ['running', 'starting', 'stopping'].includes(bypass.status.state)
+  const setUpHelper = async (): Promise<void> => {
+    if (safeMode) throw new Error(t('main.safe.helperSetup'))
+    if (bypassBusy()) throw new Error(t('main.helper.stopBypass'))
+    await installHelper(helperInstallContext())
+    await helper.reloadAfterSetup(bypassBusy)
+  }
   const zapret = new ZapretService({
     dataDir,
     extra: zapretExtra,
     settingsZapretDir: () => store.get().settings.zapretDir,
     setSettingsZapretDir: (dir) => void commit(store.update((d) => applySettingsPatch(d, { zapretDir: dir }))),
     profiles: () => store.get().bypassProfiles,
-    bypassBusy: () => ['running', 'starting', 'stopping'].includes(bypass.status.state),
+    bypassBusy,
     defaultSourceDir: '',
     run: zapretFixture ? fixtureRunner(zapretFixture) : (file, args) => runFile(file, args),
     probe: zapretFixture ? fixtureProbe(zapretFixture) : realLegacyProbe(),
     helperRequest: (cmd) => helper.request(cmd),
     helperTask: {
       installed: async () => !safeMode && (await isHelperTaskInstalled()),
-      repin: async () => {
-        await installHelper(helperInstallContext())
-        // A running helper keeps the arguments it was started with; the next request starts one with the new pin.
-        helper.disconnect()
-        await helper.refresh()
-      }
+      repin: setUpHelper
     },
     goodbyeDpiPids: async () =>
       zapretFixture
@@ -4361,11 +4363,7 @@ export async function startApp(): Promise<void> {
     'bypass:start': (id) => bypass.start(id),
     'bypass:stop': () => bypass.stop(),
     'bypass:logs': () => bypass.logs(),
-    'helper:install': async () => {
-      if (safeMode) throw new Error(t('main.safe.helperSetup'))
-      await installHelper(helperInstallContext())
-      await helper.refresh()
-    },
+    'helper:install': setUpHelper,
     'helper:uninstall': async () => {
       if (safeMode) throw new Error(t('main.safe.helperRemoval'))
       if (bypass.status.state === 'running') await bypass.stop()

@@ -35,7 +35,7 @@ export function hotkeyConflict(settings: Pick<Settings, 'overlay' | 'gamma' | 'c
   return null
 }
 
-/** What the admin helper card offers in Basic: set it up, start it, or nothing (it runs, is starting, or safe mode). */
+/** Basic must offer setup even when the running helper has outdated launch arguments. */
 export type HelperAction = 'install' | 'connect'
 
 /** The buttons Basic shows for a helper state, the main one first. Advanced shows every helper button instead. */
@@ -44,11 +44,11 @@ export function helperBasicActions(state: HelperState): readonly HelperAction[] 
     case 'not-installed':
       return ['install']
     case 'installed':
-      return ['connect']
     case 'error':
       return ['connect', 'install']
-    case 'starting':
     case 'connected':
+      return ['install']
+    case 'starting':
     case 'safe-mode':
       return []
   }

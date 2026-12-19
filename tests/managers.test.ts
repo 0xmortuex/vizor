@@ -124,7 +124,7 @@ function connection(opts: {
     listen: async (pipe: string, token: string): Promise<HelperListener> => {
       calls.push(`listen ${pipe.length > 0 ? 'pipe' : ''} ${token.length}`)
       return {
-        helper: opts.helper ?? (opts.neverConnects ? new Promise<HelperClient>(() => undefined) : Promise.resolve(client as unknown as HelperClient)),
+        helper: opts.helper ?? (opts.neverConnects ? new Promise<HelperClient>(() => undefined) : Promise.resolve((client.open ? client : new FakeClient(opts.elevated ?? true)) as unknown as HelperClient)),
         close: async () => {
           calls.push('closeListener')
         }
@@ -145,6 +145,34 @@ function connection(opts: {
 }
 
 describe('HelperConnection', () => {
+  it('retires the old helper after setup and starts the updated task on demand', async () => {
+    let running = true
+    const { c, calls, client } = connection({
+      installed: true,
+      taskState: async () => ({ state: running ? 'Running' : 'Ready', lastResult: 0, priority: 4 })
+    })
+    const original = await c.ensure()
+    const reload = c.reloadAfterSetup(() => false)
+    expect(client.open).toBe(false)
+    expect(c.status.state).toBe('installed')
+    const next = c.ensure()
+    expect(calls.filter((x) => x === 'runTask')).toHaveLength(1)
+    running = false
+    await reload
+    expect(await next).not.toBe(original)
+    client.close() // delayed close from the previous session
+    expect(c.status.state).toBe('connected')
+    expect(calls.filter((x) => x === 'runTask')).toHaveLength(2)
+  })
+
+  it('keeps the helper alive if a bypass started during setup', async () => {
+    const { c, client } = connection({ installed: true })
+    await c.ensure()
+    await expect(c.reloadAfterSetup(() => true)).rejects.toThrow(/Stop the bypass/)
+    expect(client.open).toBe(true)
+    expect(c.status.state).toBe('connected')
+  })
+
   it('safe mode never starts anything', async () => {
     const { c, calls } = connection({ installed: true, safeMode: true })
     expect(c.status.state).toBe('safe-mode')
