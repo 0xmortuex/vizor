@@ -107,6 +107,21 @@ describe('start and exit', () => {
 })
 
 describe('putting it back', () => {
+  it('a rate that could not be put back does not block the next game, and the original rate comes back', () => {
+    const { svc, backend } = make()
+    svc.setGameHz('cs2', 144)
+    svc.setGameHz('roblox', 120)
+    svc.gameStarted(cs2)
+    backend.failRead = new Error('driver gone')
+    expect(svc.gameExited(cs2)).toHaveLength(1)
+    backend.failRead = null
+    backend.mode = { ...backend.mode, refreshHz: 144 }
+    expect(svc.gameStarted(roblox)).toBeNull()
+    expect(backend.mode.refreshHz).toBe(120)
+    expect(svc.gameExited(roblox)).toEqual([])
+    expect(backend.mode.refreshHz).toBe(60)
+  })
+
   it('quitting restores a change a game still holds', () => {
     const { svc, backend } = make()
     svc.setGameHz('cs2', 144)

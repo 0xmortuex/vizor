@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Eye, ListChecks, Plus, Rocket, Search, Undo2, X } from 'lucide-react'
 import type { BoostConfig, GameProfile } from '../../../shared/schemas'
 import type { BoostPlan, ProcessGroup } from '../../../shared/types'
-import { invoke, on } from '../api'
+import { invoke, on, restoreBoost } from '../api'
 import { useApp } from '../state'
 import { useT } from '../i18n'
 import { AsyncButton, Badge, Button, Card, Modal, Notice, Segmented, Spinner, Switch } from '../components/ui'
@@ -330,7 +330,7 @@ export function BoostPage(): ReactNode {
                 <PlanView plan={plan} />
                 <div className="btn-row">
                   {active ? (
-                    <AsyncButton icon={Undo2} onRun={() => run(t('boost.preview.restoreRun'), () => invoke('boost:restore'), t('boost.preview.restoreDone'))}>
+                    <AsyncButton icon={Undo2} onRun={() => run(t('boost.preview.restoreRun'), restoreBoost, t('boost.preview.restoreDone'))}>
                       {t('boost.preview.restoreNow')}
                     </AsyncButton>
                   ) : (
@@ -362,7 +362,7 @@ export function BoostPage(): ReactNode {
                   {t('boost.preview.intro')}
                 </p>
                 {active && (
-                  <AsyncButton icon={Undo2} onRun={() => run(t('boost.preview.restoreRun'), () => invoke('boost:restore'), t('boost.preview.restoreDone'))}>
+                  <AsyncButton icon={Undo2} onRun={() => run(t('boost.preview.restoreRun'), restoreBoost, t('boost.preview.restoreDone'))}>
                     {t('boost.preview.restoreNow')}
                   </AsyncButton>
                 )}

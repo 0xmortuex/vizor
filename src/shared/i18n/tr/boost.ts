@@ -68,6 +68,7 @@ export const boost = {
   'preview.now': 'Şimdi önizle',
   'preview.restoreRun': 'Geri al',
   'preview.restoreDone': 'Hızlandırma geri alındı',
+  'preview.tryAgain': 'Yeniden dene',
   'preview.restoreNow': 'Şimdi geri al',
   'preview.applyRun': 'Hızlandırmayı uygula',
   'preview.applyDone': 'Hızlandırma uygulandı',

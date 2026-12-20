@@ -96,7 +96,7 @@ export function applyBypassAutoPatch(file: BypassAutoFile, patch: BypassAutoPatc
 }
 
 /** Why the switched-on start would not start the bypass right now (shown on the Bypass page). */
-export type BypassAutoWait = 'no-profile' | 'no-helper' | 'safe-mode'
+export type BypassAutoWait = 'no-profile' | 'no-helper' | 'no-zapret' | 'safe-mode'
 
 export interface BypassAutoState {
   enabled: boolean
@@ -111,8 +111,8 @@ export interface BypassAutoState {
   activeFor: BypassAutoTarget | null
   /** When the bypass stops if nothing reopens (ISO), while the grace period runs. */
   stopAt: string | null
-  /** The start-at-sign-in task: true / false, or null when it could not be read. */
-  atSignIn: boolean | null
+  /** The start-at-sign-in task: true / false, 'blocked' = registered but the helper refuses it, null = could not be read. */
+  atSignIn: boolean | 'blocked' | null
   /** Why changes are refused (bypass-auto.json could not be read), or null. */
   loadError: string | null
 }

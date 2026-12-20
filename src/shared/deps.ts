@@ -214,6 +214,7 @@ export const DEP_ERROR_CODES = [
   'quarantined',
   'cancelled',
   'disk',
+  'file',
   'install-cancelled',
   'install-failed',
   'still-missing'

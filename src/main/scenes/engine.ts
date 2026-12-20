@@ -63,8 +63,11 @@ export interface SceneBackend {
   check(step: SceneStep): Promise<string | null>
   /** The value now, in the words `wantedText` uses. Raises when it cannot be read. */
   read(step: SceneStep): Promise<string>
-  /** Make the change. Returns the facts needed to put exactly this step back. Raises when it fails. */
-  apply(step: SceneStep, who: { sceneId: string; sceneName: string }): Promise<Record<string, unknown>>
+  /**
+   * Make the change. Returns the facts needed to put exactly this step back; `save` gets them BEFORE the change,
+   * so a crash in between can still be put back. Raises when it fails.
+   */
+  apply(step: SceneStep, who: { sceneId: string; sceneName: string }, save: (token: Record<string, unknown>) => void): Promise<Record<string, unknown>>
   /** Put one step back from the facts `apply` returned. Raises when it cannot. */
   undo(kind: SceneStepKind, token: Record<string, unknown>): Promise<void>
 }
@@ -297,10 +300,12 @@ export class SceneEngine {
           reversible: 'yes',
           ref: { sceneId, kind: r.kind, step: r.step }
         })
-        const token = await this.d.backend.apply(r.step, { sceneId, sceneName: scene.name })
+        const entry = (token: Record<string, unknown>): ActiveStep => ({ kind: r.kind, before: r.current ?? 'unknown', after: r.wanted, token, journalId: jid })
+        const token = await this.d.backend.apply(r.step, { sceneId, sceneName: scene.name }, (k) =>
+          this.setActive({ sceneId, sceneName: scene.name, startedAt, forGameId, steps: [...applied, entry(k)] })
+        )
         this.d.recorder.applied(jid)
-        const entry: ActiveStep = { kind: r.kind, before: r.current ?? 'unknown', after: r.wanted, token, journalId: jid }
-        applied.push(entry)
+        applied.push(entry(token))
         this.setActive({ sceneId, sceneName: scene.name, startedAt, forGameId, steps: [...applied] })
         outcomes.push({ index: r.index, kind: r.kind, label: r.label, result: 'applied', reason: null })
         this.d.log(`scenes: ${scene.name}: ${r.sentence}`)

@@ -21,7 +21,7 @@ function tidy(s: CoachSubject, t: Translate): CoachSubject {
 }
 
 function CoachDialog({ subject, onClose }: { subject: CoachSubject; onClose: () => void }): ReactNode {
-  const { go } = useApp()
+  const { go, run } = useApp()
   const t = useT()
   const [status, setStatus] = useState<CoachStatus | null>(null)
   const [preview, setPreview] = useState<CoachPreview | null>(null)
@@ -87,7 +87,7 @@ function CoachDialog({ subject, onClose }: { subject: CoachSubject; onClose: () 
           {asking && (
             <Button
               onClick={() => {
-                void invoke('coach:cancel')
+                void run(t('insights.coach.ui.cancel'), () => invoke('coach:cancel'))
               }}
             >
               {t('insights.coach.ui.cancel')}

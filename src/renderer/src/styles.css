@@ -903,8 +903,14 @@ input[type='range'] {
   bottom: 20px;
   display: grid;
   gap: 10px;
-  z-index: 50;
+  z-index: 90; /* above the setup wizard (80), which covers the window */
   width: min(420px, calc(100vw - 40px));
+}
+
+/* The wizard's Back / Next buttons are at the bottom. */
+body:has(.wizard) .toasts {
+  bottom: auto;
+  top: 60px;
 }
 
 .toast {

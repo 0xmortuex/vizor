@@ -121,7 +121,7 @@ afterEach(() => {
   fs.rmSync(dir, { recursive: true, force: true })
 })
 
-function harness(over: { profiles?: string[]; helper?: HelperState; safeMode?: boolean; paths?: Record<number, string | null> } = {}) {
+function harness(over: { profiles?: string[]; zapret?: boolean; helper?: HelperState; safeMode?: boolean; paths?: Record<number, string | null> } = {}) {
   const clock = { now: 0 }
   const bypass = new FakeBypass()
   const notes: string[] = []
@@ -136,6 +136,7 @@ function harness(over: { profiles?: string[]; helper?: HelperState; safeMode?: b
       pathReads.push([...pids])
       return new Map(pids.map((p) => [p, over.paths?.[p] ?? null]))
     },
+    zapretReady: () => over.zapret ?? true,
     atSignIn: async () => false,
     notify: (kind, title) => notes.push(`${kind}: ${title}`),
     log: () => undefined,
@@ -280,7 +281,7 @@ describe('BypassAutoService', () => {
   })
 
   it('not set up (no default profile, no helper) or safe mode: waits quietly and starts nothing', async () => {
-    for (const over of [{ profiles: ['custom'] }, { helper: 'not-installed' as const }, { safeMode: true }]) {
+    for (const over of [{ profiles: ['custom'] }, { zapret: false }, { helper: 'not-installed' as const }, { safeMode: true }]) {
       const h = harness(over)
       await h.snap(0, ['RobloxPlayerBeta.exe'])
       await h.snap(10_000, ['RobloxPlayerBeta.exe'])

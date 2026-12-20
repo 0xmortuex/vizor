@@ -71,6 +71,7 @@ export const boost = {
   'preview.now': 'Preview now',
   'preview.restoreRun': 'Restore',
   'preview.restoreDone': 'Boost restored',
+  'preview.tryAgain': 'Try again',
   'preview.restoreNow': 'Restore now',
   'preview.applyRun': 'Apply boost',
   'preview.applyDone': 'Boost applied',

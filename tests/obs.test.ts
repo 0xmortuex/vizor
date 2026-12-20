@@ -420,7 +420,7 @@ describe('a game profile step', () => {
     const game = { id: 'cs2', name: 'CS2' }
     const plan = await backend.plan('obs', p, game)
     expect(plan).toMatchObject({ already: false, before: 'obs record off, scene Desktop', after: 'obs record on, scene Game' })
-    const token = await backend.apply('obs', p, game)
+    const token = await backend.apply('obs', p, game, () => undefined)
     expect(h.fake.recording).toBe(true)
     await backend.undo('obs', token, true)
     expect(h.fake.recording).toBe(false)

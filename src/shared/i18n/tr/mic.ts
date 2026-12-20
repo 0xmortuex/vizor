@@ -48,7 +48,7 @@ export const mic = {
   'run.enginePathSaved': 'Motor yolu kaydedildi',
 
   'notice.startingTitle': 'Motor başlatılıyor',
-  'notice.starting': 'Motor kendini açarken ilk başlatma birkaç saniye sürer.',
+  'notice.starting': 'Bu birkaç saniye sürer. Bir bilgisayardaki ilk başlatma, Windows dosyaları denetlerken birkaç dakika sürebilir.',
   'notice.restartingTitle': 'Motor durdu ve yeniden başlatılıyor',
   'notice.failedTitle': 'Mikrofon motoru çalışmıyor',
   'notice.failedDefault': 'Durdu ve yeniden başlatılamadı.',
@@ -207,11 +207,13 @@ export const mic = {
   'error.whyExitCode': 'çıkış kodu {code}',
   // micstart: begin
   'error.inputMissing': '"{device}" mikrofonu şu anda bağlı değil, bu yüzden mikrofon başlatılmadı. Cihazı takıp yeniden Başlat\'a basın ya da Ses sayfasında başka bir mikrofon seçin.',
+  'error.inputNone': 'Seçili bir mikrofon yok. Bir mikrofon takın ve Ses sayfasında seçin.',
   'error.outputMissing': '"{device}" gönderilecek yer cihazı şu anda yok, bu yüzden mikrofon başlatılmadı. Cihazı takıp yeniden Başlat\'a basın ya da Ses sayfasında başka bir cihaz seçin.',
   'missing.inputTitle': 'Mikrofonunuz bağlı değil',
   'missing.outputTitle': 'Gönderilecek yer cihazınız yok',
   'missing.input': 'Mikrofon başlatılmak istendiğinde "{device}" bulunamadı. Cihazı takıp yeniden Başlat\'a basın ya da burada başka bir mikrofon seçin. Sizin yerinize hiçbir şey değiştirilmez.',
   'missing.output': 'Mikrofon başlatılmak istendiğinde "{device}" bulunamadı. Cihazı takıp yeniden Başlat\'a basın ya da burada başka bir cihaz seçin. Sizin yerinize hiçbir şey değiştirilmez.',
+  'missing.none': 'Seçili bir mikrofon yok. Bir mikrofon takın, burada seçin ve Başlat\'a basın.',
   'missing.picked': 'Cihaz değiştirildi. Kullanmak için Başlat\'a basın.',
   // micstart: end
 

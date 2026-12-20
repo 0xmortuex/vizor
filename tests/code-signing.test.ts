@@ -239,6 +239,7 @@ describe('UpdatesService signing state', () => {
       },
       now: () => new Date('2026-12-06T12:00:00.000Z'),
       emit: (s) => emitted.push(s),
+      notInstalled: () => undefined,
       log: { info: (l) => logs.push(`info ${l}`), error: (l) => logs.push(`error ${l}`) },
       quit: () => undefined,
       readSigning

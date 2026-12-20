@@ -88,7 +88,7 @@ registerSearch([
   { kind: 'setting', id: 'gamma.hotkey', page: 'gamma', anchor: 'gamma.hotkey', title: 'gamma.hotkeyCard', crumbs: [], keywords: 'ui.kw.gammaHotkey', min: 'advanced' },
   { kind: 'setting', id: 'crosshair.perGame', page: 'crosshair', anchor: 'crosshair.perGame', title: 'crosshair.perGame.title', crumbs: [], keywords: 'ui.kw.crosshairGame', min: 'advanced' },
   { kind: 'setting', id: 'doctor.backup', page: 'doctor', anchor: 'doctor.backup', tab: 'backup', title: 'backup.search.title', crumbs: [], keywords: 'ui.kw.backup', min: 'advanced' }, // backup: the shared card; phealth: its own Doctor group
-  { kind: 'setting', id: 'doctor.diag', page: 'doctor', anchor: 'doctor.diag', tab: 'pc', title: 'doctor.diag.title', crumbs: [], keywords: 'ui.kw.diag', min: 'debug' }, // phealth: in the This PC group
+  { kind: 'setting', id: 'doctor.diag', page: 'doctor', anchor: 'doctor.diag', tab: 'pc', title: 'doctor.diag.title', crumbs: [], keywords: 'ui.kw.diag', min: 'advanced' }, // phealth: in the This PC group
   { kind: 'setting', id: 'network.addPing', page: 'network', anchor: 'network.addPing', tab: 'ping', title: 'network.ping.addTitle', crumbs: [], keywords: 'ui.kw.ping', min: 'advanced' },
   // the Audio page's tabs
   { kind: 'setting', id: 'audio.microphone', page: 'audio', audioTab: 'microphone', title: 'ui.search.tab.microphone', crumbs: [], keywords: 'ui.kw.mic', min: 'basic' },
@@ -103,7 +103,10 @@ registerSearch([
 registerSearch([
   { kind: 'feature', id: 'act.overlay', page: 'overlay', title: 'ui.search.act.overlay', crumbs: [], keywords: 'ui.kw.overlayAct', min: 'basic', action: (c) => c.run(c.t('shell.nav.overlay'), () => c.invoke('overlay:toggle')) },
   { kind: 'feature', id: 'act.crosshair', page: 'crosshair', title: 'ui.search.act.crosshair', crumbs: [], keywords: 'ui.kw.crosshairAct', min: 'basic', action: (c) => c.run(c.t('shell.nav.crosshair'), () => c.invoke('crosshair:toggle')) },
-  { kind: 'feature', id: 'act.restore', page: 'boost', title: 'ui.search.act.restore', crumbs: [], keywords: 'ui.kw.restore', min: 'basic', action: (c) => c.run(c.t('ui.search.act.restore'), () => c.invoke('boost:restore'), c.t('ui.search.act.restoreDone')) },
+  { kind: 'feature', id: 'act.restore', page: 'boost', title: 'ui.search.act.restore', crumbs: [], keywords: 'ui.kw.restore', min: 'basic', action: (c) => c.run(c.t('ui.search.act.restore'), async () => {
+    const r = await c.invoke('boost:restore')
+    if (r.errors.length > 0) throw new Error(r.errors.join('; '))
+  }, c.t('ui.search.act.restoreDone')) },
   { kind: 'feature', id: 'act.micStart', page: 'audio', title: 'ui.search.act.micStart', crumbs: [], keywords: 'ui.kw.micAct', min: 'basic', action: (c) => c.run(c.t('ui.search.act.micStart'), () => c.invoke('mic:start')) },
   { kind: 'feature', id: 'act.micStop', page: 'audio', title: 'ui.search.act.micStop', crumbs: [], keywords: 'ui.kw.micAct', min: 'basic', action: (c) => c.run(c.t('ui.search.act.micStop'), () => c.invoke('mic:stop')) },
   { kind: 'feature', id: 'act.doctor', page: 'doctor', title: 'ui.search.act.doctor', crumbs: [], keywords: 'ui.kw.doctorAct', min: 'basic', action: (c) => c.go('doctor') },

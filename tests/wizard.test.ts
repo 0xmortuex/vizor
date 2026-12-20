@@ -68,7 +68,7 @@ describe('steps', () => {
     s = nextStep(s) // language done
     s = skipStep(s) // look skipped
     s = goToStep(s, 'done') // the dots jump to the end
-    expect(wizardSummary(s)).toEqual([
+    expect(wizardSummary(s, { extras: false, games: false })).toEqual([
       { id: 'language', outcome: 'done' },
       { id: 'look', outcome: 'skipped' },
       { id: 'level', outcome: 'skipped' },
@@ -77,6 +77,14 @@ describe('steps', () => {
       { id: 'saves', outcome: 'skipped' },
       { id: 'startup', outcome: 'skipped' }
     ])
+  })
+
+  it('extras and games count as done only when something is there', () => {
+    let s = startWizard()
+    while (!isLastStep(s)) s = nextStep(s)
+    const outcome = (extras: boolean, games: boolean): string[] => wizardSummary(s, { extras, games }).flatMap((x) => (x.outcome === 'skipped' ? [x.id] : []))
+    expect(outcome(false, false)).toEqual(['requirements', 'games'])
+    expect(outcome(true, true)).toEqual([])
   })
 
   it('every step has a name in both languages', () => {

@@ -27,9 +27,38 @@ export function parsePowercfgList(text: string): PowerPlan[] {
   return plans
 }
 
+const isUltimate = (p: PowerPlan): boolean => p.guid === ULTIMATE_PERFORMANCE_GUID || p.ultimate === true || /^ultimate performance$/i.test(p.name.trim())
+
+/**
+ * The plans whose name is Windows' own "Ultimate Performance" text (powrprof.dll string 19), from
+ * `reg query ...\\PowerSchemes /s /v FriendlyName`. Copies have their own GUID and a translated name.
+ */
+export function parseUltimateGuids(text: string): string[] {
+  const guids: string[] = []
+  let guid: string | null = null
+  for (const line of text.split(/\r?\n/)) {
+    const key = /^HKEY_LOCAL_MACHINE\\.*\\([0-9a-f-]{36})\s*$/i.exec(line)
+    if (key) guid = (key[1] as string).toLowerCase()
+    else if (guid !== null && /powrprof\.dll,-19(,|\s*$)/i.test(line)) guids.push(guid)
+  }
+  return guids
+}
+
 export async function listPowerPlans(): Promise<PowerPlan[]> {
   const { stdout } = await runFile('powercfg.exe', ['/list'])
-  return parsePowercfgList(stdout)
+  const plans = parsePowercfgList(stdout)
+  if (!plans.some(isUltimate)) {
+    const schemes = await runFile('reg.exe', ['query', 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power\\User\\PowerSchemes', '/s', '/v', 'FriendlyName'])
+    const ultimate = parseUltimateGuids(schemes.stdout)
+    for (const p of plans) if (ultimate.includes(p.guid)) p.ultimate = true
+  }
+  // Only a plain English name survives powercfg's code page: Windows is asked for any other one.
+  const odd = plans.filter((p) => !/^[\x20-\x3e\x40-\x7e]+$/.test(p.name))
+  if (odd.length > 0) {
+    const { readPlanName } = await import('./plan-name')
+    for (const p of odd) p.name = readPlanName(p.guid)
+  }
+  return plans
 }
 
 export interface PlanChoiceResult {
@@ -45,7 +74,7 @@ export function choosePlan(plans: readonly PowerPlan[], choice: PowerPlanChoice)
     return high ? { plan: high, warning: null } : { plan: null, warning: t('boost.warn.noHigh') }
   }
   const ultimate =
-    plans.find((p) => p.guid === ULTIMATE_PERFORMANCE_GUID) ?? plans.find((p) => /^ultimate performance$/i.test(p.name.trim())) ?? null
+    plans.find((p) => p.guid === ULTIMATE_PERFORMANCE_GUID) ?? plans.find(isUltimate) ?? null
   if (ultimate) return { plan: ultimate, warning: null }
   if (high) return { plan: high, warning: t('boost.warn.noUltimate') }
   return { plan: null, warning: t('boost.warn.noPerformancePlan') }

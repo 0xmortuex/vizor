@@ -243,7 +243,7 @@ describe('service: crash recovery and the restore record', () => {
     expect(seenPendingBeforeChange).toBe(true)
   })
 
-  it('a restore that fails at exit is kept and retried at the next start; if it fails again it is reported and dropped', async () => {
+  it('a restore that fails at exit is kept and retried at the next start; if it fails again it is reported and stays for an undo by hand', async () => {
     const svc = service()
     await configure(svc, ['power.minProcessor', 'power.usbSuspendOff'])
     await svc.apply('shooter')
@@ -254,12 +254,18 @@ describe('service: crash recovery and the restore record', () => {
     expect(rec.items).toHaveLength(1)
     expect(sys.power.get(`${SCHEME}|minProcessorState`)).toBe(5)
 
-    // next start, still failing: reported once, record dropped (no endless retry)
+    // next start, still failing: reported once; kept as a "stays until undone" step, so it is not retried at every start
     const next = service({ running: false })
     const notes: string[] = []
     const problems: string[] = []
     await next.recoverOnStartup(notes, problems)
     expect(problems).toHaveLength(1)
+    const again: string[] = []
+    await service({ running: false }).recoverOnStartup([], again)
+    expect(again).toEqual([])
+    sys.failOn = () => false
+    expect((await next.restoreNow()).errors).toEqual([])
+    expect(sys.power.get(`${SCHEME}|usbSelectiveSuspend`)).toBe(1)
     expect(fs.existsSync(path.join(dir, BOOST2_SESSION_FILE))).toBe(false)
   })
 

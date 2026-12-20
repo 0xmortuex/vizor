@@ -28,7 +28,16 @@ describe('start menu shortcut', () => {
   it('creates it when missing', () => {
     const f = fake(null)
     expect(ensureStartShortcut(f.shell, () => false, LNK, desiredShortcut(EXE, ID, 'Vizor'))).toBe('created')
-    expect(f.writes).toEqual([{ path: LNK, op: 'replace', id: ID }])
+    expect(f.writes).toEqual([{ path: LNK, op: 'create', id: ID }])
+  })
+
+  it('creates none while the shortcut the installer made for all users fits, and one when that is another app', () => {
+    const ALL = 'C:\\All\\Vizor.lnk'
+    const f = fake({ target: EXE, appUserModelId: ID })
+    expect(ensureStartShortcut(f.shell, (p) => p === ALL, LNK, desiredShortcut(EXE, ID, 'Vizor'), ALL)).toBe('unchanged')
+    expect(f.writes).toEqual([])
+    const other = fake({ target: 'C:\\old\\Vizor.exe', appUserModelId: ID })
+    expect(ensureStartShortcut(other.shell, (p) => p === ALL, LNK, desiredShortcut(EXE, ID, 'Vizor'), ALL)).toBe('created')
   })
 
   it('leaves a correct shortcut alone (the path is compared without regard to case)', () => {
@@ -45,6 +54,7 @@ describe('start menu shortcut', () => {
   it('replaces an unreadable shortcut', () => {
     const f = fake(null)
     expect(ensureStartShortcut(f.shell, () => true, LNK, desiredShortcut(EXE, ID, 'Vizor'))).toBe('created')
+    expect(f.writes).toEqual([{ path: LNK, op: 'replace', id: ID }])
   })
 
   it('raises when Windows refuses the write', () => {

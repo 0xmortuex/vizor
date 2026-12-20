@@ -493,8 +493,7 @@ export class AppController {
     }
     const leftover = readJsonFile(this.path(BOOST_SESSION_FILE), boostSessionSchema)
     if (leftover) {
-      const result = await restoreBoost(leftover, this.d.boostOps, this.d.restore?.recorder) // restore: recorder
-      removeFile(this.path(BOOST_SESSION_FILE))
+      const result = await this.putBoostBack(leftover)
       this.boost.last = { at: new Date().toISOString(), gameName: t('main.ctrl.recover.leftOver', { game: leftover.gameName }), ...result }
       if (result.errors.length > 0) this.reportError(t('main.ctrl.recover.boost', { errors: result.errors.join('; ') }))
       recoveryNotes.push(t('main.ctrl.recover.boostDone', { game: leftover.gameName }))
@@ -1425,7 +1424,7 @@ export class AppController {
     const plan = await this.previewBoost(gameId)
     if (isEmptyPlan(plan)) throw new Error(t('main.ctrl.boost.nothingToDo', { game: plan.gameName, why: plan.warnings.join(' ') || t('main.ctrl.boost.noAppsMatch') }))
     const file = this.path(BOOST_SESSION_FILE)
-    const session = await executeBoost(plan, this.d.boostOps, (s) => writeJsonFile(file, s), undefined, this.d.restore?.recorder) // restore: recorder
+    const session = await executeBoost(plan, this.d.boostOps, (s) => writeJsonFile(file, s), undefined, this.d.restore?.recorder, readJsonFile(file, boostSessionSchema)) // restore: recorder
     this.boostSession = session
     this.boost = { ...this.boost, pendingGameId: null, active: { gameId, gameName: plan.gameName, startedAt: session.startedAt, errors: session.errors } }
     this.d.notices?.('boost', t('main.ctrl.boost.appliedTitle', { game: plan.gameName }), session.errors.length > 0 ? t('main.ctrl.boost.partlyFailedBody', { errors: session.errors.join('; ') }) : t('main.ctrl.boost.appliedBody')) // extras
@@ -1433,13 +1432,27 @@ export class AppController {
     this.d.ui.statusChanged()
   }
 
+  /** Undo a boost record. What could not be put back stays in the file, for "Try again", History and the next start. */
+  private async putBoostBack(session: BoostSession): Promise<RestoreResult & { retry: boolean }> {
+    const { left, ...result } = await restoreBoost(session, this.d.boostOps, this.d.restore?.recorder) // restore: recorder
+    if (left?.previousPowerPlan) {
+      // A power plan that was deleted can never come back: do not try it again at every start.
+      const guid = left.previousPowerPlan.guid.toLowerCase()
+      const plans = await this.d.listPowerPlans().catch(() => null) // not readable: keep it on the record
+      if (plans && !plans.some((p) => p.guid.toLowerCase() === guid)) left.previousPowerPlan = null
+    }
+    const retry = left !== null && (left.suspended.length > 0 || left.priorities.length > 0 || left.previousPowerPlan !== null)
+    if (retry) writeJsonFile(this.path(BOOST_SESSION_FILE), left)
+    else removeFile(this.path(BOOST_SESSION_FILE))
+    return { ...result, retry }
+  }
+
   async restoreBoostNow(): Promise<RestoreResult> {
     const session = this.boostSession ?? readJsonFile(this.path(BOOST_SESSION_FILE), boostSessionSchema)
     if (!session) return { errors: [], notes: [t('main.ctrl.boost.noneActive')] }
-    const result = await restoreBoost(session, this.d.boostOps, this.d.restore?.recorder) // restore: recorder
-    removeFile(this.path(BOOST_SESSION_FILE))
+    const { retry, ...result } = await this.putBoostBack(session)
     this.boostSession = null
-    this.boost = { ...this.boost, active: null, last: { at: new Date().toISOString(), gameName: session.gameName, ...result } }
+    this.boost = { ...this.boost, active: null, last: { at: new Date().toISOString(), gameName: session.gameName, ...result, retry } }
     if (result.errors.length > 0) this.reportError(t('main.ctrl.boost.restoreFailed', { errors: result.errors.join('; ') }))
     this.d.ui.statusChanged()
     return result

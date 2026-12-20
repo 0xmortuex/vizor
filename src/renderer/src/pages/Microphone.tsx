@@ -191,7 +191,7 @@ export function MicMissingDeviceNotice({ snap, run }: { snap: MicSnapshot; run: 
   return (
     <div style={{ marginBottom: 16 }}>
       <Notice tone="warn" title={t(input ? 'mic.missing.inputTitle' : 'mic.missing.outputTitle')}>
-        {t(input ? 'mic.missing.input' : 'mic.missing.output', { device: miss.name })}
+        {input && miss.name === '' ? t('mic.missing.none') : t(input ? 'mic.missing.input' : 'mic.missing.output', { device: miss.name })}
         <div style={{ marginTop: 8, maxWidth: 560 }}>
           {input ? (
             <DevicePicker label={t('mic.devices.mic')} value={miss.name} options={devices?.inputs ?? []} onChange={pick} missingHint={false} />

@@ -10,6 +10,7 @@ import { copyDue, dataDirCheck, dataDirLogLine, movedZapretDir, prepareDataDir, 
  *                    reads that folder instead of this PC; see src/main/library/fixture.ts.
  */
 import fs from 'node:fs'
+import { winwsExePath } from './bypass/winws-args'
 import path from 'node:path'
 import { app, BrowserWindow, clipboard, dialog, net, Notification, powerMonitor, safeStorage, screen, session, shell, type Tray } from 'electron' // obs: safeStorage
 import { ToastKeeper } from './toast-keeper' // uxfix
@@ -54,7 +55,7 @@ import { listenForHelper } from './helper/host'
 import { HelperLog } from './helper/log'
 import { helperLogFile } from '../helper/admin-folder'
 import { HelperConnection } from './helper/connection'
-import { installFolderProblem, installHelper, uninstallHelper, type InstallContext } from './helper/install'
+import { installFolderProblem, installHelper, uninstallHelper, zapretPinOf, type InstallContext } from './helper/install'
 import { writeSession } from './helper/session'
 import { dataDirFromArguments, isHelperTaskInstalled, readHelperTaskArguments, readHelperTaskState, runHelperTask } from './helper/setup' // rename: dataDirFromArguments, readHelperTaskArguments
 import { readDiskIndex } from './tools/mft/client'
@@ -89,6 +90,7 @@ import { fmt, mainLanguage, setMainLanguage, t, t as mainT, t as tMain } from '.
 import { i18nFor } from '../shared/i18n'
 import { languageFromLocales, type Language } from '../shared/i18n'
 import { desiredShortcut, ensureStartShortcut } from './start-shortcut'
+import { cleanEngineTemp } from './engine-temp'
 // mic: begin
 import os from 'node:os'
 import { MIC_FILE, micFileSchema } from '../shared/mic'
@@ -801,11 +803,14 @@ export async function startApp(): Promise<void> {
   else if (dataDirLine) helperLog.info(dataDirLine)
   if (zapretMovedNote) helperLog.info(zapretMovedNote)
   // rename: end
+  cleanEngineTemp((line) => helperLog.info(line)).catch((err: Error) => helperLog.error(`engine temp: ${err.message}`)) // before anything starts an engine
   // The packaged app keeps one Start menu shortcut with its app identity, so a taskbar pin is this app and not "Electron".
   if (app.isPackaged && !safeMode && process.platform === 'win32') {
     try {
-      const lnk = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', `${APP_NAME}.lnk`)
-      const outcome = ensureStartShortcut(shell, fs.existsSync, lnk, desiredShortcut(process.execPath, APP_MODEL_ID, APP_NAME))
+      const programs = path.join('Microsoft', 'Windows', 'Start Menu', 'Programs', `${APP_NAME}.lnk`)
+      const lnk = path.join(app.getPath('appData'), programs)
+      const installed = path.join(process.env['ProgramData'] ?? 'C:\\ProgramData', programs)
+      const outcome = ensureStartShortcut(shell, fs.existsSync, lnk, desiredShortcut(process.execPath, APP_MODEL_ID, APP_NAME), installed)
       if (outcome !== 'unchanged') helperLog.info(`Start menu shortcut ${outcome}: ${lnk}`)
     } catch (err) {
       helperLog.error(`Start menu shortcut: ${(err as Error).message}`)
@@ -874,6 +879,7 @@ export async function startApp(): Promise<void> {
   let overlayKeeper: OverlayKeeper | null = null // keeps the overlay window on top and on the game's display
   let quitting = false
   let cleanedUp = false
+  const QUIT_LIMIT_MS = 60_000
 
   const send = <E extends EventChannel>(win: BrowserWindow | null, channel: E, payload: EventMap[E]): void => {
     if (win && !win.isDestroyed()) win.webContents.send(channel, payload)
@@ -958,7 +964,7 @@ export async function startApp(): Promise<void> {
   let reading = false
   let overlaySensors: Awaited<ReturnType<SensorReader['read']>> | null = null // temptrend
   const pushMetrics = async (): Promise<void> => {
-    if (reading || !overlayWindow) return
+    if (quitting || reading || !overlayWindow) return
     reading = true
     try {
       let sensorsNow = await sensors.read()
@@ -1055,6 +1061,7 @@ export async function startApp(): Promise<void> {
   if (!safeMode) {
     let sampling = false
     setInterval(() => {
+      if (quitting) return // a reading now would start the counter processes again
       if (controller.runningGames().some((g) => g.pids.length > 0)) {
         sampling = true
         void tempTrend.tick()
@@ -1609,6 +1616,7 @@ export async function startApp(): Promise<void> {
     createUpdater: () => createElectronUpdaterPort({ info: (line) => helperLog.info(line), error: (line) => helperLog.error(line) }),
     now: () => new Date(),
     emit: (s) => send(mainWindow, 'updates:state', s),
+    notInstalled: (version) => recordNotice('problem', t('updates.notInstalled.title', { version }), t('updates.notInstalled.text')),
     log: { info: (line) => helperLog.info(line), error: (line) => helperLog.error(line) },
     quit: () => app.quit(),
     // signing: begin (Debug: is this build signed, does the updater verify the publisher; read-only)
@@ -2266,6 +2274,7 @@ export async function startApp(): Promise<void> {
     run: zapretFixture ? fixtureRunner(zapretFixture) : (file, args) => runFile(file, args),
     probe: zapretFixture ? fixtureProbe(zapretFixture) : realLegacyProbe(),
     helperRequest: (cmd) => helper.request(cmd),
+    currentPin: () => zapretPinOf(store.get().settings.zapretDir),
     helperTask: {
       installed: async () => !safeMode && (await isHelperTaskInstalled()),
       repin: setUpHelper
@@ -2302,7 +2311,11 @@ export async function startApp(): Promise<void> {
     profileIds: () => store.get().bypassProfiles.map((p) => p.id),
     helperState: () => helper.status.state,
     processPaths: getProcessPaths,
-    atSignIn: async () => (await zapret.autostartStatus()).registered,
+    zapretReady: () => fs.existsSync(winwsExePath(store.get().settings.zapretDir)),
+    atSignIn: async () => {
+      const s = await zapret.autostartStatus()
+      return s.blocked ? 'blocked' : s.registered
+    },
     notify: (kind, title, body) => {
       const about = kind === 'failed' ? 'bypass-failed' : 'bypass-auto'
       recordNotice(kind === 'failed' ? 'problem' : 'info', title, body)
@@ -2321,7 +2334,8 @@ export async function startApp(): Promise<void> {
   // deps: begin
   // Windows' own list of audio endpoints; read only (the Doctor's cable check and the VB-Cable card).
   const audioEndpointNames = async (): Promise<string[]> =>
-    (await runPowerShell('Get-PnpDevice -Class AudioEndpoint -PresentOnly | Select-Object -ExpandProperty FriendlyName'))
+    // Filtered here, not with -Class: a PC without any sound device makes that an error instead of an empty list.
+    (await runPowerShell("Get-PnpDevice -PresentOnly | Where-Object Class -eq 'AudioEndpoint' | ForEach-Object FriendlyName"))
       .split(/\r?\n/)
       .map((s) => s.trim())
       .filter((s) => s !== '')
@@ -4363,7 +4377,12 @@ export async function startApp(): Promise<void> {
     'bypass:start': (id) => bypass.start(id),
     'bypass:stop': () => bypass.stop(),
     'bypass:logs': () => bypass.logs(),
-    'helper:install': setUpHelper,
+    'helper:install': async () => {
+      await setUpHelper()
+      await zapret.renewAutostart().catch((err: unknown) => {
+        throw new Error(t('main.helper.autostartNotRenewed', { why: (err as Error).message }))
+      })
+    },
     'helper:uninstall': async () => {
       if (safeMode) throw new Error(t('main.safe.helperRemoval'))
       if (bypass.status.state === 'running') await bypass.stop()
@@ -4811,6 +4830,17 @@ export async function startApp(): Promise<void> {
     e.preventDefault()
     if (quitting) return
     quitting = true
+    const finish = (): void => {
+      if (cleanedUp) return
+      cleanedUp = true
+      batteryBar?.stop() // battery: its timer would make the window again while the windows close, and the app would never end
+      app.quit()
+    }
+    // A step that never answers must not keep a closed Vizor running: what it left is put back at the next start.
+    const limit = setTimeout(() => {
+      helperLog.error(`quit: the cleanup did not finish in ${QUIT_LIMIT_MS / 1000} s; quitting anyway`)
+      finish()
+    }, QUIT_LIMIT_MS)
     void controller.shutdown().catch((err: unknown) => [t('main.quit.shutdown', { error: (err as Error).message })]).then(async (problems) => {
       // ptt: begin (first, before the engines stop: every muted recording device gets its own mute back)
       try {
@@ -4907,10 +4937,12 @@ export async function startApp(): Promise<void> {
       if (problems.length > 0) {
         dialog.showMessageBoxSync({ type: 'warning', title: APP_NAME, message: t('main.quit.notUndone'), detail: problems.join('\n') })
       }
-      cleanedUp = true
-      batteryBar?.stop() // battery: its timer would make the window again while the windows close, and the app would never end
-      app.quit()
     })
+      .catch((err: unknown) => helperLog.error(`quit: the cleanup failed: ${(err as Error).message}`))
+      .finally(() => {
+        clearTimeout(limit)
+        finish()
+      })
   })
 
   applyHotkeys()
@@ -5050,5 +5082,17 @@ export async function startApp(): Promise<void> {
   if (tray) updateTray(tray, controller.getStatus(), store.get(), trayActions, mic.trayItems()) // mic: arg
   // audio: the earlier microphone settings of a game preset are put back inside controller.init() (before the watcher starts)
   mic.autoStart() // mic: start microphone processing at startup when the option is on
+  // The sign-in start would fail with nobody told: say it when Vizor opens.
+  if (!safeMode) {
+    void zapret
+      .autostartStatus()
+      .then((s) => {
+        if (!s.blocked) return
+        const title = t('bypass.autostartMain.blockedTitle')
+        recordNotice('problem', title, s.detail ?? '')
+        toasts.show('bypass-auto', title, s.detail ?? '', () => openNotice('bypass-auto'))
+      })
+      .catch((err: unknown) => helperLog.error(`bypass autostart: the sign-in task could not be checked: ${(err as Error).message}`))
+  }
   updates.startup() // whatsnew: remember the version, then look for an update when automatic checking is on
 }

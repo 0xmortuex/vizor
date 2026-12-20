@@ -485,7 +485,7 @@ export class AdvancedBoostService {
     return { notes, problems }
   }
 
-  /** Startup: put back what a crash left, once; a step that still fails is reported and dropped. */
+  /** Startup: put back what a crash left, once; a step that still fails is reported and stays on the record until it is undone by hand. */
   async recoverOnStartup(notes: string[], problems: string[]): Promise<void> {
     const left = readJsonFile(this.sessionFile, advancedSessionSchema)
     if (!left) return
@@ -499,13 +499,10 @@ export class AdvancedBoostService {
     if (hadNonPersistent) notes.push(t('tune.svc.recovered', { game: left.gameName }))
     problems.push(...r.errors)
     if (r.errors.length > 0 && this.session) {
-      // One retry per start: what failed again is dropped from the record, with the error kept in the notes.
-      const stay = (this.session as AdvancedSession).items.filter((i) => i.persistent)
-      if (stay.length > 0) this.persist({ ...(this.session as AdvancedSession), items: stay, errors: [] })
-      else {
-        removeFile(this.sessionFile)
-        this.session = null
-      }
+      // What failed again is not tried at every start and does not hold up the next boost: it counts as a
+      // "stays until undone" step, so History and the Boost page can still put it back.
+      const s = this.session as AdvancedSession
+      this.persist({ ...s, items: s.items.map((i) => ({ ...i, persistent: true })), errors: [] })
     }
   }
 

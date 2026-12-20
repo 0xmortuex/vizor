@@ -14,6 +14,9 @@ export const updates = {
   'phase.readyTitle': 'Update ready — restart to install',
   'phase.readyText': 'Version {version} is downloaded and checked. Windows asks for admin permission once; Vizor closes, updates and starts again.',
 
+  'notInstalled.title': 'Version {version} was not installed',
+  'notInstalled.text': 'Vizor closed to install it, but the old version is still here. This happens when the Windows admin prompt is refused or the PC is turned off too early. Press "Restart to install" in Settings › Updates and choose Yes.',
+
   'error.title': 'The update did not work',
   'error.kind.offline': 'No internet connection, or GitHub could not be reached. Check your connection and try again.',
   'error.kind.rate-limit': 'GitHub is limiting requests right now. Try again in an hour.',

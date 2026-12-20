@@ -509,7 +509,7 @@ export function GamesPage(): ReactNode {
     try { await run(label, action) } finally { await overview.reload(); setBusy(false) }
   }
   const model: BoostModel = { overview, busy, perform }
-  const filtered = data.games.filter((g) => g.name.toLocaleLowerCase().includes(filter.toLocaleLowerCase()))
+  const filtered = data.games.filter((g) => g.name.toLowerCase().includes(filter.toLowerCase()))
   // pplay: the hero shows the game that runs now (the first one), and whether a boost is on
   const nowRunning = status.runningGames[0]
   const boosted = !!overview.value?.session || !!status.boost.active

@@ -357,10 +357,11 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
       return { already, before, after, afterText }
     },
 
-    async apply(kind, p, game): Promise<Record<string, unknown>> {
+    async apply(kind, p, game, save): Promise<Record<string, unknown>> {
       switch (kind) {
         case 'resolution': {
           const before = d.resolution.exactNow()
+          save({ ...before })
           d.resolution.apply(p.resolution as Size, { remember: false })
           return { ...before }
         }
@@ -369,6 +370,7 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
           const token = { on: s.filterOn, mode: s.file.filter.mode, params: { ...s.file.filter.params } }
           const f = p.filter
           if (!f) throw new Error('no filter choice')
+          save(token)
           if (f.kind === 'off') await d.color.setFilterOn(false)
           else if (f.kind === 'look') await d.color.applyLook(f.look)
           else {
@@ -382,12 +384,14 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
           const token = { on: s.file.eye.on, level: s.file.eye.level }
           const e = p.eye
           if (!e) throw new Error('no eye protection choice')
+          save(token)
           await d.color.setEye(e.on ? { on: true, level: e.level } : { on: false })
           return token
         }
         case 'mic': {
           const token = { settings: { ...d.mic.settings() } }
           if (!p.mic) throw new Error('no microphone choice')
+          save(token)
           await d.mic.setPreset(p.mic)
           return token
         }
@@ -404,6 +408,7 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
           const list = await d.output.list()
           if (!list.devices.some((x) => x.id === want.id)) throw new Error(t('profiles.out.err.missing', { name: want.name }))
           const token = { console: list.console, multimedia: list.multimedia, name: nameOfDevice(list, list.console).slice(0, 120), wanted: want.id }
+          save(token)
           for (const role of PROFILE_OUTPUT_ROLES) {
             if (list[role] === want.id) continue
             try {
@@ -423,6 +428,7 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
           const v = p.voice
           if (!v) throw new Error('no voice changer choice')
           const token = { running: d.voice.isRunning(), effects: { ...d.voice.effects() } }
+          save(token)
           if (!v.on) {
             if (token.running) await d.voice.stop()
             return token
@@ -454,6 +460,7 @@ export function createProfileBackend(d: ProfileBackendDeps): ProfileBackend {
           // footeq
           if (!p.eq) throw new Error('no Game EQ choice')
           const token = { before: needEq().activePreset() }
+          save(token)
           await needEq().profileApply(p.eq.preset)
           return token
         }

@@ -48,6 +48,8 @@ export interface ZapretServiceDeps {
    * The helper task, for pinning a newly imported winws.exe. `repin` re-registers the task with the
    * Zapret folder from Settings and the winws hash recorded at import (one UAC prompt).
    */
+  /** The pin of the Zapret files on disk now (winws-gate manifestPin), or null when there are none. */
+  currentPin: () => string | null
   helperTask: { installed: () => Promise<boolean>; repin: () => Promise<void> }
   /** PIDs of GoodbyeDPI processes (read-only process list). */
   goodbyeDpiPids: () => Promise<number[]>
@@ -98,7 +100,16 @@ export class ZapretService {
   }
 
   autostartStatus(): Promise<AutostartStatus> {
-    return readAutostartStatus(this.deps.run, this.deps.extra.get().autostart?.profileId ?? null, this.deps.dataDir) // rename: dataDir
+    return readAutostartStatus(this.deps.run, this.deps.extra.get().autostart?.profileId ?? null, this.deps.dataDir, this.deps.currentPin()) // rename: dataDir
+  }
+
+  /**
+   * After the helper was set up again: registers the sign-in task again too when its status has something to
+   * repair (an old pin, an old data folder), because the task carries its own pin. Needs no extra prompt.
+   */
+  async renewAutostart(): Promise<void> {
+    const s = await this.autostartStatus()
+    if (s.registered === true && s.profileId !== null && s.detail !== null) await this.setAutostart(true, s.profileId)
   }
 
   async overview(): Promise<ZapretOverview> {
@@ -148,6 +159,13 @@ export class ZapretService {
       }
     }
     this.deps.log('zapret import: the admin helper now pins the imported winws.exe')
+    try {
+      await this.renewAutostart()
+    } catch (err) {
+      const why = (err as Error).message
+      this.deps.log(`zapret import: the sign-in task was not updated: ${why}`)
+      return { ...result, next: t('bypass.service.nextAutostartFailed', { why }) }
+    }
     return { ...result, next: t('bypass.service.nextPinned') }
   }
 

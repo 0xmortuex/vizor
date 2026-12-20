@@ -14,6 +14,7 @@ import { StringDecoder } from 'node:string_decoder'
 import type { Readable, Writable } from 'node:stream'
 import { MIC_PROTOCOL, type MicDevices, type MicEnginePhase, type MicMeters, type MicSettings } from '../../shared/mic'
 import { assertSendableSettings, maskSecrets, parseEngineLine, type EngineClamp, type EngineCommand, type EngineEvent } from './protocol'
+import { engineTempEnv } from '../engine-temp'
 import { t } from '../i18n'
 
 /** What the manager needs from a child process (a ChildProcess satisfies it). */
@@ -26,6 +27,9 @@ export interface EngineChild {
   on(event: 'error', listener: (err: Error) => void): this
   kill(): boolean
 }
+
+/** How long a one-file engine gets for its first answer. */
+export const ENGINE_STARTUP_MS = 300_000
 
 export interface LaunchSpec {
   command: string
@@ -47,8 +51,9 @@ export interface EngineManagerOptions {
   requestTimeoutMs?: number
   /**
    * How long the engine gets to answer "hello" after it was spawned. The engine is a one-file exe
-   * that unpacks itself on start (3 to 4 s on an idle machine), so this is longer than a normal
-   * request. Default 30 s, or requestTimeoutMs when that is given.
+   * that unpacks itself on start (3 to 4 s on an idle machine), and on a new PC Windows Defender checks
+   * its 100+ unsigned files first (140 s in a fresh Windows 11), so this is much longer than a
+   * normal request. Default ENGINE_STARTUP_MS, or requestTimeoutMs when that is given.
    */
   startupTimeoutMs?: number
   /** How long a quit gets before the child is terminated. */
@@ -158,7 +163,7 @@ export class EngineManager extends EventEmitter<EngineManagerEvents> {
       killTree: process.platform === 'win32' ? taskkillTree : null,
       ...options,
       // an explicit requestTimeoutMs keeps its old meaning for the handshake too
-      startupTimeoutMs: options.startupTimeoutMs ?? options.requestTimeoutMs ?? 30000
+      startupTimeoutMs: options.startupTimeoutMs ?? options.requestTimeoutMs ?? ENGINE_STARTUP_MS
     }
   }
 
@@ -724,7 +729,7 @@ export function defaultSpawn(spec: LaunchSpec): EngineChild {
     shell: false,
     windowsHide: true,
     stdio: ['pipe', 'pipe', 'pipe'],
-    env: spec.env ?? process.env
+    env: { ...(spec.env ?? process.env), ...engineTempEnv() }
   })
   return child as unknown as EngineChild
 }

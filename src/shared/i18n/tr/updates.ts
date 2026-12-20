@@ -15,6 +15,9 @@ export const updates = {
   'phase.readyTitle': 'Güncelleme hazır — yüklemek için yeniden başlatın',
   'phase.readyText': 'Sürüm {version} indirildi ve denetlendi. Windows bir kez yönetici izni ister; Vizor kapanır, güncellenir ve yeniden başlar.',
 
+  'notInstalled.title': '{version} sürümü yüklenmedi',
+  'notInstalled.text': 'Vizor onu yüklemek için kapandı, ancak hâlâ eski sürüm çalışıyor. Windows yönetici onayı reddedildiğinde ya da bilgisayar erken kapatıldığında böyle olur. Ayarlar › Güncellemeler bölümünde "Yüklemek için yeniden başlat" düğmesine basıp Evet\'i seçin.',
+
   'error.title': 'Güncelleme yapılamadı',
   'error.kind.offline': 'İnternet bağlantısı yok veya GitHub\'a ulaşılamadı. Bağlantınızı denetleyip yeniden deneyin.',
   'error.kind.rate-limit': 'GitHub şu anda istekleri sınırlıyor. Bir saat sonra yeniden deneyin.',

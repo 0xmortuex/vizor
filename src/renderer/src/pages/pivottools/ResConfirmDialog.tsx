@@ -33,8 +33,8 @@ export function ResConfirmDialog({ onSettled }: { onSettled: (s: ScreenState) =>
     }
     if (!wasPending) return
     setWasPending(false)
-    invoke('screen:get').then(onSettled, () => undefined)
-  }, [pending, wasPending, onSettled])
+    void run(t('pivottools.res.confirmTitle'), () => invoke('screen:get')).then((s) => s && onSettled(s))
+  }, [pending, wasPending, onSettled, run, t])
 
   if (pending === null || after === null) return null
   const seconds = pending.deadline > 0 ? Math.max(0, Math.ceil((pending.deadline - now) / 1000)) : RES_CONFIRM_SECONDS

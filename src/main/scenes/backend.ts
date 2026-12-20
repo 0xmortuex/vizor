@@ -121,7 +121,7 @@ export function createSceneBackend(d: SceneBackendDeps): SceneBackend {
       }
     },
 
-    async apply(step: SceneStep, who): Promise<Record<string, unknown>> {
+    async apply(step: SceneStep, who, save): Promise<Record<string, unknown>> {
       switch (step.kind) {
         case 'display-refresh': {
           const left = d.display.switchForScene({ id: `scene-${who.sceneId}`, name: t('dashboard.scenesMain.holder', { name: who.sceneName }) }, step.hz)
@@ -131,17 +131,20 @@ export function createSceneBackend(d: SceneBackendDeps): SceneBackend {
         case 'power-plan': {
           const active = (await d.power.list()).find((p) => p.active)
           if (!active) throw new Error('powercfg lists no active power plan.')
+          save({ guid: active.guid })
           await d.power.setActive(step.guid.toLowerCase())
           return { guid: active.guid }
         }
         case 'gamma': {
           const previous = d.gamma.active()
+          save({ previous })
           d.gamma.apply(step.preset)
           return { previous }
         }
         case 'bypass': {
           const b = d.bypass.status()
           const previous = b.state === 'running' ? b.profileId : null
+          save({ previous })
           if (b.state === 'running') await d.bypass.stop()
           await d.bypass.start(step.profileId)
           return { previous }
@@ -153,6 +156,7 @@ export function createSceneBackend(d: SceneBackendDeps): SceneBackend {
         }
         case 'mic-preset': {
           const saved = d.mic.settings()
+          save({ saved })
           await d.mic.setPreset(step.preset)
           return { saved }
         }

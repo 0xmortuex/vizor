@@ -302,7 +302,7 @@ export const assist = {
 
   'ready.title': 'Oyuna hazırlık',
   'ready.unreadable': 'Okunamadı: {error}',
-  'ready.unreadableTodo': 'Doktor\'u yeniden açın; hata sürerse bu sayfadan tanılama raporu oluşturun.',
+  'ready.unreadableTodo': 'Doktor\'u yeniden açın; hata sürerse Gelişmiş\'i açıp Doktor\'da, Bu bilgisayar bölümünde bir tanılama raporu kaydedin.',
   'ready.bgTitle': 'Windows arka plan uygulamaları',
   'ready.bgOff': 'Kullanıcınız için uygulamaların arka planda çalışmasına izin verilmiyor.',
   'ready.bgOn':

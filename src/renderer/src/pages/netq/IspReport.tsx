@@ -251,7 +251,7 @@ export function IspReportTab({ onOpenQuality }: { onOpenQuality: () => void }): 
                 {t('network.ispr.runLong')}
               </Button>
               {routeBusy !== null && (
-                <Button variant="danger" onClick={() => void invoke('isp:routeCancel')}>
+                <Button variant="danger" onClick={() => void run(t('network.ispr.cancel'), () => invoke('isp:routeCancel'))}>
                   {t('network.ispr.cancel')}
                 </Button>
               )}

@@ -275,6 +275,9 @@ export function ZapretImport({ downloadDir, defaultDir, reload }: { downloadDir?
                 checked={ticked}
                 onChange={setTicked}
               />
+              {status.helper.state !== 'not-installed' && status.helper.state !== 'safe-mode' && (
+                <p className="muted small" style={{ margin: 0 }}>{t('bypass.files.importPrompt')}</p>
+              )}
               <div className="btn-row">
                 <AsyncButton
                   variant="primary"
@@ -310,7 +313,7 @@ export function ZapretImport({ downloadDir, defaultDir, reload }: { downloadDir?
             title={info.safeMode ? t('bypass.files.helperSafe') : t('bypass.files.helperPrompt')}
             onRun={() => run(t('bypass.files.helperRun'), () => invoke('helper:install'), t('bypass.files.helperDone'))}
           >
-            {t('bypass.files.helperAgain')}
+            {status.helper.state === 'not-installed' ? t('settings.helper.setUp') : t('bypass.files.helperAgain')}
           </AsyncButton>
         </div>
       )}

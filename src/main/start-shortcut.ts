@@ -31,25 +31,32 @@ export function desiredShortcut(execPath: string, appUserModelId: string, descri
 
 export type ShortcutOutcome = 'created' | 'updated' | 'unchanged'
 
-/** Make the shortcut at `lnkPath` match `want`. Throws when Windows refuses the write. */
+/**
+ * Make the shortcut at `lnkPath` match `want`. Throws when Windows refuses the write.
+ * Nothing is created while the installer's own shortcut for all users (`installedLnk`) already fits: Start would list the app twice.
+ */
 export function ensureStartShortcut(
   shell: ShortcutShell,
   exists: (p: string) => boolean,
   lnkPath: string,
-  want: ShortcutDetails
+  want: ShortcutDetails,
+  installedLnk?: string
 ): ShortcutOutcome {
-  let current: { target?: string; appUserModelId?: string } | null = null
-  if (exists(lnkPath)) {
+  const read = (file: string): { target?: string; appUserModelId?: string } | null => {
+    if (!exists(file)) return null
     try {
-      current = shell.readShortcutLink(lnkPath)
+      return shell.readShortcutLink(file)
     } catch {
-      current = null // an unreadable shortcut is replaced below
+      return null // an unreadable shortcut is replaced below
     }
   }
-  if (current && current.target?.toLowerCase() === want.target.toLowerCase() && current.appUserModelId === want.appUserModelId) {
-    return 'unchanged'
-  }
-  const ok = shell.writeShortcutLink(lnkPath, 'replace', want)
+  const fits = (s: { target?: string; appUserModelId?: string } | null): boolean =>
+    s !== null && s.target?.toLowerCase() === want.target.toLowerCase() && s.appUserModelId === want.appUserModelId
+  const current = read(lnkPath)
+  if (fits(current)) return 'unchanged'
+  const there = exists(lnkPath)
+  if (!there && installedLnk !== undefined && fits(read(installedLnk))) return 'unchanged'
+  const ok = shell.writeShortcutLink(lnkPath, there ? 'replace' : 'create', want) // 'replace' fails when there is no shortcut yet
   if (!ok) throw new Error(`Windows would not write the Start menu shortcut ${lnkPath}`)
   return current ? 'updated' : 'created'
 }

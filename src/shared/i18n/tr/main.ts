@@ -260,23 +260,25 @@ export const main = {
   'helper.closedNow': 'yardımcı bağlantısı kapandı',
   'helper.noAnswer': 'yardımcı "{command}" komutuna zamanında yanıt vermedi',
   'helper.timeout':
-    '{seconds} sn içinde uygulamaya hiçbir yardımcı bağlanmadı. Uygulama Windows\'tan "{task}" zamanlanmış görevini başlatmasını istedi, ancak uygulamanın kanalına hiçbir şey ulaşmadı. Olası nedenler: görev çalışmadı (Görev Zamanlayıcı\'da görevin "Son Çalıştırma Sonucu" değerine bakın), yardımcı başlarken kapandı (örneğin kurulumdan sonra Zapret klasörü değişti veya bir güvenlik yazılımı engelledi) ya da kanalı açamadı. Yardımcı olanları günlüğüne yazar: {log} (Ayarlar > Yardımcı günlüğünü aç).',
+    '{seconds} sn içinde uygulamaya hiçbir yardımcı bağlanmadı. Uygulama Windows\'tan "{task}" zamanlanmış görevini başlatmasını istedi, ancak uygulamanın kanalına hiçbir şey ulaşmadı. Olası nedenler: görev çalışmadı (Görev Zamanlayıcı\'da görevin "Son Çalıştırma Sonucu" değerine bakın), yardımcı başlarken kapandı (örneğin kurulumdan sonra Zapret klasörü değişti veya bir güvenlik yazılımı engelledi) ya da kanalı açamadı. Yardımcı olanları günlüğüne yazar: {log}.',
   'helper.timeoutStarting':
-    'Windows yardımcıyı başlattı ("{task}" zamanlanmış görevi hâlâ çalışıyor), ancak {seconds} sn sonra yardımcı uygulamanın kanalına ulaşmamıştı: hâlâ başlıyor. Bu, bilgisayar çok meşgulken olur. Uygulama beklemeyi bıraktı; bu yardımcı başlar başlamaz kapanır. Bilgisayar daha az meşgulken "Yardımcıyı başlat" ile yeniden deneyin. Yardımcı günlüğü: {log}',
+    'Windows yardımcıyı başlattı ("{task}" zamanlanmış görevi hâlâ çalışıyor), ancak {seconds} sn sonra yardımcı uygulamanın kanalına ulaşmamıştı: hâlâ başlıyor. Bu, bilgisayar çok meşgulken olur. Uygulama beklemeyi bıraktı; bu yardımcı başlar başlamaz kapanır. Bilgisayar daha az meşgulken Ayarlar\'daki "Bağlantıyı test et" ile yeniden deneyin. Yardımcı günlüğü: {log}',
   'helper.timeoutLowPriority':
     'Görev, Görev Zamanlayıcı\'da {priority} önceliğiyle (normalin altında) kuruldu; meşgul bir bilgisayar en çok bunu geciktirir. Ayarlar\'da "Yönetici yardımcısını kur" komutunu bir kez daha çalıştırın: yeni kurulum yardımcıyı normal öncelikle başlatır.',
   'helper.timeoutEnded':
-    '{seconds} sn içinde uygulamaya hiçbir yardımcı bağlanmadı. "{task}" zamanlanmış görevinin durumu şimdi "{state}" ve son çalışması {result} sonucuyla bitti: yardımcı, uygulamanın kanalına ulaşmadan kapandı. Yardımcı nedenini günlüğüne yazar: {log} (Ayarlar > Yardımcı günlüğünü aç).',
+    '{seconds} sn içinde uygulamaya hiçbir yardımcı bağlanmadı. "{task}" zamanlanmış görevinin durumu şimdi "{state}" ve son çalışması {result} sonucuyla bitti: yardımcı, uygulamanın kanalına ulaşmadan kapandı. Yardımcı nedenini günlüğüne yazar: {log}.',
   'helper.timeoutNoState': 'Görevin durumu Görev Zamanlayıcı\'dan da okunamadı: {error}',
   'helper.safeModeStatus': 'Güvenli mod: yönetici yardımcısı kapalı ve sistemde hiçbir şey değiştirilmez.',
   'helper.safeMode': 'Güvenli mod: yönetici yardımcısı kapalı.',
   'helper.notSetUp': 'Yönetici yardımcısı henüz kurulmadı. Ayarlar\'ı açın ve "Yönetici yardımcısını kur" komutunu bir kez çalıştırın.',
   'helper.noPipe': 'Uygulama yardımcı kanalını oluşturamadı ({error}). Yardımcı günlüğü: {log}',
-  'helper.notElevated': 'Yardımcı yönetici hakları olmadan başladı. Yardımcı kurulumunu yeniden çalıştırın ve yönetici onayını kabul edin.',
+  'helper.notElevated': 'Yardımcı yönetici hakları olmadan başladı. Ayarlar\'da "Yönetici yardımcısını kur" düğmesine yeniden basın; Vizor bu Windows hesabının yardımcıyı kullanıp kullanamayacağını denetler.',
+  'helper.standardAccount': 'Bu bir standart Windows hesabı, bu yüzden yönetici yardımcısı burada çalışamaz. Bypass, güç planı ve DNS değişiklikleri için yardımcı gerekir; Vizor\'un geri kalanı çalışır. Bunları kullanmak için Vizor\'u yönetici olan bir Windows hesabında açın. Hiçbir şey kurulmadı.',
   'helper.stopped': 'Yardımcı durdu.',
   'helper.winwsChanged':
     '{winws}, son Zapret içe aktarmasında onayladığınız winws.exe dosyasından farklı (içe aktarılan {imported}..., şimdiki {actual}...). Hiçbir şey kurulmadı. Bypass sayfasında "Dosyaları şimdi doğrula" düğmesini kullanın, sonra Zapret\'i yeniden içe aktarın.',
-  'helper.winwsMissing': 'Bir içe aktarma kaydedilmiş olmasına rağmen winws.exe uygulamanın Zapret kopyasında yok ({winws}). Hiçbir şey kurulmadı. Bypass sayfasında Zapret\'i yeniden içe aktarın.',
+  'helper.winwsMissing': 'Bir içe aktarma kaydedilmiş olmasına rağmen winws.exe uygulamanın Zapret kopyasında yok ({winws}); bir virüsten koruma programı onu kaldırmış olabilir. Hiçbir şey kurulmadı. Bypass sayfasında Zapret\'i yeniden içe aktarın.',
+  'helper.autostartNotRenewed': 'Yönetici yardımcısı kuruldu, ancak Bypass\'ı oturum açılışında başlatan görev güncellenmedi: {why}',
   'helper.taskMissing': 'Yönetici onayı tamamlandı ama yardımcı görevi yok. Hiçbir şey kurulmadı.',
   'helper.unsafeFolder': 'Yönetici yardımcısı Vizor\'un bu kopyasından kullanılmaz: {path} sıradan programlar tarafından değiştirilebilir ({who}); sizin adınıza çalışan herhangi bir program yardımcıyı kullanarak onay istemeden yönetici hakları alabilir. Vizor\'u yükleyicisiyle kurun (Program Files\'a gider) ve yardımcıyı o kopyadan kurun.',
   'helper.taskStillThere': 'Yardımcı görevi kaldırıldıktan sonra hâlâ duruyor.',

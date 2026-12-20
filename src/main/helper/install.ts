@@ -6,11 +6,12 @@
 import fs from 'node:fs'
 import { t } from '../i18n'
 import { winwsBinDir, winwsExePath } from '../bypass/winws-args'
-import { manifestPin, readWinwsManifest } from '../bypass/winws-gate'
+import { manifestPin, readWinwsManifest, type PinnedFile } from '../bypass/winws-gate'
 import {
   buildHelperTaskXml,
   buildInstallScript,
   buildUninstallScript,
+  currentUserIsAdmin,
   currentUserSid,
   isHelperTaskInstalled,
   randomNonce,
@@ -33,6 +34,18 @@ export interface InstallContext {
   importedWinwsSha256: string | null
 }
 
+function zapretFiles(zapretDir: string): PinnedFile[] {
+  return readWinwsManifest(winwsBinDir(zapretDir), {
+    list: (dir) => fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name),
+    sha256: sha256File
+  })
+}
+
+/** The pin the files in this Zapret folder have now, or null when winws.exe is not there. */
+export function zapretPinOf(zapretDir: string): string | null {
+  return fs.existsSync(winwsExePath(zapretDir)) ? manifestPin(zapretFiles(zapretDir)) : null
+}
+
 /**
  * What the helper task will run. Zapret is optional: without a winws.exe in the Zapret folder the
  * task carries no pin and the helper does everything except start the bypass. The pin covers winws.exe
@@ -44,10 +57,7 @@ export function helperLaunchSpec(ctx: InstallContext): HelperLaunchSpec {
   let zapretDir: string | null = null
   let zapretPin: string | null = null
   if (fs.existsSync(winws)) {
-    const files = readWinwsManifest(winwsBinDir(ctx.zapretDir), {
-      list: (dir) => fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name),
-      sha256: sha256File
-    })
+    const files = zapretFiles(ctx.zapretDir)
     const actual = files.find((f) => f.name.toLowerCase() === 'winws.exe')?.sha256 ?? ''
     if (ctx.importedWinwsSha256 !== null && actual !== ctx.importedWinwsSha256) {
       throw new Error(
@@ -88,6 +98,7 @@ export function installFolderProblem(
 export async function installHelper(ctx: InstallContext): Promise<{ winwsPinned: boolean }> {
   const problem = installFolderProblem(ctx.execPath, ctx.isPackaged ? null : ctx.appPath)
   if (problem !== null) throw new Error(problem)
+  if (!(await currentUserIsAdmin())) throw new Error(t('main.helper.standardAccount'))
   const spec = helperLaunchSpec(ctx)
   const xml = buildHelperTaskXml(spec, await currentUserSid())
   await runElevated(buildInstallScript(xml, randomNonce()))

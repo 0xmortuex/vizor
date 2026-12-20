@@ -2,7 +2,7 @@
 import os from 'node:os'
 import path from 'node:path'
 import { ExecError, describeExecFailure, runFile } from '../exec'
-import { psQuote } from '../helper/setup'
+import { elevatedStartScript, UAC_CANCELLED_CODE } from '../helper/setup'
 import { InstallCancelledError } from './service'
 
 function systemTool(name: string): string {
@@ -18,7 +18,7 @@ export async function extractWithTar(zip: string, destDir: string, members: read
 
 /** Arguments for the non-elevated PowerShell that shows UAC, starts `exe` elevated with its window visible and passes its exit code back. */
 export function elevatedInstallerArgs(exe: string): string[] {
-  return ['-NoProfile', '-NonInteractive', '-Command', `$p = Start-Process -FilePath ${psQuote(exe)} -Verb RunAs -Wait -PassThru; exit $p.ExitCode`]
+  return ['-NoProfile', '-NonInteractive', '-Command', elevatedStartScript(exe, '', false)]
 }
 
 /** Run an installer elevated and wait for it (the owner clicks through its window). Resolves with its exit code. */
@@ -28,8 +28,8 @@ export async function runInstallerElevated(exe: string): Promise<number> {
     return 0
   } catch (err) {
     if (!(err instanceof ExecError)) throw err
+    if (err.exitCode === UAC_CANCELLED_CODE) throw new InstallCancelledError(`Windows error ${UAC_CANCELLED_CODE}`, { cause: err })
     const detail = `${err.stderr}\n${err.stdout}`.trim()
-    if (/canceled by the user|cancelled by the user/i.test(detail)) throw new InstallCancelledError(detail, { cause: err })
     // Nothing on stderr and an exit code: PowerShell started the installer and passed on the installer's own exit code.
     if (detail === '' && err.exitCode !== null && !err.timedOut) return err.exitCode
     throw new Error(`The installer could not be started: ${describeExecFailure(err)}`, { cause: err })

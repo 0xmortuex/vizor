@@ -8,6 +8,7 @@ import { errorMessage, invoke } from '../api'
 import { Badge, Button, Card, Field, Notice } from '../components/ui'
 import { DependencyCard } from '../components/DependencyCard' // deps
 import { useI18n } from '../i18n'
+import { useApp } from '../state'
 import { bytes, count } from './tools-format'
 import './storage-chat.css'
 
@@ -45,6 +46,7 @@ export function StorageChat({
   onOpenFolder: (nodeId: number) => void
   onOpenCleaner: () => void
 }): ReactNode {
+  const { run } = useApp()
   const { t, fmt, locale } = useI18n()
   const [status, setStatus] = useState<StorageStatus | null>(null)
   const [coach, setCoach] = useState<CoachStatus | null>(null)
@@ -299,7 +301,7 @@ export function StorageChat({
               {t('space.chat.ask')}
             </Button>
             {busy && (
-              <Button onClick={() => void invoke('storage:cancel')}>{t('tools.cancel')}</Button>
+              <Button onClick={() => void run(t('tools.cancel'), () => invoke('storage:cancel'))}>{t('tools.cancel')}</Button>
             )}
           </div>
           {chatOff && (

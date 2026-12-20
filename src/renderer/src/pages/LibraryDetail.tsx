@@ -351,7 +351,7 @@ export function LibraryDetail({
 
   const activePlan = plans?.find((p) => p.active) ?? null
   // Windows' own plans by GUID (their names are in the Windows display language); other vendors' plans keep their English names.
-  const looksLikePerformance = activePlan !== null && (PERFORMANCE_PLAN_GUIDS.includes(activePlan.guid.toLowerCase()) || /performance|ultimate|highest|bitsum|gaming/i.test(activePlan.name))
+  const looksLikePerformance = activePlan !== null && (activePlan.ultimate === true || PERFORMANCE_PLAN_GUIDS.includes(activePlan.guid.toLowerCase()) || /performance|ultimate|highest|bitsum|gaming/i.test(activePlan.name))
 
   const bypassOffered = preset.bypass.recommended && preset.bypass.profile !== null && builtInIds.includes(preset.bypass.profile)
   const concerns = new Set(preset.antiCheat?.gccConcerns ?? [])

@@ -6,7 +6,7 @@ export const oldapp = {
   'card.title': 'The old Game Control Center is still on this PC',
   'card.intro': 'Vizor is the new name of Game Control Center. The update installed Vizor next to the old app instead of replacing it, so both are on this PC now. You only need Vizor.',
   'card.foundApp': 'Found: the old app (version {version}).',
-  'card.foundTask': 'Found: the old app\'s admin helper task ("{task}").',
+  'card.foundTask': 'Found: the old app\'s Windows task ("{task}").',
   'card.kept': 'Your settings stay. Vizor already uses them, and removing the old app does not delete them.',
   'card.prompt': 'Windows will ask for permission once to remove the old app.',
   'card.running': 'Close Game Control Center first: it is running now. The old app cannot be removed while it runs.',

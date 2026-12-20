@@ -35,7 +35,7 @@ export const settings = {
   'helper.basic.installed': 'Set up. It starts by itself when a feature needs it.',
   'helper.basic.starting': 'The helper is starting.',
   'helper.basic.connected': 'Running with admin rights. Everything that needs it works.',
-  'helper.basic.error': 'The helper could not start. Press Start to try again, or set it up again.',
+  'helper.basic.error': 'The helper could not start. Press Test connection to try again, or set it up again.',
   'helper.basic.safeMode': 'Safe mode is on: the helper is off and nothing on this PC is changed.',
   'interface.title': 'Detail level and setup',
   'more.title': 'More settings',

@@ -188,18 +188,42 @@ export function encodePowerShell(script: string): string {
   return Buffer.from(script, 'utf16le').toString('base64')
 }
 
+/** ERROR_CANCELLED: what Windows reports when the admin prompt is refused, in every language. */
+export const UAC_CANCELLED_CODE = 1223
+
+/**
+ * Starts a program elevated (UAC prompt), waits and passes its exit code back. A refused prompt exits with
+ * UAC_CANCELLED_CODE, read from Windows' error number: its text is in Windows' own language.
+ */
+export function elevatedStartScript(exe: string, args: string, hidden: boolean, verb = 'runas'): string {
+  return [
+    "$ErrorActionPreference = 'Stop'",
+    '[Console]::OutputEncoding = [Text.Encoding]::UTF8',
+    '$s = New-Object System.Diagnostics.ProcessStartInfo',
+    `$s.FileName = ${psQuote(exe)}`,
+    `$s.Arguments = ${psQuote(args)}`,
+    '$s.UseShellExecute = $true',
+    `$s.Verb = ${psQuote(verb)}`,
+    ...(hidden ? ["$s.WindowStyle = 'Hidden'"] : []),
+    'try { $p = [System.Diagnostics.Process]::Start($s) } catch {',
+    '  $e = $_.Exception',
+    '  while ($e -and -not ($e -is [System.ComponentModel.Win32Exception])) { $e = $e.InnerException }',
+    `  if ($e -and $e.NativeErrorCode -eq ${UAC_CANCELLED_CODE}) { exit ${UAC_CANCELLED_CODE} }`,
+    '  [Console]::Error.WriteLine($_.Exception.Message)',
+    '  exit 1',
+    '}',
+    '$p.WaitForExit()',
+    'exit $p.ExitCode'
+  ].join('\n')
+}
+
 /**
  * Arguments for the NON-elevated powershell.exe that triggers the UAC prompt.
  * It waits for the elevated one and passes its exit code back.
  */
 export function buildElevationArgs(elevatedScript: string): string[] {
   const encoded = encodePowerShell(elevatedScript)
-  return [
-    '-NoProfile',
-    '-NonInteractive',
-    '-Command',
-    `$p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand','${encoded}'; exit $p.ExitCode`
-  ]
+  return ['-NoProfile', '-NonInteractive', '-Command', elevatedStartScript('powershell.exe', `-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ${encoded}`, true)]
 }
 
 /** Runs a script elevated (shows UAC). ONLY called when the owner clicks the setup/remove buttons. */
@@ -208,10 +232,8 @@ export async function runElevated(elevatedScript: string): Promise<void> {
     await runFile('powershell.exe', buildElevationArgs(elevatedScript), 180000)
   } catch (err) {
     if (err instanceof ExecError) {
+      if (err.exitCode === UAC_CANCELLED_CODE) throw new Error(t('main.helper.promptCancelled'), { cause: err })
       const detail = (err.stderr || err.stdout).trim()
-      if (/canceled by the user|cancelled by the user/i.test(detail)) {
-        throw new Error(t('main.helper.promptCancelled'), { cause: err })
-      }
       const code = err.exitCode ?? t('main.helper.unknownCode')
       throw new Error(detail === '' ? t('main.helper.elevatedFailed', { code }) : t('main.helper.elevatedFailedDetail', { code, detail }), { cause: err })
     }
@@ -286,6 +308,19 @@ export function parseWhoamiSid(csv: string): string {
 export async function currentUserSid(): Promise<string> {
   const { stdout } = await runFile('whoami.exe', ['/user', '/fo', 'csv', '/nh'])
   return parseWhoamiSid(stdout)
+}
+
+/**
+ * `whoami /groups /fo csv /nh` lists the Administrators group for an administrator, elevated or not. On a standard
+ * account it is missing, and Windows then runs the task without admin rights whoever confirms the prompt.
+ */
+export function isAdminAccount(csv: string): boolean {
+  if (!csv.includes('"S-1-')) throw new Error(`could not read the groups from whoami output: ${csv.trim()}`)
+  return csv.includes('"S-1-5-32-544"')
+}
+
+export async function currentUserIsAdmin(): Promise<boolean> {
+  return isAdminAccount((await runFile('whoami.exe', ['/groups', '/fo', 'csv', '/nh'])).stdout)
 }
 
 export function sha256File(filePath: string): string {

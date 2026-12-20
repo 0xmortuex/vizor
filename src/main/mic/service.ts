@@ -86,7 +86,7 @@ export class MicConflictError extends Error {
 export class MicDeviceMissingError extends Error {
   override name = 'MicDeviceMissingError'
   constructor(readonly device: MicMissingDevice) {
-    super(t(device.role === 'input' ? 'mic.error.inputMissing' : 'mic.error.outputMissing', { device: device.name }))
+    super(device.role === 'input' ? (device.name === '' ? t('mic.error.inputNone') : t('mic.error.inputMissing', { device: device.name })) : t('mic.error.outputMissing', { device: device.name }))
   }
 }
 

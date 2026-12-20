@@ -27,6 +27,10 @@ export const LEGACY_UNINSTALLER_NAME = `Uninstall ${LEGACY_PRODUCT_NAME}.exe`
 export const LEGACY_EXE_NAME = `${LEGACY_PRODUCT_NAME}.exe`
 /** The old helper task. The new one is "Vizor Helper" (HELPER_TASK_NAME); this one is never that. */
 export const LEGACY_HELPER_TASK_NAME = `${LEGACY_PRODUCT_NAME} Helper`
+/** The old app's sign-in task for the bypass. The new one is "Vizor Bypass" (BYPASS_TASK_NAME). */
+export const LEGACY_BYPASS_TASK_NAME = `${LEGACY_PRODUCT_NAME} Bypass`
+/** Every task the old app could leave; the admin helper deletes these and no other. */
+export const LEGACY_TASK_NAMES = [LEGACY_HELPER_TASK_NAME, LEGACY_BYPASS_TASK_NAME] as const
 /**
  * The newest old-name release whose installer settings were checked: its electron-builder.yml (tag
  * v2.4.35) does not set nsis.deleteAppDataOnUninstall, and no commit in the repository ever did

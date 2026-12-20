@@ -6,7 +6,7 @@ export const oldapp = {
   'card.title': 'Eski Game Control Center hâlâ bu bilgisayarda',
   'card.intro': 'Vizor, Game Control Center\'ın yeni adıdır. Güncelleme Vizor\'u eski uygulamanın yerine değil yanına kurdu; bu yüzden şu anda ikisi de bu bilgisayarda. Yalnızca Vizor\'a ihtiyacınız var.',
   'card.foundApp': 'Bulunan: eski uygulama (sürüm {version}).',
-  'card.foundTask': 'Bulunan: eski uygulamanın yönetici yardımcısı görevi ("{task}").',
+  'card.foundTask': 'Bulunan: eski uygulamanın Windows görevi ("{task}").',
   'card.kept': 'Ayarlarınız korunur. Vizor bunları zaten kullanıyor ve eski uygulamayı kaldırmak onları silmez.',
   'card.prompt': 'Eski uygulamayı kaldırmak için Windows bir kez izin isteyecek.',
   'card.running': 'Önce Game Control Center\'ı kapatın: şu anda çalışıyor. Eski uygulama çalışırken kaldırılamaz.',

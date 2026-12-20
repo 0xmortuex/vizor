@@ -42,7 +42,7 @@ interface Harness {
   helperTask: { installed: boolean; repin: () => Promise<void>; repins: number }
 }
 
-function harness(opts: { autostartXml?: string | null } = {}): Harness {
+function harness(opts: { autostartXml?: string | null; currentPin?: string; enableFails?: string } = {}): Harness {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-zsvc-'))
   dirs.push(root)
   const src = fakeZapretFolder(root)
@@ -73,8 +73,10 @@ function harness(opts: { autostartXml?: string | null } = {}): Harness {
     probe: { tasksXml: async () => '', readTextFile: async () => null, startupItems: async () => [], runKeys: async () => [], winwsProcesses: async () => [] },
     helperRequest: (async (cmd: HelperCommand) => {
       requests.push(cmd)
+      if (opts.enableFails && cmd.type === 'bypass.autostart.enable') throw new Error(opts.enableFails)
       return cmd.type === 'bypass.autostart.disable' ? { removed: true } : { taskName: 'Vizor Bypass', profileId: (cmd as { profileId: string }).profileId }
     }) as ZapretServiceDeps['helperRequest'],
+    currentPin: () => opts.currentPin ?? null,
     helperTask: {
       installed: async () => helperTask.installed,
       repin: async () => {
@@ -122,6 +124,23 @@ describe('import and the admin helper pin', () => {
     const again = await importAll(h)
     expect(again.changed).toBe(false)
     expect(h.helperTask.repins).toBe(1)
+  })
+
+  it('an import also renews the sign-in task when its pin is old, and says so when that fails', async () => {
+    const autostartXml = `<Task><Actions><Exec><Command>C:\\v.exe</Command><Arguments>--zapret-pin=${'a'.repeat(64)} --start-bypass=roblox</Arguments></Exec></Actions></Task>`
+    const h = harness({ autostartXml, currentPin: 'b'.repeat(64) })
+    h.helperTask.installed = true
+    expect((await importAll(h)).next).toMatch(/now pins this winws\.exe/)
+    expect(h.requests).toEqual([{ type: 'bypass.autostart.enable', profileId: 'roblox' }])
+
+    const bad = harness({ autostartXml, currentPin: 'b'.repeat(64), enableFails: 'no answer' })
+    bad.helperTask.installed = true
+    expect((await importAll(bad)).next).toMatch(/at sign-in was not updated: no answer/)
+
+    const good = harness({ autostartXml, currentPin: 'a'.repeat(64) })
+    good.helperTask.installed = true
+    await importAll(good)
+    expect(good.requests).toEqual([])
   })
 
   it('a cancelled admin prompt keeps the copied files and says the helper still pins the old file', async () => {

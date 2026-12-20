@@ -164,9 +164,9 @@ export const dashboard = {
   'quickHotkeys.clearRun': 'Kısayol tuşunu temizle',
   'quickHotkeys.clear': 'Temizle',
   'quickHotkeys.note':
-    'Tüm sesleri durdur\'un Ses sayfasında (Kısayol tuşları sekmesi) kendi kısayol tuşu vardır. Windows\'un ya da tüm programların kullandığı tuşlar (Alt+F4, Ctrl+C, Windows tuşlu her şey) reddedilir.',
+    'Tüm sesleri durdur\'un Ses sayfasında (Kısayol tuşları sekmesi, Gelişmiş düzeyinde) kendi kısayol tuşu vardır. Windows\'un ya da tüm programların kullandığı tuşlar (Alt+F4, Ctrl+C, Windows tuşlu her şey) reddedilir.',
   'quickHotkeys.noteNow':
-    'Tüm sesleri durdur\'un Ses sayfasında (Kısayol tuşları sekmesi) kendi kısayol tuşu vardır (şu an {keys}). Windows\'un ya da tüm programların kullandığı tuşlar (Alt+F4, Ctrl+C, Windows tuşlu her şey) reddedilir.',
+    'Tüm sesleri durdur\'un Ses sayfasında (Kısayol tuşları sekmesi, Gelişmiş düzeyinde) kendi kısayol tuşu vardır (şu an {keys}). Windows\'un ya da tüm programların kullandığı tuşlar (Alt+F4, Ctrl+C, Windows tuşlu her şey) reddedilir.',
 
   'scenes.kind.display-refresh': 'Yenileme hızı',
   'scenes.kind.power-plan': 'Güç planı',

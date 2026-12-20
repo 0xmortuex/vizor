@@ -18,6 +18,7 @@ import {
   encodePowerShell,
   HELPER_TASK_PRIORITY,
   parseHelperTaskState,
+  isAdminAccount,
   parseWhoamiSid,
   psQuote,
   quoteArg,
@@ -489,12 +490,13 @@ describe('first-run setup command builder', () => {
     expect(buildUninstallScript()).toContain(`schtasks.exe /delete /tn '${HELPER_TASK_NAME}' /f`)
   })
 
-  it('wraps it in Start-Process -Verb RunAs with an encoded command', () => {
+  it('starts it through the admin prompt with an encoded command, and knows a refusal by its number', () => {
     const args = buildElevationArgs('exit 0')
     const cmd = args[args.length - 1] as string
-    expect(cmd).toContain('Start-Process')
-    expect(cmd).toContain('-Verb RunAs')
-    expect(cmd).toContain('-Wait')
+    expect(cmd).toContain("$s.Verb = 'runas'")
+    expect(cmd).toContain("$s.WindowStyle = 'Hidden'")
+    expect(cmd).toContain('$p.WaitForExit()')
+    expect(cmd).toContain('NativeErrorCode -eq 1223')
     expect(cmd).toContain(encodePowerShell('exit 0'))
     expect(Buffer.from(encodePowerShell('exit 0'), 'base64').toString('utf16le')).toBe('exit 0')
   })
@@ -509,6 +511,13 @@ describe('first-run setup command builder', () => {
   it('reads the user SID from whoami', () => {
     expect(parseWhoamiSid(`"desktop\\owner","${sid}"\r\n`)).toBe(sid)
     expect(() => parseWhoamiSid('nothing')).toThrow()
+  })
+
+  it('tells an administrator (group listed, even deny only) from a standard account', () => {
+    const users = '"BUILTIN\\Users","Alias","S-1-5-32-545","Mandatory group"\r\n'
+    expect(isAdminAccount(`${users}"BUILTIN\\Administrators","Alias","S-1-5-32-544","Group used for deny only"\r\n`)).toBe(true)
+    expect(isAdminAccount(users)).toBe(false)
+    expect(() => isAdminAccount('nothing')).toThrow()
   })
 })
 

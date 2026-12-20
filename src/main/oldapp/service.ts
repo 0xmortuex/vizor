@@ -12,7 +12,7 @@
  *   5. read everything again: the entries and the task must be gone, the data folder must still be there.
  */
 import path from 'node:path'
-import { LEGACY_HELPER_TASK_NAME, LEGACY_EXE_NAME, OLDAPP_FILE, OLDAPP_FILE_VERSION, defaultOldAppFile, dismissedState, oldAppFileSchema } from '../../shared/oldapp'
+import { LEGACY_EXE_NAME, OLDAPP_FILE, OLDAPP_FILE_VERSION, defaultOldAppFile, dismissedState, oldAppFileSchema } from '../../shared/oldapp'
 import type { OldAppEntry, OldAppFile, OldAppRun, OldAppStatus, OldAppStep, OldAppTask } from '../../shared/oldapp'
 import { DATA_FILE } from '../../shared/app'
 import { VersionedStore, type VersionedFileSpec } from '../versioned-store'
@@ -102,7 +102,7 @@ export class OldAppService {
       this.taskError = null
     } else {
       this.taskError = t('oldapp.error.task', { error: message(task.reason) })
-      this.d.log(`old app check: task "${LEGACY_HELPER_TASK_NAME}" could not be read: ${message(task.reason)}`)
+      this.d.log(`old app check: the old app's tasks could not be read: ${message(task.reason)}`)
     }
     if (pids.status === 'fulfilled') this.runningPids = pids.value
     else this.d.log(`old app check: process list could not be read: ${message(pids.reason)}`)
@@ -199,7 +199,7 @@ export class OldAppService {
       plans.push({ entry, plan })
     }
     if (this.task && !this.task.looksLikeHelper) {
-      step({ id: 'safety', state: 'failed', text: t('oldapp.refuse.taskNotHelper', { task: LEGACY_HELPER_TASK_NAME, command: this.task.command ?? '?' }) })
+      step({ id: 'safety', state: 'failed', text: t('oldapp.refuse.taskNotHelper', { task: this.task.name, command: this.task.command ?? '?' }) })
       return
     }
     const dataFile = path.join(this.d.legacyDataDir, DATA_FILE)
@@ -236,9 +236,10 @@ export class OldAppService {
     if (this.task === null) {
       step({ id: 'task', state: 'skipped', text: t('oldapp.step.noTask') })
     } else {
+      const task = this.task.name
       try {
         const r = await this.d.deleteTask()
-        step({ id: 'task', state: 'ok', text: r.removed ? t('oldapp.step.taskDeleted', { task: LEGACY_HELPER_TASK_NAME }) : t('oldapp.step.taskAlreadyGone') })
+        step({ id: 'task', state: 'ok', text: r.removed ? t('oldapp.step.taskDeleted', { task }) : t('oldapp.step.taskAlreadyGone') })
       } catch (err) {
         step({ id: 'task', state: 'failed', text: t('oldapp.step.taskFailed', { error: message(err) }) })
         return

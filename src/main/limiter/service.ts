@@ -37,6 +37,7 @@ import {
   stepEnvelope,
   type LimiterAppNow,
   type LimiterFile,
+  type LimiterHeld,
   type LimiterSettings,
   type LimiterSettingsPatch,
   type LimiterSnapshot
@@ -87,6 +88,8 @@ export const limiterFileSpec = {
 export class LimiterService {
   private readonly store: VersionedStore<LimiterFile>
   private readonly states = new Map<string, SessionState>()
+  /** exe -> the record of a session that closed while it was turned down (Windows keeps that volume for the next one). */
+  private readonly closedLow = new Map<string, LimiterHeld>()
   private chain: Promise<unknown> = Promise.resolve()
   private timer: unknown = null
   private lastTickAt: number | null = null
@@ -246,14 +249,17 @@ export class LimiterService {
       let restored = 0
       const problems: string[] = []
       for (const h of f.held) {
-        const s = reading.sessions.find((x) => x.id === h.id)
-        if (!s) continue
-        if (s.volume < h.floor - LIMITER_VOLUME_EPS || s.volume > h.base + LIMITER_VOLUME_EPS) continue
-        if (near(s.volume, h.base)) continue
-        try {
-          if (await this.d.backend.setSession(h.id, h.base)) restored++
-        } catch (err) {
-          problems.push(`${h.name !== '' ? h.name : h.exe}: ${msg(err)}`)
+        const own = reading.sessions.filter((x) => x.id === h.id)
+        // A program that was closed and opened again has a new session, at the volume Windows kept for it.
+        const targets = own.length > 0 ? own : reading.sessions.filter((x) => h.exe !== '' && x.exe === h.exe && !f.held.some((o) => o.id === x.id))
+        for (const s of targets) {
+          if (s.volume < h.floor - LIMITER_VOLUME_EPS || s.volume > h.base + LIMITER_VOLUME_EPS) continue
+          if (near(s.volume, h.base)) continue
+          try {
+            if (await this.d.backend.setSession(s.id, h.base)) restored++
+          } catch (err) {
+            problems.push(`${h.name !== '' ? h.name : h.exe}: ${msg(err)}`)
+          }
         }
       }
       let master = false
@@ -364,13 +370,22 @@ export class LimiterService {
 
   private async limitSessions(reading: LimiterReading, now: number, dt: number, problems: string[]): Promise<void> {
     const s = this.settings
-    const seen = new Set<string>()
+    const seen = new Set(reading.sessions.map((r) => r.id))
+    for (const id of [...this.states.keys()]) if (!seen.has(id)) this.forget(id)
     for (const r of reading.sessions) {
-      seen.add(r.id)
       let st = this.states.get(r.id)
       if (!st) {
         st = { exe: r.exe, name: r.name, base: r.volume, gainDb: 0, lastOverAt: null, written: null, holdoffUntil: 0, peakDb: null }
         this.states.set(r.id, st)
+        const low = r.exe === '' ? undefined : this.closedLow.get(r.exe)
+        if (low) {
+          this.closedLow.delete(r.exe)
+          if (r.volume > 0 && r.volume >= low.floor - LIMITER_VOLUME_EPS && r.volume < low.base && !near(r.volume, low.base)) {
+            // Opened again at the turned-down level: the person's level is the one from before.
+            const opened = { ...st, base: low.base, gainDb: 20 * Math.log10(r.volume / low.base), written: r.volume }
+            if (this.hold(r.id, opened)) Object.assign(st, opened)
+          }
+        }
       }
       st.exe = r.exe
       st.name = r.name
@@ -420,7 +435,6 @@ export class LimiterService {
         problems.push(`${r.name || r.exe}: ${msg(err)}`)
       }
     }
-    for (const id of [...this.states.keys()]) if (!seen.has(id)) this.forget(id)
   }
 
   /** The max volume cap: the master volume of the default playback device never above the cap. */
@@ -507,6 +521,8 @@ export class LimiterService {
   }
 
   private forget(id: string): void {
+    const low = this.states.get(id)?.written != null ? this.store.get().held.find((h) => h.id === id) : undefined
+    if (low && low.exe !== '') this.closedLow.set(low.exe, low)
     this.states.delete(id)
     if (this.isHeld(id)) this.store.update((f) => ({ ...f, held: f.held.filter((h) => h.id !== id) }))
   }

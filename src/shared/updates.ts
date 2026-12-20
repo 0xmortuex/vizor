@@ -52,7 +52,9 @@ export const updatesFileSchema = z
     /** The app version that ran last; null before the first start with this file. */
     lastRunVersion: versionSchema.nullable(),
     /** The version whose notes the Dashboard shows, until the person dismisses them. */
-    whatsNew: z.object({ version: versionSchema, dismissed: z.boolean() }).strict().nullable()
+    whatsNew: z.object({ version: versionSchema, dismissed: z.boolean() }).strict().nullable(),
+    /** Set when Vizor closes to install this version, removed at the next start. */
+    pendingInstall: versionSchema.optional()
   })
   .strict()
 export type UpdatesFile = z.infer<typeof updatesFileSchema>
@@ -93,6 +95,8 @@ export interface UpdatesSnapshot {
   channel: UpdateChannel
   lastCheckAt: string | null
   lastError: UpdateError | null
+  /** Vizor closed to install this version, but this start still runs the old one (the admin prompt was refused, for example). */
+  notInstalled: string | null
   /** The version whose notes the Dashboard should show now (not dismissed), or null. */
   whatsNew: string | null
   /** Why changes are refused (updates.json could not be read), or null. */

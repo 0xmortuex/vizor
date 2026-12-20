@@ -369,7 +369,7 @@ export function OptimizeRow(): ReactNode {
       {error && <Notice tone="danger">{error}</Notice>}
       {state?.loadError && (
         <Notice tone="danger" title={t('optimize.broken', { error: state.loadError })}>
-          <AsyncButton size="small" onRun={async () => setState(await invoke('optimize:resetBroken'))}>
+          <AsyncButton size="small" onRun={async () => setState((await run(t('optimize.reset'), () => invoke('optimize:resetBroken'))) ?? state)}>
             {t('optimize.reset')}
           </AsyncButton>
         </Notice>

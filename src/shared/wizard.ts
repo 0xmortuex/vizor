@@ -62,9 +62,21 @@ export function goToStep(s: WizardState, id: WizardStepId): WizardState {
   return { ...s, index: WIZARD_STEPS.indexOf(id) }
 }
 
-/** The steps shown on the summary (all but 'done') with how they ended; an unseen step counts as skipped. */
-export function wizardSummary(s: WizardState): { id: Exclude<WizardStepId, 'done'>; outcome: 'done' | 'skipped' }[] {
-  return WIZARD_STEPS.filter((id): id is Exclude<WizardStepId, 'done'> => id !== 'done').map((id) => ({ id, outcome: s.outcomes[id] === 'done' ? 'done' : 'skipped' }))
+/** What is really there at the end: an extra (admin helper or VB-Cable) is installed, a game was added. */
+export interface WizardSummaryFacts {
+  extras: boolean
+  games: boolean
+}
+
+/**
+ * The steps shown on the summary (all but 'done') with how they ended; an unseen step counts as skipped,
+ * and so do the extras and games steps when Next was pressed without installing or adding anything.
+ */
+export function wizardSummary(s: WizardState, facts: WizardSummaryFacts): { id: Exclude<WizardStepId, 'done'>; outcome: 'done' | 'skipped' }[] {
+  return WIZARD_STEPS.filter((id): id is Exclude<WizardStepId, 'done'> => id !== 'done').map((id) => {
+    const empty = (id === 'requirements' && !facts.extras) || (id === 'games' && !facts.games)
+    return { id, outcome: s.outcomes[id] === 'done' && !empty ? 'done' : 'skipped' }
+  })
 }
 
 /** What the guide.json file says about the old help, enough to tell an existing install from a new one. */

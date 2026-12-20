@@ -65,6 +65,11 @@ export function UpdatesCard(): ReactNode {
             <div role="status" aria-live="polite">
               <StatusLine s={s} />
             </div>
+            {s.notInstalled && (
+              <Notice tone="warn" title={t('updates.notInstalled.title', { version: s.notInstalled })}>
+                {t('updates.notInstalled.text')}
+              </Notice>
+            )}
             {s.phase === 'error' && s.lastError && (
               <Notice tone="danger" title={t('updates.error.title')}>
                 {t(`updates.error.kind.${s.lastError.kind}`)}

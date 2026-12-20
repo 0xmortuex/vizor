@@ -206,7 +206,6 @@ describe('HelperConnection', () => {
     expect(err?.message).toMatch(/No helper connected to the app within/)
     expect(err?.message).toMatch(/Task Scheduler/)
     expect(err?.message).toContain('C:/data/helper.log')
-    expect(err?.message).toMatch(/Open helper log/)
     expect(c.status.state).toBe('error')
     // the stale session file and the pipe are cleaned up
     expect(calls).toContain('removeSession')

@@ -5,15 +5,16 @@
 import path from 'node:path'
 import { z } from 'zod'
 import { HELPER_FLAG, HELPER_TASK_NAME } from '../../shared/app'
+import { BYPASS_TASK_NAME } from '../../shared/zapret'
 import {
   ALLOWED_UNINSTALL_FLAGS,
   DELETE_APP_DATA_FLAG,
   LEGACY_EXE_NAME,
-  LEGACY_HELPER_TASK_NAME,
   LEGACY_LAST_CHECKED_VERSION,
   LEGACY_PRODUCT_NAME,
   LEGACY_UNINSTALL_KEY,
   LEGACY_UNINSTALLER_NAME,
+  LEGACY_TASK_NAMES,
   compareVersions,
   splitCommandLine,
   type OldAppEntry,
@@ -24,7 +25,7 @@ import { parseAutostartTaskXml } from '../zapret/autostart'
 import { psQuote } from '../helper/setup'
 import { t } from '../i18n'
 
-if ((LEGACY_HELPER_TASK_NAME as string) === (HELPER_TASK_NAME as string)) throw new Error('the old helper task name must differ from the current one')
+if (LEGACY_TASK_NAMES.some((n: string) => n === HELPER_TASK_NAME || n === BYPASS_TASK_NAME)) throw new Error('the old task names must differ from the current ones')
 
 export type CommandRunner = (file: string, args: readonly string[]) => Promise<ExecResult>
 
@@ -93,23 +94,35 @@ export function looksLikeOldHelper(command: string | null, args: string | null):
   return path.win32.basename(exe).toLowerCase() === LEGACY_EXE_NAME.toLowerCase() && args.split(/\s+/).includes(HELPER_FLAG)
 }
 
-/** The old helper task, or null when it is not registered (schtasks exits 1). */
+/**
+ * The old app's task (helper or sign-in bypass), or null when neither is registered (schtasks exits 1).
+ * With both there, one that does not run the old app comes first, so the removal refuses.
+ */
 export async function readOldTask(run: CommandRunner): Promise<OldAppTask | null> {
+  const found: OldAppTask[] = []
+  for (const name of LEGACY_TASK_NAMES) {
+    const task = await readTaskNamed(run, name)
+    if (task) found.push(task)
+  }
+  return found.find((x) => !x.looksLikeHelper) ?? found[0] ?? null
+}
+
+async function readTaskNamed(run: CommandRunner, name: string): Promise<OldAppTask | null> {
   let xml: string
   try {
-    xml = (await run('schtasks.exe', ['/query', '/tn', LEGACY_HELPER_TASK_NAME, '/xml'])).stdout
+    xml = (await run('schtasks.exe', ['/query', '/tn', name, '/xml'])).stdout
   } catch (err) {
     if (err instanceof ExecError && err.exitCode === 1) return null
     throw err
   }
   const p = parseAutostartTaskXml(xml)
-  return { name: LEGACY_HELPER_TASK_NAME, command: p.command, arguments: p.arguments, runLevel: p.runLevel, looksLikeHelper: looksLikeOldHelper(p.command, p.arguments) }
+  return { name, command: p.command, arguments: p.arguments, runLevel: p.runLevel, looksLikeHelper: looksLikeOldHelper(p.command, p.arguments) }
 }
 
-/** Is the old helper task registered? (Used by the elevated helper before and after deleting it.) */
-export async function oldTaskExists(run: CommandRunner): Promise<boolean> {
+/** Is this old task registered? (Used by the elevated helper before and after deleting it.) */
+export async function oldTaskExists(run: CommandRunner, name: (typeof LEGACY_TASK_NAMES)[number]): Promise<boolean> {
   try {
-    await run('schtasks.exe', ['/query', '/tn', LEGACY_HELPER_TASK_NAME])
+    await run('schtasks.exe', ['/query', '/tn', name])
     return true
   } catch (err) {
     if (err instanceof ExecError && err.exitCode === 1) return false
@@ -118,18 +131,22 @@ export async function oldTaskExists(run: CommandRunner): Promise<boolean> {
 }
 
 /**
- * The ONE thing the admin helper's `legacy.helperTask.delete` command does: delete the task named exactly
- * "Game Control Center Helper" and check it is gone. Nothing from the app becomes part of the command.
+ * The ONE thing the admin helper's `legacy.helperTask.delete` command does: delete the tasks named exactly
+ * "Game Control Center Helper" and "Game Control Center Bypass" and check they are gone. Nothing from the app becomes part of the command.
  */
 export async function deleteOldHelperTask(run: CommandRunner, log: (line: string) => void): Promise<{ removed: boolean }> {
-  if (!(await oldTaskExists(run))) {
-    log(`old helper task "${LEGACY_HELPER_TASK_NAME}" is not registered; nothing to delete`)
-    return { removed: false }
+  let removed = false
+  for (const name of LEGACY_TASK_NAMES) {
+    if (!(await oldTaskExists(run, name))) {
+      log(`old task "${name}" is not registered; nothing to delete`)
+      continue
+    }
+    await run('schtasks.exe', ['/delete', '/tn', name, '/f'])
+    if (await oldTaskExists(run, name)) throw new Error(`the task "${name}" is still registered after deleting it`)
+    log(`old task "${name}" deleted`)
+    removed = true
   }
-  await run('schtasks.exe', ['/delete', '/tn', LEGACY_HELPER_TASK_NAME, '/f'])
-  if (await oldTaskExists(run)) throw new Error(`the task "${LEGACY_HELPER_TASK_NAME}" is still registered after deleting it`)
-  log(`old helper task "${LEGACY_HELPER_TASK_NAME}" deleted`)
-  return { removed: true }
+  return { removed }
 }
 
 /** What will be run for one entry, or why it is refused (plain words). */

@@ -9,6 +9,7 @@ import { useNetworkSamples } from '../hooks'
 import { AsyncButton, Badge, Button, Card, Field, LatencyGraph, Notice, Spinner } from '../components/ui'
 import { CardGrid, Page, PageHeader, Rows, Section, SubNavViews, type SubView } from '../components/ds' // pplay
 import { Term } from '../components/Term'
+import { HelperSetupButton } from '../components/HelperSetupButton'
 // netq: begin (imports)
 import { DnsBenchCard } from './netq/DnsBench'
 import { DoctorTab } from './netq/Doctor'
@@ -77,7 +78,12 @@ function DnsCard(): ReactNode {
       }
     >
       <div className="stack">
-        {helperMissing && !info.safeMode && <Notice tone="warn">{t('network.dns.needsHelper')}</Notice>}
+        {helperMissing && !info.safeMode && (
+          <Notice tone="warn">
+            {t('network.dns.needsHelper')}
+            <HelperSetupButton />
+          </Notice>
+        )}
         {status.dnsSnapshotAt && (
           <Notice tone="info">{t('network.dns.changedOn', { when: `${fmt.date(Date.parse(status.dnsSnapshotAt))} ${fmt.time(Date.parse(status.dnsSnapshotAt))}` })}</Notice>
         )}

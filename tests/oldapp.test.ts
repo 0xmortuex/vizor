@@ -11,6 +11,7 @@ import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   LEGACY_APP_MODEL_ID,
+  LEGACY_BYPASS_TASK_NAME,
   LEGACY_HELPER_TASK_NAME,
   LEGACY_UNINSTALL_KEY,
   compareVersions,
@@ -155,18 +156,19 @@ describe('planUninstall: the checks that keep the settings', () => {
   })
 })
 
-/** A fake schtasks: records every call; `present` says whether the old task is registered. */
-function fakeSchtasks(state: { present: boolean; deleteWorks?: boolean; xml?: string }): { run: CommandRunner; calls: string[][] } {
+/** A fake schtasks: records every call; `present` says whether the old helper task is registered, `bypass` the sign-in one. */
+function fakeSchtasks(state: { present: boolean; bypass?: boolean; deleteWorks?: boolean; xml?: string }): { run: CommandRunner; calls: string[][] } {
   const calls: string[][] = []
   const run: CommandRunner = (file, args) => {
     calls.push([file, ...args])
     if (file !== 'schtasks.exe') return Promise.reject(new Error(`unexpected program ${file}`))
+    const isBypass = args[2] === LEGACY_BYPASS_TASK_NAME
     if (args[0] === '/query') {
-      if (!state.present) return Promise.reject(new ExecError('not found', 1, '', 'ERROR: The system cannot find the file specified.'))
+      if (!(isBypass ? state.bypass : state.present)) return Promise.reject(new ExecError('not found', 1, '', 'ERROR: The system cannot find the file specified.'))
       return Promise.resolve({ stdout: state.xml ?? 'TaskName ...', stderr: '' })
     }
     if (args[0] === '/delete') {
-      if (state.deleteWorks !== false) state.present = false
+      if (state.deleteWorks !== false) state[isBypass ? 'bypass' : 'present'] = false
       return Promise.resolve({ stdout: 'SUCCESS', stderr: '' })
     }
     return Promise.reject(new Error(`unexpected schtasks ${args.join(' ')}`))
@@ -180,18 +182,25 @@ describe('the old helper task', () => {
       '<Task><Principals><Principal><RunLevel>HighestAvailable</RunLevel></Principal></Principals><Actions><Exec><Command>C:\\a\\Game Control Center.exe</Command><Arguments>--admin-helper --data-dir=C:\\d</Arguments></Exec></Actions></Task>'
     const { run, calls } = fakeSchtasks({ present: true, xml })
     expect(await readOldTask(run)).toEqual({ name: LEGACY_HELPER_TASK_NAME, command: 'C:\\a\\Game Control Center.exe', arguments: '--admin-helper --data-dir=C:\\d', runLevel: 'HighestAvailable', looksLikeHelper: true })
-    expect(calls).toEqual([['schtasks.exe', '/query', '/tn', LEGACY_HELPER_TASK_NAME, '/xml']])
+    expect(calls).toEqual([
+      ['schtasks.exe', '/query', '/tn', LEGACY_HELPER_TASK_NAME, '/xml'],
+      ['schtasks.exe', '/query', '/tn', LEGACY_BYPASS_TASK_NAME, '/xml']
+    ])
     expect(await readOldTask(fakeSchtasks({ present: false }).run)).toBeNull()
+    expect((await readOldTask(fakeSchtasks({ present: false, bypass: true, xml }).run))?.name).toBe(LEGACY_BYPASS_TASK_NAME)
   })
 
-  it('deletes only that task name and checks it is gone', async () => {
+  it('deletes only the two old task names and checks they are gone', async () => {
     const lines: string[] = []
-    const { run, calls } = fakeSchtasks({ present: true })
+    const { run, calls } = fakeSchtasks({ present: true, bypass: true })
     expect(await deleteOldHelperTask(run, (l) => lines.push(l))).toEqual({ removed: true })
     expect(calls).toEqual([
       ['schtasks.exe', '/query', '/tn', LEGACY_HELPER_TASK_NAME],
       ['schtasks.exe', '/delete', '/tn', LEGACY_HELPER_TASK_NAME, '/f'],
-      ['schtasks.exe', '/query', '/tn', LEGACY_HELPER_TASK_NAME]
+      ['schtasks.exe', '/query', '/tn', LEGACY_HELPER_TASK_NAME],
+      ['schtasks.exe', '/query', '/tn', LEGACY_BYPASS_TASK_NAME],
+      ['schtasks.exe', '/delete', '/tn', LEGACY_BYPASS_TASK_NAME, '/f'],
+      ['schtasks.exe', '/query', '/tn', LEGACY_BYPASS_TASK_NAME]
     ])
     expect(calls.flat()).not.toContain(HELPER_TASK_NAME)
   })
@@ -208,7 +217,7 @@ describe('the old helper task', () => {
     const { run, calls } = fakeSchtasks({ present: true })
     const h = new HelperHandlers({ zapretDir: null, zapretPin: null, elevated: true, emit: () => undefined, oldTaskRun: run })
     expect(await h.handle({ type: 'legacy.helperTask.delete' })).toEqual({ removed: true })
-    expect(calls.every((c) => c[0] === 'schtasks.exe' && c.includes(LEGACY_HELPER_TASK_NAME))).toBe(true)
+    expect(calls.every((c) => c[0] === 'schtasks.exe' && (c.includes(LEGACY_HELPER_TASK_NAME) || c.includes(LEGACY_BYPASS_TASK_NAME)))).toBe(true)
   })
 })
 

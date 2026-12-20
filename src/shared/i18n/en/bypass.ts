@@ -20,7 +20,7 @@ export const bypass = {
   'page.noZapretTitle': 'Zapret is not imported yet',
   'page.noZapretText': 'Download Zapret below, review the files and confirm the import. To use an existing folder, open Zapret files in Advanced mode.',
   'page.noHelperTitle': 'The admin helper is not set up',
-  'page.noHelperText': 'Starting winws needs the one-time helper setup in Settings.',
+  'page.noHelperText': 'Starting the bypass needs the admin helper. Setting it up takes one Windows admin prompt, once.',
   'page.profiles': 'Profiles',
   'page.profilesAria': 'Bypass profiles',
   'page.new': 'New',
@@ -130,6 +130,7 @@ export const bypass = {
   'files.confirm': { one: 'Confirm and copy {count} file', other: 'Confirm and copy {count} files' },
   'files.finished': 'Import finished',
   'files.helperSafe': 'Safe mode: helper setup is disabled',
+  'files.importPrompt': 'Windows asks for admin permission once more after the copy, so the admin helper accepts the new files.',
   'files.helperPrompt': 'One admin prompt',
   'files.helperRun': 'Set up admin helper',
   'files.helperDone': 'Admin helper set up again',
@@ -281,6 +282,7 @@ export const bypass = {
   'service.nextSetUpHelper': 'The files are copied. Set up the admin helper once in Settings (one admin prompt) to start the bypass.',
   'service.nextRepinFailed': 'The files are copied, but the admin helper still pins the previous winws.exe ({why}). Run "Set up admin helper" in Settings once to pin the app\'s copy.',
   'service.nextPinned': 'The files are copied and the admin helper now pins this winws.exe.',
+  'service.nextAutostartFailed': 'The files are copied and the admin helper pins them, but the task that starts the bypass at sign-in was not updated: {why}. Press "Set up again" in Settings › Admin helper.',
   'service.nothingImported': 'Nothing has been imported yet.',
   'service.importFirst': "Import Zapret into the app first. The editor only changes the app's own copy, never your original folder.",
   'service.listsElsewhere':
@@ -331,12 +333,14 @@ export const bypass = {
   'autostartMain.noProfile': 'There is no stored bypass profile "{id}", so it cannot be started at sign-in.',
   'autostartMain.noPin': 'No winws.exe is pinned in the admin helper, so the bypass cannot be started at sign-in. Import Zapret on the Bypass page first.',
   'autostartMain.outdatedPin':
-    'This sign-in task was made by an older version of Vizor, which pinned only winws.exe, so the bypass will not start at sign-in. Set up the admin helper again in Settings, then turn autostart off and on again.',
+    'This sign-in task was made by an older version of Vizor, which pinned only winws.exe, so the bypass will not start at sign-in. Press "Set up again" in Settings › Admin helper; that also updates this task.',
+  'autostartMain.changedPin': 'The Zapret files changed after this sign-in task was made, so the bypass will not start at sign-in. Press "Set up again" in Settings › Admin helper; that also updates this task.',
+  'autostartMain.blockedTitle': 'The bypass will not start at sign-in',
   'gate.noPin':
-    'No winws.exe is pinned in the admin helper, so it will not start the bypass. Import Zapret on the Bypass page ("Zapret in the app" > Zapret files); with the helper set up, the import pins the new files with one admin prompt.',
+    'Zapret is not set up yet, so the bypass cannot start. Download it on the Bypass page. To use your own copy, turn on Advanced and import it there ("Zapret in the app" > Zapret files).',
   'gate.outdatedPin':
-    'The admin helper was set up by an older version of Vizor, which pinned only winws.exe. This version checks every file winws loads, so it will not start the bypass until the helper is set up again: Settings > Admin helper > Set up again (one admin prompt). If you use bypass autostart, turn it off and on again afterwards.',
-  'gate.missing': 'winws.exe is missing from the Zapret folder pinned in the admin helper ({exe}). Import Zapret again on the Bypass page.',
+    'The admin helper was set up by an older version of Vizor, which pinned only winws.exe. This version checks every file winws loads, so it will not start the bypass until the helper is set up again: Settings > Admin helper > Set up again (one admin prompt). That also updates the start at sign-in.',
+  'gate.missing': 'winws.exe is missing from the Zapret folder the admin helper uses ({exe}). An antivirus may have removed it. If so, leave your protection on: the bypass cannot be used on this PC while the antivirus blocks Zapret.',
   'gate.changed':
     'The Zapret files in {dir} (winws.exe or a library or driver next to it) differ from the ones pinned in the admin helper, so it will not start the bypass. If you updated Zapret, import it again on the Bypass page (or run the helper setup again in Settings if you use your own Zapret folder).',
   'gate.copyChanged':

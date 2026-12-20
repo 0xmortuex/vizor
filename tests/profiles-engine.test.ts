@@ -226,6 +226,40 @@ describe('game profiles: the engine', () => {
     expect(pc.values.resolution).toBe('1920 x 1080')
   })
 
+  it('a step that stays stuck does not block the next game, and its original value comes back after it', async () => {
+    const pc = new FakePc()
+    const { engine } = make(pc)
+    engine.set(ARC.id, { ...emptyProfile(), resolution: { width: 1280, height: 720 } })
+    engine.set(VAL.id, { ...emptyProfile(), resolution: { width: 1440, height: 1080 }, mic: 'Max' })
+    await engine.gameStarted(ARC)
+    pc.failUndo = 'resolution'
+    await engine.gameExited(ARC)
+    pc.failUndo = null
+    expect(await engine.gameStarted(VAL)).toEqual({ applied: 2, failed: [], busyWith: null })
+    expect(pc.values.resolution).toBe('1440 x 1080')
+    expect(await engine.gameExited(VAL)).toEqual([])
+    expect(pc.values.resolution).toBe('1920 x 1080')
+    expect(engine.state().active).toBeNull()
+  })
+
+  it('a crash while a step is being applied is put back at the next start', async () => {
+    const pc = new FakePc()
+    const { engine } = make(pc)
+    engine.set(ARC.id, { ...emptyProfile(), mic: 'Max' })
+    let reached: () => void = () => undefined
+    const changed = new Promise<void>((r) => (reached = r))
+    pc.backend.apply = (kind, p, _g, save) => {
+      save({ before: pc.values[kind] })
+      pc.values[kind] = wantedCode(kind, p)
+      reached()
+      return new Promise(() => undefined) // the app dies here
+    }
+    void engine.gameStarted(ARC)
+    await changed
+    await make(pc).engine.recoverOnStartup()
+    expect(pc.values.mic).toBe('preset Natural')
+  })
+
   it('first game wins: a second profiled game is not applied, and says why', async () => {
     const pc = new FakePc()
     const { engine } = make(pc)

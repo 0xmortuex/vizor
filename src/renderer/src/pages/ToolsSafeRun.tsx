@@ -115,7 +115,7 @@ export function SafeRunTool({ active }: { active: boolean }): ReactNode {
         <Notice tone="danger" title={t('saferun.page.loadErrorTitle')}>
           {snap.loadError}
           <div className="btn-row" style={{ marginTop: 10 }}>
-            <AsyncButton onRun={async () => setSnap(await invoke('saferun:resetBroken'))}>{t('saferun.page.resetBroken')}</AsyncButton>
+            <AsyncButton onRun={async () => setSnap((await run(t('saferun.page.resetBroken'), () => invoke('saferun:resetBroken'))) ?? snap)}>{t('saferun.page.resetBroken')}</AsyncButton>
           </div>
         </Notice>
       )}
@@ -124,7 +124,7 @@ export function SafeRunTool({ active }: { active: boolean }): ReactNode {
         title={t('saferun.page.featureTitle')}
         icon={ShieldAlert}
         actions={
-          <AsyncButton size="small" onRun={async () => setSnap(await invoke('saferun:recheck'))}>
+          <AsyncButton size="small" onRun={async () => setSnap((await run(t('saferun.page.checkAgain'), () => invoke('saferun:recheck'))) ?? snap)}>
             {t('saferun.page.checkAgain')}
           </AsyncButton>
         }
@@ -153,7 +153,7 @@ export function SafeRunTool({ active }: { active: boolean }): ReactNode {
             {t(snap.active.allowInternet ? 'saferun.page.activeAllowed' : 'saferun.page.activeOff', { when: when(snap.active.startedAt, locale), limit: i18n.fmt.number(snap.active.limitSec) })}
           </p>
           <div className="btn-row" style={{ marginTop: 10 }}>
-            <AsyncButton onRun={async () => setSnap(await invoke('saferun:cancel'))}>{t('saferun.page.stop')}</AsyncButton>
+            <AsyncButton onRun={async () => setSnap((await run(t('saferun.page.stop'), () => invoke('saferun:cancel'))) ?? snap)}>{t('saferun.page.stop')}</AsyncButton>
           </div>
         </Card>
       ) : (

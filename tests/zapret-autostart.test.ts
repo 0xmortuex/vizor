@@ -229,14 +229,28 @@ describe('autostart status (read only)', () => {
 
   it('reads the chosen profile from the task itself', async () => {
     const s = await readAutostartStatus(async () => ({ stdout: xml, stderr: '' }), 'roblox')
-    expect(s).toEqual({ registered: true, profileId: 'discord', profileSource: 'task', detail: null })
+    expect(s).toEqual({ registered: true, profileId: 'discord', profileSource: 'task', detail: null, blocked: false })
   })
 
   it('says when the task was made by an older version (winws.exe-only pin), which this helper refuses', async () => {
     const old = xml.replace(`--zapret-pin=${launch.zapretPin}`, `--winws-sha256=${launch.zapretPin}`)
     const s = await readAutostartStatus(async () => ({ stdout: old, stderr: '' }), 'roblox')
-    expect(s).toMatchObject({ registered: true, profileId: 'discord', profileSource: 'task' })
-    expect(s.detail).toMatch(/older version of Vizor.*turn autostart off and on again/)
+    expect(s).toMatchObject({ registered: true, profileId: 'discord', profileSource: 'task', blocked: true })
+    expect(s.detail).toMatch(/older version of Vizor.*Set up again/)
+  })
+
+  it('is blocked when the Zapret files changed after the task was made, and only then', async () => {
+    const read = (pin: string | null): ReturnType<typeof readAutostartStatus> => readAutostartStatus(async () => ({ stdout: xml, stderr: '' }), null, undefined, pin)
+    expect(await read('d'.repeat(64))).toMatchObject({ registered: true, blocked: true, detail: expect.stringMatching(/files changed/) as unknown })
+    expect((await read(launch.zapretPin)).blocked).toBe(false)
+    expect((await read(null)).blocked).toBe(false)
+  })
+
+  it('does not compare a data folder whose letters schtasks damaged', async () => {
+    const damaged = xml.replace(/--data-dir=[^ "&<]+/, '--data-dir=C:\\Users\\Y\uFFFDlmaz')
+    expect(damaged).not.toBe(xml)
+    const s = await readAutostartStatus(async () => ({ stdout: damaged, stderr: '' }), null, 'C:\\Users\\Yılmaz')
+    expect(s.detail).toBeNull()
   })
 
   it('reads UTF-16 text that arrived as bytes', async () => {
@@ -247,7 +261,7 @@ describe('autostart status (read only)', () => {
 
   it('a missing task is "not registered"', async () => {
     const s = await readAutostartStatus(() => Promise.reject(new ExecError('x', 1, '', '')), 'roblox')
-    expect(s).toEqual({ registered: false, profileId: null, profileSource: 'none', detail: null })
+    expect(s).toEqual({ registered: false, profileId: null, profileSource: 'none', detail: null, blocked: false })
   })
 
   it('an unreadable task falls back to what the app recorded and says why', async () => {

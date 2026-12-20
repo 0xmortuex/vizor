@@ -217,7 +217,10 @@ function ComparePanel({ gameId, gameRunning, handle }: { gameId: string; gameRun
             ]}
           />
           {mine ? (
-            <AsyncButton icon={Timer} onRun={async () => set(await invoke('boost2:compareStop', gameId))}>
+            <AsyncButton icon={Timer} onRun={async () => {
+              const r = await run(t('tune.ui.stopKeep'), () => invoke('boost2:compareStop', gameId))
+              if (r) set(r)
+            }}>
               {t('tune.ui.stopKeep')}
             </AsyncButton>
           ) : (

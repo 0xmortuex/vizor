@@ -112,12 +112,14 @@ export function SpaceTool({ onOpenCleaner }: { onOpenCleaner?: () => void }): Re
     })
   }, [])
 
-  const open = useCallback(async (id: number, pushHistory = true) => {
-    const v = await invoke('tools:spaceView', id)
-    if (pushHistory && view) history.current.push(view.node.id)
+  const open = useCallback(async (id: number, back = false) => {
+    const v = await run(t('space.openFolder'), () => invoke('tools:spaceView', id))
+    if (!v) return
+    if (!back && view) history.current.push(view.node.id)
+    else if (back && history.current.at(-1) === id) history.current.pop()
     setView(v)
     setSelected(null)
-  }, [view])
+  }, [view, run, t])
 
   const startScan = async (): Promise<void> => {
     setScanning(true)
@@ -199,7 +201,7 @@ export function SpaceTool({ onOpenCleaner }: { onOpenCleaner?: () => void }): Re
             <Button variant="primary" icon={ScanSearch} busy={scanning} disabled={target.trim() === ''} onClick={() => void startScan()}>
               {t('space.scan')}
             </Button>
-            {scanning && <Button onClick={() => void invoke('tools:cleanCancel')}>{t('tools.cancel')}</Button>}
+            {scanning && <Button onClick={() => void run(t('tools.cancel'), () => invoke('tools:cleanCancel'))}>{t('tools.cancel')}</Button>}
           </div>
           {driveInfo && <div className="small muted">{t('space.free', { size: bytes(fmt, driveInfo.freeBytes) })}</div>}
           {scanning && (
@@ -219,7 +221,7 @@ export function SpaceTool({ onOpenCleaner }: { onOpenCleaner?: () => void }): Re
         scanKey={scanKey}
         scanning={scanning}
         onScan={() => void startScan()}
-        onOpenFolder={(id) => void open(id).catch((e: unknown) => setError(errorMessage(e)))}
+        onOpenFolder={(id) => void open(id)}
         onOpenCleaner={() => onOpenCleaner?.()}
       />
       {/* storagechat: end */}
@@ -246,8 +248,8 @@ export function SpaceTool({ onOpenCleaner }: { onOpenCleaner?: () => void }): Re
                   aria-label={t('space.back')}
                   disabled={history.current.length === 0}
                   onClick={() => {
-                    const prev = history.current.pop()
-                    if (prev !== undefined) void open(prev, false)
+                    const prev = history.current.at(-1)
+                    if (prev !== undefined) void open(prev, true)
                   }}
                 >
                   {t('space.back')}

@@ -257,10 +257,13 @@ function Editor({ scene, onClose, onSaved }: { scene: Scene | null; onClose: () 
 }
 
 function PreviewDialog({ preview, forGameId, onClose, onDone }: { preview: ScenePreview; forGameId: string | null; onClose: () => void; onDone: (r: SceneApplyResult) => void }): ReactNode {
+  const { run } = useApp()
   const t = useT()
   const blocked = preview.activeElsewhere !== null
   const apply = async (): Promise<void> => {
-    onDone(await invoke('scenes:apply', preview.sceneId, forGameId))
+    const r = await run(t('dashboard.scenes.apply'), () => invoke('scenes:apply', preview.sceneId, forGameId))
+    if (!r) return
+    onDone(r)
     onClose()
   }
   return (
@@ -347,7 +350,7 @@ export function ScenesPanel(): ReactNode {
           {state.loadError && (
             <Notice tone="warn" title={t('dashboard.scenes.brokenTitle')}>
               {state.loadError}{' '}
-              <AsyncButton size="small" onRun={async () => setState(await invoke('scenes:resetBroken'))}>
+              <AsyncButton size="small" onRun={async () => setState((await run(t('dashboard.quickStrip.reset'), () => invoke('scenes:resetBroken'))) ?? state)}>
                 {t('dashboard.quickStrip.reset')}
               </AsyncButton>
             </Notice>

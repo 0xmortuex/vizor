@@ -148,7 +148,7 @@ export function BypassAutoCard(): ReactNode {
             </SettingRow>
             <SettingRow title={t('dashwarn.auto.signIn.title')} help={t('dashwarn.auto.signIn.desc')}>
               <StatusChip tone={state.atSignIn === true ? 'on' : state.atSignIn === false ? 'off' : 'warn'}>
-                {state.atSignIn === true ? t('dashwarn.auto.signIn.on') : state.atSignIn === false ? t('dashwarn.auto.signIn.off') : t('dashwarn.auto.signIn.unknown')}
+                {state.atSignIn === true ? t('dashwarn.auto.signIn.on') : state.atSignIn === 'blocked' ? t('dashwarn.auto.signIn.blocked') : state.atSignIn === false ? t('dashwarn.auto.signIn.off') : t('dashwarn.auto.signIn.unknown')}
               </StatusChip>
             </SettingRow>
           </Rows>

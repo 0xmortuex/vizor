@@ -174,10 +174,17 @@ export class AudioHub {
   async shutdown(): Promise<void> {
     this.off?.()
     this.off = null
-    await this.ducker.restoreNow()
-    await this.gamePresets.endAll()
+    // Each step runs even when an earlier one failed: a stuck microphone level must not leave the app volumes changed.
+    const problems: string[] = []
+    const steps = [() => this.ducker.restoreNow(), () => this.gamePresets.endAll(), async () => problems.push(...((await this.d.mixer?.shutdown()) ?? []))]
+    for (const step of steps) {
+      try {
+        await step()
+      } catch (err) {
+        problems.push((err as Error).message)
+      }
+    }
     // mixer: begin
-    const problems = (await this.d.mixer?.shutdown()) ?? []
     if (problems.length > 0) throw new Error(t('audio.hub.shutdownProblems', { problems: problems.join('; ') }))
     // mixer: end
   }

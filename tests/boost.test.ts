@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildBoostPlan, isEmptyPlan } from '../src/main/boost/plan'
 import { executeBoost, restoreBoost, type BoostOps, type BoostSession, type PriorityLevel } from '../src/main/boost/executor'
-import { choosePlan, parsePowercfgList, HIGH_PERFORMANCE_GUID, type PowerPlan } from '../src/main/power/powercfg'
+import { choosePlan, parsePowercfgList, parseUltimateGuids, HIGH_PERFORMANCE_GUID, type PowerPlan } from '../src/main/power/powercfg'
 import type { GameProfile } from '../src/shared/schemas'
 
 const POWERCFG = `Existing Power Schemes (* Active)
@@ -12,6 +12,15 @@ Power Scheme GUID: a1841308-3541-4fab-bc81-f71556f20b4a  (Power saver)
 `
 
 describe('powercfg', () => {
+  it('finds Windows own Ultimate Performance copies in any language', () => {
+    const key = 'HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\Power\\User\\PowerSchemes\\'
+    const guid = '11111111-2222-3333-4444-555555555555'
+    const name = (n: string): string => `    FriendlyName    REG_EXPAND_SZ    @%SystemRoot%\\system32\\powrprof.dll,${n}`
+    expect(parseUltimateGuids([key + guid, name('-19,Ultimate Performance'), key + '381b4222-f694-41f0-9685-ff5bb260df2e', name('-15,Balanced')].join('\r\n'))).toEqual([guid])
+    const plan = { guid, name: 'Nihai Performans', active: false, ultimate: true }
+    expect(choosePlan([plan], 'ultimate')).toEqual({ plan, warning: null })
+  })
+
   it('parses plans and the active marker', () => {
     const plans = parsePowercfgList(POWERCFG)
     expect(plans).toHaveLength(3)
@@ -193,6 +202,47 @@ describe('executeBoost / restoreBoost', () => {
     expect(ops.log).toEqual([])
     expect(r.notes[0]).toMatch(/no longer running/)
     expect(r.errors[0]).toMatch(/Cannot relaunch Mystery\.exe/)
+  })
+
+  it('writes each change down before Windows is asked, and takes it off again when it fails', async () => {
+    const ops = new FakeOps()
+    let disk: BoostSession | null = null
+    const plan = { ...buildBoostPlan(roblox, procs, plans, new Set([999])), close: [] }
+    const seen: string[] = []
+    ops.setPowerPlan = async () => void seen.push(`plan ${disk?.previousPowerPlan?.name}`)
+    ops.setPriority = async () => void seen.push(`priority ${disk?.priorities.length}`)
+    ops.suspendProcess = () => {
+      seen.push(`suspend ${disk?.suspended.length}`)
+      throw new Error('access denied')
+    }
+    const s = await executeBoost(plan, ops, (x) => void (disk = structuredClone(x)))
+    expect(seen).toEqual(['plan Balanced', 'priority 1', 'suspend 1'])
+    expect(s.suspended).toEqual([])
+    expect(disk).toEqual(s)
+  })
+
+  it('leaves what could not be put back on the record, and the next boost keeps its original values', async () => {
+    const ops = new FakeOps()
+    const plan = { ...buildBoostPlan(roblox, procs, plans, new Set([999])), close: [] }
+    const first = await executeBoost(plan, ops, () => undefined)
+    const real = ops.setPowerPlan.bind(ops)
+    ops.setPowerPlan = async () => {
+      throw new Error('helper not running')
+    }
+    const { left } = await restoreBoost(first, ops)
+    expect(left).toMatchObject({ suspended: [], priorities: [], previousPowerPlan: { name: 'Balanced' } })
+    ops.setPowerPlan = real
+    const again = { ...plan, suspend: [], priority: null, powerPlan: { ...(plan.powerPlan as NonNullable<typeof plan.powerPlan>), fromGuid: HIGH_PERFORMANCE_GUID, fromName: 'High performance' } }
+    const second = await executeBoost(again, ops, () => undefined, undefined, undefined, left)
+    expect(second.previousPowerPlan?.name).toBe('Balanced')
+    expect((await restoreBoost(second, ops)).left).toBeNull()
+  })
+
+  it("does not touch another program that got a closed program's PID", async () => {
+    const ops = Object.assign(new FakeOps(), { nameOf: () => 'notepad.exe' })
+    const session: BoostSession = { gameId: 'g', gameName: 'G', startedAt: '', closed: [], suspended: [{ name: 'Steam.exe', pid: 300, exe: 'steam.exe' }], priorities: [{ pid: 100, previous: 'normal', exe: 'game.exe' }], previousPowerPlan: null, relaunchClosed: false, errors: [] }
+    expect((await restoreBoost(session, ops)).errors).toEqual([])
+    expect(ops.log).toEqual([])
   })
 
   it('restore attempts every step even when one fails', async () => {

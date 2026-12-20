@@ -196,31 +196,37 @@ export class BypassAutostart {
  * Read-only status for the UI (runs without admin rights). The profile comes
  * from the task itself when Windows lets us read it, else from what the app
  * recorded when it registered the task. `dataDir`: the app's data folder; a task registered with another
- * one (before the data folder moved to %APPDATA%\vizor) says so in `detail`.
+ * one (before the data folder moved to %APPDATA%\vizor) says so in `detail`. `currentPin`: the pin of the
+ * Zapret files on disk now (null = not known); a task with another one is refused by the helper at sign-in.
  */
-export async function readAutostartStatus(run: CommandRunner, recordedProfileId: string | null, dataDir?: string): Promise<AutostartStatus> {
+export async function readAutostartStatus(run: CommandRunner, recordedProfileId: string | null, dataDir?: string, currentPin: string | null = null): Promise<AutostartStatus> {
   let xml: string
   try {
     xml = (await run('schtasks.exe', ['/query', '/tn', BYPASS_TASK_NAME, '/xml'])).stdout
   } catch (err) {
     if (err instanceof ExecError && err.exitCode === 1) {
-      return { registered: false, profileId: null, profileSource: 'none', detail: null }
+      return { registered: false, profileId: null, profileSource: 'none', detail: null, blocked: false }
     }
-    return { registered: null, profileId: recordedProfileId, profileSource: recordedProfileId ? 'app-record' : 'none', detail: t('bypass.autostartMain.unreadable', { error: (err as Error).message }) }
+    return { registered: null, profileId: recordedProfileId, profileSource: recordedProfileId ? 'app-record' : 'none', detail: t('bypass.autostartMain.unreadable', { error: (err as Error).message }), blocked: false }
   }
   const parsed = parseAutostartTaskXml(xml)
   // rename: begin
   const taskDir = parsed.arguments === null ? null : dataDirFromArguments(parsed.arguments)
-  const oldDir = dataDir !== undefined && taskDir !== null && !samePath(taskDir, dataDir) ? t('datamove.autostart.oldDir', { taskDir, dir: dataDir }) : null
+  // U+FFFD: schtasks wrote a non-English folder name in the console code page; the two cannot be compared.
+  const oldDir = dataDir !== undefined && taskDir !== null && !taskDir.includes('\uFFFD') && !samePath(taskDir, dataDir) ? t('datamove.autostart.oldDir', { taskDir, dir: dataDir }) : null
   // A task an older version made pins only winws.exe: this version's helper refuses it at sign-in.
   const outdated = parsed.arguments?.includes('--winws-sha256=') === true ? t('bypass.autostartMain.outdatedPin') : null
-  const detail = [oldDir, outdated].filter((d) => d !== null).join(' ') || null
-  if (parsed.profileId) return { registered: true, profileId: parsed.profileId, profileSource: 'task', detail }
+  const taskPin = /--zapret-pin=([0-9a-f]{64})/.exec(parsed.arguments ?? '')?.[1] ?? null
+  const changed = currentPin !== null && taskPin !== null && taskPin !== currentPin ? t('bypass.autostartMain.changedPin') : null
+  const blocked = outdated !== null || changed !== null
+  const detail = [oldDir, outdated, changed].filter((d) => d !== null).join(' ') || null
+  if (parsed.profileId) return { registered: true, profileId: parsed.profileId, profileSource: 'task', detail, blocked }
   // rename: end
   return {
     registered: true,
     profileId: recordedProfileId,
     profileSource: recordedProfileId ? 'app-record' : 'none',
-    detail: t('bypass.autostartMain.noProfileInTask')
+    detail: t('bypass.autostartMain.noProfileInTask'),
+    blocked
   }
 }

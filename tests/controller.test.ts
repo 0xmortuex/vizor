@@ -143,6 +143,7 @@ function setup(opts: { autoBoost?: boolean; preSession?: BoostSession; preGamma?
   })
   return {
     ctl,
+    boostOps,
     store,
     crosshairLog,
     log,
@@ -419,6 +420,22 @@ describe('AppController game start/exit', () => {
     const s = t.ctl.getStatus()
     expect(s.gamma.restoredOnStartup).toBe(true)
     expect(s.boost.last?.gameName).toMatch(/left over/)
+    expect(fs.existsSync(path.join(t.dir, BOOST_SESSION_FILE))).toBe(false)
+  })
+
+  it('keeps a boost part that could not be put back, and "Try again" finishes it', async () => {
+    const t = setup({ preSession: { gameId: 'roblox', gameName: 'Roblox', startedAt: '', closed: [], suspended: [{ name: 'Steam.exe', pid: 300 }], priorities: [], previousPowerPlan: null, relaunchClosed: false, errors: [] } })
+    const resume = t.boostOps.resumeProcess
+    t.boostOps.resumeProcess = () => {
+      throw new Error('access denied')
+    }
+    await t.ctl.init()
+    expect(t.ctl.getStatus().boost.last?.retry).toBe(true)
+    expect(fs.existsSync(path.join(t.dir, BOOST_SESSION_FILE))).toBe(true)
+    t.boostOps.resumeProcess = resume
+    expect((await t.ctl.restoreBoostNow()).errors).toEqual([])
+    expect(t.log).toEqual(['resume 300'])
+    expect(t.ctl.getStatus().boost.last?.retry).toBe(false)
     expect(fs.existsSync(path.join(t.dir, BOOST_SESSION_FILE))).toBe(false)
   })
 

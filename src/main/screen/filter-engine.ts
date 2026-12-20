@@ -11,6 +11,8 @@ import path from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
 import type { Readable, Writable } from 'node:stream'
 import type { Affine, FilterEngineLocation, FilterEngineSource, FilterMode, FilterParams, FilterPreview } from '../../shared/screen-color'
+import { engineTempEnv } from '../engine-temp'
+import { ENGINE_STARTUP_MS } from '../mic/engine-manager'
 import { t } from '../i18n'
 
 export const FILTER_ENGINE_EXE = 'vizor-filter-engine.exe'
@@ -191,7 +193,7 @@ export class FilterEngineClient implements FilterEngineApi {
     this.attach(child)
     this.o.log(`filter engine: started ${loc.path} (pid ${child.pid ?? '?'})`)
     try {
-      const hello = await this.request({ cmd: 'hello' }, this.o.startupTimeoutMs ?? 30000)
+      const hello = await this.request({ cmd: 'hello' }, this.o.startupTimeoutMs ?? ENGINE_STARTUP_MS)
       if (hello.event !== 'hello') throw new Error('unexpected reply to hello')
       if (hello.protocol !== FILTER_ENGINE_PROTOCOL) throw new Error(t('screen.engine.protocol', { engine: hello.protocol, app: FILTER_ENGINE_PROTOCOL }))
       this.version = hello.version
@@ -381,6 +383,6 @@ function taskkillTree(pid: number): void {
 }
 
 function defaultSpawn(command: string): FilterEngineChild {
-  const child: ChildProcess = nodeSpawn(command, [], { shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] })
+  const child: ChildProcess = nodeSpawn(command, [], { shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, ...engineTempEnv() } })
   return child as unknown as FilterEngineChild
 }

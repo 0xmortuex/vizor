@@ -91,8 +91,11 @@ export interface StepPlan {
 export interface ProfileBackend {
   /** Read the value now and say whether the step is needed. Raises when it cannot be done (a saved picture profile that was deleted). */
   plan(kind: ProfileStepKind, p: ProfileSettings, game: GameRef): Promise<StepPlan>
-  /** Make the change. Returns what is needed to put exactly this step back. Raises when it fails. */
-  apply(kind: ProfileStepKind, p: ProfileSettings, game: GameRef): Promise<Record<string, unknown>>
+  /**
+   * Make the change. Returns what is needed to put exactly this step back; `save` gets it BEFORE the change,
+   * so a crash in between can still be put back. Raises when it fails.
+   */
+  apply(kind: ProfileStepKind, p: ProfileSettings, game: GameRef, save: (token: Record<string, unknown>) => void): Promise<Record<string, unknown>>
   /**
    * Put one step back. `afterRestart` = the app stopped while the step was on (a crash): settings
    * that only live while the app runs are already gone. Returns a note for the log, or null.
@@ -150,6 +153,8 @@ export const profileTarget = (kind: ProfileRecordKind): string => `game profile 
 export class ProfileEngine {
   private readonly store: VersionedStore<ProfilesFile>
   private chain: Promise<unknown> = Promise.resolve()
+  /** The profile on record is of a game that ended, with steps that could not be put back. */
+  private stuck = false
 
   constructor(private readonly d: ProfileEngineDeps) {
     this.store = VersionedStore.open(d.filePath, PROFILES_SPEC)
@@ -251,7 +256,9 @@ export class ProfileEngine {
     const f = this.store.get()
     // launch: `more` adds the held steps to this game's profile that is already on
     const own = more && f.active?.gameId === game.id ? f.active : null
-    if (f.active && !own) {
+    // Steps an earlier game could not put back do not hold up this one: they stay on the record and are tried again when it ends.
+    const carry = this.stuck && f.active && !own ? f.active.steps : []
+    if (f.active && !own && !this.stuck) {
       if (f.active.gameId === game.id) return null // the same game seen again while its profile is on
       this.addLog(game, 'busy', null, f.active.gameName)
       this.d.log(`game profiles: ${game.name}: not applied, the profile of ${f.active.gameName} is on`)
@@ -261,10 +268,11 @@ export class ProfileEngine {
     if (!own) this.addLog(game, 'start', null, null)
     const startedAt = own?.startedAt ?? this.d.now().toISOString()
     const skipped = this.d.gateSkipped(game.id)
-    const steps: ActiveProfileStep[] = [...(own?.steps ?? [])]
-    const before = steps.length
+    let steps: ActiveProfileStep[] = [...(own?.steps ?? carry)]
+    let applied = 0
     const failed: { kind: ProfileStepKind; error: string }[] = []
-    if (!own) this.setActive({ gameId: game.id, gameName: game.name.slice(0, 80), startedAt, steps: [] })
+    if (!own) this.setActive({ gameId: game.id, gameName: game.name.slice(0, 80), startedAt, steps })
+    if (!own) this.stuck = false
     for (const kind of kinds) {
       const gate = PROFILE_KIND_GATE[kind]
       if (gate && skipped.has(gate)) {
@@ -294,14 +302,22 @@ export class ProfileEngine {
           reversible: 'yes',
           ref: { gameId: game.id, kind }
         })
-        const token = await this.d.backend.apply(kind, profile, game)
+        const withStep = (token: Record<string, unknown>): ActiveProfileStep[] => {
+          // A carried step of the same kind knows the value from before both changes.
+          const old = kind === 'boost' ? undefined : steps.find((s) => s.kind === kind)
+          return [...steps.filter((s) => s.kind !== kind), activeProfileStepSchema.parse({ kind, before: plan.before.slice(0, 200), after: plan.after.slice(0, 200), token: old?.token ?? token, journalId: jid })]
+        }
+        const record = (list: ActiveProfileStep[]): void => this.setActive({ gameId: game.id, gameName: game.name.slice(0, 80), startedAt, steps: list })
+        const token = await this.d.backend.apply(kind, profile, game, (k) => record(withStep(k)))
         this.d.recorder.applied(jid)
-        steps.push(activeProfileStepSchema.parse({ kind, before: plan.before.slice(0, 200), after: plan.after.slice(0, 200), token, journalId: jid }))
-        this.setActive({ gameId: game.id, gameName: game.name.slice(0, 80), startedAt, steps: [...steps] })
+        steps = withStep(token)
+        applied++
+        record(steps)
         this.addLog(game, 'applied', kind, plan.afterText)
         this.d.log(`game profiles: ${game.name}: ${kind} -> ${plan.after}`)
       } catch (err) {
         if (jid !== '') this.d.recorder.failed(jid, msg(err))
+        this.setActive({ gameId: game.id, gameName: game.name.slice(0, 80), startedAt, steps })
         failed.push({ kind, error: msg(err) })
         this.addLog(game, 'apply-failed', kind, msg(err))
         this.d.log(`game profiles: ${game.name}: ${kind} failed: ${msg(err)}`)
@@ -309,7 +325,7 @@ export class ProfileEngine {
     }
     if (steps.length === 0) this.setActive(null)
     this.d.changed?.()
-    return { applied: steps.length - before, failed, busyWith: null }
+    return { applied, failed, busyWith: null }
   }
 
   // ---- putting back ---------------------------------------------------------------------------------------
@@ -442,6 +458,7 @@ export class ProfileEngine {
       }
     }
     this.setActive(left.length > 0 ? { ...active, steps: left } : null)
+    this.stuck = left.length > 0
     if (left.length === 0) this.addLog(game, 'end', null, null)
     this.d.log(`game profiles: put back ${active.gameName}${left.length > 0 ? ` (${left.length} step(s) could not be put back)` : ''}`)
     this.d.changed?.()

@@ -118,7 +118,7 @@ export function DependencyCard({ id, onImported, onStatus }: { id: DepId; onImpo
         {s.error && (
           <Notice tone="danger" title={t('deps.error.title')}>
             <div>{t(`deps.error.${s.error.code}`)}</div>
-            {s.error.code === 'quarantined' && dep.id === 'zapret' && <div>{t('deps.zapret.quarantineHelp')}</div>}
+            {(s.error.code === 'quarantined' || s.error.code === 'file') && dep.id === 'zapret' && <div>{t('deps.zapret.quarantineHelp')}</div>}
             {s.error.detail !== '' && (
               <div className="mono small" style={{ wordBreak: 'break-all' }}>
                 {s.error.detail}

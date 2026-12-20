@@ -20,7 +20,7 @@ export const bypass = {
   'page.noZapretTitle': 'Zapret henüz içe aktarılmadı',
   'page.noZapretText': 'Aşağıdan Zapret’i indirin, dosyaları inceleyip içe aktarmayı onaylayın. Mevcut bir klasörü kullanmak için Gelişmiş modda Zapret dosyalarını açın.',
   'page.noHelperTitle': 'Yönetici yardımcısı kurulmadı',
-  'page.noHelperText': 'winws\'yi başlatmak için Ayarlar\'da yardımcıyı bir kez kurmanız gerekir.',
+  'page.noHelperText': 'Bypass\'ı başlatmak için yönetici yardımcısı gerekir. Kurulumu yalnızca bir kez, tek bir Windows yönetici onayı ister.',
   'page.profiles': 'Profiller',
   'page.profilesAria': 'Bypass profilleri',
   'page.new': 'Yeni',
@@ -127,6 +127,7 @@ export const bypass = {
   'files.confirm': 'Onayla ve {count} dosyayı kopyala',
   'files.finished': 'İçe aktarma bitti',
   'files.helperSafe': 'Güvenli mod: yardımcı kurulumu kapalı',
+  'files.importPrompt': 'Kopyalamadan sonra Windows bir kez daha yönetici izni ister; böylece yönetici yardımcısı yeni dosyaları kabul eder.',
   'files.helperPrompt': 'Bir yönetici onayı',
   'files.helperRun': 'Yönetici yardımcısını kur',
   'files.helperDone': 'Yönetici yardımcısı yeniden kuruldu',
@@ -272,6 +273,7 @@ export const bypass = {
   'service.nextSetUpHelper': 'Dosyalar kopyalandı. Bypass\'ı başlatmak için Ayarlar\'da yönetici yardımcısını bir kez kurun (bir yönetici onayı).',
   'service.nextRepinFailed': 'Dosyalar kopyalandı, ancak yönetici yardımcısı hâlâ önceki winws.exe\'yi sabitliyor ({why}). Uygulamanın kopyasını sabitlemek için Ayarlar\'da bir kez "Yönetici yardımcısını kur" komutunu çalıştırın.',
   'service.nextPinned': 'Dosyalar kopyalandı ve yönetici yardımcısı artık bu winws.exe\'yi sabitliyor.',
+  'service.nextAutostartFailed': 'Dosyalar kopyalandı ve yönetici yardımcısında sabitlendi, ancak Bypass\'ı oturum açılışında başlatan görev güncellenmedi: {why}. Ayarlar › Yönetici yardımcısı bölümünde "Yeniden kur" düğmesine basın.',
   'service.nothingImported': 'Henüz hiçbir şey içe aktarılmadı.',
   'service.importFirst': 'Önce Zapret\'i uygulamaya içe aktarın. Düzenleyici yalnızca uygulamanın kendi kopyasını değiştirir, özgün klasörünüzü asla.',
   'service.listsElsewhere':
@@ -319,12 +321,14 @@ export const bypass = {
   'autostartMain.noProfile': '"{id}" adlı kayıtlı bir Bypass profili yok, bu yüzden oturum açılışında başlatılamaz.',
   'autostartMain.noPin': 'Yönetici yardımcısında sabitlenmiş bir winws.exe yok, bu yüzden Bypass oturum açılışında başlatılamaz. Önce Bypass sayfasında Zapret\'i içe aktarın.',
   'autostartMain.outdatedPin':
-    'Bu oturum açma görevi Vizor\'un yalnızca winws.exe\'yi sabitleyen eski bir sürümüyle oluşturulmuş, bu yüzden Bypass oturum açılışında başlamaz. Ayarlar\'da yönetici yardımcısını yeniden kurun, ardından otomatik başlatmayı kapatıp yeniden açın.',
+    'Bu oturum açma görevi Vizor\'un yalnızca winws.exe\'yi sabitleyen eski bir sürümüyle oluşturulmuş, bu yüzden Bypass oturum açılışında başlamaz. Ayarlar › Yönetici yardımcısı bölümünde "Yeniden kur" düğmesine basın; bu görev de güncellenir.',
+  'autostartMain.changedPin': 'Zapret dosyaları bu oturum açma görevi oluşturulduktan sonra değişmiş, bu yüzden Bypass oturum açılışında başlamaz. Ayarlar › Yönetici yardımcısı bölümünde "Yeniden kur" düğmesine basın; bu görev de güncellenir.',
+  'autostartMain.blockedTitle': 'Bypass oturum açılışında başlamayacak',
   'gate.noPin':
-    'Yönetici yardımcısında sabitlenmiş bir winws.exe yok, bu yüzden Bypass\'ı başlatmaz. Bypass sayfasında Zapret\'i içe aktarın ("Uygulamadaki Zapret" > Zapret dosyaları); yardımcı kuruluysa içe aktarma yeni dosyaları tek bir yönetici onayıyla sabitler.',
+    'Zapret henüz kurulmadı, bu yüzden Bypass başlatılamıyor. Bypass sayfasından indirin. Kendi kopyanızı kullanmak için Gelişmiş\'i açıp orada içe aktarın ("Uygulamadaki Zapret" > Zapret dosyaları).',
   'gate.outdatedPin':
-    'Yönetici yardımcısı Vizor\'un yalnızca winws.exe\'yi sabitleyen eski bir sürümüyle kurulmuş. Bu sürüm winws\'in yüklediği her dosyayı denetler; yardımcı yeniden kurulana kadar Bypass\'ı başlatmaz: Ayarlar > Yönetici yardımcısı > Yeniden kur (tek yönetici onayı). Bypass otomatik başlatmayı kullanıyorsanız ardından kapatıp yeniden açın.',
-  'gate.missing': 'Yönetici yardımcısında sabitlenmiş Zapret klasöründe winws.exe yok ({exe}). Bypass sayfasında Zapret\'i yeniden içe aktarın.',
+    'Yönetici yardımcısı Vizor\'un yalnızca winws.exe\'yi sabitleyen eski bir sürümüyle kurulmuş. Bu sürüm winws\'in yüklediği her dosyayı denetler; yardımcı yeniden kurulana kadar Bypass\'ı başlatmaz: Ayarlar > Yönetici yardımcısı > Yeniden kur (tek yönetici onayı). Bu işlem oturum açılışında başlatmayı da günceller.',
+  'gate.missing': 'Yönetici yardımcısının kullandığı Zapret klasöründe winws.exe yok ({exe}). Bir virüsten koruma programı onu silmiş olabilir. Öyleyse korumanızı açık bırakın: program Zapret\'i engellediği sürece Bypass bu bilgisayarda kullanılamaz.',
   'gate.changed':
     '{dir} içindeki Zapret dosyaları (winws.exe ya da yanındaki bir kütüphane veya sürücü) yönetici yardımcısında sabitlenenlerden farklı, bu yüzden Bypass başlatılmıyor. Zapret\'i güncellediyseniz Bypass sayfasında yeniden içe aktarın (kendi Zapret klasörünüzü kullanıyorsanız Ayarlar\'da yardımcı kurulumunu yeniden çalıştırın).',
   'gate.copyChanged':

@@ -6,7 +6,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { PackageX, RefreshCw } from 'lucide-react'
 import type { OldAppRun, OldAppStatus, OldAppStep } from '../../../../shared/oldapp'
-import { LEGACY_HELPER_TASK_NAME } from '../../../../shared/oldapp'
 import { errorMessage, invoke } from '../../api'
 import { AsyncButton, Button, Card, Notice } from '../../components/ui'
 import { StatusChip, type ChipTone } from '../../components/ds'
@@ -117,7 +116,9 @@ export function OldAppCard({ searchId }: { searchId?: string }): ReactNode {
       </Level>
     )
   }
-  if (!status || !(status.show || (ranHere && status.lastRun))) return null
+  // The Settings card (it has a search id) stays while the old app is there: "Don't ask again" only silences the Dashboard.
+  const inSettings = searchId !== undefined
+  if (!status || !(status.show || (inSettings && status.found) || (ranHere && status.lastRun))) return null
 
   const app = status.entries[0]
   const running = status.runningPids.length > 0
@@ -153,7 +154,7 @@ export function OldAppCard({ searchId }: { searchId?: string }): ReactNode {
           {status.found && (
             <ul className="oldapp-found small">
               {app && <li>{t('oldapp.card.foundApp', { version: app.displayVersion || '?' })}</li>}
-              {status.task && <li>{t('oldapp.card.foundTask', { task: LEGACY_HELPER_TASK_NAME })}</li>}
+              {status.task && <li>{t('oldapp.card.foundTask', { task: status.task.name })}</li>}
             </ul>
           )}
           <p className="small">{t('oldapp.card.kept')}</p>
@@ -178,12 +179,16 @@ export function OldAppCard({ searchId }: { searchId?: string }): ReactNode {
                 <AsyncButton variant="primary" icon={PackageX} disabled={status.busy} onRun={remove}>
                   {t('oldapp.card.remove')}
                 </AsyncButton>
-                <AsyncButton variant="ghost" onRun={() => hide('version')}>
-                  {t('oldapp.card.notNow')}
-                </AsyncButton>
-                <AsyncButton variant="ghost" onRun={() => hide('never')}>
-                  {t('oldapp.card.never')}
-                </AsyncButton>
+                {!inSettings && (
+                  <>
+                    <AsyncButton variant="ghost" onRun={() => hide('version')}>
+                      {t('oldapp.card.notNow')}
+                    </AsyncButton>
+                    <AsyncButton variant="ghost" onRun={() => hide('never')}>
+                      {t('oldapp.card.never')}
+                    </AsyncButton>
+                  </>
+                )}
               </div>
             </>
           )}

@@ -309,7 +309,7 @@ export const assist = {
   // ---- game readiness rows for the Doctor (src/main/extras/game-ready.ts) ----
   'ready.title': 'Game readiness',
   'ready.unreadable': 'Could not be read: {error}',
-  'ready.unreadableTodo': 'Open Doctor again; if it keeps failing, create the diagnostics report from this page.',
+  'ready.unreadableTodo': 'Open Doctor again; if it keeps failing, turn on Advanced and save a diagnostics report in the Doctor, under This PC.',
   'ready.bgTitle': 'Windows background apps',
   'ready.bgOff': 'Apps are not allowed to run in the background for your user.',
   'ready.bgOn':

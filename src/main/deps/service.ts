@@ -149,14 +149,14 @@ export class DepsService {
     this.guard()
     const dep = this.downloadDep(id)
     if (depBusy(this.status(id))) throw new Error(t('deps.error.busy'))
-    // A new attempt starts from nothing: earlier attempts of this dependency are removed first.
-    this.removeAttempts(id)
     const attempt = path.join(this.idDir(id), this.d.nonce())
     const abort = new AbortController()
     this.aborts.set(id, abort)
     this.set({ ...idleStatus(id), phase: 'downloading', totalBytes: dep.sizeBytes })
     this.d.log(`deps: downloading ${dep.url} into ${attempt}`)
     try {
+      // A new attempt starts from nothing: earlier attempts of this dependency are removed first.
+      this.removeAttempts(id)
       fs.mkdirSync(attempt, { recursive: true })
       const zip = path.join(attempt, dep.fileName)
       await this.fetchTo(dep, zip, abort.signal)
@@ -182,8 +182,13 @@ export class DepsService {
       return this.set({ ...this.cur(id), phase: 'ready', readyDir, error: null })
     } catch (err) {
       this.aborts.delete(id)
-      fs.rmSync(attempt, { recursive: true, force: true })
-      const e: DepError = err instanceof DepFailure ? { code: err.code, detail: err.detail } : { code: 'disk', detail: (err as Error).message }
+      try {
+        fs.rmSync(attempt, { recursive: true, force: true })
+      } catch (cleanupErr) {
+        // Often the same lock that stopped the download; the first error is the one to show.
+        this.d.log(`deps: ${attempt} could not be removed: ${(cleanupErr as Error).message}`)
+      }
+      const e: DepError = err instanceof DepFailure ? { code: err.code, detail: err.detail } : { code: (err as NodeJS.ErrnoException).code === 'ENOSPC' ? 'disk' : 'file', detail: (err as Error).message }
       this.d.log(`deps: ${dep.name} download failed (${e.code}): ${e.detail}`)
       return this.set({ ...idleStatus(id), phase: 'failed', error: e })
     }

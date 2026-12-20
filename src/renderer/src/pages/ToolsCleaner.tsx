@@ -437,7 +437,7 @@ export function CleanerTool(): ReactNode {
         actions={
           <>
             {scanning && (
-              <Button size="small" onClick={() => void invoke('tools:cleanCancel')}>
+              <Button size="small" onClick={() => void run(t('tools.cancel'), () => invoke('tools:cleanCancel'))}>
                 {t('tools.cancel')}
               </Button>
             )}

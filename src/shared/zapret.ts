@@ -225,6 +225,8 @@ export interface AutostartStatus {
   profileId: string | null
   profileSource: 'task' | 'app-record' | 'none'
   detail: string | null
+  /** The task is there, but the helper will refuse to start the bypass from it (an old pin); `detail` says what to do. */
+  blocked: boolean
 }
 
 // ---- other bypass starters (read-only) ---------------------------------------

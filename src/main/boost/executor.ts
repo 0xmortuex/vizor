@@ -24,6 +24,8 @@ export interface BoostOps {
   suspendProcess(pid: number): void
   resumeProcess(pid: number): void
   isAlive(pid: number): boolean
+  /** The program a PID belongs to now; null when Windows does not say. */
+  nameOf?(pid: number): string | null
   launch(exePath: string): Promise<void>
 }
 
@@ -32,8 +34,8 @@ export const boostSessionSchema = z.object({
   gameName: z.string(),
   startedAt: z.string(),
   closed: z.array(z.object({ name: z.string(), path: z.string().nullable() })),
-  suspended: z.array(z.object({ name: z.string(), pid: z.number().int() })),
-  priorities: z.array(z.object({ pid: z.number().int(), previous: z.enum(priorityLevels) })),
+  suspended: z.array(z.object({ name: z.string(), pid: z.number().int(), exe: z.string().optional() })),
+  priorities: z.array(z.object({ pid: z.number().int(), previous: z.enum(priorityLevels), exe: z.string().optional() })),
   previousPowerPlan: z.object({ guid: z.string(), name: z.string() }).nullable(),
   relaunchClosed: z.boolean(),
   errors: z.array(z.string())
@@ -44,21 +46,28 @@ function message(err: unknown): string {
   return err instanceof Error ? err.message : String(err)
 }
 
+/** What runs under this PID now, kept on the record so the restore can tell a reused PID. */
+function exeOf(ops: BoostOps, pid: number): { exe?: string } {
+  const exe = ops.nameOf?.(pid) ?? null
+  return exe === null ? {} : { exe }
+}
+
 export async function executeBoost(
   plan: BoostPlan,
   ops: BoostOps,
   persist: (session: BoostSession) => void,
   now: () => Date = () => new Date(),
-  rec?: ChangeRecorder // restore: the change journal
+  rec?: ChangeRecorder, // restore: the change journal
+  carry: BoostSession | null = null // what an earlier boost could not put back: stays on the record
 ): Promise<BoostSession> {
   const session: BoostSession = {
     gameId: plan.gameId,
     gameName: plan.gameName,
     startedAt: now().toISOString(),
     closed: [],
-    suspended: [],
-    priorities: [],
-    previousPowerPlan: null,
+    suspended: [...(carry?.suspended ?? [])],
+    priorities: [...(carry?.priorities ?? [])],
+    previousPowerPlan: carry?.previousPowerPlan ?? null,
     relaunchClosed: plan.relaunchClosed,
     errors: []
   }
@@ -70,11 +79,14 @@ export async function executeBoost(
       // restore: begin
       jid = rec?.begin({ source: 'boost', what: t('boost.journal.powerPlan', { plan: plan.powerPlan.toName }), target: 'power plan', before: plan.powerPlan.fromName, after: plan.powerPlan.toName, reversible: 'yes', ref: { gameId: plan.gameId } }) ?? ''
       // restore: end
+      // On disk before Windows is asked, so a crash in between can still be undone. A carried plan is the original one.
+      session.previousPowerPlan ??= { guid: plan.powerPlan.fromGuid, name: plan.powerPlan.fromName }
+      persist(session)
       await ops.setPowerPlan(plan.powerPlan.toGuid)
-      session.previousPowerPlan = { guid: plan.powerPlan.fromGuid, name: plan.powerPlan.fromName }
       if (jid) rec?.applied(jid) // restore
     } catch (err) {
       if (jid) rec?.failed(jid, message(err)) // restore
+      session.previousPowerPlan = carry?.previousPowerPlan ?? null
       session.errors.push(t('boost.error.powerPlan', { error: message(err) }))
     }
     persist(session)
@@ -85,16 +97,19 @@ export async function executeBoost(
       const target = plan.priority.targets?.find((x) => x.pid === pid)
       const exeName = target?.name ?? plan.gameExe // the listed program, or the program it started that plays
       let jid = '' // restore
+      const recorded = session.priorities
       try {
         const previous = ops.getPriority(pid)
         // restore: begin
         jid = rec?.begin({ source: 'boost', what: t('boost.journal.priority', { exe: exeName }), target: `priority of ${plan.gameName} (PID ${pid})`, before: previous, after: plan.priority.to, reversible: 'yes', ref: { gameId: plan.gameId } }) ?? ''
         // restore: end
+        if (!recorded.some((p) => p.pid === pid)) session.priorities = [...recorded, { pid, previous, ...exeOf(ops, pid) }]
+        persist(session)
         await ops.setPriority(pid, plan.priority.to)
-        session.priorities.push({ pid, previous })
         if (jid) rec?.applied(jid) // restore
       } catch (err) {
         if (jid) rec?.failed(jid, message(err)) // restore
+        session.priorities = recorded
         session.errors.push(t('boost.error.priority', { exe: exeName, pid: String(pid), error: message(err) }))
       }
     }
@@ -104,15 +119,18 @@ export async function executeBoost(
   for (const app of plan.suspend) {
     for (const pid of app.pids) {
       let jid = '' // restore
+      const recorded = session.suspended
       try {
         // restore: begin
         jid = rec?.begin({ source: 'boost', what: t('boost.journal.paused', { app: app.name }), target: `${app.name} (PID ${pid}) paused`, before: 'running', after: 'paused', reversible: 'yes', ref: { gameId: plan.gameId } }) ?? ''
         // restore: end
+        session.suspended = [...recorded, { name: app.name, pid, ...exeOf(ops, pid) }]
+        persist(session)
         ops.suspendProcess(pid)
-        session.suspended.push({ name: app.name, pid })
         if (jid) rec?.applied(jid) // restore
       } catch (err) {
         if (jid) rec?.failed(jid, message(err)) // restore
+        session.suspended = recorded
         session.errors.push(t('boost.error.suspend', { app: app.name, pid: String(pid), error: message(err) }))
       }
       persist(session)
@@ -173,13 +191,23 @@ export async function executeBoost(
 
 export type { RestoreResult }
 
-/** Undo a boost session. Every step is attempted; failures are returned, not hidden. */
-export async function restoreBoost(session: BoostSession, ops: BoostOps, rec?: ChangeRecorder): Promise<RestoreResult> {
+/**
+ * Undo a boost session. Every step is attempted; failures are returned, not hidden. `left` is the record of
+ * what is still changed, for another try (an app that did not reopen is not on it: the person can open it).
+ */
+export async function restoreBoost(session: BoostSession, ops: BoostOps, rec?: ChangeRecorder): Promise<RestoreResult & { left: BoostSession | null }> {
   const errors: string[] = []
   const notes: string[] = []
+  const left: BoostSession = { ...session, closed: [], suspended: [], priorities: [], previousPowerPlan: null, errors: [] }
+  // Windows gives a closed program's PID to another one: that one is not ours to change.
+  const gone = (pid: number, exe: string | undefined): boolean => {
+    if (!ops.isAlive(pid)) return true
+    const now = exe === undefined ? null : (ops.nameOf?.(pid) ?? null)
+    return now !== null && now.toLowerCase() !== exe?.toLowerCase()
+  }
 
   for (const s of session.suspended) {
-    if (!ops.isAlive(s.pid)) {
+    if (gone(s.pid, s.exe)) {
       rec?.reverted('boost', `${s.name} (PID ${s.pid}) paused`, { ok: true, note: t('boost.journal.noLongerRunning') }) // restore
       notes.push(t('boost.note.notRunning', { app: s.name, pid: String(s.pid) }))
       continue
@@ -189,13 +217,14 @@ export async function restoreBoost(session: BoostSession, ops: BoostOps, rec?: C
       rec?.reverted('boost', `${s.name} (PID ${s.pid}) paused`, { ok: true }) // restore
     } catch (err) {
       rec?.reverted('boost', `${s.name} (PID ${s.pid}) paused`, { ok: false, error: message(err) }) // restore
+      left.suspended.push(s)
       errors.push(t('boost.error.resume', { app: s.name, pid: String(s.pid), error: message(err) }))
     }
   }
 
   for (const p of session.priorities) {
     const priorityTarget = `priority of ${session.gameName} (PID ${p.pid})` // restore
-    if (!ops.isAlive(p.pid)) {
+    if (gone(p.pid, p.exe)) {
       rec?.reverted('boost', priorityTarget, { ok: true, note: t('boost.journal.gameExited') }) // restore
       continue // game has exited: nothing to put back
     }
@@ -204,6 +233,7 @@ export async function restoreBoost(session: BoostSession, ops: BoostOps, rec?: C
       rec?.reverted('boost', priorityTarget, { ok: true }) // restore
     } catch (err) {
       rec?.reverted('boost', priorityTarget, { ok: false, error: message(err) }) // restore
+      left.priorities.push(p)
       errors.push(t('boost.error.restorePriority', { pid: String(p.pid), error: message(err) }))
     }
   }
@@ -214,6 +244,7 @@ export async function restoreBoost(session: BoostSession, ops: BoostOps, rec?: C
       rec?.reverted('boost', 'power plan', { ok: true }) // restore
     } catch (err) {
       rec?.reverted('boost', 'power plan', { ok: false, error: message(err) }) // restore
+      left.previousPowerPlan = session.previousPowerPlan
       errors.push(t('boost.error.restorePower', { plan: session.previousPowerPlan.name, error: message(err) }))
     }
   }
@@ -234,5 +265,6 @@ export async function restoreBoost(session: BoostSession, ops: BoostOps, rec?: C
     }
   }
 
-  return { errors, notes }
+  const anyLeft = left.suspended.length > 0 || left.priorities.length > 0 || left.previousPowerPlan !== null
+  return { errors, notes, left: anyLeft ? left : null }
 }

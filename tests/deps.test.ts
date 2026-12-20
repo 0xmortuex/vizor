@@ -319,6 +319,16 @@ describe('VB-Cable guided install', () => {
     expect(fs.existsSync(path.join(root, 'vbcable'))).toBe(false)
   })
 
+  it('a file it may not write is not called a full disk', async () => {
+    const { svc, root } = setup()
+    fs.mkdirSync(path.dirname(root), { recursive: true })
+    fs.rmSync(root, { recursive: true, force: true })
+    fs.writeFileSync(root, 'a file where the folder should be')
+    const s = await svc.download('vbcable')
+    expect(s.phase).toBe('failed')
+    expect(s.error?.code).toBe('file')
+  })
+
   it('a cancelled admin prompt leaves it ready to try again', async () => {
     const { svc } = setup({
       runElevated: async () => {
@@ -356,8 +366,8 @@ describe('VB-Cable guided install', () => {
 
   it('starts the installer elevated with its window visible, path quoted', () => {
     const args = elevatedInstallerArgs("C:\\Users\\o'neil\\AppData\\Roaming\\vizor\\downloads\\vbcable\\x\\files\\VBCABLE_Setup_x64.exe")
-    expect(args.join(' ')).toMatch(/-Verb RunAs -Wait -PassThru/)
-    expect(args.join(' ')).not.toMatch(/WindowStyle Hidden/)
+    expect(args.join(' ')).toContain("$s.Verb = 'runas'")
+    expect(args.join(' ')).not.toMatch(/WindowStyle/)
     expect(args.join(' ')).toContain("'C:\\Users\\o''neil\\")
   })
 })

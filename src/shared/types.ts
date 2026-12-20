@@ -23,6 +23,8 @@ export interface PowerPlan {
   guid: string
   name: string
   active: boolean
+  /** A copy of Windows' Ultimate Performance plan, whatever Windows calls it in this language. */
+  ultimate?: boolean
 }
 
 export interface AppAction {
@@ -151,7 +153,8 @@ export interface BypassStatus {
 
 export interface BoostStatus {
   active: { gameId: string; gameName: string; startedAt: string; errors: string[] } | null
-  last: { at: string; gameName: string; errors: string[]; notes: string[] } | null
+  /** `retry`: something is still changed and can be tried again. */
+  last: { at: string; gameName: string; errors: string[]; notes: string[]; retry?: boolean } | null
   /** A game started whose boost waits for the owner to review the preview. */
   pendingGameId: string | null
 }

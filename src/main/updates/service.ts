@@ -12,6 +12,7 @@
 import { t } from '../i18n'
 import {
   classifyUpdateError,
+  compareVersions,
   createDefaultUpdatesFile,
   pendingWhatsNew,
   recordStart,
@@ -49,6 +50,8 @@ export interface UpdatesDeps {
   createUpdater: () => UpdaterPort
   now: () => Date
   emit: (s: UpdatesSnapshot) => void
+  /** Told once at start when the last "Restart to install" did not install this version. */
+  notInstalled: (version: string) => void
   log: { info: (line: string) => void; error: (line: string) => void }
   /** Quit the app through its normal path (before-quit cleanup). */
   quit: () => void
@@ -66,6 +69,7 @@ export class UpdatesService {
   private lastError: UpdateError | null
   private lastCheckAt: string | null
   private installRequested = false
+  private notInstalled: string | null = null
   private signing: UpdateSigningInfo | null = null
   private signingError: string | null = null
 
@@ -95,6 +99,7 @@ export class UpdatesService {
       channel: f.channel,
       lastCheckAt: this.lastCheckAt,
       lastError: this.lastError,
+      notInstalled: this.notInstalled,
       whatsNew: pendingWhatsNew(f),
       loadError: this.store.loadError,
       feed: `github.com/${UPDATE_FEED.owner}/${UPDATE_FEED.repo}`,
@@ -121,7 +126,13 @@ export class UpdatesService {
 
   /** At app start: remember the running version, then check when automatic checking is on. */
   startup(): void {
-    this.persist((f) => recordStart(f, this.d.currentVersion, this.d.existingInstall))
+    const pending = this.store.get().pendingInstall
+    this.persist(({ pendingInstall: _done, ...f }) => recordStart(f, this.d.currentVersion, this.d.existingInstall))
+    if (pending !== undefined && compareVersions(this.d.currentVersion, pending) < 0) {
+      this.notInstalled = pending
+      this.d.log.error(`updates: Vizor closed to install ${pending}, but ${this.d.currentVersion} still runs`)
+      this.d.notInstalled(pending)
+    }
     const whatsNew = pendingWhatsNew(this.store.get())
     if (whatsNew) this.d.log.info(`updates: showing the notes of ${whatsNew} on the Dashboard`)
     void this.readSigning()
@@ -170,8 +181,10 @@ export class UpdatesService {
     if (this.phase === 'checking' || this.phase === 'downloading' || this.phase === 'ready') return this.snapshot()
     this.phase = 'checking'
     this.changed()
+    const channel = this.store.get().channel
     try {
       const r = await port.check()
+      if (this.store.get().channel !== channel) return await this.recheck()
       this.lastCheckAt = this.d.now().toISOString()
       this.lastError = null
       this.persist((f) => ({ ...f, lastCheckAt: this.lastCheckAt, lastError: null }))
@@ -189,12 +202,28 @@ export class UpdatesService {
       this.changed()
       void this.download(port, r.version)
     } catch (err) {
+      if (this.store.get().channel !== channel) return this.leftChannel(err, 'check')
       this.fail(err, 'check')
     }
     return this.snapshot()
   }
 
+  /** The channel was switched: what the other channel offered is dropped and the new one is asked. */
+  private recheck(): Promise<UpdatesSnapshot> {
+    this.phase = 'idle'
+    this.availableVersion = null
+    this.progress = null
+    return this.check()
+  }
+
+  /** A failure on the channel that was left says nothing about the new one: it is only logged. */
+  private leftChannel(err: unknown, during: 'check' | 'download'): Promise<UpdatesSnapshot> {
+    this.d.log.error(`updates: the ${during} on the channel before the switch failed: ${err instanceof Error ? err.message : String(err)}`)
+    return this.recheck()
+  }
+
   private async download(port: UpdaterPort, version: string): Promise<void> {
+    const channel = this.store.get().channel
     try {
       await port.download((percent) => {
         const p = Math.max(0, Math.min(100, Math.floor(percent)))
@@ -202,11 +231,13 @@ export class UpdatesService {
         this.progress = p
         this.changed()
       })
+      if (this.store.get().channel !== channel) return void (await this.recheck())
       this.phase = 'ready'
       this.progress = null
       this.d.log.info(`updates: ${version} downloaded and verified; waiting for "Restart to install"`)
       this.changed()
     } catch (err) {
+      if (this.store.get().channel !== channel) return void (await this.leftChannel(err, 'download'))
       this.fail(err, 'download')
     }
   }
@@ -232,6 +263,15 @@ export class UpdatesService {
   /** "Restart to install": quit through the normal path; the installer starts in onQuit(). */
   install(): void {
     if (this.phase !== 'ready' || !this.port) throw new Error(t('updates.error.notReady'))
+    const version = this.availableVersion
+    if (version !== null) {
+      try {
+        this.persist((f) => ({ ...f, pendingInstall: version }))
+      } catch (err) {
+        // Only the "was not installed" message at the next start depends on it.
+        this.d.log.error(`updates: could not write ${UPDATES_FILE}: ${(err as Error).message}`)
+      }
+    }
     this.installRequested = true
     this.d.log.info(`updates: install of ${this.availableVersion ?? '?'} requested; quitting`)
     this.d.quit()
@@ -245,8 +285,13 @@ export class UpdatesService {
   }
 
   settings(patch: UpdatesSettingsPatch): UpdatesSnapshot {
+    const before = this.store.get().channel
     this.store.update((f) => ({ ...f, ...patch }))
-    if (patch.channel !== undefined && this.port) this.port.setAllowPrerelease(patch.channel === 'beta')
+    if (patch.channel !== undefined && patch.channel !== before && this.port) {
+      this.port.setAllowPrerelease(patch.channel === 'beta')
+      // A running check or download notices the switch when it ends.
+      if (this.phase !== 'checking' && this.phase !== 'downloading') void this.recheck()
+    }
     this.changed()
     return this.snapshot()
   }

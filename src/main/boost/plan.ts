@@ -10,7 +10,7 @@ import type { GameProfile } from '../../shared/schemas'
 import type { AppAction, BoostPlan, PowerPlanChange } from '../../shared/types'
 import type { ProcessInfo } from '../processes/list'
 import { groupByName } from '../processes/list'
-import { choosePlan, type PowerPlan } from '../power/powercfg'
+import { choosePlan, HIGH_PERFORMANCE_GUID, type PowerPlan } from '../power/powercfg'
 import type { GameChild } from '../processes/game-tree'
 import { t } from '../i18n'
 import { ALWAYS_LEFT_ALONE_EXES, isAlwaysLeftAlone, matchProgram, type NeverTouchEntry } from '../../shared/never-touch' // nevertouch
@@ -99,7 +99,7 @@ export function buildBoostPlan(
     if (!active) warnings.push(t('boost.warn.noActivePlan'))
     else if (choice.plan && choice.plan.guid !== active.guid) {
       powerPlan = { fromGuid: active.guid, fromName: active.name, toGuid: choice.plan.guid, toName: choice.plan.name }
-      if (/performance|ultimate|highest|bitsum|gaming/i.test(active.name)) {
+      if (active.guid === HIGH_PERFORMANCE_GUID || active.ultimate || /performance|ultimate|highest|bitsum|gaming/i.test(active.name)) {
         warnings.push(t('boost.warn.alreadyPerformance', { current: active.name, target: choice.plan.name }))
       }
     } else if (choice.plan) {

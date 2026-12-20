@@ -276,23 +276,25 @@ export const main = {
   'helper.closedNow': 'helper connection closed',
   'helper.noAnswer': 'helper did not answer "{command}" in time',
   'helper.timeout':
-    'No helper connected to the app within {seconds} s. The app asked Windows to start the scheduled task "{task}", but nothing reached the app\'s pipe. Likely causes: the task did not run (check Task Scheduler for its "Last Run Result"), the helper exited while starting (for example the Zapret folder changed since setup, or security software blocked it), or it could not open the pipe. The helper writes what happened to its log: {log} (Settings > Open helper log).',
+    'No helper connected to the app within {seconds} s. The app asked Windows to start the scheduled task "{task}", but nothing reached the app\'s pipe. Likely causes: the task did not run (check Task Scheduler for its "Last Run Result"), the helper exited while starting (for example the Zapret folder changed since setup, or security software blocked it), or it could not open the pipe. The helper writes what happened to its log: {log}.',
   'helper.timeoutStarting':
-    'Windows started the helper (the scheduled task "{task}" is still running), but after {seconds} s it had not reached the app\'s pipe: it is still starting. This happens when the PC is very busy. The app has stopped waiting, so this helper exits once it has started. Use "Start helper" again when the PC is less busy. Helper log: {log}',
+    'Windows started the helper (the scheduled task "{task}" is still running), but after {seconds} s it had not reached the app\'s pipe: it is still starting. This happens when the PC is very busy. The app has stopped waiting, so this helper exits once it has started. Use "Test connection" in Settings again when the PC is less busy. Helper log: {log}',
   'helper.timeoutLowPriority':
     'The task was set up with Task Scheduler priority {priority} (below normal), which a busy PC delays the most. Run "Set up admin helper" in Settings once more: the new setup starts the helper at normal priority.',
   'helper.timeoutEnded':
-    'No helper connected to the app within {seconds} s. The scheduled task "{task}" is now "{state}" and its last run ended with result {result}: the helper exited before it reached the app\'s pipe. The helper writes why to its log: {log} (Settings > Open helper log).',
+    'No helper connected to the app within {seconds} s. The scheduled task "{task}" is now "{state}" and its last run ended with result {result}: the helper exited before it reached the app\'s pipe. The helper writes why to its log: {log}.',
   'helper.timeoutNoState': 'Reading the task\'s state from Task Scheduler also failed: {error}',
   'helper.safeModeStatus': 'Safe mode: the admin helper is disabled and nothing on the system is changed.',
   'helper.safeMode': 'Safe mode: the admin helper is disabled.',
   'helper.notSetUp': 'The admin helper is not set up yet. Open Settings and run "Set up admin helper" once.',
   'helper.noPipe': 'The app could not create the helper pipe ({error}). Helper log: {log}',
-  'helper.notElevated': 'The helper started without admin rights. Run the helper setup again and accept the admin prompt.',
+  'helper.notElevated': 'The helper started without admin rights. Press "Set up admin helper" in Settings again; Vizor then checks whether this Windows account can use it.',
+  'helper.standardAccount': 'This is a standard Windows account, so the admin helper cannot work here. The bypass, power plan and DNS changes need it; the rest of Vizor works. To use them, open Vizor in a Windows account that is an administrator. Nothing was set up.',
   'helper.stopped': 'Helper stopped.',
   'helper.winwsChanged':
     '{winws} differs from the winws.exe you confirmed at the last Zapret import (imported {imported}..., now {actual}...). Nothing was set up. Use "Verify files now" on the Bypass page, then import Zapret again.',
-  'helper.winwsMissing': "winws.exe is missing from the app's Zapret copy ({winws}) although an import was recorded. Nothing was set up. Import Zapret again on the Bypass page.",
+  'helper.winwsMissing': "winws.exe is missing from the app's Zapret copy ({winws}) although an import was recorded; an antivirus may have removed it. Nothing was set up. Import Zapret again on the Bypass page.",
+  'helper.autostartNotRenewed': 'The admin helper is set up, but the task that starts the bypass at sign-in was not updated: {why}',
   'helper.taskMissing': 'The admin prompt finished but the helper task does not exist. Nothing was set up.',
   'helper.unsafeFolder': 'The admin helper is not used from this copy of Vizor: {path} can be changed by ordinary programs ({who}), so any program running as you could use the helper to get admin rights without a prompt. Install Vizor with its installer (it goes to Program Files) and set up the helper from that copy.',
   'helper.taskStillThere': 'The helper task still exists after removal.',

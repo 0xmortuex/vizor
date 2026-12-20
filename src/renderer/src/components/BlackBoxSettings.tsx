@@ -47,7 +47,7 @@ export function BlackBoxSettingsCard(): ReactNode {
   const s = snap?.settings
 
   return (
-    <Card title={t('blackbox.set.title')} icon={Archive}>
+    <Card title={t('blackbox.set.title')} icon={Archive} searchId="settings.blackbox">
       <div className="stack">
         <p className="muted small" style={{ margin: 0 }}>
           {t('blackbox.set.intro')}

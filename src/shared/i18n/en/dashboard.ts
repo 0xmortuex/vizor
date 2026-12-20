@@ -169,9 +169,9 @@ export const dashboard = {
   'quickHotkeys.clearRun': 'Clear hotkey',
   'quickHotkeys.clear': 'Clear',
   'quickHotkeys.note':
-    'Stop all sounds has its own hotkey on the Audio page (Hotkeys tab). Keys Windows or every program owns (Alt+F4, Ctrl+C, anything with the Windows key) are refused.',
+    'Stop all sounds has its own hotkey on the Audio page (Hotkeys tab, in Advanced). Keys Windows or every program owns (Alt+F4, Ctrl+C, anything with the Windows key) are refused.',
   'quickHotkeys.noteNow':
-    'Stop all sounds has its own hotkey on the Audio page (Hotkeys tab) (now {keys}). Keys Windows or every program owns (Alt+F4, Ctrl+C, anything with the Windows key) are refused.',
+    'Stop all sounds has its own hotkey on the Audio page (Hotkeys tab, in Advanced) (now {keys}). Keys Windows or every program owns (Alt+F4, Ctrl+C, anything with the Windows key) are refused.',
 
   // src/shared/scenes.ts, components/ScenesPanel.tsx
   'scenes.kind.display-refresh': 'Refresh rate',

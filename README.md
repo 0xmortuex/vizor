@@ -12,6 +12,8 @@ Vizor puts the common controls first. **Basic** keeps each page focused; **Advan
 
 Vizor is developed and tested on **64-bit Windows 11**. Install with `Vizor-Setup-<version>.exe`. Installation is per machine in Program Files; the application normally runs without elevation.
 
+The installer is not signed yet, so Windows warns about it. In Edge: open the download list, point at the file, choose **… › Keep**, then the arrow beside **Delete** › **Keep anyway**. If a blue "Windows protected your PC" page opens, choose **More info › Run anyway**. Windows then shows "Publisher: Unknown" when it asks for permission. Only do this for a file from this repository's releases page.
+
 The setup wizard covers language, appearance and navigation, detail level, requirements, games and startup, followed by a summary. Every step is skippable. Open it again from **Settings › Setup wizard**. Existing profiles get a dismissible banner rather than a forced setup flow.
 
 ![Setup wizard](docs/screenshots/wizard-look.png)

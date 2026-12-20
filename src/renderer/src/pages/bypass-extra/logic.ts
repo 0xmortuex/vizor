@@ -154,7 +154,7 @@ export function describeAutostart(status: AutostartStatus | null, helper: Helper
   if (status.registered === true) {
     const name = profileName ?? status.profileId
     return {
-      tone: 'ok',
+      tone: status.blocked ? 'warn' : 'ok',
       headline: name ? t('bypass.autostart.onProfile', { name }) : t('bypass.autostart.onAny'),
       canToggle: blocked === null,
       blockedReason: blocked

@@ -53,7 +53,7 @@ export const mic = {
 
   // Notices
   'notice.startingTitle': 'Starting the engine',
-  'notice.starting': 'The first start takes a few seconds while the engine unpacks itself.',
+  'notice.starting': 'This takes a few seconds. The first start on a PC can take a few minutes while Windows checks the files.',
   'notice.restartingTitle': 'The engine stopped and is restarting',
   'notice.failedTitle': 'The microphone engine is not running',
   'notice.failedDefault': 'It stopped and could not be restarted.',
@@ -221,11 +221,13 @@ export const mic = {
   'error.whyExitCode': 'exit code {code}',
   // micstart: begin
   'error.inputMissing': 'The microphone "{device}" is not connected right now, so the microphone did not start. Plug it in and press Start again, or pick another microphone on the Audio page.',
+  'error.inputNone': 'No microphone has been chosen. Connect one and pick it on the Audio page.',
   'error.outputMissing': '"Send to" device "{device}" is not there right now, so the microphone did not start. Plug it in and press Start again, or pick another device on the Audio page.',
   'missing.inputTitle': 'Your microphone is not connected',
   'missing.outputTitle': 'Your "Send to" device is not there',
   'missing.input': '"{device}" was not found when the microphone tried to start. Plug it in and press Start again, or pick another microphone here. Nothing is switched for you.',
   'missing.output': '"{device}" was not found when the microphone tried to start. Plug it in and press Start again, or pick another device here. Nothing is switched for you.',
+  'missing.none': 'No microphone has been chosen. Connect one, then pick it here and press Start.',
   'missing.picked': 'Device changed. Press Start to use it.',
   // micstart: end
 

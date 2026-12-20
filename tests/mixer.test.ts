@@ -237,6 +237,22 @@ describe('crash recovery', () => {
     expect(MixerStore.open(file).get().held).toEqual([])
   })
 
+  it.each([
+    [0.6, 0.7],
+    [0.3, 0.3]
+  ])('an app opened again in between: the rule\'s volume is undone, another one is left (%f -> %f)', async (now, after) => {
+    const b = new FakeBackend()
+    b.add('discord.exe', 0.7)
+    const first = make(b)
+    first.saveRule('g1', DISCORD_RULE)
+    await first.gameStarted('g1', 'G')
+    const muted = b.get('discord.exe').muted
+    b.remove('discord.exe')
+    b.add('discord.exe', now, muted, 555)
+    await make(b).recoverOnStartup()
+    expect(b.get('discord.exe').volume).toBeCloseTo(after, 6)
+  })
+
   it('keeps a hand-made change as it is (it stays until "Restore my volumes")', async () => {
     const b = new FakeBackend()
     b.add('discord.exe', 0.9)

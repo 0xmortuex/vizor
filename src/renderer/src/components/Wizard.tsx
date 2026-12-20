@@ -14,7 +14,7 @@ import { APP_NAME } from '../../../shared/app'
 import { idleStatus, type DepId, type DepStatus } from '../../../shared/deps'
 import { LANGUAGE_NAMES, LANGUAGES } from '../../../shared/i18n'
 import { defaultSelection, resolveGameExe } from '../../../shared/library'
-import type { DetectionResult } from '../../../shared/types'
+import type { DetectionResult, HelperState } from '../../../shared/types'
 import type { GamePreset } from '../../../shared/preset-schema'
 import { backStep, currentStep, goToStep, isLastStep, nextStep, skipStep, startWizard, wizardOffer, wizardSummary, WIZARD_STEPS, type WizardState, type WizardStepId } from '../../../shared/wizard'
 import { invoke } from '../api'
@@ -26,7 +26,7 @@ import { LayoutPicker, ThemePicker } from '../pages/LookCard'
 import { DependencyCard } from './DependencyCard'
 import { HardwareCard } from '../pages/pivottools/HardwareCard' // pivottools
 import { StatusChip } from './ds'
-import { AsyncButton, Button, CheckRow, Spinner, SwitchRow } from './ui'
+import { AsyncButton, Button, CheckRow, Notice, Spinner, SwitchRow } from './ui'
 import { SHOW_WIZARD_EVENT } from './wizard-events'
 import { Logo } from './Shell'
 import { SavesWizardStep } from '../pages/saves/SavesUi' // saves
@@ -408,11 +408,14 @@ function DepReq({ id, title, why }: { id: DepId; title: string; why: string }): 
   )
 }
 
+function helperInstalled(h: HelperState): boolean {
+  return h === 'installed' || h === 'connected' || h === 'starting'
+}
+
 function HelperReq(): ReactNode {
   const { status, info, run } = useApp()
   const { t } = useI18n()
-  const h = status.helper.state
-  const installed = h === 'installed' || h === 'connected' || h === 'starting'
+  const installed = helperInstalled(status.helper.state)
   return (
     <ReqRow title={t('ui.wizard.req.helper')} why={t('ui.wizard.req.helperWhy')} chip={<StatusChip tone={installed ? 'ok' : 'off'}>{installed ? t('ui.wizard.req.installed') : t('ui.wizard.req.missing')}</StatusChip>}>
       {!installed && (
@@ -460,27 +463,44 @@ function RequirementsStep(): ReactNode {
 
 // ---------------------------------------------------------------------------------------------- games
 
+/** A step that could not read what it needs; the reason is in the toast. */
+function LoadFailed({ onRetry }: { onRetry: () => void }): ReactNode {
+  const { t } = useI18n()
+  return (
+    <Notice tone="danger" title={t('ui.wizard.loadFailed')}>
+      <Button size="small" onClick={onRetry}>
+        {t('ui.wizard.retry')}
+      </Button>
+    </Notice>
+  )
+}
+
 function GamesStep(): ReactNode {
   const { data, run } = useApp()
   const { t } = useI18n()
   const [found, setFound] = useState<GamePreset[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [ticked, setTicked] = useState<string[]>([])
 
   useEffect(() => {
     let live = true
+    setFailed(false)
     void run(t('ui.wizard.games.title'), async () => {
       const [lib, det]: [{ presets: GamePreset[] }, DetectionResult] = await Promise.all([invoke('library:get'), invoke('library:detect')])
-      if (!live) return
+      if (!live) return true
       const ids = [...new Set(det.games.map((g) => g.presetId))]
       setFound(ids.flatMap((id) => lib.presets.filter((p) => p.id === id)))
-    })
+      return true
+    }).then((ok) => live && ok === undefined && setFailed(true))
     return () => {
       live = false
     }
-    // detection runs once per visit of the step
+    // detection runs once per visit of the step, and again on Try again
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [attempt])
 
+  if (failed) return <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />
   if (found === null) return <Spinner label={t('ui.wizard.games.scanning')} />
   if (found.length === 0) return <p className="muted">{t('ui.wizard.games.none')}</p>
 
@@ -541,24 +561,33 @@ function StartupStep(): ReactNode {
   const { t } = useI18n()
   const [withWindows, setWithWindows] = useState<boolean | null>(null)
   const [mic, setMic] = useState<boolean | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let live = true
+    setFailed(false)
+    const settled = (ok: true | undefined): void => {
+      if (live && ok === undefined) setFailed(true)
+    }
     void run(t('ui.wizard.startup.windows'), async () => {
       const on = await invoke('app:startWithWindows')
       if (live) setWithWindows(on)
-    })
+      return true as const
+    }).then(settled)
     void run(t('ui.wizard.startup.mic'), async () => {
       const snap = await invoke('mic:snapshot')
       if (live) setMic(snap.app.startProcessing)
-    })
+      return true as const
+    }).then(settled)
     return () => {
       live = false
     }
-  }, [run, t])
+  }, [run, t, attempt])
 
   return (
     <div className="stack wizard-startup">
+      {failed && <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />}
       <SwitchRow
         title={t('ui.wizard.startup.windows')}
         desc={info.safeMode ? t('ui.wizard.startup.safeMode') : t('ui.wizard.startup.windowsDesc')}
@@ -589,11 +618,13 @@ function StartupStep(): ReactNode {
 // ---------------------------------------------------------------------------------------------- done
 
 function DoneStep({ state, setState }: { state: WizardState; setState: (s: WizardState) => void }): ReactNode {
+  const { data, status } = useApp()
   const { t } = useI18n()
+  const cable = useDepPhase('vbcable').phase === 'installed'
   return (
     <div className="stack">
       <ul className="wizard-summary">
-        {wizardSummary(state).map((s) => (
+        {wizardSummary(state, { extras: cable || helperInstalled(status.helper.state), games: data.games.length > 0 }).map((s) => (
           <li key={s.id} data-outcome={s.outcome}>
             {s.outcome === 'done' ? <CircleCheck size={18} aria-hidden="true" className="ok" /> : <span className="wizard-skip-mark" aria-hidden="true" />}
             <span className="grow">{t(`ui.wizard.step.${s.id}`)}</span>

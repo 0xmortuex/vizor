@@ -8,4 +8,10 @@ export function on<E extends EventChannel>(channel: E, listener: (payload: Event
   return window.vizor.on(channel, listener)
 }
 
+/** Raises when something could not be put back, so a failed restore never says "restored". */
+export async function restoreBoost(): Promise<void> {
+  const r = await invoke('boost:restore')
+  if (r.errors.length > 0) throw new Error(r.errors.join('; '))
+}
+
 export { errorMessage } from './errors'

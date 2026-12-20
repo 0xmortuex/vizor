@@ -11,7 +11,7 @@
 import { EventEmitter } from 'node:events'
 import { StringDecoder } from 'node:string_decoder'
 import { VOICEFX_PROTOCOL, type VoiceFxDevices, type VoiceFxPhase, type VoiceFxSuppressor, type VoiceFxVoice } from '../../shared/voicefx' // dfn: VoiceFxSuppressor
-import { defaultSpawn, taskkillTree, type EngineChild, type LaunchSpec } from '../mic/engine-manager'
+import { defaultSpawn, ENGINE_STARTUP_MS, taskkillTree, type EngineChild, type LaunchSpec } from '../mic/engine-manager'
 import { maskSecrets } from '../mic/protocol'
 import { parseVoiceFxLine, type VoiceFxCommand, type VoiceFxEvent } from './protocol'
 import { effectsForEngine, type VoiceFxEffects, type VoiceFxLogLine, type VoiceFxStats } from '../../shared/voicefx-effects' // vfxpresets
@@ -162,7 +162,7 @@ export class VoiceFxEngine extends EventEmitter<VoiceFxEngineEvents> {
       spawn: defaultSpawn,
       backoffMs: [1000, 2000, 4000],
       requestTimeoutMs: 5000,
-      startupTimeoutMs: 30000,
+      startupTimeoutMs: ENGINE_STARTUP_MS,
       voicesTimeoutMs: 30000,
       quitGraceMs: 3000,
       stableMs: 30000,

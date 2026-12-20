@@ -297,7 +297,7 @@ describe('bindings and the real backend adapters', () => {
     const step: SceneStep = { kind: 'display-refresh', hz: 144 }
     expect(await b.check({ kind: 'display-refresh', hz: 240 })).toMatch(/does not offer 240/)
     expect(await b.read(step)).toBe('60 Hz')
-    const token = await b.apply(step, { sceneId: 's', sceneName: 'S' })
+    const token = await b.apply(step, { sceneId: 's', sceneName: 'S' }, () => undefined)
     expect(await b.read(step)).toBe('144 Hz')
     await b.undo('display-refresh', token)
     expect(calls).toEqual(['switch 144', 'restore'])

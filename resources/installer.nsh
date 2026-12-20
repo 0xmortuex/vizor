@@ -140,6 +140,25 @@
   !define MUI_PAGE_CUSTOMFUNCTION_SHOW vizorUpdateShow
 !macroend
 
+# A real uninstall (an update runs the old uninstaller too, with --updated) also takes back what Vizor set up itself:
+# its two admin tasks, "Start with Windows" and the updater's copy of the installer. Settings and saves stay.
+!macro customUnInstall
+  ${ifNot} ${isUpdated}
+    nsExec::Exec '"$SYSDIR\schtasks.exe" /End /TN "Vizor Bypass"'
+    Pop $R0
+    nsExec::Exec '"$SYSDIR\schtasks.exe" /Delete /F /TN "Vizor Bypass"'
+    Pop $R0
+    nsExec::Exec '"$SYSDIR\schtasks.exe" /Delete /F /TN "Vizor Helper"'
+    Pop $R0
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${APP_ID}"
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "${APP_ID}"
+    SetShellVarContext current
+    RMDir /r "$LOCALAPPDATA\vizor-updater"
+    RMDir /r "$TEMP\Vizor-engines"
+    SetShellVarContext all
+  ${endIf}
+!macroend
+
 # The wizard's last page as electron-builder makes it; an update starts Vizor and closes instead of showing it.
 !macro customFinishPage
   Function StartApp

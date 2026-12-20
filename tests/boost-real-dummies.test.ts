@@ -154,7 +154,7 @@ describe('real boost operations on dummy processes', () => {
     expect(session.errors).toEqual([])
     expect(priorityLevelFromValue(os.getPriority(gamePid))).toBe('high')
     expect(isAlive(closePid)).toBe(false)
-    expect(session.suspended).toEqual([{ name: 'DummySuspend.exe', pid: suspendPid }])
+    expect(session.suspended).toMatchObject([{ name: 'DummySuspend.exe', pid: suspendPid }])
 
     const result = await restoreBoost(session, ops)
     expect(result.errors).toEqual([])

@@ -95,7 +95,7 @@ function CheckRow({ check, onRecheck }: { check: DoctorCheck; onRecheck: () => P
       </div>
       <div className="doctor-acts">
         {fix?.kind === 'open' && <Button size="small" variant="primary" onClick={() => void run(t(`doctor.fix.${fix.label}`), async () => {
-          if (fix.anchor === 'doctor.backup') await lv.raiseTo('advanced')
+          if (fix.level) await lv.raiseTo(fix.level)
           if (fix.toolsTab) requestSearchTab('tools', fix.toolsTab)
           go(fix.page)
           if (fix.anchor) await revealAnchor(fix.anchor, t('ui.search.anchorMissing', { title: check.title, page: t(`shell.nav.${fix.page}`) }))
@@ -283,7 +283,7 @@ export function DoctorPage(): ReactNode {
           <HardwareCard /> {/* pivottools: This PC, and which features work on it */}
           <Level min="advanced"><HealthPanel /></Level> {/* health */}
           <Level min="debug"><FpsDiagPanel /></Level>
-          <Card min="debug" title={t('doctor.diag.title')} icon={ScrollText} searchId="doctor.diag">
+          <Card min="advanced" title={t('doctor.diag.title')} icon={ScrollText} searchId="doctor.diag">
             <p className="small muted">{t('doctor.diag.intro')}</p>
             <div className="btn-row">
               <AsyncButton
@@ -312,6 +312,7 @@ export function DoctorPage(): ReactNode {
       label: t('phealth.doc.view.backup'),
       sub: t('phealth.doc.view.backupSub'),
       icon: Archive,
+      min: 'advanced',
       content: <BackupCard where="doctor" onRestored={() => void check()} /> // backup: the one backup, shared with Settings
     },
     { id: 'history', label: t('phealth.doc.view.history'), sub: t('phealth.doc.view.historySub'), icon: History, content: (
@@ -335,7 +336,7 @@ export function DoctorPage(): ReactNode {
         title={error ? t('doctor.page.couldNotRun') : report ? t(`doctor.verdict.${doctorVerdict(report.counts)}`) : loaded ? t('layout.live.doctorNever') : t('doctor.page.running')}
         actions={
           <AsyncButton icon={RefreshCw} variant="primary" onRun={check}>
-            {t('doctor.page.checkAgain')}
+            {t(report ? 'doctor.page.checkAgain' : 'doctor.page.checkFirst')}
           </AsyncButton>
         }
       >

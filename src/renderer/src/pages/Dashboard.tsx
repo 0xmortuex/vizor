@@ -2,7 +2,7 @@ import { CardGrid, Fold, Page, PageHeader, Rows, Section, SettingRow } from '../
 import type { ReactNode } from 'react'
 import { Activity, Gamepad2, Gauge, History, LifeBuoy, Rocket, ShieldCheck, SunMedium } from 'lucide-react' // netfix: LifeBuoy
 import { formatDuration } from '../../../shared/sessions-logic'
-import { invoke } from '../api'
+import { invoke, restoreBoost } from '../api'
 import { useApp, useNow } from '../state'
 import { useNetworkSamples, useSessions } from '../hooks'
 import { AsyncButton, Button, Card, EmptyState, LatencyGraph, Notice, Segmented, Switch } from '../components/ui'
@@ -179,7 +179,7 @@ export function Dashboard(): ReactNode {
             </SettingRow>
             <SettingRow searchId="p.play.dashboard.shell.nav.boost" icon={Rocket} tint="performance" title={t('shell.nav.boost')} desc={boostDesc} tone={status.boost.pendingGameId && !status.boost.active ? 'warn' : undefined}>
               {status.boost.active ? (
-                <AsyncButton onRun={() => run(t('dashboard.boost.restoreRun'), () => invoke('boost:restore'), t('dashboard.boost.restored'))}>{t('dashboard.boost.restoreNow')}</AsyncButton>
+                <AsyncButton onRun={() => run(t('dashboard.boost.restoreRun'), restoreBoost, t('dashboard.boost.restored'))}>{t('dashboard.boost.restoreNow')}</AsyncButton>
               ) : (
                 <Button variant={status.boost.pendingGameId ? 'primary' : 'default'} onClick={() => go('boost', status.boost.pendingGameId ?? undefined)}>
                   {status.boost.pendingGameId ? t('dashboard.boost.review') : t('dashboard.boost.setUp')}

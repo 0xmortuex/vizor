@@ -321,7 +321,7 @@ export const audio = {
   'vfx.noEngineTitle': 'Ses değiştirici motoru bulunamadı',
   'vfx.problemTitle': 'Ses değiştirici',
   'vfx.startingTitle': 'Motor başlatılıyor',
-  'vfx.starting': 'Motor önce kendini açıyor; bu birkaç saniye sürer.',
+  'vfx.starting': 'Bu birkaç saniye sürer. Bir bilgisayardaki ilk başlatma, Windows dosyaları denetlerken birkaç dakika sürebilir.',
   'vfx.restartingTitle': 'Motor durdu',
   'vfx.failedTitle': 'Motor başlatılamadı',
   'vfx.micRunningTitle': 'Mikrofon motoru çalışıyor',

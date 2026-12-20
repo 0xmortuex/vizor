@@ -149,14 +149,14 @@ describe('hostlist panel', () => {
 
 describe('autostart panel', () => {
   it('says what is on, and blocks the toggle when the helper is missing or in safe mode', () => {
-    const on = describeAutostart({ registered: true, profileId: 'roblox', profileSource: 'task', detail: null }, 'connected', 'Roblox (owner preset)', t)
+    const on = describeAutostart({ registered: true, profileId: 'roblox', profileSource: 'task', detail: null, blocked: false }, 'connected', 'Roblox (owner preset)', t)
     expect(on).toMatchObject({ tone: 'ok', canToggle: true, blockedReason: null })
     expect(on.headline).toBe('On: starts Roblox (owner preset) when you sign in')
-    const off = describeAutostart({ registered: false, profileId: null, profileSource: 'none', detail: null }, 'installed', null, t)
+    const off = describeAutostart({ registered: false, profileId: null, profileSource: 'none', detail: null, blocked: false }, 'installed', null, t)
     expect(off).toMatchObject({ tone: 'info', canToggle: true })
-    expect(describeAutostart({ registered: false, profileId: null, profileSource: 'none', detail: null }, 'not-installed', null, t)).toMatchObject({ canToggle: false, blockedReason: expect.stringMatching(/admin helper/) as unknown })
-    expect(describeAutostart({ registered: false, profileId: null, profileSource: 'none', detail: null }, 'safe-mode', null, t).canToggle).toBe(false)
-    expect(describeAutostart({ registered: null, profileId: null, profileSource: 'none', detail: 'x' }, 'connected', null, t).tone).toBe('warn')
+    expect(describeAutostart({ registered: false, profileId: null, profileSource: 'none', detail: null, blocked: false }, 'not-installed', null, t)).toMatchObject({ canToggle: false, blockedReason: expect.stringMatching(/admin helper/) as unknown })
+    expect(describeAutostart({ registered: false, profileId: null, profileSource: 'none', detail: null, blocked: false }, 'safe-mode', null, t).canToggle).toBe(false)
+    expect(describeAutostart({ registered: null, profileId: null, profileSource: 'none', detail: 'x', blocked: false }, 'connected', null, t).tone).toBe('warn')
     expect(describeAutostart(null, 'connected', null, t).canToggle).toBe(false)
   })
 })

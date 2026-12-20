@@ -44,7 +44,8 @@ export const deps = {
   'error.extract': 'The file could not be unpacked. It was deleted.',
   'error.quarantined': 'Files are missing after unpacking. An antivirus program probably removed or quarantined them.',
   'error.cancelled': 'Cancelled. The partial file was deleted.',
-  'error.disk': 'The file could not be saved. Check that the disk has free space.',
+  'error.disk': 'The disk is full, so the file could not be saved. Free some space, then try again.',
+  'error.file': 'The file could not be saved or read. An antivirus program may have removed or locked it.',
   'error.install-cancelled': 'The Windows admin prompt was cancelled. Nothing was installed.',
   'error.install-failed': 'The installer ended with an error and the cable is still not found. If it said the installation finished, restart Windows and press "Check again".',
   'error.still-missing': 'Windows was restarted after the installer ran, but the cable is still not found. Run the installer again.',
@@ -56,8 +57,8 @@ export const deps = {
 
   'zapret.why': 'The bypass runs winws from Zapret, which does not come with the app. The app can download the official Zapret release and hand it to the import below.',
   'zapret.licence': 'Zapret is MIT-licensed by bol-van. It contains WinDivert (LGPL-3.0 or GPL-2.0) and the Cygwin runtime (LGPL). The files are used unchanged.',
-  'zapret.warning': 'Antivirus programs often flag WinDivert and winws.exe as "HackTool" or "RiskWare", because they can change network traffic. That is expected for this kind of tool. Download only if you trust the Zapret project.',
-  'zapret.quarantineHelp': 'Open Windows Security > Virus & threat protection > Protection history, restore the Zapret files if you trust them, and add an exclusion for the app\'s download folder. Then try again.',
+  'zapret.warning': 'Antivirus programs, Windows Defender included, often block Zapret because it changes network traffic. If yours does, the bypass will not work on this PC; leave your protection on.',
+  'zapret.quarantineHelp': 'If your antivirus removed it, leave your protection on: the bypass cannot be used on this PC while the antivirus blocks Zapret. The rest of Vizor works without it.',
   'zapret.confirmFiles': 'I want to import these downloaded files',
   'zapret.reviewHint': 'Nothing is copied yet: the import shows every file and its SHA-256 and asks you to confirm.',
 

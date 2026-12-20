@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process'
 import os from 'node:os'
 import { ExecError, runFile } from '../exec'
 import { getProcessPaths } from '../processes/list'
-import { resumeProcess, suspendProcess } from '../native/win32'
+import { resumeProcess, snapshotProcesses, suspendProcess } from '../native/win32'
 import type { BoostOps, PriorityLevel } from './executor'
 import { t } from '../i18n'
 
@@ -81,6 +81,8 @@ export function launchDetached(exePath: string): Promise<void> {
   })
 }
 
+const nameOf = (pid: number): string | null => snapshotProcesses().find((p) => p.pid === pid)?.name ?? null
+
 export function createRealBoostOps(privileged: PrivilegedOps): BoostOps {
   return {
     getProcessPaths,
@@ -91,6 +93,7 @@ export function createRealBoostOps(privileged: PrivilegedOps): BoostOps {
     suspendProcess,
     resumeProcess,
     isAlive,
+    nameOf,
     launch: launchDetached
   }
 }
@@ -109,6 +112,7 @@ export function createSafeModeBoostOps(log: (line: string) => void): BoostOps {
     suspendProcess: (pid) => log(`[safe mode] would suspend PID ${pid}`),
     resumeProcess: (pid) => log(`[safe mode] would resume PID ${pid}`),
     isAlive,
+    nameOf,
     launch: async (p) => log(`[safe mode] would relaunch ${p}`)
   }
 }

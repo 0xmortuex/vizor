@@ -177,7 +177,7 @@ export class MixerService {
       let changed = 0
       const problems: string[] = []
       for (const s of sessions) {
-        this.hold(s, MANUAL)
+        this.hold(s, MANUAL, sessions)
         try {
           const found = await this.d.backend.set(s.id, { ...(change.volume !== undefined ? { volume: change.volume / 100 } : {}), ...(change.muted !== undefined ? { muted: change.muted } : {}) })
           if (found) changed++
@@ -377,7 +377,7 @@ export class MixerService {
       const created = this.journalGame(game, items)
       let did = 0
       for (const { s, e } of items) {
-        this.hold(s, owner)
+        this.hold(s, owner, sessions)
         try {
           const found = await this.d.backend.set(s.id, { ...(e.volume !== undefined ? { volume: e.volume / 100 } : {}), ...(e.mute !== undefined ? { muted: e.mute } : {}) })
           if (found) {
@@ -457,7 +457,7 @@ export class MixerService {
   }
 
   /** Write down what this session has (once) and add the owner. Written BEFORE the session is changed. */
-  private hold(s: MixerSession, owner: string): void {
+  private hold(s: MixerSession, owner: string, sessions: readonly MixerSession[]): void {
     this.d.store.update((f) => {
       const held = [...f.held]
       const i = held.findIndex((h) => h.id === s.id)
@@ -466,9 +466,12 @@ export class MixerService {
         if (!h.owners.includes(owner)) held[i] = { ...h, owners: [...h.owners, owner] }
         return { ...f, held }
       }
-      let list = held
+      // The program was closed and opened again: Windows gives its new session the volume Vizor set, so the
+      // value from before is the one on the closed session's record.
+      const old = held.find((h) => h.exe === s.exe && !sessions.some((x) => x.id === h.id))
+      let list = old ? held.filter((h) => h !== old) : held
       if (list.length >= MIXER_MAX_HELD) throw new Error(t('audio.mixer.err.tooMany', { max: String(MIXER_MAX_HELD) }))
-      list = [...list, { id: s.id, exe: s.exe, name: nameOf(s).slice(0, 120), volume: s.volume, muted: s.muted, owners: [owner], at: (this.d.now?.() ?? new Date()).toISOString() }]
+      list = [...list, { id: s.id, exe: s.exe, name: nameOf(s).slice(0, 120), volume: old?.volume ?? s.volume, muted: old?.muted ?? s.muted, owners: [...new Set([...(old?.owners ?? []), owner])], at: (this.d.now?.() ?? new Date()).toISOString() }]
       return { ...f, held: list }
     })
   }
@@ -485,9 +488,24 @@ export class MixerService {
     }))
   }
 
+  /** The held session is gone, but its program may be open again, still at the volume Vizor set. */
+  private async putBackReopened(h: MixerHeld): Promise<boolean> {
+    const f = this.d.store.get()
+    const rules = h.owners.flatMap((o) => (o.startsWith(GAME) ? (f.rules[o.slice(GAME.length)]?.entries.filter((e) => e.app === h.exe && setsVolume(e)) ?? []) : []))
+    let done = false
+    for (const s of await this.d.backend.list()) {
+      if (s.system || h.exe === '' || s.exe !== h.exe || f.held.some((x) => x.id === s.id)) continue
+      // A level that is not the rule's was chosen by the person since: it stays.
+      const ours = rules.some((e) => (e.volume === undefined || Math.abs(s.volume - e.volume / 100) < 0.01) && (e.mute === undefined || s.muted === e.mute))
+      if (!ours && !h.owners.includes(MANUAL)) continue
+      if (await this.d.backend.set(s.id, { volume: h.volume, muted: h.muted })) done = true
+    }
+    return done
+  }
+
   private async putBack(h: MixerHeld, r: MixerRestoreResult): Promise<void> {
     try {
-      const found = await this.d.backend.set(h.id, { volume: h.volume, muted: h.muted })
+      const found = (await this.d.backend.set(h.id, { volume: h.volume, muted: h.muted })) || (await this.putBackReopened(h))
       if (found) r.restored++
       else r.gone++
       this.d.store.update((f) => ({ ...f, held: f.held.filter((x) => x.id !== h.id) }))

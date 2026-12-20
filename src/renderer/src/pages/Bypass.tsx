@@ -15,20 +15,23 @@ import { useI18n, useT } from '../i18n'
 // zapret: begin
 import { BypassExtra, useZapretOverview } from './bypass-extra/BypassExtra'
 // zapret: end
+import { HelperSetupButton } from '../components/HelperSetupButton'
 import { DependencyCard } from '../components/DependencyCard' // deps
 import { BypassAutoCard } from './bypass-auto/BypassAutoCard' // dashwarn
 
 function useBypassLog(): LogLine[] {
+  const { run } = useApp()
+  const t = useT()
   const [lines, setLines] = useState<LogLine[]>([])
   useEffect(() => {
     let alive = true
-    void invoke('bypass:logs').then((l) => alive && setLines(l))
+    void run(t('bypass.log.title'), () => invoke('bypass:logs')).then((l) => alive && l && setLines(l))
     const off = on('bypass:log', (line) => setLines((prev) => [...prev.slice(-999), line]))
     return () => {
       alive = false
       off()
     }
-  }, [])
+  }, [run, t])
   return lines
 }
 
@@ -158,7 +161,7 @@ export function BypassPage(): ReactNode {
                 {t('bypass.page.stop')}
               </AsyncButton>
             ) : (
-              <AsyncButton variant="primary" disabled={startBlocked || running || dirty} onRun={() => run(t('bypass.page.startRun'), () => invoke('bypass:start', selected.id))}>
+              <AsyncButton variant="primary" disabled={startBlocked || running || dirty} title={status.helper.state === 'not-installed' ? t('bypass.page.noHelperText') : undefined} onRun={() => run(t('bypass.page.startRun'), () => invoke('bypass:start', selected.id))}>
                 {t('bypass.page.start')}
               </AsyncButton>
             )
@@ -209,6 +212,7 @@ export function BypassPage(): ReactNode {
         {status.helper.state === 'not-installed' && !info.safeMode && (
           <Notice tone="warn" title={t('bypass.page.noHelperTitle')}>
             {t('bypass.page.noHelperText')}
+            <HelperSetupButton />
           </Notice>
         )}
       </div>

@@ -36,7 +36,7 @@ export const settings = {
   'helper.basic.installed': 'Kurulu. Bir özellik ihtiyaç duyduğunda kendiliğinden başlar.',
   'helper.basic.starting': 'Yardımcı başlatılıyor.',
   'helper.basic.connected': 'Yönetici haklarıyla çalışıyor. Buna ihtiyaç duyan her şey çalışır.',
-  'helper.basic.error': 'Yardımcı başlatılamadı. Yeniden denemek için Başlat düğmesine basın ya da yeniden kurun.',
+  'helper.basic.error': 'Yardımcı başlatılamadı. Yeniden denemek için Bağlantıyı test et düğmesine basın ya da yeniden kurun.',
   'helper.basic.safeMode': 'Güvenli mod açık: yardımcı kapalıdır ve bu bilgisayarda hiçbir şey değiştirilmez.',
   'interface.title': 'Ayrıntı düzeyi ve kurulum',
   'more.title': 'Diğer ayarlar',

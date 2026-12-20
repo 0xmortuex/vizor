@@ -7,8 +7,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react'
 import { levelTitle, type Forecast, type ForecastItem, type ForecastLevel, type ForecastLink } from '../../../shared/forecast'
+import type { NavPageId } from '../../../shared/nav'
 import { invoke } from '../api'
 import { useI18n, useT } from '../i18n'
+import { useLevel } from '../levels'
+import { requestSearchTab } from '../search/tabs'
 import { useApp, type PageId } from '../state'
 import { Button } from './ui'
 import './forecast.css'
@@ -63,26 +66,33 @@ function Row({ it, gameId, open }: { it: ForecastItem; gameId: string; open: (l:
 }
 
 export function ForecastView({ gameId, state, onNavigate, showHead = true }: { gameId: string; state: ForecastState; onNavigate?: () => void; showHead?: boolean }): ReactNode {
-  const { go } = useApp()
+  const { go, run } = useApp()
+  const lv = useLevel()
   const t = useT()
   if (state.kind === 'loading') return <p className="fc-note" role="status">{t('games.forecast.reading')}</p>
   if (state.kind === 'error') return <p className="fc-note" role="alert">{t('games.forecast.failed', { error: state.message })}</p>
   const f = state.forecast
   const open = (l: ForecastLink): void => {
     onNavigate?.()
-    go(l.page as PageId, l.withGame ? gameId : undefined)
+    void run(l.label, async () => {
+      if (l.advancedTab) {
+        await lv.raiseTo('advanced')
+        requestSearchTab(l.page as NavPageId, l.advancedTab)
+      }
+      go(l.page as PageId, l.withGame ? gameId : undefined)
+    })
   }
-  const levels: ForecastLevel[] = ['fix', 'watch', 'fine']
+  const order: ForecastLevel[] = ['fix', 'watch', 'fine']
   return (
     <div className="fc" data-worst={f.worst} aria-label={t('games.forecast.aria', { game: f.gameName })}>
       {showHead && <p className="fc-head">{f.headline}</p>}
       {f.thinNote && <p className="fc-note" data-testid="fc-thin">{f.thinNote}</p>}
-      {levels.map((lv) => {
-        const rows = f.items.filter((x) => x.level === lv)
+      {order.map((level) => {
+        const rows = f.items.filter((x) => x.level === level)
         if (rows.length === 0) return null
         return (
-          <section key={lv} className="fc-group" data-level={lv}>
-            <h4>{levelTitle(lv, t)}</h4>
+          <section key={level} className="fc-group" data-level={level}>
+            <h4>{levelTitle(level, t)}</h4>
             <ul>
               {rows.map((it) => (
                 <Row key={`${it.cause}:${it.title}`} it={it} gameId={gameId} open={open} />

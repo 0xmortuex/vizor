@@ -193,6 +193,9 @@ export class DevWatchService {
     try {
       const fix: UsbPowerFix = { id: this.d.newId(), device: plan.device, deviceName: plan.deviceName, appliedAt: this.d.now().toISOString(), targets: [], undoneAt: null }
       const name = plan.deviceName ?? plan.device
+      const save = (): void => {
+        this.store.update((f) => ({ ...f, fixes: [...f.fixes.filter((x) => x.id !== fix.id), structuredClone(fix)] }))
+      }
       for (const node of plan.changes) {
         // Raises when the journal cannot be written: then this node (and the rest) is not changed.
         const journalId = this.d.recorder.begin({
@@ -205,8 +208,10 @@ export class DevWatchService {
           persistent: true,
           ref: { fixId: fix.id, instanceId: node.instanceId }
         })
-        const target: FixTarget = { instanceId: node.instanceId, name: node.name, role: node.role, before: true, after: null, journalId, state: 'failed' }
+        const target: FixTarget = { instanceId: node.instanceId, name: node.name, role: node.role, before: true, after: null, journalId, state: 'applied' }
+        fix.targets.push(target)
         try {
+          save() // on disk before Windows is changed: after a crash in between, Undo is still offered
           await this.d.power.set(node.instanceId, false)
           const after = await this.d.power.read(node.instanceId)
           target.after = after
@@ -214,17 +219,15 @@ export class DevWatchService {
             // The helper answered, but reading it back does not show the change: report it, do not go on.
             throw new Error(t('devwatch.err.verifyFailed', { now: after === null ? t('devwatch.err.noSetting') : t('devwatch.journal.allowed') }))
           }
-          target.state = 'applied'
           this.d.recorder.applied(journalId)
         } catch (err) {
+          target.state = 'failed'
           target.note = msg(err).slice(0, 600)
           this.d.recorder.failed(journalId, target.note)
-          fix.targets.push(target)
           break
         }
-        fix.targets.push(target)
       }
-      this.store.update((f) => ({ ...f, fixes: [...f.fixes, fix] }))
+      save()
       const verified = fix.targets.length === plan.changes.length && fix.targets.every((x) => x.after === false)
       this.d.log(`devwatch: power saving off for ${name}: ${fix.targets.map((x) => `${x.instanceId} ${x.state}${x.note ? ` (${x.note})` : ''}`).join('; ')}`)
       return { fix, verified, snapshot: this.snapshot() }

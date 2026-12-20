@@ -49,6 +49,8 @@ export interface ForecastLink {
   page: ForecastPage
   /** Pass the game to the page (Sessions and Boost open on it). */
   withGame: boolean
+  /** The page's tab that has it; a tab only Advanced shows, so the click turns Advanced on. */
+  advancedTab?: 'wifi'
 }
 
 export interface ForecastItem {
@@ -370,7 +372,7 @@ function wifiItem(i: ForecastInput): ForecastItem | null {
     t('games.fc.wifi.title'),
     t('games.fc.wifi.text'),
     evidence,
-    { label: t('games.fc.wifi.link'), page: 'network', withGame: false }
+    { label: t('games.fc.wifi.link'), page: 'network', withGame: false, advancedTab: 'wifi' }
   )
 }
 

@@ -15,7 +15,7 @@ export const datamove = {
   'doc.copiedNoMarker': 'Your data was copied from {legacy} to {dir}, but the note that marks the old folder as copied could not be written: {error}. If data.json is ever removed from {dir}, Vizor would copy the old folder again.',
   'doc.copiedNoMarkerTodo': 'Check that you can write to the old folder, or delete the old folder if you no longer need it.',
   'doc.failed': 'Vizor could not copy its data from {dir} to {target}: {error}. Nothing was deleted; Vizor uses the old folder {dir} for now.',
-  'doc.failedTodo': 'Close the old Game Control Center if it is open, then restart Vizor: it tries again at every start. If it keeps failing, save the diagnostics on this page.',
+  'doc.failedTodo': 'Close the old Game Control Center if it is open, then restart Vizor: it tries again at every start. If it keeps failing, turn on Advanced and save a diagnostics report here, under This PC.',
   // admin helper and bypass autostart tasks registered with the old folder
   'helper.oldDir': 'The admin helper task "{task}" still uses the data folder {taskDir}, but Vizor now keeps its data in {dir}. Set up the admin helper again (Settings › Admin helper › Set up admin helper, one Windows prompt) so it uses the new folder.',
   'helper.noDir': 'The admin helper task "{task}" does not name a data folder. Set up the admin helper again (Settings › Admin helper › Set up admin helper, one Windows prompt).',

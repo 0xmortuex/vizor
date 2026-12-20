@@ -329,7 +329,7 @@ export const audio = {
   'vfx.noEngineTitle': 'The voice changer engine was not found',
   'vfx.problemTitle': 'Voice changer',
   'vfx.startingTitle': 'Starting the engine',
-  'vfx.starting': 'The engine unpacks itself first; this takes a few seconds.',
+  'vfx.starting': 'This takes a few seconds. The first start on a PC can take a few minutes while Windows checks the files.',
   'vfx.restartingTitle': 'The engine stopped',
   'vfx.failedTitle': 'The engine could not be started',
   'vfx.micRunningTitle': 'The microphone engine is running',

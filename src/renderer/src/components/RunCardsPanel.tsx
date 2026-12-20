@@ -5,6 +5,7 @@ import { useI18n } from '../i18n'
 import type { SessionRecord } from '../../../shared/sessions'
 import { invoke } from '../api'
 import { errorMessage } from '../errors'
+import { useApp } from '../state'
 import { AsyncButton, Badge, Button, Card, EmptyState, Field, Modal, Notice } from './ui'
 import './runcard.css'
 
@@ -182,6 +183,7 @@ function Compare({ theirs, sessions, onClose }: { theirs: StoredCard; sessions: 
 export function RunCardsPanel({ sessions }: { sessions: readonly SessionRecord[] }): ReactNode {
   const i18n = useI18n()
   const { t } = i18n
+  const { run } = useApp()
   const [cards, setCards] = useState<StoredCard[] | null>(null)
   const [text, setText] = useState('')
   const [message, setMessage] = useState<{ tone: 'ok' | 'warn' | 'danger'; title: string; text: string } | null>(null)
@@ -285,7 +287,9 @@ export function RunCardsPanel({ sessions }: { sessions: readonly SessionRecord[]
               <AsyncButton
                 variant="danger"
                 onRun={async () => {
-                  setCards(await invoke('runcard:remove', deleting.id))
+                  const left = await run(t('runcard.list.delete'), () => invoke('runcard:remove', deleting.id))
+                  if (!left) return
+                  setCards(left)
                   setDeleting(null)
                 }}
               >

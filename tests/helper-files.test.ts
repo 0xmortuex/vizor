@@ -229,7 +229,7 @@ describe('winws runs only from a verified admin-only copy', () => {
 
   it('no pin, or an older version\'s winws-only pin, refuses with what to do', async () => {
     const { deps } = setup()
-    await expect(prepareWinws(deps, { zapretDir: null, zapretPin: null, outdated: false }, ['--wf-tcp=443'])).rejects.toThrow(/No winws\.exe is pinned.*Import Zapret/)
+    await expect(prepareWinws(deps, { zapretDir: null, zapretPin: null, outdated: false }, ['--wf-tcp=443'])).rejects.toThrow(/Zapret is not set up yet.*Download it on the Bypass page/)
     await expect(prepareWinws(deps, { zapretDir: null, zapretPin: null, outdated: true }, ['--wf-tcp=443'])).rejects.toThrow(/older version of Vizor.*Set up again/)
   })
 

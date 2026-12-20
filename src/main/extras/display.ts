@@ -52,6 +52,8 @@ export interface DisplayGameRef {
 
 export class DisplayService {
   private readonly store: VersionedStore<DisplayFile>
+  /** The change on record is of a game that ended, and could not be put back. */
+  private stuck = false
 
   constructor(private readonly d: DisplayDeps) {
     this.store = VersionedStore.open(d.filePath, DISPLAY_SPEC)
@@ -134,7 +136,7 @@ export class DisplayService {
 
   private switchTo(game: DisplayGameRef, hz: number, journal: boolean): string | null {
     const f = this.store.get()
-    if (f.active !== null) {
+    if (f.active !== null && !this.stuck) {
       // Another game already holds a change; the display is left as it is and the earlier game restores it.
       return t('assist.display.alreadySwitched', { game: game.name, other: f.active.gameName })
     }
@@ -145,7 +147,7 @@ export class DisplayService {
       throw new Error(t('assist.display.noLonger', { hz, size: `${current.width}x${current.height}`, list: supported.join(', '), game: game.name, keep: current.refreshHz }))
     }
     // The previous mode is on disk before Windows is asked to change anything.
-    this.store.update((s) => ({ ...s, active: { gameId: game.id, gameName: game.name, previous: current, appliedHz: hz } }))
+    this.store.update((s) => ({ ...s, active: { gameId: game.id, gameName: game.name, previous: f.active?.previous ?? current, appliedHz: hz } })) // a stuck change knows the rate from before both
     let jid = '' // restore
     try {
       // restore: begin
@@ -164,9 +166,10 @@ export class DisplayService {
       if (jid) this.d.recorder?.applied(jid) // restore
     } catch (err) {
       if (jid) this.d.recorder?.failed(jid, (err as Error).message) // restore
-      this.store.update((s) => ({ ...s, active: null }))
+      this.store.update((s) => ({ ...s, active: f.active }))
       throw err
     }
+    this.stuck = false
     this.d.log(`display: ${game.name} runs at ${hz} Hz (was ${current.refreshHz} Hz)`)
     return null
   }
@@ -211,6 +214,12 @@ export class DisplayService {
   }
 
   private restoreActive(): string[] {
+    const problems = this.putBack()
+    this.stuck = problems.length > 0
+    return problems
+  }
+
+  private putBack(): string[] {
     const a = this.store.get().active
     if (a === null) return []
     try {

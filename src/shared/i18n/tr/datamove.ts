@@ -14,7 +14,7 @@ export const datamove = {
   'doc.copiedNoMarker': 'Verileriniz {legacy} klasöründen {dir} klasörüne kopyalandı, ancak eski klasörü kopyalanmış olarak işaretleyen not yazılamadı: {error}. data.json bir gün {dir} klasöründen kaldırılırsa Vizor eski klasörü yeniden kopyalar.',
   'doc.copiedNoMarkerTodo': 'Eski klasöre yazabildiğinizi denetleyin ya da artık gerekmiyorsa eski klasörü silin.',
   'doc.failed': 'Vizor verilerini {dir} klasöründen {target} klasörüne kopyalayamadı: {error}. Hiçbir şey silinmedi; Vizor şimdilik eski {dir} klasörünü kullanıyor.',
-  'doc.failedTodo': 'Açıksa eski Game Control Center\'ı kapatın, ardından Vizor\'u yeniden başlatın: her başlatmada yeniden dener. Sorun sürerse bu sayfadaki tanılama bilgilerini kaydedin.',
+  'doc.failedTodo': 'Açıksa eski Game Control Center\'ı kapatın, ardından Vizor\'u yeniden başlatın: her başlatmada yeniden dener. Sorun sürerse Gelişmiş\'i açıp burada, Bu bilgisayar bölümünde bir tanılama raporu kaydedin.',
   'helper.oldDir': '"{task}" yönetici yardımcısı görevi hâlâ {taskDir} veri klasörünü kullanıyor, ancak Vizor artık verilerini {dir} klasöründe tutuyor. Yeni klasörü kullanması için yönetici yardımcısını yeniden kurun (Ayarlar › Yönetici yardımcısı › Yönetici yardımcısını kur, tek bir Windows onayı).',
   'helper.noDir': '"{task}" yönetici yardımcısı görevi bir veri klasörü belirtmiyor. Yönetici yardımcısını yeniden kurun (Ayarlar › Yönetici yardımcısı › Yönetici yardımcısını kur, tek bir Windows onayı).',
   'autostart.oldDir': 'Oturum açma görevi Bypass profillerinizi hâlâ {dir} yerine {taskDir} klasöründen okuyor. Yeni klasörü kullanması için otomatik başlatmayı kapatıp yeniden açın.'

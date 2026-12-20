@@ -202,6 +202,29 @@ describe('putting volumes back', () => {
     expect(again.snapshot().note).toMatch(/put back/)
   })
 
+  it('an app closed while turned down and opened again keeps the level from before', async () => {
+    const h = harness([game({ source: 1 })])
+    await h.svc.setSettings({ enabled: true })
+    await h.run(2)
+    const low = h.backend.session('g1').volume
+    expect(low).toBeLessThan(0.8)
+    h.backend.sessions = []
+    await h.run(1)
+    h.backend.sessions = [game({ id: 'g2', volume: low, source: 0 })] // Windows hands the last volume on
+    await h.run(60, 'g2')
+    expect(h.backend.session('g2').volume).toBeCloseTo(0.8, 5)
+  })
+
+  it('after a crash, an app that was opened again in between is put back too', async () => {
+    const h = harness([game({ source: 1 })])
+    await h.svc.setSettings({ enabled: true })
+    await h.run(2)
+    const next = new MemoryLimiterBackend([game({ id: 'g2', volume: h.backend.session('g1').volume })])
+    const again = new LimiterService({ filePath: h.file, backend: next, ownExe: 'vizor.exe', safeMode: false, manual: true })
+    expect(await again.recoverOnStartup()).toMatch(/put back 1 app volume/)
+    expect(next.session('g2').volume).toBe(0.8)
+  })
+
   it('after a crash, a level the person changed since is left alone', async () => {
     const h = harness([game({ source: 1 })])
     await h.svc.setSettings({ enabled: true })

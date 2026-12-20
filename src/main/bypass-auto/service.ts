@@ -55,8 +55,10 @@ export interface BypassAutoDeps {
   helperState: () => HelperState
   /** Program paths by PID (only read for the Microsoft Store Roblox). Null = could not be read. */
   processPaths: (pids: readonly number[]) => Promise<Map<number, string | null>>
-  /** Whether the start-at-sign-in task is registered (null = could not be read). */
-  atSignIn: () => Promise<boolean | null>
+  /** winws.exe is in the Zapret folder from Settings. */
+  zapretReady: () => boolean
+  /** The start-at-sign-in task ('blocked' = registered but refused by the helper, null = could not be read). */
+  atSignIn: () => Promise<BypassAutoState['atSignIn']>
   notify: (kind: 'started' | 'stopped' | 'failed', title: string, body: string) => void
   log: (line: string) => void
   changed?: (s: BypassAutoState) => void
@@ -77,7 +79,7 @@ export class BypassAutoService {
   /** PID -> path for the Store names, so a path is read once per process. */
   private readonly pathCache = new Map<number, string | null>()
   private busy = false
-  private signIn: boolean | null = null
+  private signIn: BypassAutoState['atSignIn'] = null
 
   constructor(private readonly d: BypassAutoDeps) {
     this.store = VersionedStore.open(d.filePath, BYPASS_AUTO_SPEC)
@@ -98,6 +100,7 @@ export class BypassAutoService {
     if (this.d.safeMode) return 'safe-mode'
     if (this.profile() === null) return 'no-profile'
     if (this.d.helperState() === 'not-installed') return 'no-helper'
+    if (!this.d.zapretReady()) return 'no-zapret'
     return null
   }
 
@@ -206,7 +209,7 @@ export class BypassAutoService {
     const name = BYPASS_AUTO_LABEL[target]
     const wait = this.waitReason()
     if (wait !== null) {
-      // Not set up (no profile, no admin helper) or safe mode: nothing to start, and not an error worth a notification.
+      // Not set up (no profile, no admin helper, no Zapret files) or safe mode: nothing to start, and not an error worth a notification.
       this.d.log(`bypass auto start: ${name} opened, not started (${wait})`)
       return
     }

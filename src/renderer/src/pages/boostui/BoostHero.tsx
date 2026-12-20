@@ -8,10 +8,10 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Gamepad2 } from 'lucide-react'
 import type { BoostConfig, GameProfile } from '../../../../shared/schemas'
 import { autoBoostOf, withAutoBoost, withGameSkipped } from '../../../../shared/autoboost'
-import { errorMessage, invoke } from '../../api'
+import { errorMessage, invoke, restoreBoost } from '../../api'
 import { useApp } from '../../state'
 import { useT } from '../../i18n'
-import { Button, CheckRow, Notice, SwitchRow } from '../../components/ui'
+import { AsyncButton, Button, CheckRow, Notice, SwitchRow } from '../../components/ui'
 import { StatusChip } from '../../components/ds'
 import type { AdvancedModel } from '../Boost2'
 import { RecommendedSetup } from '../BoostGuide'
@@ -171,6 +171,13 @@ export function BoostHero({ game, model, saveBoost }: { game: GameProfile; model
         {status.boost.last && !status.boost.active && (status.boost.last.errors.length > 0 || status.boost.last.notes.length > 0) && (
           <Notice tone={status.boost.last.errors.length > 0 ? 'danger' : 'info'} title={t('boost.page.lastRestore', { game: status.boost.last.gameName })}>
             {[...status.boost.last.errors, ...status.boost.last.notes].join(' ')}
+            {status.boost.last.retry && (
+              <div className="btn-row" style={{ marginTop: 8 }}>
+                <AsyncButton size="small" onRun={() => run(t('boost.preview.restoreRun'), restoreBoost, t('boost.preview.restoreDone'))}>
+                  {t('boost.preview.tryAgain')}
+                </AsyncButton>
+              </div>
+            )}
           </Notice>
         )}
 

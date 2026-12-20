@@ -236,6 +236,7 @@ describe('UpdatesService', () => {
       },
       now: () => new Date('2026-12-06T12:00:00.000Z'),
       emit: (s) => emitted.push(s),
+      notInstalled: (v) => logs.push(`not installed ${v}`),
       log: { info: (l) => logs.push(`info ${l}`), error: (l) => logs.push(`error ${l}`) },
       quit: () => quits++,
       readSigning: async () => ({ build: { state: 'unsigned', status: 'NotSigned', subject: null, error: null }, publisherNames: [], configFound: true, configError: null, verification: 'off' }), // signing
@@ -313,6 +314,84 @@ describe('UpdatesService', () => {
     expect(port.installs).toBe(0)
     s.onQuit()
     expect(port.installs).toBe(1)
+  })
+
+  it('says at the next start when the version it closed for was not installed, once', async () => {
+    port.next = { version: '2.4.37', available: true }
+    const s = service()
+    await s.check()
+    port.downloadGate?.resolve()
+    await flush()
+    s.install()
+    const still = service({ safeMode: true })
+    still.startup()
+    expect(still.snapshot().notInstalled).toBe('2.4.37')
+    expect(logs).toContain('not installed 2.4.37')
+    const again = service({ safeMode: true })
+    again.startup()
+    expect(again.snapshot().notInstalled).toBeNull()
+  })
+
+  it('says nothing when the update was installed', async () => {
+    port.next = { version: '2.4.37', available: true }
+    const s = service()
+    await s.check()
+    port.downloadGate?.resolve()
+    await flush()
+    s.install()
+    const next = service({ safeMode: true, currentVersion: '2.4.37' })
+    next.startup()
+    expect(next.snapshot().notInstalled).toBeNull()
+  })
+
+  it('switching the channel drops the waiting update and asks the new channel', async () => {
+    port.next = { version: '2.4.37', available: true }
+    const s = service()
+    await s.check()
+    port.downloadGate?.resolve()
+    await flush()
+    expect(s.snapshot().phase).toBe('ready')
+    port.next = { version: '2.4.36', available: false }
+    s.settings({ channel: 'beta' })
+    await flush()
+    expect(port.allowPrerelease).toBe(true)
+    expect(port.checks).toBe(2)
+    expect(s.snapshot()).toMatchObject({ phase: 'current', availableVersion: null })
+  })
+
+  it('a download that ends after a channel switch is not offered', async () => {
+    port.next = { version: '2.4.37', available: true }
+    const s = service()
+    await s.check()
+    s.settings({ channel: 'beta' })
+    port.next = { version: '2.4.36', available: false }
+    port.downloadGate?.resolve()
+    await flush()
+    expect(s.snapshot()).toMatchObject({ phase: 'current', availableVersion: null })
+  })
+
+  it('a download that fails after a channel switch asks the new channel instead of showing the old error', async () => {
+    port.next = { version: '2.4.37', available: true }
+    const s = service()
+    await s.check()
+    s.settings({ channel: 'beta' })
+    port.next = { version: '2.4.36', available: false }
+    port.downloadGate?.reject(new Error('network gone'))
+    await flush()
+    expect(s.snapshot()).toMatchObject({ phase: 'current', lastError: null })
+  })
+
+  it('a check that fails after a channel switch asks the new channel too', async () => {
+    const s = service()
+    const real = port.check.bind(port)
+    port.check = async () => {
+      port.check = real
+      s.settings({ channel: 'beta' })
+      throw new Error('network gone')
+    }
+    port.next = { version: '2.4.36', available: false }
+    await s.check()
+    expect(s.snapshot()).toMatchObject({ phase: 'current', lastError: null })
   })
 
   it('an installer that does not start is recorded for the next start', async () => {

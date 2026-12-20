@@ -45,7 +45,8 @@ export const deps = {
   'error.extract': 'Dosya arşivden çıkarılamadı. Dosya silindi.',
   'error.quarantined': 'Arşivden çıkarıldıktan sonra bazı dosyalar eksik. Büyük olasılıkla bir virüsten koruma programı onları sildi veya karantinaya aldı.',
   'error.cancelled': 'İptal edildi. Yarım kalan dosya silindi.',
-  'error.disk': 'Dosya kaydedilemedi. Diskte boş yer olduğunu denetleyin.',
+  'error.disk': 'Disk dolu olduğu için dosya kaydedilemedi. Yer açıp yeniden deneyin.',
+  'error.file': 'Dosya kaydedilemedi veya okunamadı. Bir virüsten koruma programı onu kaldırmış ya da kilitlemiş olabilir.',
   'error.install-cancelled': 'Windows yönetici onayı iptal edildi. Hiçbir şey kurulmadı.',
   'error.install-failed': 'Kurulum bir hatayla bitti ve kablo hâlâ bulunamıyor. Kurulumun bittiğini söylediyse Windows\'u yeniden başlatıp "Yeniden denetle" düğmesine basın.',
   'error.still-missing': 'Kurulumdan sonra Windows yeniden başlatıldı ama kablo hâlâ bulunamıyor. Kurulumu yeniden çalıştırın.',
@@ -57,8 +58,8 @@ export const deps = {
 
   'zapret.why': 'Bypass, uygulamayla birlikte gelmeyen Zapret\'in winws programını çalıştırır. Uygulama resmi Zapret sürümünü indirip aşağıdaki içe aktarmaya verebilir.',
   'zapret.licence': 'Zapret, bol-van tarafından MIT lisansıyla yayımlanır. İçinde WinDivert (LGPL-3.0 veya GPL-2.0) ve Cygwin çalışma zamanı (LGPL) bulunur. Dosyalar değiştirilmeden kullanılır.',
-  'zapret.warning': 'Virüsten koruma programları WinDivert\'i ve winws.exe\'yi ağ trafiğini değiştirebildikleri için sıkça "HackTool" veya "RiskWare" olarak işaretler. Bu tür bir araç için bu beklenen bir durumdur. Yalnızca Zapret projesine güveniyorsanız indirin.',
-  'zapret.quarantineHelp': 'Windows Güvenliği > Virüs ve tehdit koruması > Koruma geçmişi\'ni açın, güveniyorsanız Zapret dosyalarını geri yükleyin ve uygulamanın indirme klasörü için bir dışlama ekleyin. Sonra yeniden deneyin.',
+  'zapret.warning': 'Windows Defender dahil virüsten koruma programları, ağ trafiğini değiştirdiği için Zapret\'i sıkça engeller. Sizinki de engellerse Bypass bu bilgisayarda çalışmaz; korumanızı açık bırakın.',
+  'zapret.quarantineHelp': 'Dosyayı virüsten koruma programınız sildiyse korumanızı açık bırakın: program Zapret\'i engellediği sürece Bypass bu bilgisayarda kullanılamaz. Vizor\'un geri kalanı onsuz çalışır.',
   'zapret.confirmFiles': 'İndirilen bu dosyaları içe aktarmak istiyorum',
   'zapret.reviewHint': 'Henüz hiçbir şey kopyalanmadı: içe aktarma her dosyayı SHA-256 değeriyle gösterir ve onayınızı ister.',
 
