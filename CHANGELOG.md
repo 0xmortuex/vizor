@@ -5,6 +5,36 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
+## 4.4.66 - 2026-12-20
+
+This version fixes what went wrong on a brand-new Windows 11 PC, plus a list of smaller gaps.
+
+### First start
+
+- The microphone, voice changer and screen filter engines now get up to 5 minutes for their first start, because Windows checks the files first. Before, they stopped with an error after 30 seconds. Later starts are quick.
+- The setup wizard says "Skipped" for steps where nothing was set up.
+- If you cancel a Windows admin prompt, Vizor now says so and nothing is changed.
+- Vizor no longer reports a VB-Audio Virtual Cable error on a PC without sound devices.
+
+### Admin helper and bypass
+
+- On a standard Windows account, Vizor explains that the admin helper cannot work there, before any password is asked. The rest of Vizor works.
+- If an antivirus removes the Zapret download, Vizor says so instead of blaming the disk. Leave your protection on: the bypass cannot be used on a PC where the antivirus blocks Zapret.
+- If the start at sign-in no longer matches the Zapret files, the Bypass page says it needs a repair. "Set up again" in Settings › Admin helper repairs it.
+
+### Putting things back
+
+- Game boost, scenes, the app volumes and the limiter keep their undo records if Vizor closes unexpectedly, and they recognise a program that was closed and opened again.
+- If an update was not installed, for example because the admin prompt was refused, Vizor tells you at the next start.
+
+### Cleaning up
+
+- Uninstalling Vizor now also removes its admin tasks, the start with Windows and the 223 MB copy of the installer. Your settings stay.
+- Temporary engine files are cleared when Vizor starts.
+- The old Game Control Center card also finds and removes the old app's leftover Windows tasks.
+
+Choose **Restart to install** or download **Vizor-Setup-4.4.66.exe** for 64-bit Windows 11. The installer is unsigned, so Windows may show a SmartScreen warning.
+
 ## 4.4.53 - 2026-12-20
 
 ### Zapret import

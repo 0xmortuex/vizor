@@ -4,6 +4,36 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
+## 4.4.66 - 2026-12-20
+
+Bu sürüm, yeni kurulmuş bir Windows 11 bilgisayarda çıkan sorunları ve birçok küçük eksiği giderir.
+
+### İlk başlatma
+
+- Mikrofon, ses değiştirici ve ekran filtresi motorlarına ilk başlatmada artık 5 dakikaya kadar süre tanınıyor, çünkü Windows önce dosyaları denetliyor. Önceden 30 saniye sonra hata veriyorlardı. Sonraki başlatmalar hızlıdır.
+- Kurulum sihirbazı, hiçbir şey ayarlanmayan adımlar için "Atlandı" yazıyor.
+- Windows yönetici onayını iptal ederseniz Vizor bunu artık bildiriyor ve hiçbir şey değiştirilmiyor.
+- Ses aygıtı olmayan bir bilgisayarda artık yanlış VB-Audio Virtual Cable hatası gösterilmiyor.
+
+### Yönetici yardımcısı ve Bypass
+
+- Standart bir Windows hesabında Vizor, yönetici yardımcısının orada çalışamayacağını parola istenmeden önce açıklıyor. Vizor'un geri kalanı çalışır.
+- Virüsten koruma programı indirilen Zapret dosyasını kaldırırsa Vizor artık diski suçlamak yerine bunu söylüyor. Korumanızı açık bırakın: virüsten koruma programının Zapret'i engellediği bir bilgisayarda Bypass kullanılamaz.
+- Oturum açılışında başlatma Zapret dosyalarıyla artık eşleşmiyorsa Bypass sayfası onarım gerektiğini bildiriyor. Ayarlar › Yönetici yardımcısı bölümündeki "Yeniden kur" bunu onarır.
+
+### Değişiklikleri geri alma
+
+- Oyun hızlandırma, sahneler, uygulama ses düzeyleri ve sınırlayıcı, Vizor beklenmedik şekilde kapansa da geri alma kayıtlarını koruyor; kapatılıp yeniden açılan programları da tanıyor.
+- Bir güncelleme kurulmadıysa (örneğin yönetici onayı reddedildiyse) Vizor bunu bir sonraki başlatmada bildiriyor.
+
+### Temizlik
+
+- Vizor kaldırıldığında artık yönetici görevleri, Windows ile başlatma kaydı ve kurulum dosyasının 223 MB'lık kopyası da siliniyor. Ayarlarınız kalır.
+- Motorların geçici dosyaları Vizor başlarken temizleniyor.
+- Eski Game Control Center kartı, eski uygulamadan kalan Windows görevlerini de bulup kaldırıyor.
+
+**Kurmak için yeniden başlat** seçeneğine tıklayın veya 64 bit Windows 11 için **Vizor-Setup-4.4.66.exe** dosyasını indirin. Kurulum dosyası imzasız olduğu için Windows SmartScreen uyarı verebilir.
+
 ## 4.4.53 - 2026-12-20
 
 ### Zapret dosyalarını içe aktarma
