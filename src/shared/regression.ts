@@ -15,7 +15,7 @@
  *  - each side stops at the neighbouring change point, so two changes are not blamed on each other;
  *  - the wording says "coincides with", never "caused by".
  */
-import type { SessionRecord } from './sessions'
+import type { SessionContext, SessionRecord } from './sessions'
 import { kindLabel } from './bottleneck-advice'
 import { BOTTLENECK_KINDS, type BottleneckKind } from './bottleneck'
 import { i18nFor, type Translate } from './i18n'
@@ -263,6 +263,16 @@ function dayText(iso: string): string {
   return iso.slice(0, 10)
 }
 
+/** The game program's size and time as one session read them, or undefined when either is missing. */
+export function exeStamp(c: SessionContext | undefined): { size: number; modified: string } | undefined {
+  return c?.exeSize !== undefined && c.exeModified !== undefined ? { size: c.exeSize, modified: c.exeModified } : undefined
+}
+
+/** gameupdate: whether the game's program file differs between two stamps (a patch or a reinstall). */
+export function exeStampChanged(a: { size: number; modified: string }, b: { size: number; modified: string }): boolean {
+  return a.size !== b.size || a.modified !== b.modified
+}
+
 /** What the session-recorded facts say changed between consecutive sessions of one game. */
 export function factsFromSessions(sessions: readonly SessionRecord[], t: Translate): ChangeFact[] {
   const out: ChangeFact[] = []
@@ -291,11 +301,12 @@ export function factsFromSessions(sessions: readonly SessionRecord[], t: Transla
       if (hz !== undefined && hz !== c.refreshHz) out.push({ at: s.startedAt, kind: 'refresh', text: t('insights.reg.fact.refresh', { from: hz, to: c.refreshHz }), source: 'sessions' })
       hz = c.refreshHz
     }
-    if (c.exeSize !== undefined && c.exeModified !== undefined) {
-      if (stamp !== undefined && (stamp.size !== c.exeSize || stamp.modified !== c.exeModified)) {
-        out.push({ at: s.startedAt, kind: 'game-file', text: t('insights.reg.fact.gameFile', { day: dayText(c.exeModified) }), source: 'sessions' })
+    const now = exeStamp(c)
+    if (now !== undefined) {
+      if (stamp !== undefined && exeStampChanged(stamp, now)) {
+        out.push({ at: s.startedAt, kind: 'game-file', text: t('insights.reg.fact.gameFile', { day: dayText(now.modified) }), source: 'sessions' })
       }
-      stamp = { size: c.exeSize, modified: c.exeModified }
+      stamp = now
     }
   }
   return out

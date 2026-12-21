@@ -384,4 +384,12 @@ export const sessions = {
   'clips.err.failed': 'Discord Clips check failed: {detail}',
   'clips.err.save': 'Discord Clips: what was already told could not be saved: {detail}',
   // clips: end
+  // gameupdate: begin (a crash or slow session right after the game's own update)
+  'gameupdate.chip': 'Updated',
+  'gameupdate.note': 'The game was updated on {date}, right before this session.',
+  'gameupdate.ranFine': 'It ran fine before.',
+  'gameupdate.notice.crashTitle': '{game} crashed right after an update',
+  'gameupdate.notice.slowTitle': '{game} ran slow right after an update',
+  'gameupdate.notice.body': "Probably the update, not your PC. Check the game's news before changing settings.",
+  // gameupdate: end
 } as const satisfies AreaCatalog

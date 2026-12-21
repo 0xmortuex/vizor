@@ -38,6 +38,7 @@ import './Sessions.css'
 import { WeeklyRecapCard } from './WeeklyRecapCard' // weekly
 import { causeAdvice, causeText, crashCause, crashDetails } from '../../../shared/crash' // crash
 import { missingText, runtimeName, runtimesOf, unknownDlls, type StartFailInfo } from '../../../shared/startfail' // startfail
+import { gameUpdateNote, type GameUpdateNote } from '../../../shared/gameupdate' // gameupdate
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -135,8 +136,8 @@ function StartFailRow({ info }: { info: StartFailInfo }): ReactNode {
 }
 // startfail: end
 
-function Detail({ s, onShare, openIncidentId = null, streak = null }: { s: SessionRecord; onShare: (s: SessionRecord) => void; openIncidentId?: string | null; streak?: number | null }): ReactNode { // lagwhy: openIncidentId; leak: streak
-  const { t, locale } = useI18n()
+function Detail({ s, onShare, openIncidentId = null, streak = null, update = null }: { s: SessionRecord; onShare: (s: SessionRecord) => void; openIncidentId?: string | null; streak?: number | null; update?: GameUpdateNote | null }): ReactNode { // lagwhy: openIncidentId; leak: streak; gameupdate: update
+  const { t, locale, fmt } = useI18n() // gameupdate: fmt
   const when = (iso: string): string => whenIn(locale, iso)
   const parts = appliedParts(t, s.applied)
   const { run } = useApp() // crash
@@ -192,6 +193,14 @@ function Detail({ s, onShare, openIncidentId = null, streak = null }: { s: Sessi
         </Notice>
       )}
       {/* crash: end */}
+      {/* gameupdate: begin */}
+      {update && (
+        <Notice tone="warn">
+          {t('sessions.gameupdate.note', { date: fmt.date(Date.parse(update.updatedAt), { dateStyle: 'medium' }) })}
+          {update.ranFine && ` ${t('sessions.gameupdate.ranFine')}`}
+        </Notice>
+      )}
+      {/* gameupdate: end */}
       <dl className="kv">
         <dt>{t('sessions.started')}</dt>
         <dd>{when(s.startedAt)}</dd>
@@ -306,6 +315,7 @@ export function SessionsPage(): ReactNode {
   const sessions = snapshot?.sessions
   const totals = useMemo(() => gameTotals(sessions ?? [], now), [sessions, now])
   const longest = useMemo(() => longestSession(sessions ?? []), [sessions])
+  const updates = useMemo(() => new Map((sessions ?? []).map((s) => [s.id, gameUpdateNote(sessions ?? [], s)])), [sessions]) // gameupdate
   const shown = useMemo(() => {
     const filter: SessionFilter = {
       gameId: gameId || null,
@@ -563,6 +573,7 @@ export function SessionsPage(): ReactNode {
                             <span className="sessions-dur mono">{durationText(t, s.durationMs)}</span>
                             <span className="sessions-on muted small">{parts.length === 0 ? t('sessions.nothingApplied') : appliedShort(t, s.applied).join(', ')}</span>
                             {s.crash && <Badge tone="danger">{t('sessions.crash.chip')}</Badge>} {/* crash */}
+                            {updates.get(s.id) && <Badge tone="warn">{t('sessions.gameupdate.chip')}</Badge>} {/* gameupdate */}
                             {s.incidents && s.incidents.length > 0 && <Badge tone="warn">{t('sessions.lagEvents', { count: s.incidents.length })}</Badge>} {/* lag */}
                             {s.vram && <Badge tone="warn">{t('sessions.vram.chip')}</Badge>} {/* vram */}
                             {s.leak && <Badge tone="warn">{t('sessions.leak.chip')}</Badge>} {/* leak */}
@@ -571,7 +582,7 @@ export function SessionsPage(): ReactNode {
                           </button>
                           {s.startFail && <StartFailRow info={s.startFail} />} {/* startfail */}
                           {s.clips && <div className="sessions-clips muted small">{t('sessions.clips.used', { pct: fmt.number(s.clips.cpuPct) })}</div>} {/* clips */}
-                          {expanded && <Detail s={s} onShare={setSharingSession} openIncidentId={focusIncident} streak={leakStreak(snapshot.sessions, s.id)} />} {/* lagwhy: openIncidentId; leak: streak */}
+                          {expanded && <Detail s={s} onShare={setSharingSession} openIncidentId={focusIncident} streak={leakStreak(snapshot.sessions, s.id)} update={updates.get(s.id) ?? null} />} {/* lagwhy: openIncidentId; leak: streak */}
                         </li>
                       )
                     })}

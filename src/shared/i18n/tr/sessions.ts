@@ -382,4 +382,12 @@ export const sessions = {
   'clips.err.failed': 'Discord Klipler denetimi başarısız oldu: {detail}',
   'clips.err.save': 'Discord Klipler: daha önce söylenenler kaydedilemedi: {detail}',
   // clips: end
+  // gameupdate: begin (a crash or slow session right after the game's own update)
+  'gameupdate.chip': 'Güncellendi',
+  'gameupdate.note': 'Oyun {date} tarihinde, bu oturumdan hemen önce güncellendi.',
+  'gameupdate.ranFine': 'Öncesinde sorunsuz çalışıyordu.',
+  'gameupdate.notice.crashTitle': '{game} bir güncellemeden hemen sonra çöktü',
+  'gameupdate.notice.slowTitle': '{game} bir güncellemeden hemen sonra yavaş çalıştı',
+  'gameupdate.notice.body': 'Sorun büyük olasılıkla bilgisayarınızda değil, güncellemede. Ayarları değiştirmeden önce oyunun haberlerine bakın.',
+  // gameupdate: end
 } satisfies AreaTranslation<typeof en>
