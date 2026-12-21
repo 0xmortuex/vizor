@@ -28,6 +28,7 @@ import { boundIncidentTotal } from '../../shared/lag-engine' // lag
 import type { VramNote } from '../../shared/vram' // vram
 import type { LeakNote } from '../../shared/leak' // leak
 import type { ClipsNote } from '../../shared/clips' // clips
+import type { PadDropNote } from '../../shared/paddrop' // paddrop
 import type { GameProfile } from '../../shared/schemas'
 import { VersionedStore, type VersionedFileSpec } from '../versioned-store'
 import { recoverSessions, SessionTracker } from './tracker'
@@ -109,6 +110,8 @@ export interface SessionsDeps {
   leakFor?: (gameId: string) => LeakNote | null
   /** clips: whether Discord's Clips recorder ran busy during the game's run, handed over when its session ends (the watcher forgets it). */
   clipsFor?: (gameId: string) => ClipsNote | null
+  /** paddrop: the controllers that dropped out and came back during the game's run, handed over when its session ends (the watcher forgets it). */
+  padDropsFor?: (gameId: string) => PadDropNote | null
   // regress: begin
   /** One read of the PC's facts when a game starts (driver, Windows build, game file, power plan, refresh rate). */
   readContext?: (game: GameProfile) => Promise<SessionContext>
@@ -303,8 +306,9 @@ export class SessionsService {
     const vram = this.d.vramFor?.(rec.gameId) ?? null // vram
     const leak = this.d.leakFor?.(rec.gameId) ?? null // leak
     const clips = this.d.clipsFor?.(rec.gameId) ?? null // clips
+    const padDrops = this.d.padDropsFor?.(rec.gameId) ?? null // paddrop
     const warm = this.warmups.delete(rec.gameId) // warmup
-    return { ...rec, ...(ctx ? { context: ctx } : {}), ...(vram ? { vram } : {}), ...(leak ? { leak } : {}), ...(clips ? { clips } : {}), ...(warm ? { warmup: true as const } : {}) }
+    return { ...rec, ...(ctx ? { context: ctx } : {}), ...(vram ? { vram } : {}), ...(leak ? { leak } : {}), ...(clips ? { clips } : {}), ...(padDrops ? { padDrops } : {}), ...(warm ? { warmup: true as const } : {}) }
   }
   // regress: end
 
