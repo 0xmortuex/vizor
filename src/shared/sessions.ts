@@ -11,6 +11,7 @@ import { gammaPresetIdSchema } from './schemas'
 import { verdictSchema } from './bottleneck'
 // bottleneck: end
 import { vramNoteSchema } from './vram' // vram
+import { padDropNoteSchema } from './paddrop' // paddrop
 import { leakNoteSchema } from './leak' // leak
 import { defaultLagSettings, lagIncidentSchema, lagSettingsSchema, MAX_INCIDENTS_PER_SESSION, type LagSettings } from './lag' // lag
 
@@ -150,7 +151,9 @@ export const sessionSchema = z
     /** startfail: the game closed right after starting and needs DLLs the PC does not have (optional and unversioned, absent otherwise). */
     startFail: startFailSchema.optional(),
     /** clips: Discord's Clips recorder ran busy during this session (optional and unversioned, absent otherwise). */
-    clips: clipsNoteSchema.optional()
+    clips: clipsNoteSchema.optional(),
+    /** paddrop: a controller dropped out during this session and came back (optional and unversioned, absent otherwise). */
+    padDrops: padDropNoteSchema.optional()
   })
   .strict()
 export type SessionRecord = z.infer<typeof sessionSchema>

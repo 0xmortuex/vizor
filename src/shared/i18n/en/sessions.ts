@@ -392,4 +392,10 @@ export const sessions = {
   'gameupdate.notice.slowTitle': '{game} ran slow right after an update',
   'gameupdate.notice.body': "Probably the update, not your PC. Check the game's news before changing settings.",
   // gameupdate: end
+  // paddrop: begin (a controller that dropped out during a game and came back)
+  'paddrop.chip': 'Controller dropped {count}×',
+  'paddrop.line': 'Controller {n} disconnected at {time}, back after {sec} s.',
+  'paddrop.more': '{count} more',
+  'paddrop.err.read': 'Controllers could not be read, so disconnects are not noted for this session: {detail}',
+  // paddrop: end
 } as const satisfies AreaCatalog

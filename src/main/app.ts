@@ -433,6 +433,7 @@ import { LagCounterSource } from './lag/counters'
 import { FixtureLagInputs } from './lag/fixture'
 import { RealLagInputs } from './lag/inputs'
 import { LagRecorder, OverheadMeter, type LagInputs } from './lag/recorder'
+import { PADDROP_INTERVAL_MS, PadDropWatcher } from './paddrop/watcher' // paddrop
 import { FixtureVramSource, fixturePrivateBytes, RealVramSource, VRAM_INTERVAL_SEC, VramWatcher } from './vram/watcher' // vram; leak: fixturePrivateBytes
 // clips: begin
 import { ClipsWatcher, cpuTimesOf, findClips, fixtureClips } from './clips/watcher'
@@ -1233,6 +1234,7 @@ export async function startApp(): Promise<void> {
   let lagRecorder: LagRecorder | null = null // lag: set below, once the controller exists
   let vramWatcher: VramWatcher | null = null // vram: set below, once the controller exists
   let clipsWatcher: ClipsWatcher | null = null // clips: set below, once the controller exists
+  let padDropWatcher: PadDropWatcher | null = null // paddrop: set below, once the controller exists
   let sessionSeq = 0
   let knownGpuDriver: string | null = null // regress: set by the Black Box start-up read below; the session context reuses it
   // warmup: set once the shader driver service exists (below); a game start before that is reported, never guessed
@@ -1275,6 +1277,7 @@ export async function startApp(): Promise<void> {
     vramFor: (gameId) => vramWatcher?.noteFor(gameId) ?? null, // vram: whether graphics memory was full in this run
     leakFor: (gameId) => vramWatcher?.leakFor(gameId) ?? null, // leak: whether the game's memory climbed steadily in this run
     clipsFor: (gameId) => clipsWatcher?.noteFor(gameId) ?? null, // clips: whether Discord Clips ran busy in this run
+    padDropsFor: (gameId) => padDropWatcher?.noteFor(gameId) ?? null, // paddrop: the controllers that dropped out and came back in this run
     // regress: begin (one read of the PC's facts when a game starts; a failed field is reported, then left out)
     reportProblem: (m) => controller.reportError(m),
     exePathAtStart: (game) => runningExePath(game.id), // startfail
@@ -3693,6 +3696,24 @@ export async function startApp(): Promise<void> {
     }
   }
   // vram: end
+
+  // paddrop: begin (controllers that drop out and come back while a game runs; safe mode reads nothing, VIZOR_PADDROP_FIXTURE=1 drops a made-up one for 3 s of every 30)
+  {
+    const padFixture = safeMode && process.env['VIZOR_PADDROP_FIXTURE'] === '1'
+    if (!safeMode || padFixture) {
+      const pads = new XInputPadSource()
+      const watcher = new PadDropWatcher({
+        now: () => Date.now(),
+        running: () => controller.runningGames().filter((g) => g.pids.length > 0).map((g) => ({ gameId: g.gameId })),
+        connected: padFixture ? (slot) => slot === 0 && Date.now() % 30_000 >= 3000 : (slot) => pads.read(slot) !== null,
+        report: (m) => controller.reportError(m)
+      })
+      padDropWatcher = watcher
+      const timer = setInterval(() => watcher.tick(), PADDROP_INTERVAL_MS).unref()
+      app.once('will-quit', () => clearInterval(timer))
+    }
+  }
+  // paddrop: end
 
   // clips: begin (Discord's Clips recorder busy during a game: one notification per game, ever, and a line on the session.
   // Safe mode reads nothing; VIZOR_CLIPS_FIXTURE=<percent of a core>, safe mode only, feeds a made-up recorder.)

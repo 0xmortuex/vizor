@@ -1,12 +1,13 @@
 import { Level } from '../levels'
 import { sessionsOverview } from '../../../shared/sessions-overview'
-import { CardGrid, HelpLine, Page, PageHeader, PageHero, SubNavViews } from '../components/ds' // phealth
+import { CardGrid, HelpLine, More, Page, PageHeader, PageHero, SubNavViews } from '../components/ds' // phealth
 import { requestSearchTab } from '../search/tabs' // phealth
 import { useEffect, useMemo, useState, type ReactNode } from 'react' // lagwhy: useEffect
 import { BarChart3, ChevronDown, ChevronRight, Clock, Gauge, Lightbulb, ListChecks, Timer } from 'lucide-react' // phealth: group icons
 import { appliedParts, appliedShort, durationText, filterSessions, gameTotals, longestSession, type SessionFilter } from '../../../shared/sessions-logic'
 import type { SessionRecord } from '../../../shared/sessions'
 import type { VramNote } from '../../../shared/vram' // vram
+import type { PadDrop, PadDropNote } from '../../../shared/paddrop' // paddrop
 import type { VerifyAction } from '../../../shared/launch' // verify
 import { errorMessage } from '../errors' // verify
 import { leakStreak, restartHours, type LeakNote } from '../../../shared/leak' // leak
@@ -88,6 +89,28 @@ function VramRow({ note }: { note: VramNote }): ReactNode {
   )
 }
 // vram: end
+
+// paddrop: begin
+/** More drops than this: the first ones are shown, the rest folds behind "5 more". */
+const PAD_LINES = 3
+
+/** "Controller 1 disconnected at 21:14, back after 3 s.", one line per drop. */
+function PadDropRow({ note }: { note: PadDropNote }): ReactNode {
+  const { t, fmt } = useI18n()
+  const line = (d: PadDrop): ReactNode => (
+    <p key={`${d.slot}-${d.at}`} style={{ margin: 0 }}>
+      {t('sessions.paddrop.line', { n: d.slot + 1, time: fmt.time(d.at), sec: fmt.number(Math.max(1, Math.round(d.backMs / 1000))) })}
+    </p>
+  )
+  const rest = note.drops.slice(PAD_LINES)
+  return (
+    <section className="sessions-gap" aria-label={t('sessions.paddrop.chip', { count: note.drops.length })}>
+      {note.drops.slice(0, PAD_LINES).map(line)}
+      {rest.length > 0 && <More label={t('sessions.paddrop.more', { count: rest.length })}>{rest.map(line)}</More>}
+    </section>
+  )
+}
+// paddrop: end
 
 // leak: begin
 /** "Its memory grew 1.8 GB per hour (RAM 3.1 → 8.8 GB)." and, under it, the stutter sentence (only when it matched), the restart tip and the streak (on the newest of a streak only). */
@@ -218,6 +241,7 @@ function Detail({ s, onShare, openIncidentId = null, streak = null, update = nul
       <SummaryBlock summary={s.summary} /> {/* extras */}
       {s.vram && <VramRow note={s.vram} />} {/* vram */}
       {s.leak && <LeakRow note={s.leak} streak={streak} />} {/* leak */}
+      {s.padDrops && <PadDropRow note={s.padDrops} />} {/* paddrop */}
       {/* bottleneck: begin */}
       <section className="sessions-gap" aria-label={t('sessions.whyLimited')}>
         <h3 style={{ margin: '0 0 8px', fontSize: 15 }}>{t('sessions.whyLimited')}</h3>
@@ -577,6 +601,7 @@ export function SessionsPage(): ReactNode {
                             {s.incidents && s.incidents.length > 0 && <Badge tone="warn">{t('sessions.lagEvents', { count: s.incidents.length })}</Badge>} {/* lag */}
                             {s.vram && <Badge tone="warn">{t('sessions.vram.chip')}</Badge>} {/* vram */}
                             {s.leak && <Badge tone="warn">{t('sessions.leak.chip')}</Badge>} {/* leak */}
+                            {s.padDrops && <Badge tone="warn">{t('sessions.paddrop.chip', { count: s.padDrops.drops.length })}</Badge>} {/* paddrop */}
                             {s.warmup && <span title={t('sessions.warmup.chipTitle')}><Badge>{t('sessions.warmup.chip')}</Badge></span>} {/* warmup */}
                             <RestoreBadge s={s} />
                           </button>

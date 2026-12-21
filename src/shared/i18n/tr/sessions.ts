@@ -390,4 +390,10 @@ export const sessions = {
   'gameupdate.notice.slowTitle': '{game} bir güncellemeden hemen sonra yavaş çalıştı',
   'gameupdate.notice.body': 'Sorun büyük olasılıkla bilgisayarınızda değil, güncellemede. Ayarları değiştirmeden önce oyunun haberlerine bakın.',
   // gameupdate: end
+  // paddrop: begin
+  'paddrop.chip': 'Kumanda {count} kez koptu',
+  'paddrop.line': 'Saat {time}: {n}. kumandanın bağlantısı koptu, {sec} sn sonra geri geldi.',
+  'paddrop.more': '{count} tane daha',
+  'paddrop.err.read': 'Kumandalar okunamadı, bu yüzden bu oturumdaki kopmalar kaydedilmiyor: {detail}',
+  // paddrop: end
 } satisfies AreaTranslation<typeof en>
