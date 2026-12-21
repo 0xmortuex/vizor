@@ -39,7 +39,7 @@ function unescapeXml(s: string): string {
 }
 
 /** "2026-12-06T11:59:16.4728355Z" -> "2026-12-06T11:59:16.472Z" (Date keeps milliseconds only). */
-function isoOf(systemTime: string): string {
+export function isoOf(systemTime: string): string {
   const d = new Date(systemTime.replace(/(\.\d{3})\d+Z$/, '$1Z'))
   if (Number.isNaN(d.getTime())) throw new Error(`devwatch: the event log gave an unreadable time: ${systemTime}`)
   return d.toISOString()

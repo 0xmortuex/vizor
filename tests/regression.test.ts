@@ -452,6 +452,7 @@ describe('facts from the other stores', () => {
       {
         sessions: () => [...list].reverse(),
         blackBoxEvents: () => [{ ...event([{ field: 'gpuDriver', from: '1', to: '2' }]), t: new Date(T0 + 4.5 * DAY).toISOString() }],
+        driverSwaps: () => [],
         journal: () => [],
         autotune: () => ({ version: 1, paused: false, games: {} })
       },
@@ -460,6 +461,28 @@ describe('facts from the other stores', () => {
     expect(r.gameName).toBe('Counter-Strike 2')
     expect(r.points).toHaveLength(1)
     expect(r.points[0]!.overall).toBe('worse')
+  })
+
+  it('two sound driver changes between the same sessions are both listed', () => {
+    const swap = (name: string) => ({
+      kind: 'audio' as const,
+      from: { name, version: '1', provider: name },
+      to: { name, version: '2', provider: name },
+      noticedAt: new Date(T0 + 4.5 * DAY).toISOString(),
+      windowsUpdateAt: null
+    })
+    const r = buildRegression(
+      {
+        sessions: () => [...series(0, [100, 101, 99, 100, 102], {}), ...series(5, [80, 82, 79, 81, 80], {})],
+        blackBoxEvents: () => [],
+        driverSwaps: () => [swap('Realtek'), swap('NVIDIA')],
+        journal: () => [],
+        autotune: () => ({ version: 1, paused: false, games: {} })
+      },
+      'cs2'
+    )
+    expect(r.points).toHaveLength(1)
+    expect(r.points[0]!.facts.map((f) => f.kind)).toEqual(['audio-driver', 'audio-driver'])
   })
 })
 

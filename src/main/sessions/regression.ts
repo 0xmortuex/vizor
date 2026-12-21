@@ -5,9 +5,10 @@
  */
 import { MAX_INCIDENTS_TOTAL } from '../../shared/lag'
 import type { AutotuneFile } from '../../shared/autotune'
+import type { DriverSwap } from '../../shared/driverswap'
 import type { PcbbEvent } from '../../shared/pcbb/types'
 import { analyseGame, type RegressionReport } from '../../shared/regression'
-import { autotuneFacts, blackBoxFacts, journalFacts } from '../../shared/regression-facts'
+import { autotuneFacts, blackBoxFacts, driverSwapFacts, journalFacts } from '../../shared/regression-facts'
 import type { JournalEntry } from '../../shared/restore'
 import type { SessionRecord } from '../../shared/sessions'
 
@@ -15,6 +16,8 @@ export interface RegressionSources {
   sessions: () => SessionRecord[]
   /** system.update events (empty when the Black Box is off). */
   blackBoxEvents: () => PcbbEvent[]
+  /** driverswap: sound and network driver changes (kept without the Black Box). */
+  driverSwaps: () => DriverSwap[]
   journal: () => JournalEntry[]
   autotune: () => AutotuneFile
 }
@@ -24,7 +27,7 @@ export function buildRegression(src: RegressionSources, gameId: string): Regress
   const mine = sessions.filter((s) => s.gameId === gameId)
   const newest = [...mine].sort((a, b) => a.startedAt.localeCompare(b.startedAt)).pop()
   const gameName = newest ? newest.gameName : gameId
-  const facts = [...blackBoxFacts(src.blackBoxEvents()), ...journalFacts(src.journal(), gameName), ...autotuneFacts(src.autotune(), gameId)]
+  const facts = [...blackBoxFacts(src.blackBoxEvents()), ...driverSwapFacts(src.driverSwaps()), ...journalFacts(src.journal(), gameName), ...autotuneFacts(src.autotune(), gameId)]
   const lagIncidentsTotal = sessions.reduce((n, s) => n + (s.incidents?.length ?? 0), 0)
   return analyseGame({ gameId, sessions, facts, lagIncidentsTotal, lagIncidentsMax: MAX_INCIDENTS_TOTAL })
 }

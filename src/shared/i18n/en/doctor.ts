@@ -150,6 +150,16 @@ export const doctor = {
   },
   'onedrive.todo': 'Move the folder out of OneDrive, or pause OneDrive syncing while you play.',
   // onedrive: end
+  // driverswap: begin
+  'driverswap.title.audio': 'Audio driver changed',
+  'driverswap.title.network': 'Network driver changed',
+  'driverswap.titleUnread': 'Audio and network driver changes',
+  'driverswap.byUpdate': 'Windows Update replaced {from} with {to} on {day}.',
+  'driverswap.noticed': '{from} was replaced with {to}; Vizor noticed it on {day}.',
+  'driverswap.err.read': 'The audio and network drivers could not be compared with the last start: {error}',
+  'driverswap.err.log': 'A driver changed, but the Windows log that shows whether Windows Update did it could not be read: {error}',
+  'driverswap.files.label': 'Audio and network drivers last seen',
+  // driverswap: end
   'checks.listMore': { one: '{items} and {count} more', other: '{items} and {count} more' },
   'checks.runAgain': 'Run the check again.',
   'checks.unknown': 'unknown',

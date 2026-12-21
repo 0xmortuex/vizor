@@ -1,6 +1,7 @@
 /**
  * Turns what the app's OTHER stores already record into change facts for the regression finder:
  *  - Black Box `system.update` events (Windows build / graphics driver differs from the last start),
+ *  - driver-swap.json: a sound or network driver differs from the last start,
  *  - journal.json entries that were meant to stay (an Advanced boost tweak, a refresh-rate change),
  *  - autotune.json: a tweak Auto-tune decided to keep for this game.
  * Pure: the main process reads the stores and hands the rows in.
@@ -9,7 +10,8 @@ import { TWEAKS } from './boost2'
 import { FAST_UNIT_ID, type AutotuneFile } from './autotune'
 import type { PcbbEvent } from './pcbb/types'
 import type { JournalEntry } from './restore'
-import type { ChangeFact } from './regression'
+import { swapNames, type DriverSwap } from './driverswap'
+import { changeKindTitle, type ChangeFact } from './regression'
 import { i18nFor, type Translate } from './i18n'
 
 /** English only until the callers (src/main/app.ts, src/main/sessions/regression.ts) pass their translator. */
@@ -43,6 +45,15 @@ export function blackBoxFacts(events: readonly PcbbEvent[], t: Translate = EN): 
     }
   }
   return out
+}
+
+/** driverswap: sound and network driver changes, at Windows Update's own time when the log proves it. */
+export function driverSwapFacts(changes: readonly DriverSwap[], t: Translate = EN): ChangeFact[] {
+  return changes.map((s) => {
+    const at = s.windowsUpdateAt ?? s.noticedAt
+    const kind = s.kind === 'audio' ? 'audio-driver' : 'network-driver'
+    return { at, kind, text: t(s.windowsUpdateAt ? 'insights.reg.swap.byUpdate' : 'insights.reg.swap.noticed', { what: changeKindTitle(kind, t), ...swapNames(s), day: dayOf(at) }), source: 'driver-swap' }
+  })
 }
 
 /** Entries that were meant to stay: they are changes of the PC, not the per-session apply and put-back. */

@@ -141,6 +141,16 @@ export const doctor = {
   'onedrive.closed': '{games} için {count} klasör OneDrive içinde, ancak OneDrive kapalıyken eşitlenmez.',
   'onedrive.todo': 'Klasörü OneDrive dışına taşıyın veya oynarken OneDrive eşitlemesini duraklatın.',
   // onedrive: end
+  // driverswap: begin
+  'driverswap.title.audio': 'Ses sürücüsü değişti',
+  'driverswap.title.network': 'Ağ sürücüsü değişti',
+  'driverswap.titleUnread': 'Ses ve ağ sürücüsü değişiklikleri',
+  'driverswap.byUpdate': 'Windows Update {day} tarihinde {from} yerine {to} yükledi.',
+  'driverswap.noticed': '{from} yerine {to} geldi; Vizor bunu {day} tarihinde fark etti.',
+  'driverswap.err.read': 'Ses ve ağ sürücüleri son başlatmayla karşılaştırılamadı: {error}',
+  'driverswap.err.log': 'Bir sürücü değişti, ancak bunu Windows Update\'in yapıp yapmadığını gösteren Windows günlüğü okunamadı: {error}',
+  'driverswap.files.label': 'Son görülen ses ve ağ sürücüleri',
+  // driverswap: end
   'checks.listMore': '{items} ve {count} tane daha',
   'checks.runAgain': 'Denetimi yeniden çalıştırın.',
   'checks.unknown': 'bilinmiyor',

@@ -87,6 +87,7 @@ import { MOUSECHECK_FILE, MOUSECHECK_FILE_VERSION, MOUSECHECK_MIGRATIONS, mouseC
 import { TEMPTREND_FILE, TEMPTREND_FILE_VERSION, tempTrendFileSchema } from '../../shared/temptrend' // temptrend
 import { CLIPS_FILE, CLIPS_FILE_VERSION, clipsFileSchema } from '../../shared/clips' // clips
 import { PINGHOURS_FILE, PINGHOURS_FILE_VERSION, pingHoursFileSchema } from '../../shared/pinghours' // pinghours
+import { DRIVERSWAP_FILE, DRIVERSWAP_FILE_VERSION, driverSwapFileSchema } from '../../shared/driverswap' // driverswap
 import { SHADERDRIVER_FILE, SHADERDRIVER_FILE_VERSION, SHADERDRIVER_MIGRATIONS, shaderDriverFileSchema } from '../../shared/shaderdriver' // shaderdriver; warmup: migrations
 import { OLDAPP_FILE, OLDAPP_FILE_VERSION, oldAppFileSchema } from '../../shared/oldapp' // oldapp
 import { DRIVER_FILE, DRIVER_FILE_VERSION, driverFileSchema, shownDriverVersion } from '../../shared/driver' // driver
@@ -1041,6 +1042,20 @@ export const DATA_FILES: readonly DataFileSpec[] = [
     }
   },
   // shaderdriver: end
+  // driverswap: begin (version 1 is the only version so far)
+  {
+    name: DRIVERSWAP_FILE,
+    get label(): string {
+      return t('doctor.driverswap.files.label')
+    },
+    required: false,
+    currentVersion: DRIVERSWAP_FILE_VERSION,
+    describe(_v, raw) {
+      const d = driverSwapFileSchema.parse(raw)
+      return [t('doctor.files.n.device', { count: Object.keys(d.devices).length }), t('doctor.files.n.recordedChange', { count: d.changes.length })]
+    }
+  },
+  // driverswap: end
   // temptrend: begin (version 1 is the only version so far)
   {
     name: TEMPTREND_FILE,
