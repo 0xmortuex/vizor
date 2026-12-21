@@ -170,7 +170,7 @@ describe('a microphone that stops delivering sound while running', () => {
     clock.now += 30_000 // 60 s after the second
     await waitFor(() => attempts(logs) === 2, 5000, 'the third restart')
     expect(logs.some((l) => l.includes('restart 3, again in 60 s'))).toBe(true)
-    expect(s.snapshot().status.running).toBe(true)
+    await waitFor(() => s.snapshot().status.running, 5000, 'the microphone to run again') // the log line comes before the restart
   })
 
   it('Stop ends the restarts and starts the count again', async () => {
