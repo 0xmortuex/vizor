@@ -121,6 +121,8 @@ export interface SessionsDeps {
   /** A crash was kept on this session. `firstSinceDriver`: its first crash since the graphics driver changed to this version. */
   onCrash?: (rec: SessionRecord, firstSinceDriver: string | null) => void,
   // crash: end
+  /** gameupdate: the crash check of a session that exited found no crash (also when there is no crash finder). */
+  onNoCrash?: (rec: SessionRecord) => void
   // startfail: begin
   /** The running game's program path, read once at its start (the program may be gone when its session ends). */
   exePathAtStart?: (game: GameProfile) => Promise<string | null>
@@ -262,10 +264,16 @@ export class SessionsService {
   /** After the session is saved: ask Windows whether the game crashed, and keep what failed on the session. */
   private lookForCrash(rec: SessionRecord): void {
     const find = this.d.findCrash
-    if (!find) return
+    if (!find) {
+      this.d.onNoCrash?.(rec) // gameupdate
+      return
+    }
     void find(rec)
       .then((found) => {
-        if (!found) return
+        if (!found) {
+          if (this.store.get().sessions.some((s) => s.id === rec.id)) this.d.onNoCrash?.(rec) // gameupdate: unless the history was cleared meanwhile
+          return
+        }
         const list = this.store.get().sessions
         const at = list.findIndex((s) => s.id === rec.id)
         if (at < 0) return // the history was cleared meanwhile

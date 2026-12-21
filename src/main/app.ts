@@ -249,7 +249,7 @@ import { realRouteRunner } from './netq/route'
 // sessions: begin (play-session history and the quick actions)
 import { collectBindings, ownerLabel, type AppHotkey } from '../shared/sound-hotkeys' // corekeys: AppHotkey
 import { coreHotkeyRefusal } from '../shared/core-hotkeys' // corekeys
-import { SESSIONS_FILE } from '../shared/sessions'
+import { SESSIONS_FILE, type SessionRecord } from '../shared/sessions' // gameupdate: SessionRecord
 import { QUICK_FILE } from '../shared/quick-actions'
 import { QuickService } from './quick/service'
 import { GUIDE_FILE } from '../shared/guide' // guide: import
@@ -421,6 +421,7 @@ import { HEARTBEAT_MS, SessionsService } from './sessions/service'
 import { readSessionContext } from './sessions/context' // regress
 import { crashFinder } from './sessions/crash-reader' // crash
 import { causeText, crashCause, suggestVerify } from '../shared/crash' // crash; verify: suggestVerify
+import { gameUpdateNote } from '../shared/gameupdate' // gameupdate
 import { startFailFinder } from './sessions/startfail-reader' // startfail
 import { missingText, runtimesOf, runtimeUrl, unknownDlls, type Bits, type Runtime } from '../shared/startfail' // startfail
 import { buildRegression } from './sessions/regression' // regress
@@ -1251,6 +1252,18 @@ export async function startApp(): Promise<void> {
       shell.openExternal(url).catch((err: unknown) => controller.reportError(t('sessions.startfail.openFailed', { detail: err instanceof Error ? err.message : String(err) })))
     }
   }
+  // gameupdate: one toast for the first crash or slow session after a game update (same kind, switch and hold as the crash toast)
+  const showGameUpdate = (rec: SessionRecord, kind: 'crash' | 'slow'): void => {
+    const title = t(kind === 'crash' ? 'sessions.gameupdate.notice.crashTitle' : 'sessions.gameupdate.notice.slowTitle', { game: rec.gameName })
+    const body = t('sessions.gameupdate.notice.body')
+    recordNotice('problem', title, body)
+    if (safeMode) {
+      // Safe mode shows nothing outside the app window.
+      console.log(`[safe mode] notification: ${title} - ${body}`)
+      return
+    }
+    toasts.show('crash', title, body, () => openNotice('crash', undefined, rec.id))
+  }
   const sessionsService = new SessionsService({
     filePath: path.join(dataDir, SESSIONS_FILE),
     safeMode,
@@ -1282,6 +1295,12 @@ export async function startApp(): Promise<void> {
     findCrash: crashFinder(safeMode, process.env['VIZOR_CRASH_FIXTURE'], () => Date.now()),
     onCrash: (rec, firstSinceDriver) => {
       if (!rec.crash) return
+      // gameupdate: a crash right after a game update gets that toast instead; a new graphics driver's toast wins over it
+      const update = firstSinceDriver ? null : gameUpdateNote(sessionsService.snapshot().sessions, rec)
+      if (update?.notify) {
+        showGameUpdate(rec, 'crash')
+        return
+      }
       const cause = crashCause(rec.crash.module, rec.exe)
       const title = t('sessions.crash.notice.title', { game: rec.gameName })
       const failed = cause.kind === 'other' ? t('sessions.crash.notice.bodyModule', { module: rec.crash.module }) : t('sessions.crash.notice.body', { module: rec.crash.module, cause: causeText(t, cause) })
@@ -1297,6 +1316,10 @@ export async function startApp(): Promise<void> {
       toasts.show('crash', title, body, () => openNotice('crash', undefined, rec.id))
     },
     // crash: end
+    onNoCrash: (rec) => {
+      const update = gameUpdateNote(sessionsService.snapshot().sessions, rec) // gameupdate
+      if (update?.kind === 'slow' && update.notify) showGameUpdate(rec, 'slow')
+    },
     // startfail: begin (a game that closed right after starting: the DLLs it needs that are missing; VIZOR_STARTFAIL_FIXTURE stands in, safe mode only)
     findStartFail: startFailFinder(safeMode, process.env['VIZOR_STARTFAIL_FIXTURE'], (line) => helperLog.info(line)),
     onStartFail: (rec) => {
