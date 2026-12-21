@@ -135,7 +135,8 @@ export const doctor = {
   // onedrive: begin
   'onedrive.title': 'OneDrive oyun dosyalarını eşitliyor',
   'onedrive.titleOk': 'OneDrive ve oyun dosyaları',
-  'onedrive.clear': 'Hiçbir oyun veya kayıt klasörü OneDrive içinde değil.',
+  'onedrive.clear': 'Vizor\'ın bildiği oyun ve kayıt klasörlerinin hiçbiri OneDrive içinde değil.',
+  'onedrive.clearNoSaves': 'Hiçbir oyun klasörü OneDrive içinde değil. Kayıt klasörleri denetlenmedi: kayıt listesi yüklü değil.',
   'onedrive.syncing': '{games} için {count} klasör OneDrive içinde; oynarken eşitlenmesi takılmaya yol açabilir.',
   'onedrive.closed': '{games} için {count} klasör OneDrive içinde, ancak OneDrive kapalıyken eşitlenmez.',
   'onedrive.todo': 'Klasörü OneDrive dışına taşıyın veya oynarken OneDrive eşitlemesini duraklatın.',

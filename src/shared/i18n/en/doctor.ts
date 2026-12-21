@@ -138,7 +138,8 @@ export const doctor = {
   // onedrive: begin
   'onedrive.title': 'OneDrive syncs game files',
   'onedrive.titleOk': 'OneDrive and game files',
-  'onedrive.clear': 'No game or save folder is inside OneDrive.',
+  'onedrive.clear': 'None of the game and save folders Vizor knows is inside OneDrive.',
+  'onedrive.clearNoSaves': 'No game folder is inside OneDrive. Save folders were not checked: the save list is not loaded.',
   'onedrive.syncing': {
     one: 'A folder of {games} is inside OneDrive; syncing it while you play can cause stutter.',
     other: '{count} folders of {games} are inside OneDrive; syncing them while you play can cause stutter.'

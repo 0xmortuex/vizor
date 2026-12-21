@@ -2923,7 +2923,7 @@ export async function startApp(): Promise<void> {
         )
         const found = findInOneDrive(oneDriveRoots(process.env), games)
         const running = found.folders > 0 && (await listProcesses()).some((p) => p.name.toLowerCase() === 'onedrive.exe')
-        return oneDriveCheck(found, running)
+        return oneDriveCheck(found, running, saves.snapshot().list.state === 'ready')
       },
       freeSpace: () => {
         const drive = process.env['SystemDrive']

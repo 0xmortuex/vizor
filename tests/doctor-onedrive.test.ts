@@ -43,27 +43,32 @@ describe('findInOneDrive', () => {
 
 describe('oneDriveCheck', () => {
   it('passes when no folder is inside, whatever OneDrive does', () => {
-    const row = oneDriveCheck({ folders: 0, games: [] }, true)
+    const row = oneDriveCheck({ folders: 0, games: [] }, true, true)
     expect(row.status).toBe('pass')
     expect(row.info).toBeUndefined()
     expect(row.todo).toBeNull()
   })
+  it('does not claim save folders are fine when the save list is not loaded', () => {
+    const row = oneDriveCheck({ folders: 0, games: [] }, true, false)
+    expect(row).toMatchObject({ status: 'pass', info: true })
+    expect(row.detail).toContain('not checked')
+  })
   it('warns while OneDrive runs, with a to-do', () => {
-    const row = oneDriveCheck({ folders: 2, games: ['A', 'B'] }, true)
+    const row = oneDriveCheck({ folders: 2, games: ['A', 'B'] }, true, true)
     expect(row).toMatchObject({ id: 'onedrive', group: 'system', status: 'warn' })
     expect(row.detail).toContain('A, B')
     expect(row.detail).toContain('2')
     expect(row.todo).not.toBeNull()
   })
   it('is passed information while OneDrive is closed', () => {
-    const row = oneDriveCheck({ folders: 1, games: ['A'] }, false)
+    const row = oneDriveCheck({ folders: 1, games: ['A'] }, false, true)
     expect(row).toMatchObject({ status: 'pass', info: true, todo: null })
     expect(row.detail).toContain('A')
   })
   it('names up to 3 games, then how many more', () => {
-    const row = oneDriveCheck({ folders: 5, games: ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'] }, true)
+    const row = oneDriveCheck({ folders: 5, games: ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'] }, true, true)
     expect(row.detail).toContain('Alpha, Bravo, Charlie and 2 more')
     expect(row.detail).not.toContain('Delta')
-    expect(oneDriveCheck({ folders: 3, games: ['A', 'B', 'C'] }, true).detail).not.toContain('more')
+    expect(oneDriveCheck({ folders: 3, games: ['A', 'B', 'C'] }, true, true).detail).not.toContain('more')
   })
 })

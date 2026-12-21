@@ -51,9 +51,13 @@ export function findInOneDrive(roots: readonly string[], games: readonly OneDriv
   return { folders: folders.size, games: names }
 }
 
-/** The row: warn while OneDrive runs and folders are inside it; passed (info) while it is closed. */
-export function oneDriveCheck(f: OneDriveFindings, oneDriveRunning: boolean): DoctorCheck {
+/**
+ * The row: warn while OneDrive runs and folders are inside it; passed (info) while it is closed.
+ * savesChecked false: the save list is not loaded, so an empty result says nothing about save folders.
+ */
+export function oneDriveCheck(f: OneDriveFindings, oneDriveRunning: boolean, savesChecked: boolean): DoctorCheck {
   const base = { id: 'onedrive', group: 'system' as const }
+  if (f.folders === 0 && !savesChecked) return { ...base, title: t('doctor.onedrive.titleOk'), status: 'pass', info: true, detail: t('doctor.onedrive.clearNoSaves'), todo: null }
   if (f.folders === 0) return { ...base, title: t('doctor.onedrive.titleOk'), status: 'pass', detail: t('doctor.onedrive.clear'), todo: null }
   const shown = f.games.slice(0, MAX_NAMED).join(', ')
   const more = f.games.length - MAX_NAMED
