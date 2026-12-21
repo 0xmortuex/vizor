@@ -424,6 +424,8 @@ export const insights = {
 
   // ---- "What changed?" (src/shared/regression.ts, regression-facts.ts) ----
   'reg.kind.driver': 'Graphics driver',
+  'reg.kind.audio-driver': 'Audio driver',
+  'reg.kind.network-driver': 'Network driver',
   'reg.kind.windows': 'Windows build',
   'reg.kind.game-file': 'Game file',
   'reg.kind.power-plan': 'Power plan',
@@ -485,6 +487,8 @@ export const insights = {
   'reg.bb.driverUnknown': 'Graphics driver went from an unknown version to {to} (noticed when the app started on {day})',
   'reg.bb.windows': 'Windows build went from {from} to {to} (noticed when the app started on {day})',
   'reg.bb.windowsUnknown': 'Windows build went from an unknown build to {to} (noticed when the app started on {day})',
+  'reg.swap.byUpdate': '{what} went from {from} to {to} (Windows Update, {day})',
+  'reg.swap.noticed': '{what} went from {from} to {to} (noticed when the app started on {day})',
   'reg.journal.advanced': 'Advanced boost: {what}',
   'reg.journal.refresh': 'Refresh rate: {what}',
   'reg.autotune.safe': 'Auto-tune started keeping "the Safe preset" for this game',

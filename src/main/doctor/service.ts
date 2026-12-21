@@ -72,6 +72,8 @@ export interface DoctorReaders {
   autoBackup?(): DoctorCheck // autobackup: the automatic backup row (optional so a test without it still builds)
   /** onedrive: game install or save folders inside OneDrive; null when nothing is read (safe mode). May raise. */
   oneDrive?(): Promise<DoctorCheck | null>
+  /** driverswap: a row per sound or network driver change of the last 14 days; none otherwise. May raise. */
+  driverSwaps?(): DoctorCheck[]
 }
 
 export interface DoctorServiceDeps {
@@ -292,6 +294,17 @@ export class DoctorService {
       }
     }
     // onedrive: end
+    // driverswap: begin (reads driver-swap.json only)
+    if (r.driverSwaps) {
+      const read = r.driverSwaps.bind(r)
+      const probed = await probe(() => read())
+      const rows: DoctorCheck[] = probed.ok
+        ? probed.value
+        : [{ id: 'driverswap', group: 'system', title: t('doctor.driverswap.titleUnread'), status: 'warn', detail: t('doctor.checks.unreadable', { error: probed.error }), todo: null }]
+      report.checks.push(...rows)
+      for (const c of rows) report.counts[c.status] += 1
+    }
+    // driverswap: end
     const done = { ...report, restoreStaged: stagedRestoreExists(this.deps.dataDir) }
     this.deps.recordLast?.(done)
     return done

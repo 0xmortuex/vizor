@@ -409,6 +409,11 @@ import { STAY_FILE, stayFileSchema } from '../shared/stayingame'
 import { ShaderDriverService } from './shaderdriver/service'
 import { createShaderDriverHandlers } from './shaderdriver/handlers'
 import { SHADERDRIVER_FILE } from '../shared/shaderdriver'
+// driverswap: begin
+import { DRIVERSWAP_FILE } from '../shared/driverswap'
+import { readDriverDevices, readInstalledUpdates } from './driverswap/read'
+import { DriverSwapService } from './driverswap/service'
+// driverswap: end
 import { isShaderCategory } from '../shared/tools'
 import { driverVerdict, driverVerdictCheck } from '../shared/driver-verdict' // driververdict
 // shaderdriver: end (imports)
@@ -2730,6 +2735,15 @@ export async function startApp(): Promise<void> {
   weeklyTimer.unref()
   // weekly: end
   // drift: end
+  // driverswap: begin (sound and network drivers compared with the last start; read once at the end of the start)
+  const driverSwap = new DriverSwapService({
+    filePath: path.join(dataDir, DRIVERSWAP_FILE),
+    now: () => new Date(),
+    devices: readDriverDevices,
+    updates: readInstalledUpdates,
+    report: (m) => controller.reportError(m)
+  })
+  // driverswap: end
   // shaderdriver: begin (after a graphics driver update: one notification, never while a game runs, then a note in Tools › Cleaner)
   const shaderDriver = new ShaderDriverService({
     filePath: path.join(dataDir, SHADERDRIVER_FILE),
@@ -2951,6 +2965,7 @@ export async function startApp(): Promise<void> {
         const running = found.folders > 0 && (await listProcesses()).some((p) => p.name.toLowerCase() === 'onedrive.exe')
         return oneDriveCheck(found, running, saves.snapshot().list.state === 'ready')
       },
+      driverSwaps: () => driverSwap.doctorChecks(), // driverswap: only for 14 days after a change
       freeSpace: () => {
         const drive = process.env['SystemDrive']
         if (!drive) throw new Error(t('main.err.noSystemDrive'))
@@ -3365,7 +3380,7 @@ export async function startApp(): Promise<void> {
       const sessions = sessionsService.snapshot().sessions
       let regression: ReturnType<typeof buildRegression> | null = null
       try {
-        regression = buildRegression({ sessions: () => sessions, blackBoxEvents: () => events, journal: () => journal.entries(), autotune: () => tune.file() }, gameId)
+        regression = buildRegression({ sessions: () => sessions, blackBoxEvents: () => events, driverSwaps: () => driverSwap.changes(), journal: () => journal.entries(), autotune: () => tune.file() }, gameId)
       } catch (err) {
         helperLog.info(`forecast: the "What changed?" analysis failed: ${(err as Error).message}`)
       }
@@ -4787,6 +4802,7 @@ export async function startApp(): Promise<void> {
         {
           sessions: () => sessionsService.snapshot().sessions,
           blackBoxEvents: () => (blackbox.snapshot().settings.enabled ? queryEvents(blackbox.dir, { kinds: ['system.update'], limit: 200 }).events : []),
+          driverSwaps: () => driverSwap.changes(), // driverswap
           journal: () => journal.entries(),
           autotune: () => tune.file()
         },
@@ -5149,5 +5165,7 @@ export async function startApp(): Promise<void> {
       })
       .catch((err: unknown) => helperLog.error(`bypass autostart: the sign-in task could not be checked: ${(err as Error).message}`))
   }
+  // driverswap: not awaited; runs whether or not a game runs, like the graphics driver read. Safe mode never reads the PC.
+  if (!safeMode) driverSwap.check().catch((err: unknown) => controller.reportError(t('doctor.driverswap.err.read', { error: (err as Error).message })))
   updates.startup() // whatsnew: remember the version, then look for an update when automatic checking is on
 }

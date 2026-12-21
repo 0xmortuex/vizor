@@ -1,11 +1,11 @@
 /**
  * "What changed?" - the regression finder. For ONE game it looks at the sessions before and after
- * each change point (graphics driver, Windows build, the game's own file, power plan, refresh rate,
+ * each change point (graphics, audio or network driver, Windows build, the game's own file, power plan, refresh rate,
  * game boost / bypass / overlay switched, an Advanced boost tweak, an Auto-tune decision) and says,
  * with sample sizes and a plain-English confidence, whether play looks different.
  *
  * Pure: no files, no clock, no Electron. The main process gathers the facts (sessions.json, the Black
- * Box, journal.json, autotune.json) and passes them in, so the maths is exact and testable.
+ * Box, driver-swap.json, journal.json, autotune.json) and passes them in, so the maths is exact and testable.
  *
  * Honesty rules, all enforced here:
  *  - sessions under 5 minutes, sessions with a clock warning and sessions without frame data are left out;
@@ -46,10 +46,12 @@ export const PLAIN_ALPHA = 0.05
 
 // ---- facts and change points -----------------------------------------------------------------------
 
-export const CHANGE_KINDS = ['driver', 'windows', 'game-file', 'power-plan', 'refresh', 'boost', 'bypass', 'overlay', 'advanced', 'autotune'] as const
+export const CHANGE_KINDS = ['driver', 'audio-driver', 'network-driver', 'windows', 'game-file', 'power-plan', 'refresh', 'boost', 'bypass', 'overlay', 'advanced', 'autotune'] as const
 export type ChangeKind = (typeof CHANGE_KINDS)[number]
+/** Kinds that can hold several different changes at one moment (two sound devices, two tweaks). */
+const SEVERAL_KINDS: readonly ChangeKind[] = ['audio-driver', 'network-driver', 'advanced', 'autotune']
 
-export const FACT_SOURCES = ['sessions', 'black-box', 'journal', 'autotune'] as const
+export const FACT_SOURCES = ['sessions', 'black-box', 'driver-swap', 'journal', 'autotune'] as const
 export type FactSource = (typeof FACT_SOURCES)[number]
 
 /** One thing that changed, at a moment, as some store recorded it. */
@@ -355,7 +357,7 @@ export interface RegressionInput {
   gameId: string
   /** The whole history (any order); other games are ignored. */
   sessions: readonly SessionRecord[]
-  /** Facts from the Black Box, journal.json and autotune.json (the session facts are derived here). */
+  /** Facts from the Black Box, driver-swap.json, journal.json and autotune.json (the session facts are derived here). */
   facts: readonly ChangeFact[]
   /** Total lag incidents in the whole history; at the keeping limit the old sessions lost theirs. */
   lagIncidentsTotal: number
@@ -548,7 +550,7 @@ export function analyseGame(input: RegressionInput, t: Translate = EN): Regressi
     if (idx === 0 || idx === usable.length) continue
     const list = placed.get(idx) ?? []
     // The same kind found by two stores (the Black Box and the sessions) is one fact.
-    if (!list.some((x) => x.kind === f.kind && (f.kind !== 'advanced' && f.kind !== 'autotune' ? true : x.text === f.text))) list.push(f)
+    if (!list.some((x) => x.kind === f.kind && (!SEVERAL_KINDS.includes(f.kind) || x.text === f.text))) list.push(f)
     placed.set(idx, list)
   }
   const indexes = [...placed.keys()].sort((a, b) => a - b)

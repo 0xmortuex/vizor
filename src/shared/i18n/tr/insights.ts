@@ -420,6 +420,8 @@ export const insights = {
   'coach.ui.basedOn': 'Bu yanıtın dayandıkları ({count} satır)',
 
   'reg.kind.driver': 'Ekran kartı sürücüsü',
+  'reg.kind.audio-driver': 'Ses sürücüsü',
+  'reg.kind.network-driver': 'Ağ sürücüsü',
   'reg.kind.windows': 'Windows derlemesi',
   'reg.kind.game-file': 'Oyun dosyası',
   'reg.kind.power-plan': 'Güç planı',
@@ -478,6 +480,8 @@ export const insights = {
   'reg.bb.driverUnknown': 'Ekran kartı sürücüsü bilinmeyen bir sürümden {to} sürümüne geçti (uygulama {day} tarihinde başlarken fark edildi)',
   'reg.bb.windows': 'Windows derlemesi {from} iken {to} oldu (uygulama {day} tarihinde başlarken fark edildi)',
   'reg.bb.windowsUnknown': 'Windows derlemesi bilinmeyen bir derlemeden {to} derlemesine geçti (uygulama {day} tarihinde başlarken fark edildi)',
+  'reg.swap.byUpdate': '{what} {from} iken {to} oldu (Windows Update, {day})',
+  'reg.swap.noticed': '{what} {from} iken {to} oldu (uygulama {day} tarihinde başlarken fark edildi)',
   'reg.journal.advanced': 'Gelişmiş hızlandırma: {what}',
   'reg.journal.refresh': 'Yenileme hızı: {what}',
   'reg.autotune.safe': 'Otomatik ayar, bu oyun için "Güvenli hazır ayar"ı kalıcı olarak kullanmaya başladı',
