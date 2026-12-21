@@ -4,6 +4,17 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
+## 4.5.84 - 2026-12-22
+
+Bu sürüm, yeni bir Vizor sürümünü yalnızca Ayarlar › Güncellemeler bölümünde değil, her sayfada bildirir.
+
+### Güncellemeler
+
+- Bir güncelleme indirildiğinde her sayfanın üstündeki bir çubuk size seçenekleri sunar: **Yüklemek için yeniden başlat**, **Yenilikler** (sürüm notlarını tarayıcınızda açar) veya **Daha sonra**. Daha sonra, çubuğu Vizor'un bir sonraki açılışına kadar gizler. Oyun çalışırken çubuk gösterilmez.
+- Vizor artık açık kaldığı sürece 6 saatte bir de güncelleme arar, ancak oyun sırasında aramaz. Önceden yalnızca başlarken arıyordu. Otomatik güncellemeleri Ayarlar › Güncellemeler bölümünden kapatabilirsiniz.
+
+**Yüklemek için yeniden başlat** seçeneğine tıklayın veya 64 bit Windows 11 için **Vizor-Setup-4.5.84.exe** dosyasını indirin. Kurulum dosyası imzasız olduğu için Windows SmartScreen uyarı verebilir.
+
 ## 4.5.63 - 2026-12-22
 
 Bu sürüm, oyun oynarken neyin ters gittiğini gösteren beş yeni denetim ekler.

@@ -5,6 +5,17 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
+## 4.5.84 - 2026-12-22
+
+This version tells you about a new Vizor version on every page, not only in Settings › Updates.
+
+### Updates
+
+- When an update is downloaded, a bar at the top of every page offers it: **Restart to install**, **What's new** (opens the release notes in your browser) or **Later**. Later hides the bar until Vizor starts again. The bar stays hidden while a game runs.
+- Vizor also looks for updates every 6 hours while it is open, but not during a game. Before, it only looked when it started. You can turn off automatic updates in Settings › Updates.
+
+Choose **Restart to install** or download **Vizor-Setup-4.5.84.exe** for 64-bit Windows 11. The installer is unsigned, so Windows may show a SmartScreen warning.
+
 ## 4.5.63 - 2026-12-22
 
 This version adds five checks that tell you what went wrong while you were playing.
