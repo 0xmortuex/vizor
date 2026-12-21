@@ -72,6 +72,8 @@ describe('reading the device list', () => {
       { id: 'INTELAUDIO\\FUNC_01&VEN_10EC\\5&1', kind: 'audio', driverKey: `${MEDIA}\\0011` }
     ])
     expect(parseDeviceDriverKeys('Arama sonu: 0 eşleşme bulundu.\r\n')).toEqual([])
+    // the sound part of a graphics card follows the graphics driver
+    expect(parseDeviceDriverKeys(['10DE', '1002', '8086'].map((v) => enumKey(`HDAUDIO\\FUNC_01&VEN_${v}&DEV_00A7\\5&1`, `${MEDIA}\\0008`)).join(''))).toEqual([])
   })
 })
 

@@ -30,6 +30,8 @@ export interface DoctorCheck {
   // uxfix: begin
   /** Neutral information, not a finding: counted as passed and shown folded. */
   info?: boolean
+  /** An information row the person should see: listed openly under the findings at every level, not in the Advanced fold. */
+  shown?: boolean
   /** Where the row's facts come from (source, review date); shown at the Debug level only. */
   source?: string
   // uxfix: end

@@ -78,6 +78,7 @@ export class DriverSwapService {
       title: t(`doctor.driverswap.title.${s.kind}`),
       status: 'pass',
       info: true,
+      shown: true,
       detail: t(s.windowsUpdateAt ? 'doctor.driverswap.byUpdate' : 'doctor.driverswap.noticed', {
         ...swapNames(s),
         day: fmt().date(new Date(s.windowsUpdateAt ?? s.noticedAt), { day: 'numeric', month: 'short' })

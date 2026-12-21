@@ -39,6 +39,19 @@ function CheckRow({ check, onRecheck }: { check: DoctorCheck; onRecheck: () => P
   const lv = useLevel()
   const fix = doctorFix(check)
   // uxfix: begin (an information row is neutral and folded; the source citation is for Debug only)
+  if (check.info && check.shown) {
+    return (
+      <li className="doctor-row info" data-testid={`doctor-${check.id}`}>
+        <div className="doctor-status">
+          <Badge>{t('doctor.status.info')}</Badge>
+        </div>
+        <div className="doctor-text">
+          <strong>{check.title}</strong>
+          <span className="small">{check.detail}</span>
+        </div>
+      </li>
+    )
+  }
   if (check.info) {
     return (
       <li className="doctor-row info" data-testid={`doctor-${check.id}`}>
@@ -195,7 +208,8 @@ export function DoctorPage(): ReactNode {
   const { allows } = useLevel()
   // planc step 5: findings in one list (failed first); passed and information rows in a fold at Advanced, by group
   const findings = checksToFix(report?.checks.filter((c) => !c.info) ?? [])
-  const passed = GROUP_ORDER.map((g) => ({ group: g, checks: report?.checks.filter((c) => c.group === g && (c.status === 'pass' || c.info)) ?? [] })).filter((g) => g.checks.length > 0)
+  const shown = report?.checks.filter((c) => c.info && c.shown) ?? []
+  const passed = GROUP_ORDER.map((g) => ({ group: g, checks: report?.checks.filter((c) => c.group === g && (c.status === 'pass' || c.info) && !c.shown) ?? [] })).filter((g) => g.checks.length > 0)
   const passedCount = passed.reduce((n, g) => n + g.checks.length, 0)
 
   // phealth: begin (hero = the overall result; the many cards in groups behind a sub-navigation)
@@ -226,6 +240,15 @@ export function DoctorPage(): ReactNode {
               <p className="muted" style={{ margin: 0 }}>
                 {t('phealth.doc.allGood')}
               </p>
+            </Card>
+          )}
+          {shown.length > 0 && (
+            <Card>
+              <ul className="doctor-list">
+                {shown.map((c) => (
+                  <CheckRow key={c.id} check={c} onRecheck={check} />
+                ))}
+              </ul>
             </Card>
           )}
           {allows('advanced') && passedCount > 0 && (

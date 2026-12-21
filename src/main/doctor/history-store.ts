@@ -29,6 +29,7 @@ const reportSchema = z.object({
       detail: z.string(),
       todo: z.string().nullable(),
       info: z.boolean().optional(),
+      shown: z.boolean().optional(),
       source: z.string().optional()
     })
   ),

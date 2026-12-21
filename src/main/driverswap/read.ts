@@ -17,6 +17,8 @@ const CLASSES: Readonly<Record<string, DriverSwapKind>> = {
 }
 /** Buses of devices made by software (virtual cables, VPN adapters, WAN miniports). */
 const VIRTUAL_BUSES = new Set(['ROOT', 'SW', 'SWD'])
+/** HDMI/DisplayPort sound of NVIDIA, AMD and Intel graphics: it comes with the graphics driver, which is followed elsewhere. */
+const GRAPHICS_AUDIO = /^(HDAUDIO|INTELAUDIO)\\FUNC_01&VEN_(10DE|1002|8086)&/
 
 export interface DeviceDriverKey {
   /** Device instance id, upper case. */
@@ -40,7 +42,7 @@ export function parseDeviceDriverKeys(stdout: string): DeviceDriverKey[] {
     if (id === null || !m) continue
     const guid = (m[1] as string).toLowerCase()
     const kind = CLASSES[guid]
-    if (kind && !VIRTUAL_BUSES.has(id.slice(0, id.indexOf('\\')))) out.push({ id, kind, driverKey: guid + (m[2] as string) })
+    if (kind && !VIRTUAL_BUSES.has(id.slice(0, id.indexOf('\\'))) && !GRAPHICS_AUDIO.test(id)) out.push({ id, kind, driverKey: guid + (m[2] as string) })
   }
   return out
 }
