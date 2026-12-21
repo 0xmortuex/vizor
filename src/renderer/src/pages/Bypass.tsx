@@ -7,7 +7,8 @@ import type { Translate } from '../../../shared/i18n'
 import { invoke, on } from '../api'
 import { useApp, useNow } from '../state'
 import { AsyncButton, Badge, Button, Card, Field, Notice, Segmented } from '../components/ui'
-import { HelpLine, Page, PageHeader, PageHero, Section, type HeroTone } from '../components/ds' // pplay
+import { HelpLine, Page, PageHeader, PageHero, Section, StatusChip, type HeroTone } from '../components/ds' // pplay
+import { BYPASS_TEST_NAMES, BYPASS_TEST_SERVICES, serviceReachable, type BypassTestService } from '../../../shared/bypass-test'
 import './pplay/pplay.css' // pplay
 import { BypassBadge } from '../components/status'
 import { slug } from '../format'
@@ -95,7 +96,7 @@ function uptime(t: Translate, startedAt: string | null, now: number): string {
 
 export function BypassPage(): ReactNode {
   const { data, status, run, info } = useApp()
-  const t = useT()
+  const { t, fmt } = useI18n()
   const now = useNow()
   const lines = useBypassLog()
   const [selectedId, setSelectedId] = useState<string>(data.bypassProfiles[0]?.id ?? '')
@@ -108,6 +109,21 @@ export function BypassPage(): ReactNode {
   const noZapret = overview?.bundle.settingsPointsHere && overview.bundle.record === null
   const [showReceipt, setShowReceipt] = useState(false)
   // zapret: end
+  const [test, setTest] = useState<{ at: number; results: { service: BypassTestService; ok: boolean }[] } | null>(null)
+  // The result belongs to the bypass as it was tested: a start, stop or profile change drops it, also one still on its way.
+  const testEpoch = useRef(0)
+  useEffect(() => {
+    testEpoch.current += 1
+    setTest(null)
+  }, [b.state, b.profileId])
+  const runTest = async (): Promise<void> => {
+    const epoch = testEpoch.current
+    const r = await run(t('bypass.page.testRun'), async () => {
+      const results = await Promise.all(BYPASS_TEST_SERVICES.map(async (service) => ({ service, ok: serviceReachable(await invoke('netfix:check', { kind: service }), service) })))
+      return { at: Date.now(), results }
+    })
+    if (r && epoch === testEpoch.current) setTest(r)
+  }
 
   useEffect(() => {
     setDraft(selected ? { name: selected.name, args: selected.args.join('\n') } : null)
@@ -155,7 +171,11 @@ export function BypassPage(): ReactNode {
         title={selected ? selected.name : t('pplay.bypass.hero.none')}
         status={selected ? <BypassBadge s={selectedState} /> : undefined}
         actions={
-          selected && draft ? (
+          <>
+          {(b.state === 'running' || b.state === 'external') && (
+            <AsyncButton onRun={runTest}>{t('bypass.page.test')}</AsyncButton>
+          )}
+          {selected && draft ? (
             selectedRuns ? (
               <AsyncButton variant="danger" onRun={() => run(t('bypass.page.stopRun'), () => invoke('bypass:stop'))}>
                 {t('bypass.page.stop')}
@@ -165,7 +185,8 @@ export function BypassPage(): ReactNode {
                 {t('bypass.page.start')}
               </AsyncButton>
             )
-          ) : undefined
+          ) : undefined}
+          </>
         }
       >
         {selectedRuns && (
@@ -189,6 +210,16 @@ export function BypassPage(): ReactNode {
         <div className="pplay-hero-line">
           <HelpLine text={t('bypass.page.sub', { dir: data.settings.zapretDir })} title={t('shell.nav.bypass')} />
         </div>
+        {test && (
+          <div className="row wrap" role="status">
+            {test.results.map((r) => (
+              <StatusChip key={r.service} tone={r.ok ? 'ok' : 'warn'}>
+                {t(r.ok ? 'bypass.page.testOk' : 'bypass.page.testFail', { service: BYPASS_TEST_NAMES[r.service] })}
+              </StatusChip>
+            ))}
+            <span className="small faint">{t('bypass.page.tested', { time: fmt.time(test.at, { hour: '2-digit', minute: '2-digit' }) })}</span>
+          </div>
+        )}
       </PageHero>
 
       <div className="lyt-stack">
