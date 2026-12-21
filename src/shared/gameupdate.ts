@@ -6,7 +6,7 @@
  * so nothing new is stored and it survives app restarts.
  */
 import type { SessionRecord } from './sessions'
-import { exeStamp, exeStampChanged, median } from './regression'
+import { exeStamp, exeStampChanged, median, usableSession } from './regression'
 
 /** A session is slow when its average FPS is at least this share below the game's usual (median) FPS. */
 export const SLOW_SHARE = 0.2
@@ -29,11 +29,13 @@ export function updatedBefore(earlier: readonly SessionRecord[], s: SessionRecor
   return false
 }
 
-/** Average FPS at least SLOW_SHARE below the median of the earlier sessions with FPS data (needs SLOW_MIN_EARLIER of them). */
+/** Average FPS at least SLOW_SHARE below the median of the earlier sessions with FPS data (needs SLOW_MIN_EARLIER of them).
+ * Sessions too short to compare (menus, a quick look) never count, as in the "What changed?" finder. */
 export function isSlow(earlier: readonly SessionRecord[], s: SessionRecord): boolean {
+  if (!usableSession(s)) return false
   const fps = s.summary?.avgFps
   if (fps === null || fps === undefined) return false
-  const before = earlier.map((x) => x.summary?.avgFps).filter((v): v is number => v !== null && v !== undefined)
+  const before = earlier.filter(usableSession).map((x) => x.summary?.avgFps).filter((v): v is number => v !== null && v !== undefined)
   if (before.length < SLOW_MIN_EARLIER) return false
   return fps <= (median(before) as number) * (1 - SLOW_SHARE)
 }

@@ -70,6 +70,12 @@ describe('slow session', () => {
     expect(isSlow([...three.slice(0, 2), s(2, { fps: null })], s(3, { fps: 10 }))).toBe(false)
     expect(isSlow(three, s(3, { fps: null }))).toBe(false)
   })
+
+  it('sessions under 5 minutes are never slow and never the comparison', () => {
+    const short = (r: SessionRecord): SessionRecord => ({ ...r, durationMs: 60_000 })
+    expect(isSlow(three, short(s(3, { fps: 30 })))).toBe(false)
+    expect(isSlow([...three.slice(0, 2), short(s(2, { fps: 110 }))], s(3, { fps: 30 }))).toBe(false)
+  })
 })
 
 describe('the note', () => {
