@@ -132,6 +132,14 @@ export const doctor = {
   'guard.cfaTodo': 'Bu oyuna izin verin düğmesine basın, sonra İzin verilen bir uygulama ekle › Son engellenen uygulamalar\'ı seçip {exe} dosyasını seçin. Windows izin ister; Vizor kendisi hiçbir şeyi değiştirmez.',
   'guard.cfaUnreadTitle': 'Fidye yazılımı korumasının engelleri okunamadı',
   // guard: end
+  // onedrive: begin
+  'onedrive.title': 'OneDrive oyun dosyalarını eşitliyor',
+  'onedrive.titleOk': 'OneDrive ve oyun dosyaları',
+  'onedrive.clear': 'Hiçbir oyun veya kayıt klasörü OneDrive içinde değil.',
+  'onedrive.syncing': '{games} için {count} klasör OneDrive içinde; oynarken eşitlenmesi takılmaya yol açabilir.',
+  'onedrive.closed': '{games} için {count} klasör OneDrive içinde, ancak OneDrive kapalıyken eşitlenmez.',
+  'onedrive.todo': 'Klasörü OneDrive dışına taşıyın veya oynarken OneDrive eşitlemesini duraklatın.',
+  // onedrive: end
   'checks.listMore': '{items} ve {count} tane daha',
   'checks.runAgain': 'Denetimi yeniden çalıştırın.',
   'checks.unknown': 'bilinmiyor',

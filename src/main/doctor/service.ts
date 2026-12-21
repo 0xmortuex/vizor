@@ -70,6 +70,8 @@ export interface DoctorReaders {
   /** The data folder row (src/main/data-location.ts); absent when VIZOR_DATA_DIR names the folder. */
   dataFolder?(): DoctorCheck // rename
   autoBackup?(): DoctorCheck // autobackup: the automatic backup row (optional so a test without it still builds)
+  /** onedrive: game install or save folders inside OneDrive; null when nothing is read (safe mode). May raise. */
+  oneDrive?(): Promise<DoctorCheck | null>
 }
 
 export interface DoctorServiceDeps {
@@ -277,6 +279,19 @@ export class DoctorService {
       report.counts[a.status] += 1
     }
     // autobackup: end
+    // onedrive: begin (the game and save folders, the OneDrive folders in the environment, and the process list)
+    if (r.oneDrive) {
+      const read = r.oneDrive.bind(r)
+      const probed = await probe(() => read())
+      const row: DoctorCheck | null = probed.ok
+        ? probed.value
+        : { id: 'onedrive', group: 'system', title: t('doctor.onedrive.titleOk'), status: 'warn', detail: t('doctor.checks.unreadable', { error: probed.error }), todo: null }
+      if (row) {
+        report.checks.push(row)
+        report.counts[row.status] += 1
+      }
+    }
+    // onedrive: end
     const done = { ...report, restoreStaged: stagedRestoreExists(this.deps.dataDir) }
     this.deps.recordLast?.(done)
     return done

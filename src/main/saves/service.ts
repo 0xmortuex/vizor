@@ -580,6 +580,13 @@ export class SavesService {
     })
   }
 
+  /** The game's save folders that exist now, as full paths (the Doctor's OneDrive row reads these). */
+  async saveFolderPaths(gameId: string): Promise<string[]> {
+    const game = this.game(gameId)
+    const entry = this.listState().state === 'ready' ? this.entryFor(game) : null
+    return entry ? this.existingFolders(game, entry) : []
+  }
+
   /** What the game's page shows. */
   async gameSaves(gameId: string): Promise<GameSaves> {
     const game = this.game(gameId)

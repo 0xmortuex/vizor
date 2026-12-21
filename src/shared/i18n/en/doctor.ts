@@ -135,6 +135,20 @@ export const doctor = {
   'guard.cfaTodo': 'Press Allow this game, then Add an allowed app › Recently blocked apps and pick {exe}. Windows asks for permission; Vizor changes nothing itself.',
   'guard.cfaUnreadTitle': 'Ransomware protection blocks could not be read',
   // guard: end
+  // onedrive: begin
+  'onedrive.title': 'OneDrive syncs game files',
+  'onedrive.titleOk': 'OneDrive and game files',
+  'onedrive.clear': 'No game or save folder is inside OneDrive.',
+  'onedrive.syncing': {
+    one: 'A folder of {games} is inside OneDrive; syncing it while you play can cause stutter.',
+    other: '{count} folders of {games} are inside OneDrive; syncing them while you play can cause stutter.'
+  },
+  'onedrive.closed': {
+    one: 'A folder of {games} is inside OneDrive, but it does not sync while OneDrive is closed.',
+    other: '{count} folders of {games} are inside OneDrive, but they do not sync while OneDrive is closed.'
+  },
+  'onedrive.todo': 'Move the folder out of OneDrive, or pause OneDrive syncing while you play.',
+  // onedrive: end
   'checks.listMore': { one: '{items} and {count} more', other: '{items} and {count} more' },
   'checks.runAgain': 'Run the check again.',
   'checks.unknown': 'unknown',

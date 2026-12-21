@@ -151,6 +151,7 @@ import { createDoctorHandlers } from './doctor/handlers'
 import { HealthService } from './health/service' // health
 import { fixtureReaders, realReaders } from './health/readers' // health
 import { DoctorService } from './doctor/service'
+import { findInOneDrive, oneDriveCheck, oneDriveRoots } from './doctor/onedrive' // onedrive
 import { DOCTOR_HISTORY_FILE, DoctorHistoryStore } from './doctor/history-store'
 // runcard: begin
 import { createRedactor } from './doctor/redact'
@@ -2914,6 +2915,16 @@ export async function startApp(): Promise<void> {
       },
       ...(dataMove ? { dataFolder: () => dataDirCheck(dataMove) } : {}), // rename
       autoBackup: () => autoBackup.doctorCheck(), // autobackup
+      // onedrive: read only; safe mode reads nothing (its game and save folders are stand-ins)
+      oneDrive: async () => {
+        if (safeMode) return null
+        const games = await Promise.all(
+          store.get().games.map(async (g) => ({ name: g.name, folders: [...(g.presetId ? await library.installDirsFor(g.presetId) : []), ...(await saves.saveFolderPaths(g.id))] }))
+        )
+        const found = findInOneDrive(oneDriveRoots(process.env), games)
+        const running = found.folders > 0 && (await listProcesses()).some((p) => p.name.toLowerCase() === 'onedrive.exe')
+        return oneDriveCheck(found, running)
+      },
       freeSpace: () => {
         const drive = process.env['SystemDrive']
         if (!drive) throw new Error(t('main.err.noSystemDrive'))
