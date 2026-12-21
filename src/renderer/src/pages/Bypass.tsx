@@ -110,14 +110,19 @@ export function BypassPage(): ReactNode {
   const [showReceipt, setShowReceipt] = useState(false)
   // zapret: end
   const [test, setTest] = useState<{ at: number; results: { service: BypassTestService; ok: boolean }[] } | null>(null)
-  // The result belongs to the bypass as it was tested: a start, stop or profile change drops it.
-  useEffect(() => setTest(null), [b.state, b.profileId])
+  // The result belongs to the bypass as it was tested: a start, stop or profile change drops it, also one still on its way.
+  const testEpoch = useRef(0)
+  useEffect(() => {
+    testEpoch.current += 1
+    setTest(null)
+  }, [b.state, b.profileId])
   const runTest = async (): Promise<void> => {
+    const epoch = testEpoch.current
     const r = await run(t('bypass.page.testRun'), async () => {
       const results = await Promise.all(BYPASS_TEST_SERVICES.map(async (service) => ({ service, ok: serviceReachable(await invoke('netfix:check', { kind: service }), service) })))
       return { at: Date.now(), results }
     })
-    if (r) setTest(r)
+    if (r && epoch === testEpoch.current) setTest(r)
   }
 
   useEffect(() => {
