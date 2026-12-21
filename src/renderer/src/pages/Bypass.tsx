@@ -7,7 +7,7 @@ import type { Translate } from '../../../shared/i18n'
 import { invoke, on } from '../api'
 import { useApp, useNow } from '../state'
 import { AsyncButton, Badge, Button, Card, Field, Notice, Segmented } from '../components/ui'
-import { HelpLine, Page, PageHeader, PageHero, Section, StatusChip, type HeroTone } from '../components/ds' // pplay
+import { HelpLine, Page, PageHeader, PageHero, Section, type HeroTone } from '../components/ds' // pplay
 import { BYPASS_TEST_NAMES, BYPASS_TEST_SERVICES, serviceReachable, type BypassTestService } from '../../../shared/bypass-test'
 import './pplay/pplay.css' // pplay
 import { BypassBadge } from '../components/status'
@@ -213,9 +213,9 @@ export function BypassPage(): ReactNode {
         {test && (
           <div className="row wrap" role="status">
             {test.results.map((r) => (
-              <StatusChip key={r.service} tone={r.ok ? 'ok' : 'warn'}>
+              <Badge key={r.service} tone={r.ok ? 'ok' : 'warn'}>
                 {t(r.ok ? 'bypass.page.testOk' : 'bypass.page.testFail', { service: BYPASS_TEST_NAMES[r.service] })}
-              </StatusChip>
+              </Badge>
             ))}
             <span className="small faint">{t('bypass.page.tested', { time: fmt.time(test.at, { hour: '2-digit', minute: '2-digit' }) })}</span>
           </div>

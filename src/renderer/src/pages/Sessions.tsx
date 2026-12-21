@@ -99,7 +99,7 @@ function PadDropRow({ note }: { note: PadDropNote }): ReactNode {
   const { t, fmt } = useI18n()
   const line = (d: PadDrop): ReactNode => (
     <p key={`${d.slot}-${d.at}`} style={{ margin: 0 }}>
-      {t('sessions.paddrop.line', { n: d.slot + 1, time: fmt.time(d.at), sec: fmt.number(Math.max(1, Math.round(d.backMs / 1000))) })}
+      {t('sessions.paddrop.line', { n: d.slot + 1, time: fmt.time(d.at, { hour: 'numeric', minute: '2-digit' }), sec: fmt.number(Math.max(1, Math.round(d.backMs / 1000))) })}
     </p>
   )
   const rest = note.drops.slice(PAD_LINES)
@@ -596,6 +596,7 @@ export function SessionsPage(): ReactNode {
                             <span className="sessions-when muted small">{when(s.startedAt)}</span>
                             <span className="sessions-dur mono">{durationText(t, s.durationMs)}</span>
                             <span className="sessions-on muted small">{parts.length === 0 ? t('sessions.nothingApplied') : appliedShort(t, s.applied).join(', ')}</span>
+                            <span className="sessions-chips">
                             {s.crash && <Badge tone="danger">{t('sessions.crash.chip')}</Badge>} {/* crash */}
                             {updates.get(s.id) && <Badge tone="warn">{t('sessions.gameupdate.chip')}</Badge>} {/* gameupdate */}
                             {s.incidents && s.incidents.length > 0 && <Badge tone="warn">{t('sessions.lagEvents', { count: s.incidents.length })}</Badge>} {/* lag */}
@@ -604,6 +605,7 @@ export function SessionsPage(): ReactNode {
                             {s.padDrops && <Badge tone="warn">{t('sessions.paddrop.chip', { count: s.padDrops.drops.length })}</Badge>} {/* paddrop */}
                             {s.warmup && <span title={t('sessions.warmup.chipTitle')}><Badge>{t('sessions.warmup.chip')}</Badge></span>} {/* warmup */}
                             <RestoreBadge s={s} />
+                            </span>
                           </button>
                           {s.startFail && <StartFailRow info={s.startFail} />} {/* startfail */}
                           {s.clips && <div className="sessions-clips muted small">{t('sessions.clips.used', { pct: fmt.number(s.clips.cpuPct) })}</div>} {/* clips */}
