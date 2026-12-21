@@ -4,6 +4,27 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
+## 4.5.63 - 2026-12-22
+
+Bu sürüm, oyun oynarken neyin ters gittiğini gösteren beş yeni denetim ekler.
+
+### Bypass
+
+- Bypass sayfasındaki yeni **Test et** düğmesi, Bypass çalışırken Roblox ve Discord'un erişilebilir olup olmadığını denetler.
+
+### Oturumlar
+
+- Bir oyun, güncellemeden sonraki ilk oturumda çökerse veya yavaş çalışırsa Vizor o oturumu işaretler, size bir kez haber verir ve olası nedenin güncelleme olduğunu söyler. "Yavaş", oyunun her zamanki FPS değerinden en az %20 düşük demektir.
+- Kumandanızın bağlantısı oyun sırasında kopup 2 dakika içinde geri gelirse oturum bunun kaç kez ve ne zaman olduğunu gösterir. Xbox uyumlu kumandalarla çalışır.
+- Bir oturumdaki birden çok not artık kendi satırında gösteriliyor. Önceden ikincisi boş bir daireye dönüşebiliyordu.
+
+### Doktor
+
+- Bir ses veya ağ sürücüsü değiştiğinde Doktor bunu 14 gün boyunca gösterir; değişiklik "Ne değişti?" bölümünde de yer alır. Windows Update yalnızca Windows günlüğü bunu kanıtlıyorsa belirtilir. Bu sürümün ilk başlatılışında geçerli sürücüleriniz kaydedilir; değişiklikler bundan sonra gösterilir.
+- Doktor, OneDrive çalışırken oyun veya kayıt klasörleri OneDrive içindeyse uyarır, çünkü oynarken eşitlenmeleri takılmaya yol açabilir.
+
+**Kurmak için yeniden başlat** seçeneğine tıklayın veya 64 bit Windows 11 için **Vizor-Setup-4.5.63.exe** dosyasını indirin. Kurulum dosyası imzasız olduğu için Windows SmartScreen uyarı verebilir.
+
 ## 4.4.66 - 2026-12-20
 
 Bu sürüm, yeni kurulmuş bir Windows 11 bilgisayarda çıkan sorunları ve birçok küçük eksiği giderir.

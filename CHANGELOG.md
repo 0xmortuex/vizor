@@ -5,6 +5,27 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
+## 4.5.63 - 2026-12-22
+
+This version adds five checks that tell you what went wrong while you were playing.
+
+### Bypass
+
+- A new **Test** button on the Bypass page checks whether Roblox and Discord are reachable while the bypass runs.
+
+### Sessions
+
+- If a game crashes or runs slowly in the first session after an update, Vizor marks that session, tells you once and says the update is the likely cause. "Slowly" means at least 20 % fewer FPS than that game usually has.
+- If your controller disconnects during a game and comes back within 2 minutes, the session shows how often and when. This works with Xbox-compatible controllers.
+- Several notes on one session now have a line of their own. Before, the second one could shrink to an empty circle.
+
+### Doctor
+
+- When an audio or network driver changes, the Doctor shows it for 14 days, and "What changed?" lists it too. It names Windows Update only when the Windows log proves it. The first start of this version records your current drivers, so changes show from then on.
+- The Doctor warns when game or save folders are inside OneDrive while OneDrive is running, because syncing them while you play can cause stutter.
+
+Choose **Restart to install** or download **Vizor-Setup-4.5.63.exe** for 64-bit Windows 11. The installer is unsigned, so Windows may show a SmartScreen warning.
+
 ## 4.4.66 - 2026-12-20
 
 This version fixes what went wrong on a brand-new Windows 11 PC, plus a list of smaller gaps.
