@@ -230,6 +230,7 @@ describe('UpdatesService', () => {
       safeMode: false,
       isPackaged: true,
       existingInstall: true,
+      gameRunning: () => false,
       createUpdater: () => {
         created++
         return port
@@ -278,6 +279,38 @@ describe('UpdatesService', () => {
     await flush()
     expect(port.checks).toBe(0)
     expect(updatesFileSchema.parse(JSON.parse(fs.readFileSync(file, 'utf8'))).autoCheck).toBe(false)
+  })
+
+  it('looks again after 6 hours, sooner after a failure, never during a game or when switched off', async () => {
+    let now = Date.parse('2026-12-06T12:00:00.000Z')
+    let game = false
+    const s = service({ now: () => new Date(now), gameRunning: () => game })
+    const tick = async (): Promise<number> => {
+      s.recheckIfDue()
+      await flush()
+      return port.checks
+    }
+    await s.check()
+    now += 5 * 3_600_000
+    expect(await tick()).toBe(1)
+    now += 3_600_000
+    game = true
+    expect(await tick()).toBe(1)
+    game = false
+    expect(await tick()).toBe(2)
+    const good = port.check.bind(port)
+    port.check = async () => {
+      port.checks++
+      throw new Error('offline')
+    }
+    now += 6 * 3_600_000
+    expect(await tick()).toBe(3)
+    port.check = good
+    now += 30 * 60_000
+    expect(await tick()).toBe(4)
+    s.settings({ autoCheck: false })
+    now += 24 * 3_600_000
+    expect(await tick()).toBe(4)
   })
 
   it('nothing newer: current, and the check time is saved', async () => {

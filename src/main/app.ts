@@ -168,7 +168,7 @@ import { DIARY_FILE, type DiaryFacts } from '../shared/diary'
 import { DiaryService } from './diary/service'
 // diary: end
 // whatsnew: begin (imports)
-import { UPDATES_FILE } from '../shared/updates'
+import { RECHECK_TICK_MS, UPDATES_FILE } from '../shared/updates'
 import { createElectronUpdaterPort } from './updates/port'
 import { UpdatesService } from './updates/service'
 import { readTextFile, readUpdateSigning } from './updates/signing' // signing
@@ -1645,6 +1645,7 @@ export async function startApp(): Promise<void> {
     safeMode,
     isPackaged: app.isPackaged,
     existingInstall,
+    gameRunning: () => controller.runningGames().length > 0,
     createUpdater: () => createElectronUpdaterPort({ info: (line) => helperLog.info(line), error: (line) => helperLog.error(line) }),
     now: () => new Date(),
     emit: (s) => send(mainWindow, 'updates:state', s),
@@ -5168,4 +5169,6 @@ export async function startApp(): Promise<void> {
   // driverswap: not awaited; runs whether or not a game runs, like the graphics driver read. Safe mode never reads the PC.
   if (!safeMode) driverSwap.check().catch((err: unknown) => controller.reportError(t('doctor.driverswap.err.read', { error: (err as Error).message })))
   updates.startup() // whatsnew: remember the version, then look for an update when automatic checking is on
+  const updateTimer = setInterval(() => updates.recheckIfDue(), RECHECK_TICK_MS).unref()
+  app.once('will-quit', () => clearInterval(updateTimer))
 }

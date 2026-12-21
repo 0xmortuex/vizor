@@ -3,6 +3,7 @@
  *
  * - startup(): remembers the version that runs (which decides the "What's new" card), then checks for an
  *   update when automatic checking is on.
+ * - recheckIfDue(): the same look again every few hours while the app stays open, never while a game runs.
  * - check(): asks the feed; a newer version is downloaded in the background and becomes `ready`.
  * - install(): only after the person's click. The app quits through its normal cleanup and the installer is
  *   started at the very end (onQuit), so nothing the app changed is left behind by the update.
@@ -16,6 +17,7 @@ import {
   createDefaultUpdatesFile,
   pendingWhatsNew,
   recordStart,
+  RECHECK_AFTER_MS,
   UPDATE_FEED,
   UPDATES_FILE,
   UPDATES_FILE_VERSION,
@@ -46,6 +48,8 @@ export interface UpdatesDeps {
   isPackaged: boolean
   /** data.json was there before this start (an existing install, not a first run). */
   existingInstall: boolean
+  /** A download would cost a running game its ping. */
+  gameRunning: () => boolean
   /** Called at most once, and never in safe mode or an unpackaged run. */
   createUpdater: () => UpdaterPort
   now: () => Date
@@ -142,6 +146,14 @@ export class UpdatesService {
       return
     }
     if (this.store.get().autoCheck) void this.check()
+  }
+
+  /** On a timer: look again when the last look is old enough or failed. */
+  recheckIfDue(): void {
+    if (this.offReason() || !this.store.get().autoCheck || this.d.gameRunning()) return
+    const recent = this.lastCheckAt !== null && this.d.now().getTime() - Date.parse(this.lastCheckAt) < RECHECK_AFTER_MS
+    if (recent && this.phase !== 'error') return
+    void this.check()
   }
 
   /** Once per run, in the background (the signature check runs PowerShell). */

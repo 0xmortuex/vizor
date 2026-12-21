@@ -234,6 +234,7 @@ describe('UpdatesService signing state', () => {
       safeMode,
       isPackaged: true,
       existingInstall: true,
+      gameRunning: () => false,
       createUpdater: () => {
         throw new Error('not in this test')
       },

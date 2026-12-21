@@ -8,6 +8,18 @@
   word-break: break-word;
 }
 
+.update-bar {
+  flex-wrap: wrap;
+}
+
+.update-bar > .grow {
+  flex: 1 1 200px;
+}
+
+.update-bar > .btn-row {
+  margin-left: auto;
+}
+
 .whatsnew-wrap {
   margin-bottom: 16px;
 }

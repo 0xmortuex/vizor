@@ -17,6 +17,11 @@ export const UPDATES_FILE_VERSION = 1
 
 /** Where the updater looks (electron-builder.yml `publish` must say the same). */
 export const UPDATE_FEED = { provider: 'github', owner: '0xmortuex', repo: 'vizor' } as const
+/** The notes of a version that is not installed yet are only on its release page. */
+export const releaseNotesUrl = (version: string): string => `https://github.com/${UPDATE_FEED.owner}/${UPDATE_FEED.repo}/releases/tag/v${version}`
+/** While Vizor stays open it looks again this long after the last look (or at the next tick after a failed one). */
+export const RECHECK_AFTER_MS = 6 * 3_600_000
+export const RECHECK_TICK_MS = 30 * 60_000
 
 export const UPDATE_CHANNELS = ['stable', 'beta'] as const
 export type UpdateChannel = (typeof UPDATE_CHANNELS)[number]

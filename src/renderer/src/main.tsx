@@ -5,6 +5,7 @@ import { AppProvider, useApp } from './state'
 import { ShellFrame } from './components/Shell'
 import { groupOf } from '../../shared/nav' // option C: the page's group colours its row icons
 import { WizardBanner, WizardProvider } from './components/Wizard' // the setup wizard (it replaced the tour)
+import { UpdateBar } from './pages/updates/UpdateBar'
 import './search' // the search registry with every page's entries
 import { Spinner, Toasts } from './components/ui'
 import { installEditShortcuts } from './edit-shortcuts'
@@ -86,6 +87,7 @@ function App(): ReactNode {
       <ShellFrame>
         <main className="content" id="main" tabIndex={-1} key={page} data-tint={groupOf(page)?.id ?? 'settings'}>
           <WizardBanner />
+          <UpdateBar />
           <Page />
         </main>
         <Toasts />
