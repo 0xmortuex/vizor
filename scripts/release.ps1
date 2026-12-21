@@ -38,7 +38,7 @@ foreach ($log in $logs) {
 
 Invoke-Step 'Changelog test' { pnpm vitest run tests/updates.test.ts }
 Invoke-Step 'Stage' { git add package.json @logs }
-Invoke-Step 'Commit' { git commit -m "Vizor $v" -m 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>' }
+Invoke-Step 'Commit' { git commit -m "Vizor $v" -m 'Co-Authored-By: Claude Code <noreply@anthropic.com>' }
 Invoke-Step 'Build (several minutes)' { pnpm build }
 
 $out = (Resolve-Path 'dist\vizor').Path

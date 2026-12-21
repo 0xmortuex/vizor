@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vizor: five new checks, options</title>
+<style>
+  :root { --bg:#514c44; --panel:#615b50; --well:#464139; --raise:#696256; --border:#948a78; --fg:#faf7f0; --muted:#e5dfd3; --dim:#d2c8b7; --acc:#e1caa2; --accTxt:#332a1e; --ok:#9fd4a0; --warn:#f0c674; }
+  * { box-sizing: border-box; }
+  body { margin:0; color:var(--fg); font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
+  h1 { font-size:20px; margin:0 0 4px; color:var(--foreground, #faf7f0); }
+  h2 { font-size:16px; margin:34px 0 4px; color:var(--foreground, #faf7f0); }
+  .q { color:var(--muted-foreground, #e5dfd3); margin:0 0 12px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .opt { min-width:0; }
+  .opt { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:14px; }
+  .tag { display:inline-block; font-weight:700; color:var(--accTxt); background:var(--acc); border-radius:6px; padding:2px 8px; margin-bottom:6px; }
+  .why { color:var(--dim); font-size:12.5px; margin:4px 0 12px; }
+  .crumbs { color:var(--dim); font-size:12px; }
+  .title { font-size:18px; font-weight:700; margin:2px 0 10px; }
+  .sec { font-size:11px; font-weight:700; letter-spacing:.12em; color:var(--muted); margin:14px 0 6px; }
+  .sec::before { content:""; display:inline-block; width:12px; height:2px; background:var(--acc); vertical-align:middle; margin-right:7px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 0; }
+  .row + .row { border-top:1px solid rgba(148,138,120,.45); }
+  .sub { color:var(--muted); font-size:12px; }
+  .btn { border:1px solid var(--border); background:transparent; color:var(--fg); border-radius:7px; padding:5px 11px; font:inherit; font-size:12.5px; white-space:nowrap; }
+  .btn.p { background:var(--acc); color:var(--accTxt); border-color:var(--acc); font-weight:600; }
+  .side { display:grid; grid-template-columns:120px 1fr; gap:10px; }
+  .nav { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:6px; font-size:12.5px; }
+  .nav div { padding:5px 8px; border-radius:6px; color:var(--muted); }
+  .nav .on { background:var(--raise); color:var(--fg); box-shadow:inset 2px 0 var(--acc); }
+  .big { font-size:26px; font-weight:700; }
+  .chip { display:inline-block; font-size:11px; border-radius:20px; padding:2px 8px; background:var(--well); color:var(--muted); margin-right:4px; }
+  .chip.ok { color:var(--ok); } .chip.warn { color:var(--warn); }
+  .code { font-family:Consolas,monospace; font-size:12px; background:var(--well); border:1px solid var(--border); border-radius:7px; padding:7px 9px; word-break:break-all; color:var(--dim); }
+  .bar { height:8px; border-radius:4px; background:var(--well); overflow:hidden; } .bar i { display:block; height:100%; background:var(--acc); }
+  .bars { display:flex; align-items:flex-end; gap:5px; height:54px; }
+  .bars i { flex:1; background:var(--raise); border-radius:3px 3px 0 0; } .bars i.now { background:var(--acc); }
+  .hero { display:flex; gap:12px; align-items:center; }
+  .ring { width:58px; height:58px; border-radius:50%; border:6px solid var(--acc); display:grid; place-items:center; font-weight:700; font-size:13px; flex:none; }
+  .dash { opacity:.55; }
+  .dialog { background:var(--raise); border:1px solid var(--border); border-radius:10px; padding:12px; margin-top:10px; box-shadow:0 8px 20px rgba(0,0,0,.3); }
+</style>
+</head>
+<body>
+<h1>Five new checks: where each one shows</h1>
+<p class="q">Pick A or B for each. A is my recommendation every time. Warm Stone, Basic level.</p>
+
+<h2>1. Bypass test</h2>
+<div class="pair">
+ <div class="opt"><span class="tag">1A</span> <b>Test button in the Bypass hero</b>
+  <div class="why">Only runs when you click. Result stays under the hero until the next start or stop.</div>
+  <div class="title">Bypass</div>
+  <div class="card"><div class="row"><div><div class="sub">DISCORD + ROBLOX</div><b>Running</b> <span class="chip ok">On</span></div><div><button class="btn">Test</button> <button class="btn p">Stop</button></div></div>
+   <div class="row"><div><span class="chip ok">✓ Roblox reachable</span><span class="chip ok">✓ Discord reachable</span></div><span class="sub">Tested 14:02</span></div></div>
+ </div>
+ <div class="opt"><span class="tag">1B</span> <b>Automatic test after every start</b>
+  <div class="why">Vizor checks 5 seconds after each start (also automatic starts) and tells you only if it fails.</div>
+  <div class="title">Bypass</div>
+  <div class="card"><div class="row"><div><div class="sub">DISCORD + ROBLOX</div><b>Running</b> <span class="chip ok">On</span></div><div><button class="btn p">Stop</button></div></div>
+   <div class="row"><div><span class="chip ok">✓ Roblox reachable</span><span class="chip warn">! Discord not reachable</span></div><button class="btn">Test again</button></div></div>
+ </div>
+</div>
+
+<h2>2. "Patch broke my game"</h2>
+<div class="pair">
+ <div class="opt"><span class="tag">2A</span> <b>Note on the crashed or slow session + one notification</b>
+  <div class="why">Works like the existing "new graphics driver" note. "Slow" = average FPS 20 % below this game's usual.</div>
+  <div class="crumbs">Sessions › Roblox · 20 Dec</div>
+  <div class="card"><div class="row"><div><b>Game crashed after 12 min</b><div class="sub">The game was updated on 20 Dec, right before this session. It ran fine before.</div></div><span class="chip warn">Updated</span></div></div>
+  <div class="dialog"><b>Roblox crashed right after an update</b><div class="sub">Probably the update, not your PC. Check the game's news before changing settings.</div></div>
+ </div>
+ <div class="opt"><span class="tag">2B</span> <b>Row on the game's own page</b>
+  <div class="why">Shows only on Games › the game. No notification.</div>
+  <div class="crumbs">Games › Roblox</div>
+  <div class="sec">THIS GAME</div>
+  <div class="card"><div class="row"><div><b>Updated 20 Dec</b><div class="sub">2 crashes and 1 slow session since. Before: none in 10 sessions.</div></div><span class="chip warn">Since update</span></div></div>
+ </div>
+</div>
+
+<h2>3. Controller dropped</h2>
+<div class="pair">
+ <div class="opt"><span class="tag">3A</span> <b>Note and chip on the session</b>
+  <div class="why">Shown on the session where it happened, next to the crash and VRAM notes.</div>
+  <div class="crumbs">Sessions</div>
+  <div class="card"><div class="row"><div><b>Rocket League</b><div class="sub">20 Dec · 1 h 12 min</div></div><span class="chip warn">Controller dropped 2×</span></div>
+   <div class="row"><div class="sub">Controller 1 disconnected at 21:14 and 21:40, back after 3 s and 8 s.</div></div></div>
+ </div>
+ <div class="opt"><span class="tag">3B</span> <b>Doctor check, last 7 days</b>
+  <div class="why">Like the headset-drop check that exists today. Not tied to one session.</div>
+  <div class="crumbs">Doctor</div>
+  <div class="card"><div class="row"><div><b>Controller</b><div class="sub">Disconnected 3 times while playing this week. Try another cable or USB port.</div></div><span class="chip warn">Look</span></div></div>
+ </div>
+</div>
+
+<h2>4. Driver swapped by Windows Update</h2>
+<div class="pair">
+ <div class="opt"><span class="tag">4A</span> <b>Doctor row + "What changed"</b>
+  <div class="why">Quiet. You see it when you open the Doctor or look at a bad session.</div>
+  <div class="crumbs">Doctor</div>
+  <div class="card"><div class="row"><div><b>Audio driver changed</b><div class="sub">Windows Update replaced Realtek Audio 6.0.9 with 6.0.10 on 18 Dec.</div></div><span class="chip">Info</span></div></div>
+ </div>
+ <div class="opt"><span class="tag">4B</span> <b>Notification when Vizor notices it</b>
+  <div class="why">Shown once at Vizor start (held back while you play).</div>
+  <div class="dialog"><b>Windows Update replaced your audio driver</b><div class="sub">Realtek Audio 6.0.9 → 6.0.10 (18 Dec). If sound acts up, this is why.</div></div>
+ </div>
+</div>
+
+<h2>5. OneDrive guard</h2>
+<div class="pair">
+ <div class="opt"><span class="tag">5A</span> <b>Doctor check</b>
+  <div class="why">One row listing which game or save folders sit inside OneDrive.</div>
+  <div class="crumbs">Doctor</div>
+  <div class="card"><div class="row"><div><b>OneDrive syncs game files</b><div class="sub">2 save folders are inside OneDrive. Syncing them while you play can cause stutter.</div></div><span class="chip warn">Look</span></div></div>
+ </div>
+ <div class="opt"><span class="tag">5B</span> <b>Warning on the game's page</b>
+  <div class="why">Only on the affected game. Easier to spot per game, but no overview.</div>
+  <div class="crumbs">Games › Elden Ring</div>
+  <div class="sec">THIS GAME</div>
+  <div class="card"><div class="row"><div><b>Saves are in OneDrive</b><div class="sub">OneDrive syncs them while you play, which can cause stutter.</div></div><span class="chip warn">Look</span></div></div>
+ </div>
+</div>
+</body></html>
