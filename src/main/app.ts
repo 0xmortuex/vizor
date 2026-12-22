@@ -589,7 +589,7 @@ import { VexLinkService } from './vexbridge/service'
 import { createVexLinkHandlers } from './vexbridge/handlers'
 // bridge: end
 // startopts: begin (start with Windows: open mode, the wait after sign-in, manual starts minimised)
-import { launchedAtLogin, showWindowAtStart, startDelayMs, STARTOPTS_FILE, waitLanguage } from '../shared/startopts'
+import { launchedAfterUpdate, launchedAtLogin, showWindowAtStart, startDelayMs, STARTOPTS_FILE, waitLanguage } from '../shared/startopts'
 import { waitBeforeStart } from './startopts/gate'
 import { createStartOptsHandlers } from './startopts/handlers'
 import { loginItemOn, setLoginItem } from './startopts/login-item'
@@ -880,7 +880,9 @@ export async function startApp(): Promise<void> {
   // startopts: begin (opened after the staged restore above, which may have replaced the file)
   const startOpts = new StartOptsService(path.join(dataDir, STARTOPTS_FILE))
   if (startOpts.state().loadError) helperLog.error(`start options: ${startOpts.state().loadError ?? ''}`)
-  const showAtStart = showWindowAtStart({ atLogin, loginWindow: startOpts.state().file.loginWindow, openMinimised: settings.startMinimized || micStartMinimised, openedDuringWait: startWait === 'open' })
+  // After an update the window always opens: the person clicked "Restart to install" and waits for it to come back.
+  const openMinimised = !launchedAfterUpdate(process.argv) && (settings.startMinimized || micStartMinimised)
+  const showAtStart = showWindowAtStart({ atLogin, loginWindow: startOpts.state().file.loginWindow, openMinimised, openedDuringWait: startWait === 'open' })
   // startopts: end
   let mainWindow: BrowserWindow | null = createMainWindow({ preload, loc, icon: iconPath, show: showAtStart /* startopts */, background: themeWindowBackground(settings.theme, settings.themeContrast) })
   let overlayWindow: BrowserWindow | null = null

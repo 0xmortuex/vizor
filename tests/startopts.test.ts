@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   applyStartOptsPatch,
   createDefaultStartOpts,
+  launchedAfterUpdate,
   launchedAtLogin,
   showWindowAtStart,
   START_AT_LOGIN_ARG,
@@ -31,6 +32,12 @@ describe('start mode decision', () => {
     expect(START_AT_LOGIN_ARG).toBe('--minimised')
     expect(launchedAtLogin(LOGIN_ARGV)).toBe(true)
     expect(launchedAtLogin(MANUAL_ARGV)).toBe(false)
+  })
+
+  it('recognises the start the installer makes after an update', () => {
+    expect(launchedAfterUpdate([...MANUAL_ARGV, '--updated'])).toBe(true)
+    expect(launchedAfterUpdate(MANUAL_ARGV)).toBe(false)
+    expect(launchedAfterUpdate(LOGIN_ARGV)).toBe(false)
   })
 
   it('defaults are the behaviour from before the options: hidden at sign-in, no wait', () => {

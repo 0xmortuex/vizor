@@ -72,6 +72,11 @@ export function launchedAtLogin(argv: readonly string[]): boolean {
   return argv.includes(START_AT_LOGIN_ARG)
 }
 
+/** The installer started this process after "Restart to install" (electron-builder's argument). */
+export function launchedAfterUpdate(argv: readonly string[]): boolean {
+  return argv.includes('--updated')
+}
+
 /** How long to wait before the app's work starts: only a start at sign-in waits. */
 export function startDelayMs(argv: readonly string[], opts: Pick<StartOptsFile, 'delaySec'>): number {
   return launchedAtLogin(argv) ? opts.delaySec * 1000 : 0
