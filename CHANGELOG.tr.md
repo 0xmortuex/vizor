@@ -4,6 +4,16 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
+## 4.5.97 - 2026-12-23
+
+Bu sürüm, Vizor'un güncellemeden sonra gizli kalması sorununu giderir.
+
+### Güncellemeler
+
+- **Yüklemek için yeniden başlat** seçeneğinden sonra Vizor artık penceresini her zaman yeniden açar. Önceden, küçültülmüş başlatma açıksa tepside gizli kalıyor ve yeniden başlamamış gibi görünüyordu. Vizor'u kendiniz açtığınızda veya Windows ile başladığında ayarlarınız geçerli olmaya devam eder.
+
+**Yüklemek için yeniden başlat** seçeneğine tıklayın veya 64 bit Windows 11 için **Vizor-Setup-4.5.97.exe** dosyasını indirin. Kurulum dosyası imzasız olduğu için Windows SmartScreen uyarı verebilir.
+
 ## 4.5.84 - 2026-12-22
 
 Bu sürüm, yeni bir Vizor sürümünü yalnızca Ayarlar › Güncellemeler bölümünde değil, her sayfada bildirir.

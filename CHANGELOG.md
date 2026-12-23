@@ -5,6 +5,16 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
+## 4.5.97 - 2026-12-23
+
+This version fixes Vizor staying hidden after an update.
+
+### Updates
+
+- After **Restart to install**, Vizor now always opens its window again. Before, it stayed hidden in the tray if "start minimised" was on, so it looked as if it had not restarted. Opening Vizor yourself and starting it with Windows still follow your settings.
+
+Choose **Restart to install** or download **Vizor-Setup-4.5.97.exe** for 64-bit Windows 11. The installer is unsigned, so Windows may show a SmartScreen warning.
+
 ## 4.5.84 - 2026-12-22
 
 This version tells you about a new Vizor version on every page, not only in Settings › Updates.
