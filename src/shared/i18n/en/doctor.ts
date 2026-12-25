@@ -88,6 +88,19 @@ export const doctor = {
   'diag.savedMasked': '{path} ({lines} lines). Masked: {masked}. Read it before you share it.',
   'diag.savedClean': '{path} ({lines} lines). Nothing needed masking. Read it before you share it.',
 
+  // components/ReportProblem.tsx, src/shared/report-problem.ts
+  'problem.title': 'Report a problem',
+  'problem.desc': 'Saves a report with your name and folders hidden, then opens a GitHub form. You choose what to send.',
+  'problem.saved': 'Report saved: {file}',
+  'problem.show': 'Show file',
+  'problem.read': 'Read it, then drag it into the GitHub form.',
+  'problem.public': 'You need a GitHub account. The form is public: anyone can read what you post, including the report.',
+  'problem.open': 'Open the GitHub form',
+  'problem.close': 'Close',
+  'problem.kw': 'report, problem, bug, issue, feedback, support, help, contact, github, diagnostics, error, log',
+  'problem.formTitle': 'Problem in Vizor {version}',
+  'problem.formBody': 'Vizor: {version}\nWindows: {windows}\n\n### What happened\n\n\n### What you expected\n\n\n### Steps\n\n1. \n',
+
   // components/HealthPanel.tsx
   'health.verdict.ok': 'OK',
   'health.verdict.watch': 'Watch',
@@ -279,6 +292,7 @@ export const doctor = {
   'service.driverScanTitle': 'Anti-cheat: risky-driver scan',
   'service.driverScanTodo': 'Open Doctor again; if it keeps failing, turn on Advanced and save a diagnostics report here, under This PC.',
   'service.saveDiagTitle': 'Save the diagnostics report',
+  'service.reportGone': 'The report is not where it was saved any more. Save a new one.',
   'service.textFilter': 'Text file',
   'service.noHistory': 'The change history is not available in this run.',
   'service.saveHistoryTitle': 'Save the change history',
@@ -310,6 +324,9 @@ export const doctor = {
   'redact.bearer': 'bearer tokens',
   'redact.secrets': 'secrets',
   'redact.hex': 'long hex strings',
+  'redact.folders': 'folder names outside your profile',
+  'redact.owner': 'people\'s names in device names',
+  'redact.addresses': 'network and device addresses',
   'redact.encoded': 'long encoded strings',
   'backupMain.notDataFile': '"{name}" is not one of the app\'s data files, so it is not restored.',
   'backupMain.twice': '{name} is in the backup twice.',

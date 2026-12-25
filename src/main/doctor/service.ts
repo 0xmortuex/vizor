@@ -93,6 +93,8 @@ export interface DoctorServiceDeps {
   blackboxLines?: () => string[] // blackbox
   /** The Save dialog; null = cancelled. Raises in safe mode (see app.ts). */
   pickSavePath: (opts: { title: string; defaultName: string; filterName: string; extensions: string[] }) => Promise<string | null>
+  /** Shows a file in its folder. Raises in safe mode. */
+  showInFolder: (file: string) => void
   log: (line: string) => void
   /** Keeps the finished report's time and counts (doctor-last.json); optional so a test without it still builds. */
   recordLast?: (report: DoctorReport) => void
@@ -103,6 +105,8 @@ function dayStamp(d: Date): string {
 }
 
 export class DoctorService {
+  private lastDiagnostics: string | null = null
+
   constructor(private readonly deps: DoctorServiceDeps) {}
 
   // ---- reading the data folder ---------------------------------------------------
@@ -367,7 +371,7 @@ export class DoctorService {
     const now = this.deps.now()
     const report = await this.run()
     const log = this.readLogTail()
-    const redact: Redactor = createRedactor(this.deps.identity)
+    const redact: Redactor = createRedactor({ ...this.deps.identity, forPublic: true })
     const text = buildDiagnostics({
       report,
       env: this.deps.env,
@@ -386,8 +390,15 @@ export class DoctorService {
     })
     if (target === null) return null
     fs.writeFileSync(target, text, 'utf8')
+    this.lastDiagnostics = target
     this.deps.log('doctor: diagnostics report written')
     return { path: target, lines: text.split(/\r?\n/).length, masked: [...redact.used] }
+  }
+
+  showDiagnostics(): void {
+    // Windows does nothing, silently, for a file that is not there.
+    if (this.lastDiagnostics === null || !fs.existsSync(this.lastDiagnostics)) throw new Error(t('doctor.service.reportGone'))
+    this.deps.showInFolder(this.lastDiagnostics)
   }
 
   // restore: begin

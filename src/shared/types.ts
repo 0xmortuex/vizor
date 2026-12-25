@@ -211,6 +211,8 @@ export interface AppInfo {
   safeMode: boolean
   dataDir: string
   isDev: boolean
+  /** The Windows version number, e.g. 10.0.26340. */
+  windows: string
 }
 
 export interface NetworkTargetData {

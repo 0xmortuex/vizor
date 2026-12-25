@@ -16,6 +16,7 @@ export function createDoctorHandlers(doctor: DoctorService, health: HealthServic
     'doctor:report': (at) => history.report(at),
     'doctor:backupCancel': () => doctor.cancelRestore(),
     'doctor:diagnostics': () => doctor.writeDiagnostics(),
+    'doctor:showDiagnostics': () => doctor.showDiagnostics(),
     'doctor:fpsDiag': () => doctor.fpsDiag(),
     'doctor:fpsTest': () => doctor.fpsTest(),
     'doctor:health': () => health.get(), // health

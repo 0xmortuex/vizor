@@ -5,6 +5,7 @@
  * It errs on the side of hiding too much. It cannot know every private word, so the report
  * still says "read it before you share it".
  */
+import { IPV4, IPV6, MAC } from '../../shared/coach'
 import { t } from '../i18n'
 
 export interface RedactOptions {
@@ -12,6 +13,8 @@ export interface RedactOptions {
   /** The user's profile folder, e.g. C:\Users\Name. */
   homeDir: string
   computerName: string | null
+  /** The text may be posted in public: also mask folders outside the profile, people's names in device names, and addresses. */
+  forPublic?: boolean
 }
 
 export type Redactor = ((text: string) => string) & {
@@ -36,6 +39,26 @@ function wordRegex(word: string): RegExp {
   return new RegExp(`(?<![A-Za-z0-9])${escapeRe(word)}(?![A-Za-z0-9])`, 'gi')
 }
 
+/** A path on a drive; the last part may hold spaces only when it ends the line. */
+const DRIVE_PATH = /\b[A-Za-z]:(?:[\\/][^\\/:*?"<>|\r\n]*(?=[\\/]))*[\\/](?:[^\\/:*?"<>|\r\n.]*(?=[\r\n]|$)|[^\\/:*?"<>|\s]*)/g
+/** First folders that say nothing about the person ("Users" is handled by the profile rules). */
+const PLAIN_ROOTS = new Set(['', 'windows', 'program files', 'program files (x86)', 'programdata', 'users', 'steamlibrary', 'xboxgames'])
+const NETWORK_SHARE = /(?<![^\s"'(=[])\\{2,4}(?![.?]\\)[^\s\\"'<>|]+(?:\\+[^\\"<>|\r\n]*(?=\\))*(?:\\+[^\s\\"'<>|]*)?/g
+/** "Headset (Anna's AirPods)", "Anna'nın iPhone'u", "Anna adlı kullanıcının iPhone'u": phones and earbuds carry their owner's name. */
+const DEVICE_OWNER =
+  /(?:(?<=[("])[^()"\r\n]{1,60}?|[\p{L}\d._-]+)(?=['’](?:s|n?[iıuü]n)?\s+(?:airpods|beats|iphone|ipad|galaxy|buds|pixel|headset|headphones|earbuds|earphones|speaker|phone|kulakl[ıi]|hoparl|telefon)|\s+adlı kullanıcının\s)/giu
+/** A Bluetooth address inside a device ID, and a USB device's serial number (IDs that Windows makes up itself have an "&"). */
+const BLUETOOTH_ID = /(?<=DEV_|&)[0-9A-F]{12}(?![0-9A-Z])/gi
+const USB_SERIAL = /(\bUSB\\+VID_[0-9A-F]{4}&PID_[0-9A-F]{4}\\+)(?![^\s;:,)"'\\]*&)[^\s;:,)"'\\]+/gi
+/** The OBS address, and a PC on the home network that was not found. */
+const NETWORK_HOST = /(\bwss?:\/\/|\bgetaddrinfo [A-Z_]+ (?=[\w-]+(?:\.(?:local|lan|home))?(?![\w.-])))([^\s/:,)]+)/g
+
+function maskFolders(p: string): string {
+  if (PLAIN_ROOTS.has((/^..[\\/]*([^\\/]*)/.exec(p)?.[1] ?? '').toLowerCase())) return p
+  const file = /[\\/]([^\\/\s]+\.(?:exe|dll|sys|json|cfg|ini|log|txt|bat|lnk))\W*$/i.exec(p)?.[1]
+  return `${p.slice(0, 2)}\\<folder>${file ? `\\${file}` : ''}`
+}
+
 const SHARED_PROFILES = new Set(['public', 'default', 'all users', 'default user', 'defaultuser0'])
 
 type Replacer = (match: string, g1: string, g2: string) => string
@@ -47,7 +70,8 @@ export function createRedactor(opts: RedactOptions): Redactor {
   const userRe = user.length >= 3 ? wordRegex(user) : null
   const computer = opts.computerName?.trim() ?? ''
   const pcRe = computer.length >= 3 ? wordRegex(computer) : null
-  const otherProfile = new RegExp(`(\\bUsers${SEP})([^\\\\/\\s"'<>|:*?]+)`, 'gi')
+  // A profile name may hold spaces ("C:\Users\Some One\x") when a separator ends it.
+  const otherProfile = new RegExp(`(\\bUsers${SEP})([^\\\\/"<>|:*?\\r\\n]+(?=[\\\\/])|[^\\\\/\\s"'<>|:*?]+)`, 'gi')
 
   const fn = (input: string): string => {
     let text = input
@@ -57,6 +81,19 @@ export function createRedactor(opts: RedactOptions): Redactor {
         if (out !== m) used.add(kind)
         return out
       })
+    }
+    if (opts.forPublic) {
+      // First: a "<user>" inside a path or a device name would end the match too early.
+      mark(t('doctor.redact.folders'), DRIVE_PATH, maskFolders)
+      mark(t('doctor.redact.folders'), NETWORK_SHARE, () => '<network share>')
+      mark(t('doctor.redact.owner'), DEVICE_OWNER, () => '<name>')
+      const addresses = t('doctor.redact.addresses')
+      mark(addresses, BLUETOOTH_ID, () => '<address>')
+      mark(addresses, USB_SERIAL, (_m, id) => `${id}<serial>`)
+      mark(addresses, MAC, () => '<address>')
+      mark(addresses, IPV4, (m) => (m.startsWith('127.') || m === '0.0.0.0' ? m : '<ip>'))
+      mark(addresses, IPV6, (m) => (m === '::1' || m === '::' ? m : '<ip>'))
+      mark(addresses, NETWORK_HOST, (m, before, host) => (host === 'localhost' || host.startsWith('127.') || /[<[]/.test(host) ? m : `${before}<host>`))
     }
     if (home) mark(t('doctor.redact.home'), home, () => '%USERPROFILE%')
     mark(t('doctor.redact.otherProfiles'), otherProfile, (m, prefix, name) => (SHARED_PROFILES.has(name.toLowerCase()) || name.startsWith('<') ? m : `${prefix}<user>`))

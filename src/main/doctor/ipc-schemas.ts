@@ -11,6 +11,7 @@ export const doctorIpcArgSchemas: { [C in DoctorChannel]: z.ZodType<InvokeMap[C]
   'doctor:report': z.tuple([z.string().max(64).nullable()]),
   'doctor:backupCancel': none,
   'doctor:diagnostics': none,
+  'doctor:showDiagnostics': none,
   'doctor:fpsDiag': none,
   'doctor:fpsTest': none,
   'doctor:health': none, // health

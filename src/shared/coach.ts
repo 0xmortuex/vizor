@@ -150,12 +150,12 @@ export type CoachResult =
 // ---- masking ------------------------------------------------------------------------------------
 
 const OCTET = String.raw`(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)`
-const IPV4 = new RegExp(String.raw`(?<![\d.])${OCTET}(?:\.${OCTET}){3}(?!\.?\d)`, 'g')
-const IPV6 = new RegExp(
+export const IPV4 = new RegExp(String.raw`(?<![\d.])${OCTET}(?:\.${OCTET}){3}(?!\.?\d)`, 'g')
+export const IPV6 = new RegExp(
   String.raw`(?<![\w:])(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}(?![\w:])|(?<![\w:])(?:[0-9a-fA-F]{1,4}:){0,6}[0-9a-fA-F]{0,4}::(?:[0-9a-fA-F]{1,4}:){0,6}[0-9a-fA-F]{0,4}(?![\w:])`,
   'g'
 )
-const MAC = /\b[0-9a-fA-F]{2}(?:[:-][0-9a-fA-F]{2}){5}\b/g
+export const MAC = /\b[0-9a-fA-F]{2}(?:[:-][0-9a-fA-F]{2}){5}\b/g
 // A folder name may hold spaces ("C:\Users\Some One\x"); only the last part ends at a space.
 const WIN_PATH = /\b[A-Za-z]:(?:[\\/][^\\/:*?"<>|\r\n]*(?=[\\/]))*[\\/][^\\/:*?"<>|\s]*/g
 const UNC_PATH = /\\\\[^\s\\"'<>|]+(?:\\[^\s"'<>|]*)*/g

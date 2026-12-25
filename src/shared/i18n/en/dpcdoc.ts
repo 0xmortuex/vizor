@@ -36,7 +36,7 @@ export const dpcdoc = {
   'res.ok.stutter': 'The longest hold-up was {time} ({file}), too short to cause stutter. If games still stutter, look elsewhere: game settings, background apps or temperatures.',
   'res.ok.audio': 'The longest hold-up was {time} ({file}), too short to cause crackle. If the sound still crackles, check the cable or USB port, the sample rate, or the audio device itself.',
   'res.ok.none': 'No DPC or ISR took long enough to matter.',
-  'res.empty': 'The trace held no DPC or ISR events, so Vizor can not judge. Test again; if it repeats, save the diagnostics in Doctor (Debug) and send them.',
+  'res.empty': 'The trace held no DPC or ISR events, so Vizor can not judge. Test again; if it repeats, press "Report a problem" below.',
   'res.lossy': 'Windows dropped part of the trace ({events} events, {buffers} buffers), so the real numbers may be higher.',
   'res.fixes': 'What to do',
   'res.when': 'Tested at {time} for {seconds} s.',

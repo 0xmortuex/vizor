@@ -14,6 +14,7 @@ describe('redaction', () => {
 
   it('hides other profile names under C:\\Users', () => {
     expect(redact('C:\\Users\\Sister\\Desktop\\a.txt')).toBe('C:\\Users\\<user>\\Desktop\\a.txt')
+    expect(redact("C:\\Users\\Anna O'Neil\\Desktop\\a.txt")).toBe('C:\\Users\\<user>\\Desktop\\a.txt')
   })
 
   it('keeps public and system folders', () => {
@@ -53,6 +54,47 @@ describe('redaction', () => {
   it('a short user name is not replaced everywhere', () => {
     const r = createRedactor({ userName: 'Al', homeDir: 'C:\\Users\\Al', computerName: null })
     expect(r('Alpha Al C:\\Users\\Al\\x')).toBe('Alpha Al %USERPROFILE%\\x')
+  })
+})
+
+describe('redaction of a report that may be posted in public', () => {
+  const pub = createRedactor({ userName: 'Al', homeDir: 'C:\\Users\\Al', computerName: 'AL-PC', forPublic: true })
+
+  it.each([
+    ['folder set to D:\\Anna Smith\\My backups', 'folder set to D:\\<folder>'],
+    ['folder set to D:\\Anna Smith', 'folder set to D:\\<folder>'],
+    ['started "D:\\Al\\Games\\game.exe" (PID 4)', 'started "D:\\<folder>\\game.exe" (PID 4)'],
+    ['{"p":"D:\\\\Anna\\\\clips\\\\anna.mp4"}', '{"p":"D:\\<folder>"}'],
+    ['clip saved: \\\\NAS-ANNA\\media\\Anna Smith\\a.mp4', 'clip saved: <network share>'],
+    ['input Headset (Anna Smith\'s AirPods Hands-Free)', 'input Headset (<name>\'s AirPods Hands-Free)'],
+    ['muting Anna’nın Galaxy Buds2', 'muting <name>’nın Galaxy Buds2'],
+    ['Kulaklık (Anna adlı kullanıcının AirPods\'u)', 'Kulaklık (<name> adlı kullanıcının AirPods\'u)'],
+    ['connect to ws://192.168.1.20:4455 failed', 'connect to ws://<ip>:4455 failed'],
+    ['connect to ws://annas-laptop:4455 failed: getaddrinfo ENOTFOUND annas-laptop', 'connect to ws://<host>:4455 failed: getaddrinfo ENOTFOUND <host>'],
+    ['router fe80::1c2b:3a4d, 2a02:ff0:12:3:4:5:6:7, a1:b2:c3:d4:e5:f6', 'router <ip>, <ip>, <address>'],
+    ['BTHENUM\\DEV_A1B2C3D4E5F6\\7&1a2b&0&A1B2C3D4E5F6_C00000000', 'BTHENUM\\DEV_<address>\\7&1a2b&0&<address>_C00000000'],
+    ['power saving off for USB\\VID_046D&PID_0AAA\\0123SERIAL: done', 'power saving off for USB\\VID_046D&PID_0AAA\\<serial>: done']
+  ])('%s', (text, masked) => {
+    expect(pub(text)).toBe(masked)
+  })
+
+  it.each([
+    'C:\\Program Files (x86)\\Steam\\steam.exe and C:\\Windows\\System32\\wpr.exe',
+    'D:\\SteamLibrary\\steamapps\\common\\Rust\\Rust.exe',
+    'C: has 80.0 GB free.',
+    '%USERPROFILE%\\AppData\\Roaming\\vizor\\helper.log',
+    'connect to ws://127.0.0.1:4455 failed: connect ECONNREFUSED 127.0.0.1:4455',
+    'getaddrinfo ENOTFOUND api.github.com',
+    '2026-12-26T10:05:00.000Z [app pid=12] listening on the pipe \\\\.\\pipe\\vizor',
+    'USB\\VID_046D&PID_0AAA&MI_00\\7&1a2b3c&0&0000',
+    'power plan 381b4222-f694-41f0-9685-ff5bb260df2e, Windows 10.0.26340, driver 32.0.15.6094',
+    'Vizor\'s window, Windows\'un ses ayarları, "Vizor\'un" motoru'
+  ])('keeps %s', (text) => {
+    expect(pub(text)).toBe(text)
+  })
+
+  it('leaves the other reports as they were: the ISP report needs its addresses', () => {
+    expect(redact('hop 192.168.1.1 D:\\Games\\a.exe')).toBe('hop 192.168.1.1 D:\\Games\\a.exe')
   })
 })
 

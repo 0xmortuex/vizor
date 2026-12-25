@@ -199,7 +199,7 @@ export const overlay = {
     'FPS: PresentMon, {exe} için {rows} kare bildiriyor ama hiçbirinde bu uygulamanın kullanabileceği bir kare süresi yok (NA veya sıfır). İlk satırlar yakalama günlüğünde görünür.',
   'diag.rowsFor': '{exe} için satır: {rows}',
   'diag.usableZero': 'Kullanılabilir kare süresi olan satır: 0',
-  'diag.unreadableTodo': '"FPS yakalamayı test et" düğmesine basın ve yakalama günlüğünü tanılama raporuyla birlikte gönderin.',
+  'diag.unreadableTodo': '"FPS yakalamayı test et" düğmesine basın. Kare süreleri yine okunamazsa aşağıdaki "Sorun bildir" düğmesine basın; rapor yakalama günlüğünü de içerir.',
   'diag.usableFrames': 'Kullanılabilir kare: {frames}',
   'diag.noMatchTodo':
     'Oyunun asıl programı listedeyse kitaplık kaydı, bu uygulamanın takip edemediği bir başlatıcıyı veya ara programı gösteriyor: uygulama bir programı yalnızca kaydın kendisi başlattıysa takip eder. Kitaplığınızda oyunu düzenleyin ve asıl programın adını kullanın. Listede yoksa oyun henüz kare sunmaya başlamadı.',
@@ -237,7 +237,7 @@ export const overlay = {
   'test.noMatchTodo':
     'Oyunun asıl programı o listedeyse kitaplığınızda oyunu düzenleyin ve o programın adını kullanın: {exe}, bu uygulamanın takip edemediği bir başlatıcı veya ara program olabilir (uygulama bir programı yalnızca {exe} onu kendisi başlattıysa takip eder). Listede yoksa oyun test sırasında kare sunmuyordu.',
   'test.noUsable': 'PresentMon, {exe} için {rows} kare bildirdi ama hiçbirinde kullanılabilir bir kare süresi yoktu.',
-  'test.noUsableTodo': 'Bir tanılama raporu kaydedin ve yakalama günlüğüyle birlikte gönderin.',
+  'test.noUsableTodo': 'Aşağıdaki "Sorun bildir" düğmesine basın; rapor yakalama günlüğünü de içerir.',
   'test.ok': 'FPS yakalama çalışıyor: {seconds} sn içinde {exe} programından {frames} kare, ortalama yaklaşık {fps} FPS.',
   'test.okChild': 'FPS yakalama çalışıyor: {seconds} sn içinde {child} programından ({exe} tarafından başlatıldı) {frames} kare, ortalama yaklaşık {fps} FPS.',
   'test.okTodo': 'Yapılacak bir şey yok. Gösterge hâlâ FPS olmadığını söylüyorsa canlı yakalamayı yeniden başlatmak için göstergeyi gizleyip yeniden gösterin.',
