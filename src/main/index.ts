@@ -3,6 +3,7 @@
  *   normal start            -> the app (runs as the normal user)
  *   start with --admin-helper -> the elevated helper (only via the scheduled task)
  */
+import './ps-module-path' // first: before anything can start a program
 import { app, dialog } from 'electron'
 import { APP_NAME, HELPER_FLAG } from '../shared/app'
 import { runHelper } from '../helper/main'
