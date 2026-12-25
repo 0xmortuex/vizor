@@ -41,6 +41,7 @@ import { ui } from './ui'
 import { recap } from './recap' // recap
 import { devwatch } from './devwatch' // devwatch
 import { oldapp } from './oldapp' // oldapp
+import { uninstall } from './uninstall' // uninstall
 import { driver } from './driver' // driver
 import { sboverlay } from './sboverlay' // sboverlay
 import { quickpanel } from './quickpanel' // quickpanel
@@ -131,6 +132,7 @@ export const tr = {
   netbasic, // netbasic
   profiles, // profiles
   oldapp, // oldapp
+  uninstall, // uninstall
   hotkeys, // hotkeys
   optimize, // optimize
   backup, // backup

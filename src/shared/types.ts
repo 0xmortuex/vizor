@@ -213,6 +213,8 @@ export interface AppInfo {
   isDev: boolean
   /** The Windows version number, e.g. 10.0.26340. */
   windows: string
+  /** Started by the uninstaller's "Undo them first": the window opens on "Before you uninstall Vizor". */
+  beforeUninstall: boolean
 }
 
 export interface NetworkTargetData {

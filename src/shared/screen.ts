@@ -79,6 +79,8 @@ export interface ScreenState {
   customProblem: CustomResolutionProblem | null
   /** An NVIDIA driver is there, so a size Windows does not list can be added as a custom resolution. */
   nvidia: boolean
+  /** Sizes Vizor added to the NVIDIA driver that Windows still lists. Vizor cannot remove them. */
+  nvidiaAdded: Size[]
   /** Why the modes could not be read, or screen.json could not be loaded; null when all is well. */
   problem: string | null
   safeMode: boolean
@@ -92,7 +94,9 @@ export const screenFileSchema = z
     /** null = not chosen yet: the defaults for the display are shown. */
     resolutions: z.array(sizeSchema.extend({ favourite: z.boolean(), custom: z.boolean() }).strict()).max(MAX_RESOLUTIONS).nullable(),
     // refresh: the rate and stretch were added later; a file without them still loads (Go back then picks the highest rate).
-    previous: sizeSchema.extend({ refreshHz: z.number().int().min(1).max(1000).optional(), stretch: z.boolean().optional() }).strict().nullable()
+    previous: sizeSchema.extend({ refreshHz: z.number().int().min(1).max(1000).optional(), stretch: z.boolean().optional() }).strict().nullable(),
+    // uninstall: added later; a file without it still loads.
+    nvidiaAdded: z.array(sizeSchema).optional()
   })
   .strict()
 export type ScreenFile = z.infer<typeof screenFileSchema>

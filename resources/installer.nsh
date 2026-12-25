@@ -9,16 +9,98 @@
 !macroend
 
 # electron-builder's own check, unchanged; this is the one hook between its extract macro and the use of it.
-# It leaves out what its check needs when this hook exists, so that is included here. The uninstaller keeps its own.
-!ifndef BUILD_UNINSTALLER
-  !include "getProcessInfo.nsh"
-  Var pid
-  !macro customCheckAppRunning
-    !insertmacro IS_POWERSHELL_AVAILABLE
-    !insertmacro _CHECK_APP_RUNNING
+# It leaves out what its check needs when this hook exists, so that is included here.
+!include "getProcessInfo.nsh"
+Var pid
+!macro customCheckAppRunning
+  !insertmacro IS_POWERSHELL_AVAILABLE
+  !ifdef BUILD_UNINSTALLER
+    ${ifNot} ${isUpdated}
+      !insertmacro vzQuitVizor
+    ${endIf}
+  !endif
+  !insertmacro _CHECK_APP_RUNNING
+  !ifndef BUILD_UNINSTALLER
     !include "${BUILD_RESOURCES_DIR}\installer-extract.nsh"
-  !macroend
-!endif
+  !endif
+!macroend
+
+# electron-builder's check kills Vizor after about a second. Its normal quit ends a boost, puts the resolution back and
+# lets go of the microphone, and may take 60 s (QUIT_LIMIT_MS in src/main/app.ts), so it gets that time first.
+# The bypass task's helper is not part of the running app and does not end with it; customUnInstall ends that task.
+# shortcut: without PowerShell the quit is not asked for, only electron-builder's check runs; Vizor itself needs PowerShell
+!define VZ_RUNNING "Get-CimInstance -ClassName Win32_Process | ? {$$_.Path -and $$_.Path.StartsWith('$INSTDIR\', 'CurrentCultureIgnoreCase') -and $$_.CommandLine -notlike '*--start-bypass*'}"
+!macro vzQuitVizor
+  ${if} $IsPowerShellAvailable == 0
+    nsExec::Exec `"$PowerShellPath" -NoProfile -C "if (${VZ_RUNNING}) { exit 0 } else { exit 1 }"`
+    Pop $R0
+    ${if} $R0 == 0
+      DetailPrint "$(appClosing)"
+      ${StdUtils.ExecShellAsUser} $R0 "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "open" "--quit"
+      ${if} $R0 == "ok"
+      ${orIf} $R0 == "fallback"
+        nsExec::Exec `"$PowerShellPath" -NoProfile -C "$$end = (Get-Date).AddSeconds(65); while ((Get-Date) -lt $$end -and (${VZ_RUNNING})) { Start-Sleep -Milliseconds 500 }"`
+        Pop $R0
+      ${endIf}
+    ${endIf}
+  ${endIf}
+!macroend
+
+# $R0: 101 "Undo them first", 102 "Uninstall anyway", 2 "Cancel". A MessageBox cannot name its buttons.
+!macro vzAskUndo
+  StrCpy $R1 "Uninstall Vizor"
+  StrCpy $R2 "Some Windows changes made with Vizor may still be on."
+  StrCpy $R3 "After Vizor is removed, it can no longer undo them."
+  StrCpy $R4 "Undo them first"
+  StrCpy $R5 "Uninstall anyway"
+  StrCpy $R6 "Cancel"
+  ${if} $LANGUAGE == 1055
+    StrCpy $R1 "Vizor’u kaldır"
+    StrCpy $R2 "Vizor ile yapılan bazı Windows değişiklikleri hâlâ açık olabilir."
+    StrCpy $R3 "Vizor kaldırıldıktan sonra bunları geri alamaz."
+    StrCpy $R4 "Önce geri al"
+    StrCpy $R5 "Yine de kaldır"
+    StrCpy $R6 "İptal"
+  ${endIf}
+  System::Call '*(&w100 R1) p .r1'
+  System::Call '*(&w100 R2) p .r2'
+  System::Call '*(&w100 R3) p .r3'
+  System::Call '*(&w100 R4) p .r4'
+  System::Call '*(&w100 R5) p .r5'
+  System::Call '*(&w100 R6) p .r6'
+  # TASKDIALOG_BUTTON[3], then TASKDIALOGCONFIG (32-bit: 96 bytes); flag 0x8: Esc and the X cancel
+  System::Call '*(i 101, p r4, i 102, p r5, i 2, p r6) p .r7'
+  System::Call '*(i 96, p 0, p 0, i 0x8, i 0, p r1, p 0, p r2, p r3, i 3, p r7, i 101, i 0, p 0, i 0, p 0, p 0, p 0, p 0, p 0, p 0, p 0, p 0, i 0) p .r8'
+  System::Call 'comctl32::TaskDialogIndirect(p r8, *i .R0, p 0, p 0) i .r9'
+  ${if} $9 != 0
+    StrCpy $R0 2
+    MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "$R2 $R3" IDCANCEL +2
+    StrCpy $R0 102
+  ${endIf}
+!macroend
+
+# Before anything is closed or removed. An update and a silent uninstall ask nothing.
+!macro customUnInit
+  ${ifNot} ${isUpdated}
+  ${andIfNot} ${Silent}
+    !insertmacro vzAskUndo
+    ${if} $R0 == 101
+      # Vizor only shows its page for this argument; the user undoes there and uninstalls again.
+      ${StdUtils.ExecShellAsUser} $R0 "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "open" "--before-uninstall"
+      ${if} $R0 != "ok"
+      ${andIf} $R0 != "fallback"
+        StrCpy $R1 "Vizor could not be opened. Open it yourself and go to Settings › Data & backup."
+        ${if} $LANGUAGE == 1055
+          StrCpy $R1 "Vizor açılamadı. Vizor’u kendiniz açıp Ayarlar › Veri ve yedek bölümüne gidin."
+        ${endIf}
+        MessageBox MB_OK|MB_ICONEXCLAMATION "$R1"
+      ${endIf}
+      Quit
+    ${elseIf} $R0 != 102
+      Quit
+    ${endIf}
+  ${endIf}
+!macroend
 
 !macro vzScale OUT PX
   IntOp ${OUT} ${PX} * $vzDpi
@@ -141,7 +223,7 @@
 !macroend
 
 # A real uninstall (an update runs the old uninstaller too, with --updated) also takes back what Vizor set up itself:
-# its two admin tasks, "Start with Windows" and the updater's copy of the installer. Settings and saves stay.
+# its two admin tasks, the admin helper's folder, "Start with Windows" and the updater's copy of the installer. Settings and saves stay.
 !macro customUnInstall
   ${ifNot} ${isUpdated}
     nsExec::Exec '"$SYSDIR\schtasks.exe" /End /TN "Vizor Bypass"'
@@ -150,6 +232,8 @@
     Pop $R0
     nsExec::Exec '"$SYSDIR\schtasks.exe" /Delete /F /TN "Vizor Helper"'
     Pop $R0
+    # The admin helper's own folder (helperAdminRoot, src/helper/admin-folder.ts); $PROGRAMFILES64 is never empty.
+    RMDir /r "$PROGRAMFILES64\Vizor-helper"
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${APP_ID}"
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "${APP_ID}"
     SetShellVarContext current

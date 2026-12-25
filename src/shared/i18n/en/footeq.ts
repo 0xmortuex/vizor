@@ -34,7 +34,7 @@ export const footeq = {
   connectDone: 'Connected. The preset is on.',
   disconnect: 'Disconnect',
   disconnectRun: 'Disconnecting from Equalizer APO',
-  disconnectNote: 'Before you uninstall Vizor, click Disconnect so its line leaves config.txt.',
+  disconnectNote: 'Before you uninstall Vizor, undo this and its other changes in one place: Settings › Data & backup.',
   'lineGone.title': 'Vizor’s line is not in config.txt any more',
   'lineGone.body': 'Something removed “Include: vizor.txt” from Equalizer APO’s config.txt, so the preset is not heard. Connect again to add it back.',
   configProblem: 'config.txt could not be read: {error}',

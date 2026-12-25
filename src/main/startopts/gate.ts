@@ -30,8 +30,8 @@ export interface GateDeps {
   /** Seconds to wait; must be a whole number above 0. */
   seconds: number
   makeView: (actions: WaitActions) => WaitView
-  /** Calls `onAgain` when Vizor is opened again during the wait; returns the unsubscribe function. */
-  listenSecondInstance: (onAgain: () => void) => () => void
+  /** Calls `onAgain` when Vizor is opened again during the wait, `onQuit` when that start asks it to quit; returns the unsubscribe function. */
+  listenSecondInstance: (onAgain: () => void, onQuit: () => void) => () => void
   setTimer: (fn: () => void, ms: number) => unknown
   clearTimer: (handle: unknown) => void
 }
@@ -60,7 +60,7 @@ export function openStartGate(d: GateDeps): StartGate {
   }
   const actions: WaitActions = { startNow: () => finish('start-now'), open: () => finish('open'), quit: () => finish('quit') }
   const view = d.makeView(actions)
-  const unlisten = d.listenSecondInstance(actions.open)
+  const unlisten = d.listenSecondInstance(actions.open, actions.quit)
   const tick = (): void => {
     handle = null
     left -= 1

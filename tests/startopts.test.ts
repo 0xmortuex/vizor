@@ -11,6 +11,8 @@ import {
   applyStartOptsPatch,
   createDefaultStartOpts,
   launchedAfterUpdate,
+  asksBeforeUninstall,
+  asksToQuit,
   launchedAtLogin,
   showWindowAtStart,
   START_AT_LOGIN_ARG,
@@ -96,7 +98,7 @@ interface FakeEnv {
   shown: number[]
   closed: () => number
   actions: () => WaitActions
-  secondInstance: () => void
+  secondInstance: (asksQuit?: boolean) => void
   listeners: () => number
   viewsMade: () => number
 }
@@ -106,7 +108,7 @@ function fakeEnv(): FakeEnv {
   let closed = 0
   let made = 0
   let acts: WaitActions | null = null
-  const again = new Set<() => void>()
+  const again = new Set<[() => void, () => void]>()
   return {
     shown,
     closed: () => closed,
@@ -114,8 +116,8 @@ function fakeEnv(): FakeEnv {
       if (!acts) throw new Error('no view yet')
       return acts
     },
-    secondInstance: () => {
-      for (const fn of [...again]) fn()
+    secondInstance: (asksQuit = false) => {
+      for (const [open, quit] of [...again]) (asksQuit ? quit : open)()
     },
     listeners: () => again.size,
     viewsMade: () => made,
@@ -125,9 +127,10 @@ function fakeEnv(): FakeEnv {
         acts = a
         return { show: (s) => void shown.push(s), close: () => void closed++ }
       },
-      listenSecondInstance: (fn) => {
-        again.add(fn)
-        return () => again.delete(fn)
+      listenSecondInstance: (open, quit) => {
+        const pair: [() => void, () => void] = [open, quit]
+        again.add(pair)
+        return () => again.delete(pair)
       },
       setTimer: (fn, ms) => setTimeout(fn, ms),
       clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>)
@@ -187,6 +190,14 @@ describe('the wait after sign-in', () => {
     expect(b.listeners()).toBe(0)
   })
 
+  it('the uninstaller asking for the quit ends it without starting', async () => {
+    const env = fakeEnv()
+    const gate = openStartGate({ ...env.deps, seconds: 30 })
+    env.secondInstance(true)
+    expect(await gate.done).toBe('quit')
+    expect(env.listeners()).toBe(0)
+  })
+
   it('"Quit" ends it without starting', async () => {
     const env = fakeEnv()
     const gate = openStartGate({ ...env.deps, seconds: 30 })
@@ -205,6 +216,17 @@ describe('the wait after sign-in', () => {
     const env = fakeEnv()
     expect(() => openStartGate({ ...env.deps, seconds: 0 })).toThrow(/whole number/)
     expect(() => openStartGate({ ...env.deps, seconds: 1.5 })).toThrow(/whole number/)
+  })
+})
+
+describe("the uninstaller's arguments", () => {
+  it('each is known by its exact name only', () => {
+    expect(asksBeforeUninstall(['Vizor.exe', '--before-uninstall'])).toBe(true)
+    expect(asksToQuit(['Vizor.exe', '--quit'])).toBe(true)
+    for (const argv of [['Vizor.exe'], ['Vizor.exe', '--before-uninstall=1', '--quit-now', 'quit'], LOGIN_ARGV]) {
+      expect(asksBeforeUninstall(argv)).toBe(false)
+      expect(asksToQuit(argv)).toBe(false)
+    }
   })
 })
 

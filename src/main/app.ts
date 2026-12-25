@@ -589,7 +589,7 @@ import { VexLinkService } from './vexbridge/service'
 import { createVexLinkHandlers } from './vexbridge/handlers'
 // bridge: end
 // startopts: begin (start with Windows: open mode, the wait after sign-in, manual starts minimised)
-import { launchedAfterUpdate, launchedAtLogin, showWindowAtStart, startDelayMs, STARTOPTS_FILE, waitLanguage } from '../shared/startopts'
+import { asksBeforeUninstall, asksToQuit, launchedAfterUpdate, launchedAtLogin, showWindowAtStart, startDelayMs, STARTOPTS_FILE, waitLanguage } from '../shared/startopts'
 import { waitBeforeStart } from './startopts/gate'
 import { createStartOptsHandlers } from './startopts/handlers'
 import { loginItemOn, setLoginItem } from './startopts/login-item'
@@ -641,7 +641,7 @@ export async function startApp(): Promise<void> {
       // Hold the old folder's instance lock while it is copied, as the old app and a Vizor that still uses that folder do,
       // so nothing writes to it meanwhile. A second start finds it held and quits, as before the copy existed.
       app.setPath('userData', path.join(appData, LEGACY_APP_ID, 'electron'))
-      if (!app.requestSingleInstanceLock()) {
+      if (!app.requestSingleInstanceLock() || asksToQuit(process.argv)) {
         app.quit()
         return
       }
@@ -658,10 +658,12 @@ export async function startApp(): Promise<void> {
   fs.mkdirSync(dataDir, { recursive: true })
   app.setPath('userData', path.join(dataDir, 'electron'))
   app.setAppUserModelId(APP_MODEL_ID)
-  if (!app.hasSingleInstanceLock() && !app.requestSingleInstanceLock()) { // rename: hasSingleInstanceLock
+  // A running Vizor got the arguments with the refused lock. With the lock, none runs: a start that only asks for the quit ends here.
+  if ((!app.hasSingleInstanceLock() && !app.requestSingleInstanceLock()) || asksToQuit(process.argv)) { // rename: hasSingleInstanceLock
     app.quit()
     return
   }
+  let beforeUninstall = asksBeforeUninstall(process.argv)
   await app.whenReady()
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false))
   session.defaultSession.setPermissionCheckHandler(() => false)
@@ -680,9 +682,14 @@ export async function startApp(): Promise<void> {
       setMainLanguage(waitLanguage(dataJson, languageFromLocales([...app.getPreferredSystemLanguages(), app.getLocale()])))
       return createWaitTray(path.join(app.getAppPath(), 'resources', 'tray.png'), actions)
     },
-    listenSecondInstance: (onAgain) => {
-      app.on('second-instance', onAgain)
-      return () => app.off('second-instance', onAgain)
+    listenSecondInstance: (onAgain, onQuit) => {
+      const onSecond = (_e: Electron.Event, argv: string[]): void => {
+        if (asksToQuit(argv)) return onQuit()
+        beforeUninstall ||= asksBeforeUninstall(argv)
+        onAgain()
+      }
+      app.on('second-instance', onSecond)
+      return () => app.off('second-instance', onSecond)
     },
     setTimer: (fn, ms) => setTimeout(fn, ms),
     clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>)
@@ -881,7 +888,7 @@ export async function startApp(): Promise<void> {
   const startOpts = new StartOptsService(path.join(dataDir, STARTOPTS_FILE))
   if (startOpts.state().loadError) helperLog.error(`start options: ${startOpts.state().loadError ?? ''}`)
   // After an update the window always opens: the person clicked "Restart to install" and waits for it to come back.
-  const openMinimised = !launchedAfterUpdate(process.argv) && (settings.startMinimized || micStartMinimised)
+  const openMinimised = !launchedAfterUpdate(process.argv) && !beforeUninstall && (settings.startMinimized || micStartMinimised)
   const showAtStart = showWindowAtStart({ atLogin, loginWindow: startOpts.state().file.loginWindow, openMinimised, openedDuringWait: startWait === 'open' })
   // startopts: end
   let mainWindow: BrowserWindow | null = createMainWindow({ preload, loc, icon: iconPath, show: showAtStart /* startopts */, background: themeWindowBackground(settings.theme, settings.themeContrast) })
@@ -4394,7 +4401,7 @@ export async function startApp(): Promise<void> {
     'hotkeys:overview': () => hotkeyRegistry.overview(), // hotkeys
     'hotkeys:set': (id, accelerator) => hotkeyRegistry.set(id, accelerator), // hotkeyedit
     'i18n:get': () => mainLanguage(),
-    'app:info': () => ({ appName: APP_NAME, version: app.getVersion(), safeMode, dataDir, isDev: !app.isPackaged, windows: os.release() }),
+    'app:info': () => ({ appName: APP_NAME, version: app.getVersion(), safeMode, dataDir, isDev: !app.isPackaged, windows: os.release(), beforeUninstall }),
     'app:selfUsage': () => selfUsage.read(), // light
     'temptrend:get': () => tempTrend.months(), // temptrend
     // guard: Windows Security's own pages; Vizor changes nothing in Defender. Safe mode opens nothing outside the app window.
@@ -4899,7 +4906,11 @@ export async function startApp(): Promise<void> {
   registerIpc(handlers, { devServerUrl, rendererIndexUrl: pageUrl(loc, 'index') }, () => mainWindow)
 
   // ---- lifecycle -----------------------------------------------------------
-  app.on('second-instance', showMain)
+  app.on('second-instance', (_e, argv) => {
+    if (asksToQuit(argv)) return app.quit()
+    showMain()
+    if (asksBeforeUninstall(argv)) send(mainWindow, 'navigate', { page: 'settings', anchor: 'settings.uninstall' })
+  })
   app.on('window-all-closed', () => {
     // Tray app: keep running until Quit.
   })

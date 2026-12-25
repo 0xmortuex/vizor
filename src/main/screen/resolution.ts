@@ -114,13 +114,18 @@ export class ResolutionService {
     } catch (err) {
       this.d.log(`screen: NVIDIA check failed: ${(err as Error).message}`)
     }
+    const rows = buildRows(this.list(native), modes, current, native)
+    // Before additions were recorded: a size added by hand because Windows did not list it, and listed now.
+    const earlier = nvidia ? rows.filter((r) => r.custom) : []
+    const added = [...(this.store.get().nvidiaAdded ?? []), ...earlier]
     return {
       current,
       native,
-      rows: buildRows(this.list(native), modes, current, native),
+      rows,
       previous: this.store.get().previous,
       customProblem: this.customProblem,
       nvidia,
+      nvidiaAdded: added.filter((s, i) => maxHzAt(modes, s) !== null && added.findIndex((o) => sameSize(o, s)) === i).map((s) => ({ width: s.width, height: s.height })),
       problem: problem ?? this.store.loadError,
       safeMode: this.d.safeMode
     }
@@ -194,6 +199,8 @@ export class ResolutionService {
         cvtRb
       })
     }
+    // A broken screen.json must not fail a resolution that did change.
+    if (this.store.loadError === null) this.store.update((f) => ({ ...f, nvidiaAdded: [...(f.nvidiaAdded ?? []).filter((s) => !sameSize(s, size)), { width: size.width, height: size.height }] }))
     this.d.log(`screen: added NVIDIA custom resolution ${size.width}x${size.height} @ ${hz} Hz (${timing})`)
   }
 

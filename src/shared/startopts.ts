@@ -77,6 +77,21 @@ export function launchedAfterUpdate(argv: readonly string[]): boolean {
   return argv.includes('--updated')
 }
 
+/*
+ * What the uninstaller starts Vizor with (resources/installer.nsh). Any program can send these too, so they only
+ * show a page or quit the normal way; they never undo or change anything.
+ */
+
+/** "Undo them first": open the window on Settings › Data & backup, "Before you uninstall Vizor". */
+export function asksBeforeUninstall(argv: readonly string[]): boolean {
+  return argv.includes('--before-uninstall')
+}
+
+/** A running Vizor quits as from its tray menu; with none running, this start ends at once. */
+export function asksToQuit(argv: readonly string[]): boolean {
+  return argv.includes('--quit')
+}
+
 /** How long to wait before the app's work starts: only a start at sign-in waits. */
 export function startDelayMs(argv: readonly string[], opts: Pick<StartOptsFile, 'delaySec'>): number {
   return launchedAtLogin(argv) ? opts.delaySec * 1000 : 0
