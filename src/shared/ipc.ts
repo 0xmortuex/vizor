@@ -263,6 +263,8 @@ export interface DoctorInvokeMap {
   'doctor:backupCancel': { args: []; result: void }
   /** Ask where to save and write a masked text report; null when cancelled. Never uploaded. */
   'doctor:diagnostics': { args: []; result: DiagnosticsResult | null }
+  /** Show the report saved last in its folder. Raises when none was saved or it is gone. */
+  'doctor:showDiagnostics': { args: []; result: void }
   /** What the FPS capture is doing and why there is no number, with the capture log. Read only. */
   'doctor:fpsDiag': { args: []; result: FpsDiagState }
   /** A 5-second capture of the running game through the admin helper, and what it found. Raises with the reason when it cannot run. */
@@ -282,6 +284,7 @@ export const DOCTOR_INVOKE_CHANNELS = [
   'doctor:report',
   'doctor:backupCancel',
   'doctor:diagnostics',
+  'doctor:showDiagnostics',
   'doctor:fpsDiag',
   'doctor:fpsTest',
   'doctor:health', // health

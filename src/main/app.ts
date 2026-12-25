@@ -2985,6 +2985,10 @@ export async function startApp(): Promise<void> {
     blackboxLines: () => blackBoxDiagnosticsLines(blackbox.facts(), queryEvents(blackbox.dir, { limit: 20, newestFirst: true }).events),
     // blackbox: end
     pickSavePath: saveDialog,
+    showInFolder: (file) => {
+      if (safeMode) throw new Error(t('main.safe.nothingOpened'))
+      shell.showItemInFolder(file)
+    },
     log: (line) => helperLog.info(line),
     // planc: a failed save of the live bar's copy is logged and shown, and does not throw away the finished report
     recordLast: (report) => {
@@ -4390,7 +4394,7 @@ export async function startApp(): Promise<void> {
     'hotkeys:overview': () => hotkeyRegistry.overview(), // hotkeys
     'hotkeys:set': (id, accelerator) => hotkeyRegistry.set(id, accelerator), // hotkeyedit
     'i18n:get': () => mainLanguage(),
-    'app:info': () => ({ appName: APP_NAME, version: app.getVersion(), safeMode, dataDir, isDev: !app.isPackaged }),
+    'app:info': () => ({ appName: APP_NAME, version: app.getVersion(), safeMode, dataDir, isDev: !app.isPackaged, windows: os.release() }),
     'app:selfUsage': () => selfUsage.read(), // light
     'temptrend:get': () => tempTrend.months(), // temptrend
     // guard: Windows Security's own pages; Vizor changes nothing in Defender. Safe mode opens nothing outside the app window.

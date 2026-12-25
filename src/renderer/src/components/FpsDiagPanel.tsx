@@ -4,6 +4,7 @@ import type { FpsDiagState, FpsStage, FpsTestResult } from '../../../shared/fps-
 import { invoke } from '../api'
 import { useI18n } from '../i18n'
 import { useApp } from '../state'
+import { ReportProblem } from './ReportProblem'
 import { AsyncButton, Badge, Card, Notice } from './ui'
 import './fps-diag.css'
 
@@ -52,6 +53,8 @@ export function FpsDiagPanel(): ReactNode {
   const [state, setState] = useState<FpsDiagState | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<FpsTestResult | null>(null)
+  /** Stays true for this visit: the stage changes when the game closes, and the report steps must not vanish then. */
+  const [unreadable, setUnreadable] = useState(false)
   const alive = useRef(true)
 
   useEffect(() => {
@@ -62,6 +65,7 @@ export function FpsDiagPanel(): ReactNode {
           if (!alive.current) return
           setState(s)
           setError(null)
+          if (s.diagnosis.stage === 'no-usable') setUnreadable(true)
         },
         (e: unknown) => {
           if (alive.current) setError(e instanceof Error ? e.message : String(e))
@@ -129,6 +133,7 @@ export function FpsDiagPanel(): ReactNode {
               setResult(null)
               const r = await run(t('overlay.diagPanel.test'), () => invoke('doctor:fpsTest'))
               if (r) setResult(r)
+              if (r?.verdict === 'no-usable') setUnreadable(true)
             }}
           >
             {t('overlay.diagPanel.testButton')}
@@ -136,6 +141,7 @@ export function FpsDiagPanel(): ReactNode {
           {state && !state.test.allowed && state.test.reason && <span className="small muted">{state.test.reason}</span>}
         </div>
         {result && <TestResult r={result} />}
+        {unreadable && <ReportProblem />}
         <details className="fps-diag-log">
           <summary>{t('overlay.diagPanel.log', { count: state?.log.length ?? 0 })}</summary>
           {state && state.log.length > 0 ? <pre className="mono small">{state.log.join('\n')}</pre> : <p className="small muted">{t('overlay.diagPanel.logEmpty')}</p>}

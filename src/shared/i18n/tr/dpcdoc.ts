@@ -37,7 +37,7 @@ export const dpcdoc = {
   'res.ok.stutter': 'En uzun bekletme {time} oldu ({file}); bu takılmaya yol açmak için çok kısa. Oyunlar yine de takılıyorsa başka yere bakın: oyun ayarları, arka plan uygulamaları veya sıcaklıklar.',
   'res.ok.audio': 'En uzun bekletme {time} oldu ({file}); bu cızırtıya yol açmak için çok kısa. Ses yine de cızırdıyorsa kabloyu veya USB bağlantı noktasını, örnekleme hızını ya da ses cihazının kendisini kontrol edin.',
   'res.ok.none': 'Hiçbir DPC veya ISR önemli olacak kadar uzun sürmedi.',
-  'res.empty': 'Kayıtta hiç DPC veya ISR olayı yok, bu yüzden Vizor karar veremiyor. Yeniden test edin; tekrarlarsa Doktor (Hata ayıklama) bölümünde tanılamayı kaydedip gönderin.',
+  'res.empty': 'Kayıtta hiç DPC veya ISR olayı yok, bu yüzden Vizor karar veremiyor. Yeniden test edin; tekrarlarsa aşağıdaki "Sorun bildir" düğmesine basın.',
   'res.lossy': 'Windows kaydın bir kısmını düşürdü ({events} olay, {buffers} arabellek); gerçek sayılar daha yüksek olabilir.',
   'res.fixes': 'Ne yapmalı',
   'res.when': '{time} saatinde {seconds} sn test edildi.',

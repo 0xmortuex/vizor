@@ -5,6 +5,7 @@ import { APP_NAME } from '../../../../shared/app'
 import { useT } from '../../i18n'
 import { useApp } from '../../state'
 import { Card } from '../../components/ui'
+import { ReportProblem } from '../../components/ReportProblem'
 import { SavesCredit } from '../saves/SavesUi' // saves
 
 export function AboutCard(): ReactNode {
@@ -16,6 +17,9 @@ export function AboutCard(): ReactNode {
         <p style={{ margin: 0 }}>
           {APP_NAME} {info.version}
         </p>
+        <div data-search-id="doctor.problem">
+          <ReportProblem row />
+        </div>
         <p className="muted small" style={{ margin: 0 }}>
           {t('pivotlook.about.credit')}
         </p>

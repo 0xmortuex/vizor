@@ -198,6 +198,8 @@ export function SearchBar(): ReactNode {
     const text = query.trim()
     const n = text.split(/\s+/).filter(Boolean).length
     if (n < 2 || text.length > 300) return g
+    // The exact name of a result ("Report a problem") is not a sentence: Enter must open it.
+    if (g.some((x) => x.items.some((r) => r.title.toLowerCase() === text.toLowerCase()))) return g
     const sentence: Row = { id: 'nl:sentence', kind: 'feature', title: t('ui.search.sentence', { text }), where: '', keywords: [], min: 'basic', keepOpen: true, act: () => askNl(text) }
     const features = g.find((x) => x.kind === 'feature')
     const first = n >= 3 || g.length === 0

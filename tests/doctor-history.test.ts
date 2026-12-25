@@ -126,6 +126,7 @@ describe('a Doctor run', () => {
       identity: { userName: 'Fadi', homeDir: 'C:\\Users\\Fadi', computerName: 'FADI-PC' },
       logFiles: [],
       pickSavePath: () => Promise.resolve(null),
+      showInFolder: () => undefined,
       log: () => {},
       recordLast: (r) => s.store.record(r)
     })

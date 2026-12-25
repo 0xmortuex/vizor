@@ -53,11 +53,13 @@ interface Harness {
   svc: DoctorService
   saveTo: { value: string | null }
   logs: string[]
+  shown: string[]
 }
 
 function harness(over: Partial<DoctorServiceDeps> = {}, r: DoctorReaders = readers()): Harness {
   const saveTo = { value: null as string | null }
   const logs: string[] = []
+  const shown: string[] = []
   const svc = new DoctorService({
     safeMode: false,
     dataDir,
@@ -68,10 +70,11 @@ function harness(over: Partial<DoctorServiceDeps> = {}, r: DoctorReaders = reade
     identity: { userName: 'Fadi', homeDir: 'C:\\Users\\Fadi', computerName: 'FADI-PC' },
     logFiles: [path.join(dataDir, 'helper.log'), path.join(dataDir, 'helper.log.1')],
     pickSavePath: () => Promise.resolve(saveTo.value),
+    showInFolder: (file) => shown.push(file),
     log: (l) => logs.push(l),
     ...over
   })
-  return { svc, saveTo, logs }
+  return { svc, saveTo, logs, shown }
 }
 
 describe('run', () => {
@@ -128,11 +131,16 @@ describe('diagnostics', () => {
     expect(text).not.toMatch(/Fadi/)
     expect(text).not.toContain('ab12ab12ab12')
     expect(r?.masked).toContain('your profile folder')
+    h.svc.showDiagnostics()
+    expect(h.shown).toEqual([h.saveTo.value])
+    fs.rmSync(h.saveTo.value)
+    expect(() => h.svc.showDiagnostics()).toThrow('not where it was saved')
   })
 
   it('cancelling the dialog writes nothing; a missing log is reported as empty', async () => {
     const h = harness()
     expect(await h.svc.writeDiagnostics()).toBeNull()
+    expect(() => h.svc.showDiagnostics()).toThrow('not where it was saved')
     h.saveTo.value = path.join(out, 'd.txt')
     await h.svc.writeDiagnostics()
     expect(fs.readFileSync(h.saveTo.value, 'utf8')).toContain('(empty or not written yet)')

@@ -21,6 +21,7 @@ import { culpritSentence, durationText, fixTexts, moduleName, riskText } from '.
 import { errorMessage, invoke } from '../../api'
 import { AsyncButton, Button, Card, Notice, Segmented, Spinner } from '../../components/ui'
 import { HelpLine, SectionHeader, StatusChip } from '../../components/ds' // phealth: HelpLine
+import { ReportProblem } from '../../components/ReportProblem'
 import { Level, useLevel } from '../../levels'
 import { useI18n } from '../../i18n'
 import { useApp } from '../../state'
@@ -125,7 +126,10 @@ function Result({ report, focus, finishedAt }: { report: DpcReport; focus: DpcFo
   return (
     <div className="stack dpcdoc-result" aria-live="polite">
       {report.empty ? (
-        <Notice tone="warn">{t('dpcdoc.res.empty')}</Notice>
+        <>
+          <Notice tone="warn">{t('dpcdoc.res.empty')}</Notice>
+          <ReportProblem />
+        </>
       ) : list.length > 0 ? (
         <>
           <SectionHeader

@@ -198,7 +198,7 @@ export const overlay = {
     'FPS: PresentMon reports {rows} frames for {exe}, but none has a frame time this app can use (NA or zero). The capture log shows the first rows.',
   'diag.rowsFor': 'Rows for {exe}: {rows}',
   'diag.usableZero': 'Rows with a usable frame time: 0',
-  'diag.unreadableTodo': 'Press "Test FPS capture" and send the capture log with the diagnostics report.',
+  'diag.unreadableTodo': 'Press "Test FPS capture". If the frame times stay unreadable, press "Report a problem" below; the report includes the capture log.',
   'diag.usableFrames': 'Usable frames: {frames}',
   'diag.noMatchTodo':
     "If the game's real program is in the list, the library entry names a launcher or a stub that this app could not follow: it follows a program only when the entry itself started it. Edit the game in your library and use the real program's name. If it is not in the list, the game has not started presenting yet.",
@@ -236,7 +236,7 @@ export const overlay = {
   'test.noMatchTodo':
     "If the game's real program is in that list, edit the game in your library and use that program's name: {exe} may be a launcher or a stub that this app could not follow (it follows a program only when {exe} itself started it). If it is not in the list, the game was not presenting during the test.",
   'test.noUsable': 'PresentMon reported {rows} frames for {exe}, but none had a usable frame time.',
-  'test.noUsableTodo': 'Save a diagnostics report and send it with the capture log.',
+  'test.noUsableTodo': 'Press "Report a problem" below; the report includes the capture log.',
   'test.ok': 'FPS capture works: {frames} frames from {exe} in {seconds} s, about {fps} FPS on average.',
   'test.okChild': 'FPS capture works: {frames} frames from {child} (started by {exe}) in {seconds} s, about {fps} FPS on average.',
   'test.okTodo': 'Nothing to do. If the overlay still says it has no FPS, hide and show the overlay to start the live capture again.',
