@@ -31,7 +31,7 @@ export function ReportProblem({ row = false }: { row?: boolean }): ReactNode {
     </AsyncButton>
   )
   const steps = file !== null && (
-    <div className="stack tight" role="group" aria-label={title} tabIndex={-1} ref={focusSteps}>
+    <div className="stack tight" role="group" aria-label={title} tabIndex={-1} ref={focusSteps} style={{ outline: 'none' }}>
       <ol className="small" style={{ margin: 0, paddingLeft: 20 }}>
         <li>
           {t('doctor.problem.saved', { file })}{' '}
