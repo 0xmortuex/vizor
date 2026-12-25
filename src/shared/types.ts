@@ -211,6 +211,8 @@ export interface AppInfo {
   safeMode: boolean
   dataDir: string
   isDev: boolean
+  /** Started by the uninstaller's "Undo them first": the window opens on "Before you uninstall Vizor". */
+  beforeUninstall: boolean
 }
 
 export interface NetworkTargetData {

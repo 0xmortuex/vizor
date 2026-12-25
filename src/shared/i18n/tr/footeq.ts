@@ -35,7 +35,7 @@ export const footeq = {
   connectDone: 'Bağlandı. Ön ayar açık.',
   disconnect: 'Bağlantıyı kes',
   disconnectRun: 'Equalizer APO bağlantısı kesiliyor',
-  disconnectNote: 'Vizor’u kaldırmadan önce Bağlantıyı kes’e tıklayın; böylece satırı config.txt’den çıkar.',
+  disconnectNote: 'Vizor’u kaldırmadan önce bunu ve diğer değişikliklerini tek yerden geri alın: Ayarlar › Veri ve yedek.',
   'lineGone.title': 'Vizor’un satırı artık config.txt’de değil',
   'lineGone.body': 'Bir şey Equalizer APO’nun config.txt dosyasından “Include: vizor.txt” satırını kaldırdı, bu yüzden ön ayar duyulmuyor. Geri eklemek için yeniden bağlanın.',
   configProblem: 'config.txt okunamadı: {error}',

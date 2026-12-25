@@ -24,6 +24,7 @@ import { LookViews } from './LookCard'
 import { UpdatesCard } from './updates/UpdatesCard' // whatsnew
 import { OldAppCard } from './oldapp/OldAppCard' // oldapp
 import { BackupCard } from './backup/BackupCard' // backup
+import { UninstallCard } from './uninstall/UninstallCard' // uninstall
 import { NotificationsCard } from './NotificationsCard' // notifprefs
 import { NeverTouchCard } from './NeverTouchCard' // nevertouch
 import { StartupCard } from './startopts/StartupCard' // startopts
@@ -301,7 +302,7 @@ function AdvancedView(): ReactNode {
   )
 }
 
-/** layout: Settings › Data & backup: the backup file, and (Advanced) the change history and the black box. */
+/** layout: Settings › Data & backup: the backup file, (Advanced) the change history and the black box, and what to undo before an uninstall. */
 function DataView(): ReactNode {
   const { go } = useApp()
   const { t } = useI18n()
@@ -329,6 +330,7 @@ function DataView(): ReactNode {
         {/* restore: end */}
         <BlackBoxSettingsCard /> {/* blackbox */}
       </Section>
+      <UninstallCard /> {/* uninstall */}
     </>
   )
 }

@@ -104,6 +104,16 @@ describe('applying a resolution', () => {
     svc.apply({ width: 1720, height: 1080 })
     expect(backend.calls).toEqual(['custom 1720x1080@144', 'set 1720x1080@144 stretch'])
   })
+  it('remembers what it added to the NVIDIA driver, also after a restart, and not what Windows had', () => {
+    const { svc, backend, dir } = make()
+    svc.apply({ width: 1440, height: 1080 })
+    expect(svc.state().nvidiaAdded).toEqual([])
+    svc.apply({ width: 1720, height: 1080 })
+    expect(svc.state().nvidiaAdded).toEqual([{ width: 1720, height: 1080 }])
+    expect(make(backend, dir).svc.state().nvidiaAdded).toEqual([{ width: 1720, height: 1080 }])
+    // Removed in NVIDIA Control Panel: Windows no longer lists it.
+    expect(make(new MemoryResolutionBackend(), dir).svc.state().nvidiaAdded).toEqual([])
+  })
   it('without NVIDIA, a size Windows does not list is refused before anything changes', () => {
     const backend = new MemoryResolutionBackend()
     backend.nvidia = false

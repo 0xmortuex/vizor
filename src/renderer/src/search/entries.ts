@@ -15,6 +15,7 @@ import './entries-netbasic' // netbasic
 import './entries-driver' // driver
 import './entries-f-profiles' // profiles: game profiles on the Games page
 import './entries-g-oldapp' // oldapp
+import './entries-uninstall' // uninstall: Before you uninstall Vizor
 import './entries-xhairbasic' // xhairbasic
 import './entries-hotkeys' // hotkeys
 import './entries-optimize' // optimize: "Optimize my PC" on the Dashboard

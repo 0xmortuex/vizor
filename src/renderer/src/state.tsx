@@ -101,15 +101,26 @@ export function AppProvider({ children }: { children: (ready: boolean) => ReactN
     return () => offs.forEach((off) => off())
   }, [])
   // uxfix: a notification about one element also scrolls to it and highlights it, like the header search
+  const reveal = useCallback(
+    (p: string, anchor: string) => revealAnchor(anchor, t('ui.notice.anchorMissing', { page: t(`shell.nav.${(resolveAudioPage(p)?.page ?? p) as NavPageId}`) })).catch((err: unknown) => pushToast('error', errorMessage(err))),
+    [t, pushToast]
+  )
   useEffect(
     () =>
       on('navigate', (n) => {
         open(n.page, n.gameId)
         if (n.sessionId) requestSessionFocus({ sessionId: n.sessionId, incidentId: null, section: null }) // crash: a crash notification opens its session
-        if (n.anchor) revealAnchor(n.anchor, t('ui.notice.anchorMissing', { page: t(`shell.nav.${(resolveAudioPage(n.page)?.page ?? n.page) as NavPageId}`) })).catch((err: unknown) => pushToast('error', errorMessage(err)))
+        if (n.anchor) void reveal(n.page, n.anchor)
       }),
-    [open, t, pushToast]
+    [open, reveal]
   )
+  // uninstall: a Vizor the uninstaller started. Asked for with the first state, because a 'navigate' sent at start would come before this page listens.
+  const beforeUninstall = info?.beforeUninstall === true
+  useEffect(() => {
+    if (!beforeUninstall) return
+    open('settings')
+    void reveal('settings', 'settings.uninstall')
+  }, [beforeUninstall]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (data) applyAppearance(document.documentElement, data.settings, lang)

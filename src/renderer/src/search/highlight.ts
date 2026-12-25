@@ -11,13 +11,21 @@ function find(anchor: string): HTMLElement | null {
 }
 
 function show(el: HTMLElement): void {
+  // Cards above it may still be loading and push it away when they grow: follow it until the highlight ends or the user scrolls.
+  const follow = new ResizeObserver(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+  const stop = (): void => follow.disconnect()
+  for (const e of ['wheel', 'pointerdown', 'keydown'] as const) window.addEventListener(e, stop, { once: true, passive: true })
   // A setting can live inside a folded explanation or per-game section.
   for (let parent: HTMLElement | null = el; parent; parent = parent.parentElement) {
     if (parent instanceof HTMLDetailsElement) parent.open = true
+    follow.observe(parent)
   }
   el.scrollIntoView({ block: 'center', behavior: 'smooth' })
   el.setAttribute('data-search-hit', 'true')
-  setTimeout(() => el.removeAttribute('data-search-hit'), HIGHLIGHT_MS)
+  setTimeout(() => {
+    stop()
+    el.removeAttribute('data-search-hit')
+  }, HIGHLIGHT_MS)
   // focus the control itself (keyboard users continue from it), or the element when it has none
   const control = el.querySelector<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])')
   if (control) control.focus({ preventScroll: true })
