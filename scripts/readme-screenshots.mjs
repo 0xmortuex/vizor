@@ -63,6 +63,13 @@ try {
   await win.waitForSelector('.doctor-summary', { timeout: 60000 })
   await pause(1500)
   await shot('doctor-basic-warm-stone')
+  // the stutter finder's result, from the safe-mode recorder's sample data (src/main/dpcdoc/fixture.ts); the README says it is an example
+  await win.locator('.subnav-item[data-view="stutter"]').first().click()
+  await win.locator('[data-search-id="dpcdoc.stutter"]').getByRole('button', { name: 'Start the test', exact: true }).click()
+  await win.waitForSelector('.dpcdoc-result', { timeout: 90000 }) // Basic records for 60 seconds
+  await pause()
+  await win.locator('[data-search-id="dpcdoc.stutter"]').screenshot({ path: path.join(outDir, 'stutter-result-warm-stone.png'), animations: 'disabled' })
+  console.log('saved', 'stutter-result-warm-stone')
   await open('dashboard')
   await shot('dashboard-basic-warm-stone')
   await open('games')

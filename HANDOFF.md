@@ -301,7 +301,7 @@ Traps in the code:
 - Only the main window may call IPC; other windows must be sent their data.
 - The helper's safe-mode status text is set once; switching language mid-run leaves it in the old language.
 - After the data-folder move, a helper task registered earlier still points at the old folder until
-  Settings › Admin helper › Set up admin helper is run once (README, "Upgrading from Game Control Center").
+  Settings › Admin helper › Set up admin helper is run once (docs/UPGRADING.md).
 - Engine staging fails on purpose when an engine exe does not match its pinned SHA-256
   (`KNOWN_ENGINE_SHA256` in `src/main/mic/discovery.ts`).
 
