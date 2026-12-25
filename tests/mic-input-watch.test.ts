@@ -149,7 +149,7 @@ describe('a microphone that stops delivering sound while running', () => {
     expect(new Set(meters.slice(before).map((m) => m.mic_db)).size).toBeGreaterThan(3) // live, not frozen
   })
 
-  it('a dead input (digital silence): restarted after 10 s, again 30 s later, then every 60 s, with a note', async () => {
+  it('a dead input (digital silence): restarted after 10 s, then at growing gaps up to 5 minutes, at once when an audio device was removed, with a note', async () => {
     const { s, logs, meters, clock } = service(['--input-silent'])
     await s.start()
     await rearmed(s, meters)
@@ -169,7 +169,18 @@ describe('a microphone that stops delivering sound while running', () => {
     expect(attempts(logs)).toBe(1)
     clock.now += 30_000 // 60 s after the second
     await waitFor(() => attempts(logs) === 2, 5000, 'the third restart')
-    expect(logs.some((l) => l.includes('restart 3, again in 60 s'))).toBe(true)
+    expect(logs.some((l) => l.includes('restart 3, again in 120 s'))).toBe(true)
+    await rearmed(s, meters)
+    clock.now += 120_000
+    await waitFor(() => attempts(logs) === 3, 5000, 'the fourth restart')
+    expect(logs.some((l) => l.includes('restart 4, again in 300 s'))).toBe(true)
+    await rearmed(s, meters)
+    clock.now += 60_000 // well inside the 5 minutes
+    await rearmed(s, meters)
+    expect(attempts(logs)).toBe(3)
+    s.audioDeviceRemoved()
+    await waitFor(() => attempts(logs) === 4, 5000, 'the restart after the device was removed')
+    expect(logs.some((l) => l.includes('restart 5, again in 60 s'))).toBe(true)
     await waitFor(() => s.snapshot().status.running, 5000, 'the microphone to run again') // the log line comes before the restart
   })
 

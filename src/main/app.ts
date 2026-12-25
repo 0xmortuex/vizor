@@ -2630,7 +2630,8 @@ export async function startApp(): Promise<void> {
       : realUsbPowerBackend((instanceId, allowPowerOff) => helper.request({ type: 'usbpower.set', instanceId, allowPowerOff }, 60_000)),
     recorder: journal,
     newId: () => `dw-${Date.now().toString(36)}-${(devwatchSeq++).toString(36)}`,
-    log: (line) => helperLog.info(line)
+    log: (line) => helperLog.info(line),
+    audioRemoved: () => mic.audioDeviceRemoved()
   })
   devWatch.start()
   // devwatch: end

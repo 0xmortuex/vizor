@@ -171,7 +171,7 @@ describe('the microphone engine', () => {
     expect(silent?.detail).toMatch(/input level stuck at -120 dB after 1 restart/)
     await new Promise((r) => setTimeout(r, 300)) // the second restart finishes and its watch starts
     clock.now += 60_000
-    await waitFor(() => logs.some((l) => l.includes('restart 3, again in 60 s')), 5000, 'the third restart')
+    await waitFor(() => logs.some((l) => l.includes('restart 3, again in 120 s')), 5000, 'the third restart')
     expect(troubles.filter((x) => x?.kind === 'silent')).toHaveLength(1)
   })
 })
