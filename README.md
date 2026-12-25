@@ -1,10 +1,31 @@
 # Vizor
 
-Game boost, screen controls, audio tools, network checks and PC health for Windows 11.
+**English** · [Türkçe](README.tr.md)
 
-Vizor puts the common controls first. **Basic** keeps each page focused; **Advanced** adds tuning; **Debug** adds logs and raw diagnostic data. Rare options sit under **More options** at the end of a section. The interface is available in English and Turkish.
+## Game stuttering? Vizor helps find the cause
 
-![Vizor with the Warm Stone theme](docs/screenshots/dashboard-basic-warm-stone.png)
+Open **Doctor › Stutter & drivers**, press **Start the test** and keep playing, ideally where the game stutters. For 60 seconds (or 30, in Advanced) Vizor records how long each driver blocks your processor. Then it names the drivers that blocked it long enough to cause stutter and lists what to try. If no driver is to blame, it says that too, so you can look elsewhere.
+
+![Stutter test result in Vizor: a Wi-Fi driver and a graphics driver are named, each with steps to try](docs/screenshots/stutter-result-warm-stone.png)
+
+*Example result with sample data, not a measurement of a real PC.*
+
+**[Download Vizor for Windows 11](https://github.com/0xmortuex/vizor/releases/latest)**. The installer is not signed yet, so Windows will warn you; see [Get started](#get-started).
+
+Vizor also:
+
+- checks the PC for other causes of trouble, such as failing drives, low disk space and graphics driver crashes;
+- closes or pauses the background apps you choose while you play, with a preview of the changes;
+- shows FPS, ping, load and temperatures over the game, and can draw a crosshair;
+- names the driver behind crackling sound, cleans up microphone noise, and has a soundboard and a voice changer;
+- checks step by step why a game, Discord or Roblox does not connect, and offers a fix;
+- in Turkey, can get Roblox and Discord through some provider blocks with Zapret, a separate download. It does not work on every connection, and some antivirus programs block Zapret. If yours does, leave your protection on; the rest of Vizor works without it.
+
+**Free and open source** under [GPL-3.0](LICENSE), with no account and no telemetry. The microphone, picture filter and voice engines in the installer are separate programs whose source is not public. Vizor goes online to check for updates (you can turn this off), to look up the newest NVIDIA driver and for network checks and downloads.
+
+**Anti-cheat:** Vizor injects nothing into games and does not read their memory. The overlay and crosshair are separate windows, a boost can change a game's Windows priority, and the Full NVIDIA picture filter captures the screen. Nobody can promise that every anti-cheat accepts this, so check your game's rules.
+
+Vizor does not promise more FPS. The stutter test and some other features need the admin helper, which you set up once with one Windows prompt.
 
 ## Get started
 
@@ -28,15 +49,7 @@ Optional requirements depend on the features you use:
 | LibreHardwareMonitor | Additional hardware readings, including temperatures Windows does not expose directly. |
 | Ollama | Optional local explanations and storage chat. |
 
-### Upgrading from Game Control Center
-
-The application, package, Windows identity and helper task are now **Vizor**, `vizor`, `com.fadiraad.vizor` and **Vizor Helper**.
-
-Vizor keeps its data in `%APPDATA%\vizor`. On the first start of 2.4.37 or later, when `%APPDATA%\vizor` has no `data.json` and `%APPDATA%\game-control-center` has one, Vizor copies the old folder into `%APPDATA%\vizor` (Electron's cache folder `electron`, the `helper.log` files and the one-time `helper-session.json` are left out), compares every copied file byte for byte with its original and only then starts using the new folder. The old folder is never moved or deleted; Vizor only adds `moved-to-vizor.json` to it, so the copy is made once. If any step fails, nothing is deleted, Vizor keeps using the old folder for that start, logs the reason, shows it in the notification centre and on the Doctor page (Saved data › Data folder), and tries again at the next start. `VIZOR_DATA_DIR` takes precedence over all of this.
-
-An admin helper task registered before the copy still passes the old folder to the helper. Vizor reads the task's `--data-dir` and, when it differs, shows the reason on the helper card; run **Settings › Admin helper › Set up admin helper** once (one Windows prompt) to register it for the new folder. Vizor never re-registers it on its own. A bypass sign-in task registered earlier keeps reading its profiles from the old folder until autostart is turned off and on again; the Bypass page says so. Older backup files (`.gcc-backup.json`), crosshair files (`gcc-crosshair`), run cards (`gcc-runcard`) and `GCC-` share codes remain readable.
-
-Warm Stone is the default for new profiles. Existing profiles retain their saved appearance; select **Warm Stone** in **Settings › Appearance › Theme** to use it.
+Upgrading from Game Control Center, the older name of this app? Read [docs/UPGRADING.md](docs/UPGRADING.md).
 
 ## Navigation and search
 
@@ -63,6 +76,8 @@ Press **Ctrl+K** to search pages, settings, features and your games. A setting r
 ## Play and performance
 
 **Dashboard** shows how ready the PC is as a ring, with the fixes below it, and your games as short rows. Advanced adds connection graphs, recent sessions and additional status cards.
+
+![Vizor with the Warm Stone theme](docs/screenshots/dashboard-basic-warm-stone.png)
 
 **Games** lists games as rows with Play, Boost and Open. Boost applies the chosen Safe, Competitive or custom tweak selection immediately while the game runs; otherwise the button explains why it is disabled. **Open** shows the game's own page (Games › the game) with Play and Boost at the top, the boost presets as cards, bypass and overlay choices, and a per-game profile with a preview of stretched resolutions. Automatic boosting and individual tweak switches are under the profile's More options; crosshair and anti-cheat choices are further down the page. Bypass, overlay and crosshair selections take effect at the next game start. **Library** detects installed games and presents available presets, their evidence and their limitations. A game without a matching preset can still have a basic profile.
 
