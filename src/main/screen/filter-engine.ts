@@ -11,7 +11,7 @@ import path from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
 import type { Readable, Writable } from 'node:stream'
 import type { Affine, FilterEngineLocation, FilterEngineSource, FilterMode, FilterParams, FilterPreview } from '../../shared/screen-color'
-import { engineTempEnv } from '../engine-temp'
+import { engineEnv } from '../engine-temp'
 import { ENGINE_STARTUP_MS } from '../mic/engine-manager'
 import { t } from '../i18n'
 
@@ -383,6 +383,6 @@ function taskkillTree(pid: number): void {
 }
 
 function defaultSpawn(command: string): FilterEngineChild {
-  const child: ChildProcess = nodeSpawn(command, [], { shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, ...engineTempEnv() } })
+  const child: ChildProcess = nodeSpawn(command, [], { shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, ...engineEnv() } })
   return child as unknown as FilterEngineChild
 }

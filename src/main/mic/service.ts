@@ -93,8 +93,11 @@ export class MicDeviceMissingError extends Error {
 /** PortAudio's "Illegal combination of I/O devices": a stale device list after Windows re-created a device (or two audio systems). */
 const PA_ILLEGAL_COMBINATION = /PaErrorCode -9993|Illegal combination of I\/O devices/i
 
-/** How long after a no-input restart the next one may come while the input stays dead: 30 s, then every 60 s. */
-export const NO_INPUT_RETRY_MS = [30_000, 60_000] as const
+/**
+ * How long after a no-input restart the next one may come while the input stays dead; the last one repeats. Long in the
+ * end: a headset that is switched off can stay silent for hours, and its open stream carried sound again by itself (2026-12-23).
+ */
+export const NO_INPUT_RETRY_MS = [30_000, 60_000, 120_000, 300_000] as const
 
 export class MicService {
   readonly store: MicStore
@@ -122,7 +125,9 @@ export class MicService {
   /** The input has been dead since the last restart (or the start); cleared by real sound. */
   private noInputSilent = false
   private noInputAttempts = 0
-  private nextNoInputRestartAt = 0
+  /** Where the wait for the next restart is in NO_INPUT_RETRY_MS. */
+  private noInputStep = 0
+  private lastNoInputRestartAt = 0
   private noInputRestarting = false
   /** Something the app did by itself that the page should say (not an error). Cleared by Stop. */
   private notice: { kind: 'restarted' | 'stillSilent'; text: string } | null = null
@@ -647,8 +652,8 @@ export class MicService {
 
   /**
    * The no-input check, fed with every meters update. A stream whose input has not changed for
-   * noInputMs is restarted with a fresh device list. While it stays dead it is restarted again, 30 s
-   * after the first restart and then every 60 s, until real sound comes through: a headset that
+   * noInputMs is restarted with a fresh device list. While it stays dead it is restarted again, at
+   * growing gaps (NO_INPUT_RETRY_MS), until real sound comes through: a headset that
    * sends nothing right after a start often works when the stream is opened again later (the user's
    * own Stop/Start fixed it where the single early restart did not). A restart only happens while no
    * sound comes in, so it never cuts off speech.
@@ -681,20 +686,29 @@ export class MicService {
     }
     if (r.flat) this.noInputSilent = true
     if (!this.noInputSilent) return
-    if (this.noInputAttempts > 0 && now < this.nextNoInputRestartAt) return
+    if (this.noInputAttempts > 0 && now < this.lastNoInputRestartAt + this.noInputGapMs()) return
     if (this.inputWatch.stillFor(now) < flatMs) return // only after a full window without any change: never while sound comes in
     const device = this.store.get().settings.input_name ?? '?'
     void this.restartForNoInput(device, flatMs, this.inputWatch.level, now)
+  }
+
+  private noInputGapMs(): number {
+    return NO_INPUT_RETRY_MS[Math.min(this.noInputStep, NO_INPUT_RETRY_MS.length - 1)] ?? 300_000
+  }
+
+  /** Windows lost an audio device and may have re-created it: a silent microphone is tried again now, not at the end of a long gap. */
+  audioDeviceRemoved(): void {
+    this.noInputStep = 0
   }
 
   /** Stop, let the engine re-scan the devices (it cannot while a stream is open), start again. */
   private async restartForNoInput(device: string, flatMs: number, level: number | null, now: number): Promise<void> {
     this.noInputAttempts += 1
     const attempt = this.noInputAttempts
-    const nextMs = NO_INPUT_RETRY_MS[Math.min(attempt - 1, NO_INPUT_RETRY_MS.length - 1)] ?? 60_000
-    this.nextNoInputRestartAt = now + nextMs
+    this.noInputStep = attempt === 1 ? 0 : this.noInputStep + 1
+    this.lastNoInputRestartAt = now
     const seconds = String(Math.round(flatMs / 1000))
-    const next = String(Math.round(nextMs / 1000))
+    const next = String(Math.round(this.noInputGapMs() / 1000))
     if (attempt === 1) {
       this.deps.log(
         `mic: no sound from ${device} for ${seconds} s while running (input level stuck at ${String(level)} dB); ` +

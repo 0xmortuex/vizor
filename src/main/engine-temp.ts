@@ -8,10 +8,14 @@ import path from 'node:path'
  */
 export const ENGINE_TEMP_DIR = path.join(os.tmpdir(), 'Vizor-engines')
 
-/** The variables that make an engine unpack into `dir`. Creates it: an engine fails on a missing temp folder. */
-export function engineTempEnv(dir: string = ENGINE_TEMP_DIR): NodeJS.ProcessEnv {
+/**
+ * The variables every engine starts with. TEMP and TMP make it unpack into `dir`, which is created: an engine fails
+ * on a missing temp folder. numpy and scipy each load an OpenBLAS that reserves memory for every processor core
+ * (782 MB in the microphone engine on 12 cores, 75 MB with one thread), and one thread is as fast for what they do.
+ */
+export function engineEnv(dir: string = ENGINE_TEMP_DIR): NodeJS.ProcessEnv {
   fs.mkdirSync(dir, { recursive: true })
-  return { TEMP: dir, TMP: dir }
+  return { TEMP: dir, TMP: dir, OPENBLAS_NUM_THREADS: '1' }
 }
 
 /** Removes what earlier engines left. Call it before the first engine starts: the list is read at once. */

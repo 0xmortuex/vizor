@@ -58,6 +58,8 @@ export interface DevWatchDeps {
   recorder: ChangeRecorder
   newId: () => string
   log: (line: string) => void
+  /** New disconnects of an audio device were read from the log. */
+  audioRemoved?: () => void
 }
 
 const msg = (err: unknown): string => (err instanceof Error ? err.message : String(err))
@@ -124,7 +126,10 @@ export class DevWatchService {
     const classify = usbNew ? classifierFrom(await this.d.media()) : () => ({ audio: false, name: null })
     const { file: next, counted } = applyRemovals(file, removals, classify, now)
     if (JSON.stringify(next) !== JSON.stringify(file)) this.store.update(() => next)
-    if (counted > 0) this.d.log(`devwatch: ${counted} new audio device disconnect(s) counted`)
+    if (counted > 0) {
+      this.d.log(`devwatch: ${counted} new audio device disconnect(s) counted`)
+      this.d.audioRemoved?.()
+    }
   }
 
   // ---- what the page gets ------------------------------------------------------------------------------

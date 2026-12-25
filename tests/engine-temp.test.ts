@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { cleanEngineTemp, engineTempEnv } from '../src/main/engine-temp'
+import { cleanEngineTemp, engineEnv } from '../src/main/engine-temp'
 
 describe('engine temp folder', () => {
   let dir: string
@@ -12,8 +12,8 @@ describe('engine temp folder', () => {
   })
   afterEach(() => fs.rmSync(path.dirname(dir), { recursive: true, force: true }))
 
-  it('creates the folder and points both variables at it', () => {
-    expect(engineTempEnv(dir)).toEqual({ TEMP: dir, TMP: dir })
+  it('creates the folder, points both variables at it and keeps OpenBLAS to one thread', () => {
+    expect(engineEnv(dir)).toEqual({ TEMP: dir, TMP: dir, OPENBLAS_NUM_THREADS: '1' })
     expect(fs.existsSync(dir)).toBe(true)
   })
 

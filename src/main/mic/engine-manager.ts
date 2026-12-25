@@ -14,7 +14,7 @@ import { StringDecoder } from 'node:string_decoder'
 import type { Readable, Writable } from 'node:stream'
 import { MIC_PROTOCOL, type MicDevices, type MicEnginePhase, type MicMeters, type MicSettings } from '../../shared/mic'
 import { assertSendableSettings, maskSecrets, parseEngineLine, type EngineClamp, type EngineCommand, type EngineEvent } from './protocol'
-import { engineTempEnv } from '../engine-temp'
+import { engineEnv } from '../engine-temp'
 import { t } from '../i18n'
 
 /** What the manager needs from a child process (a ChildProcess satisfies it). */
@@ -729,7 +729,7 @@ export function defaultSpawn(spec: LaunchSpec): EngineChild {
     shell: false,
     windowsHide: true,
     stdio: ['pipe', 'pipe', 'pipe'],
-    env: { ...(spec.env ?? process.env), ...engineTempEnv() }
+    env: { ...(spec.env ?? process.env), ...engineEnv() }
   })
   return child as unknown as EngineChild
 }

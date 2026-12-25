@@ -7,7 +7,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   applyRemovals,
   buildRows,
@@ -278,6 +278,7 @@ function setup(opts: { failSet?: (id: string) => boolean; nodes?: { instanceId: 
   )
   let removals: PnpRemoval[] = [removal(localAt(0, 9), 10), removal(localAt(0, 10), 11), removal(localAt(0, 11), 12)]
   const logs: string[] = []
+  const audioRemoved = vi.fn()
   let id = 0
   const svc = new DevWatchService({
     filePath: path.join(dir, 'devwatch.json'),
@@ -288,16 +289,17 @@ function setup(opts: { failSet?: (id: string) => boolean; nodes?: { instanceId: 
     power,
     recorder: journal,
     newId: () => `dw-${id++}`,
-    log: (l) => logs.push(l)
+    log: (l) => logs.push(l),
+    audioRemoved
   })
   const restore = new RestoreService({ journal, now: () => NOW, safeMode: false, log: () => undefined })
   restore.register(svc.owner())
-  return { dir, svc, power, journal, restore, logs, problems, setRemovals: (r: PnpRemoval[]) => (removals = r) }
+  return { dir, svc, power, journal, restore, logs, problems, audioRemoved, setRemovals: (r: PnpRemoval[]) => (removals = r) }
 }
 
 describe('the device watcher service', () => {
   it('counts from the log and raises a notice past the threshold; Doctor warns', async () => {
-    const { svc } = setup()
+    const { svc, audioRemoved } = setup()
     expect(svc.doctorCheck().status).toBe('pass')
     await svc.poll()
     const s = svc.snapshot()
@@ -308,6 +310,7 @@ describe('the device watcher service', () => {
     // A second read of the same log counts nothing again.
     await svc.poll()
     expect(svc.snapshot().alerts[0]?.today).toBe(3)
+    expect(audioRemoved).toHaveBeenCalledTimes(1)
   })
 
   it('keeps a log read failure visible instead of hiding it', async () => {
