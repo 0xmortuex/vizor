@@ -39,14 +39,18 @@ function wordRegex(word: string): RegExp {
   return new RegExp(`(?<![A-Za-z0-9])${escapeRe(word)}(?![A-Za-z0-9])`, 'gi')
 }
 
-/** A path on a drive; the last part may hold spaces only when it ends the line. */
-const DRIVE_PATH = /\b[A-Za-z]:(?:[\\/][^\\/:*?"<>|\r\n]*(?=[\\/]))*[\\/](?:[^\\/:*?"<>|\r\n.]*(?=[\r\n]|$)|[^\\/:*?"<>|\s]*)/g
+/** A path in quotes: its last part may hold spaces. A single quote ends it only when no letter follows ("Anna's"). */
+const QUOTED_PATH = /(?<=")[A-Za-z]:[\\/][^"\r\n]*(?=")|(?<=')[A-Za-z]:[\\/][^"\r\n]{0,1000}?(?='(?![\p{L}\d]))/gu
+/** A path on a drive; the last part may hold spaces only when the line, a " (" or a " name=" ends it. */
+const DRIVE_PATH = /\b[A-Za-z]:(?:[\\/][^\\/:*?"<>|\r\n]*(?=[\\/]))*[\\/](?:[^\\/:*?"<>|\r\n.]*(?=[\r\n]|$| \(| [\w-]+=)|[^\\/:*?"<>|\s]*)/g
 /** First folders that say nothing about the person ("Users" is handled by the profile rules). */
 const PLAIN_ROOTS = new Set(['', 'windows', 'program files', 'program files (x86)', 'programdata', 'users', 'steamlibrary', 'xboxgames'])
 const NETWORK_SHARE = /(?<![^\s"'(=[])\\{2,4}(?![.?]\\)[^\s\\"'<>|]+(?:\\+[^\\"<>|\r\n]*(?=\\))*(?:\\+[^\s\\"'<>|]*)?/g
-/** "Headset (Anna's AirPods)", "Anna'nın iPhone'u", "Anna adlı kullanıcının iPhone'u": phones and earbuds carry their owner's name. */
+/** "Headset (Anna's AirPo": Windows cuts some device names at 31 characters, so in brackets the owner alone is enough. */
+const BRACKET_OWNER = /(?<=\()(?!Vizor|Windows)[^()"\r\n]{1,60}?(?=['’](?:s|n?[iıuü]n)(?![\p{L}\d])|\s+adlı\s)/giu
+/** "Anna's AirPods", "Anna'nın iPhone'u", "Anna adlı kullanıcının iPhone'u": phones and earbuds carry their owner's name. */
 const DEVICE_OWNER =
-  /(?:(?<=[("])[^()"\r\n]{1,60}?|[\p{L}\d._-]+)(?=['’](?:s|n?[iıuü]n)?\s+(?:airpods|beats|iphone|ipad|galaxy|buds|pixel|headset|headphones|earbuds|earphones|speaker|phone|kulakl[ıi]|hoparl|telefon)|\s+adlı kullanıcının\s)/giu
+  /(?:(?<=[("])[^()"\r\n]{1,60}?|(?<![\p{L}\d._-])[\p{L}\d._-]+)(?=['’](?:s|n?[iıuü]n)?\s+(?:airpods|beats|iphone|ipad|galaxy|buds|pixel|headset|headphones|earbuds|earphones|speaker|phone|kulakl[ıi]|hoparl|telefon)|\s+adlı kullanıcının\s)/giu
 /** A Bluetooth address inside a device ID, and a USB device's serial number (IDs that Windows makes up itself have an "&"). */
 const BLUETOOTH_ID = /(?<=DEV_|&)[0-9A-F]{12}(?![0-9A-Z])/gi
 const USB_SERIAL = /(\bUSB\\+VID_[0-9A-F]{4}&PID_[0-9A-F]{4}\\+)(?![^\s;:,)"'\\]*&)[^\s;:,)"'\\]+/gi
@@ -70,9 +74,11 @@ export function createRedactor(opts: RedactOptions): Redactor {
   const userRe = user.length >= 3 ? wordRegex(user) : null
   const computer = opts.computerName?.trim() ?? ''
   const pcRe = computer.length >= 3 ? wordRegex(computer) : null
-  // A profile name may hold spaces ("C:\Users\Some One\x") when a separator ends it.
-  const otherProfile = new RegExp(`(\\bUsers${SEP})([^\\\\/"<>|:*?\\r\\n]+(?=[\\\\/])|[^\\\\/\\s"'<>|:*?]+)`, 'gi')
+  // A profile name may hold spaces ("C:\Users\Some One\x") when a separator or a quote ends it.
+  const otherProfile = new RegExp(`(\\bUsers${SEP})([^\\\\/"<>|:*?\\r\\n]+(?=[\\\\/"]|'(?![A-Za-z0-9]))|[^\\\\/\\s"'<>|:*?]+)`, 'gi')
 
+  // Each pattern that starts with a run of characters is anchored to the start of that run: without it a long unbroken
+  // token takes quadratic time and freezes the main process.
   const fn = (input: string): string => {
     let text = input
     const mark = (kind: string, re: RegExp, replace: Replacer): void => {
@@ -84,8 +90,10 @@ export function createRedactor(opts: RedactOptions): Redactor {
     }
     if (opts.forPublic) {
       // First: a "<user>" inside a path or a device name would end the match too early.
+      mark(t('doctor.redact.folders'), QUOTED_PATH, maskFolders)
       mark(t('doctor.redact.folders'), DRIVE_PATH, maskFolders)
       mark(t('doctor.redact.folders'), NETWORK_SHARE, () => '<network share>')
+      mark(t('doctor.redact.owner'), BRACKET_OWNER, () => '<name>')
       mark(t('doctor.redact.owner'), DEVICE_OWNER, () => '<name>')
       const addresses = t('doctor.redact.addresses')
       mark(addresses, BLUETOOTH_ID, () => '<address>')
@@ -97,13 +105,13 @@ export function createRedactor(opts: RedactOptions): Redactor {
     }
     if (home) mark(t('doctor.redact.home'), home, () => '%USERPROFILE%')
     mark(t('doctor.redact.otherProfiles'), otherProfile, (m, prefix, name) => (SHARED_PROFILES.has(name.toLowerCase()) || name.startsWith('<') ? m : `${prefix}<user>`))
-    mark(t('doctor.redact.email'), /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, () => '<email>')
+    mark(t('doctor.redact.email'), /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, () => '<email>')
     // The computer name before the user name: "FADI-PC" must not become "<user>-PC".
     if (pcRe) mark(t('doctor.redact.computer'), pcRe, () => '<pc>')
     if (userRe) mark(t('doctor.redact.user'), userRe, () => '<user>')
     mark(t('doctor.redact.bearer'), /\b(Bearer)\s+[A-Za-z0-9._~+/=-]+/gi, (_m, scheme) => `${scheme} <secret>`)
     text = text.replace(
-      /([\w-]*(?:password|passwd|pwd|secret|token|apikey|api_key|api-key))(["']?\s*[:=]\s*["']?)([^\s"',;}&<]+)/gi,
+      /(?<![\w-])([\w-]*(?:password|passwd|pwd|secret|token|apikey|api_key|api-key))(["']?\s*[:=]\s*["']?)([^\s"',;}&<]+)/gi,
       (_m: string, key: string, sep: string) => {
         used.add(t('doctor.redact.secrets'))
         return `${key}${sep}<secret>`

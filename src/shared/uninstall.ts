@@ -1,10 +1,11 @@
 /**
  * "Before you uninstall Vizor" (Settings › Data & backup): what Vizor changed on this PC and is still on, and
- * what happened when it was undone. The change journal (restore.ts) plus three things it does not cover and that
- * outlive Vizor: its lines in Equalizer APO, the bypass sign-in task and NVIDIA custom resolutions.
+ * what happened when it was undone. The change journal (restore.ts) plus four things it does not cover and that
+ * outlive Vizor: its lines in Equalizer APO, the bypass sign-in task, its file in CS2's folder and NVIDIA custom resolutions.
  *
  * Nothing here undoes anything: every undo is the feature's own function, given in `UndoOps`.
  */
+import type { Cs2ClipsState } from './cs2clips'
 import type { FootEqState } from './footeq'
 import type { HpEqState } from './hpeq'
 import type { Translate } from './i18n'
@@ -21,7 +22,7 @@ export interface Leftover {
   /** The journal entry's id, or `extra:<name>`. */
   key: string
   /** Which undo takes it back; null: it stays, `reason` says why. */
-  undo: 'journal' | 'footeq' | 'hpeq' | 'bypass' | null
+  undo: 'journal' | 'footeq' | 'hpeq' | 'bypass' | 'cs2clips' | null
   what: string
   /** What it goes back to, in words, when the feature says it. */
   backTo: string | null
@@ -35,6 +36,7 @@ export interface LeftoverInput {
   footeq: Pick<FootEqState, 'file' | 'eapo' | 'includePresent' | 'configProblem'>
   hpeq: Pick<HpEqState, 'file' | 'eapo' | 'includePresent' | 'configProblem'>
   bypass: Pick<AutostartStatus, 'registered' | 'detail' | 'profileId'>
+  cs2clips: Pick<Cs2ClipsState, 'installed' | 'cfg' | 'loadError'>
   nvidiaAdded: readonly Size[]
 }
 
@@ -68,6 +70,14 @@ export function leftovers(i: LeftoverInput, t: Translate): Leftover[] {
   else if (i.bypass.registered === null && i.bypass.profileId !== null) {
     out.push({ ...plain, key: 'extra:bypass', undo: null, what: t('uninstall.bypass'), reason: i.bypass.detail ?? t('uninstall.unread') })
   }
+  // The file Vizor wrote, wherever CS2 was then. With Vizor's own record unreadable, a file in CS2's folder is only named.
+  const cs2 = i.cs2clips
+  const cs2Row = { ...plain, key: 'extra:cs2clips', undo: null, what: t('uninstall.cs2clips') }
+  if (cs2.loadError !== null) {
+    if (cs2.cfg !== 'absent') out.push({ ...cs2Row, reason: cs2.loadError })
+  } else if (cs2.installed?.file === 'present') out.push({ ...cs2Row, undo: 'cs2clips' })
+  else if (cs2.installed?.file === 'changed') out.push({ ...cs2Row, reason: t('cs2clips.err.changed', { path: cs2.installed.path }) })
+  else if (cs2.installed?.file === null) out.push({ ...cs2Row, reason: t('uninstall.unread') })
   for (const s of i.nvidiaAdded) {
     const size = `${s.width} x ${s.height}`
     out.push({ ...plain, key: `extra:nvidia:${size}`, undo: null, what: t('uninstall.nvidia', { size }), reason: t('uninstall.nvidiaHow') })
@@ -80,6 +90,7 @@ export interface UndoOps {
   footeq(): Promise<unknown>
   hpeq(): Promise<unknown>
   bypass(): Promise<unknown>
+  cs2clips(): Promise<unknown>
 }
 
 /** Why a row did not go back, by key; a row that is not in it went back. */

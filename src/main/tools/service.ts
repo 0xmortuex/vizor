@@ -419,12 +419,12 @@ export class ToolsService {
           onProgress: (p) => this.progress({ job: 'space-scan', done: p.files, bytes: 0, label: t('tools.svc.diskIndex', { pct: p.total > 0 ? Math.min(100, Math.round((p.records / p.total) * 100)) : 0 }) })
         })
         const tree = SpaceTree.fromMft(root, read.data, Date.now() - started)
-        this.deps.log(`tools: ${root} read from the disk index in ${tree.elapsedMs} ms (${read.records} records, ${tree.scannedFiles} files)`)
+        this.deps.log(`tools: "${root}" read from the disk index in ${tree.elapsedMs} ms (${read.records} records, ${tree.scannedFiles} files)`)
         return tree
       } catch (err) {
         if (err instanceof ScanCancelledError || ac.signal.aborted) throw err
         note = (err as Error).message
-        this.deps.log(`tools: the disk index was not used for ${root} (${note}); walking the folders instead`)
+        this.deps.log(`tools: the disk index was not used for "${root}" (${note}); walking the folders instead`)
       }
     }
     const tree = await SpaceTree.scan(root, {
@@ -457,7 +457,7 @@ export class ToolsService {
     if (this.fixture) await fs.promises.rm(target, { recursive: true })
     else await this.deps.trashItem(target)
     tree.removeNode(id)
-    this.deps.log(`tools: moved ${target} out of the space viewer scan${this.fixture ? ' (fixture: deleted directly)' : ' to the Recycle Bin'}`)
+    this.deps.log(`tools: moved "${target}" out of the space viewer scan${this.fixture ? ' (fixture: deleted directly)' : ' to the Recycle Bin'}`)
     return tree.view(parent)
   }
 

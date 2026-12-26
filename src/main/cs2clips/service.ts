@@ -113,6 +113,17 @@ export class Cs2ClipsService {
     return cfgState(this.d.cfgFs, p, this.store.get().installed)
   }
 
+  private installedNow(): Cs2ClipsState['installed'] {
+    const installed = this.store.get().installed
+    if (installed === null) return null
+    try {
+      return { path: installed.path, file: cfgState(this.d.cfgFs, installed.path, installed) }
+    } catch (err) {
+      this.d.log(`cs2clips: the installed cfg file could not be read: ${(err as Error).message}`)
+      return { path: installed.path, file: null }
+    }
+  }
+
   state(): Cs2ClipsState {
     const f = this.store.get()
     const obs = this.d.obs.status()
@@ -132,6 +143,7 @@ export class Cs2ClipsService {
       findError: this.findError,
       cfg,
       cfgPath: this.cfgPath(),
+      installed: this.installedNow(),
       listening: this.listening,
       listenError: this.listenError,
       port: f.gsi?.port ?? null,

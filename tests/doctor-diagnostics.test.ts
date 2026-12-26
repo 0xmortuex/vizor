@@ -65,6 +65,15 @@ describe('redaction of a report that may be posted in public', () => {
     ['folder set to D:\\Anna Smith', 'folder set to D:\\<folder>'],
     ['started "D:\\Al\\Games\\game.exe" (PID 4)', 'started "D:\\<folder>\\game.exe" (PID 4)'],
     ['{"p":"D:\\\\Anna\\\\clips\\\\anna.mp4"}', '{"p":"D:\\<folder>"}'],
+    ['zapret-dir=D:\\Anna Smith zapret-pin=0123456789ab...', 'zapret-dir=D:\\<folder> zapret-pin=0123456789ab...'],
+    ['kept D:\\Anna Smith (1.5 GB)', 'kept D:\\<folder> (1.5 GB)'],
+    ['tools: "D:\\Anna Smith" read from the disk index', 'tools: "D:\\<folder>" read from the disk index'],
+    ['ENOENT: scandir \'D:\\Anna\'s old files\' again', 'ENOENT: scandir \'D:\\<folder>\' again'],
+    ['EPERM: rename \'D:\\Anna Smith\\my a.json\' -> \'D:\\Anna Smith\\b c\'', 'EPERM: rename \'D:\\<folder>\' -> \'D:\\<folder>\''],
+    ['scandir \'C:\\Users\\Anna Smith\' failed', 'scandir \'C:\\Users\\<user>\' failed'],
+    ['started in "C:\\Users\\Anna Smith" now', 'started in "C:\\Users\\<user>" now'],
+    ['mic: started (input Headphones (Anna Smith\'s AirPo)', 'mic: started (input Headphones (<name>\'s AirPo)'],
+    ['Kulaklık (Anna Smith adlı kullan', 'Kulaklık (<name> adlı kullan'],
     ['clip saved: \\\\NAS-ANNA\\media\\Anna Smith\\a.mp4', 'clip saved: <network share>'],
     ['input Headset (Anna Smith\'s AirPods Hands-Free)', 'input Headset (<name>\'s AirPods Hands-Free)'],
     ['muting Anna’nın Galaxy Buds2', 'muting <name>’nın Galaxy Buds2'],
@@ -91,6 +100,14 @@ describe('redaction of a report that may be posted in public', () => {
     'Vizor\'s window, Windows\'un ses ayarları, "Vizor\'un" motoru'
   ])('keeps %s', (text) => {
     expect(pub(text)).toBe(text)
+  })
+
+  it('a long unbroken token does not freeze the app', () => {
+    for (const text of ['a'.repeat(300_000), 'a.'.repeat(150_000), 'D:\\'.repeat(100_000), "'D:\\".repeat(75_000), "(a'".repeat(100_000)]) {
+      const from = performance.now()
+      pub(text)
+      expect(performance.now() - from, text.slice(0, 6)).toBeLessThan(3000)
+    }
   })
 
   it('leaves the other reports as they were: the ISP report needs its addresses', () => {

@@ -342,6 +342,7 @@ describe('Cs2ClipsService', () => {
     expect(s.listening).toBe(true)
     expect(s.cfg).toBe('present')
     expect(h.listens).toHaveLength(1)
+    expect(s.installed).toEqual({ path: cfgPathIn(h.cfgDir), file: 'present' })
     const written = h.cfgFs.readText(cfgPathIn(h.cfgDir)) ?? ''
     const file = cs2ClipsFileSchema.parse(JSON.parse(fs.readFileSync(path.join(dir, CS2CLIPS_FILE), 'utf8')))
     expect(written).toContain(`"token" "${file.gsi?.token}"`)

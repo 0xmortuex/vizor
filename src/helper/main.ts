@@ -195,7 +195,7 @@ export async function runHelper(argv: readonly string[], exit: (code: number) =>
     return
   }
   log.info(
-    `helper starting (${startupDelayText((deps.processCreatedAt ?? electronProcessCreatedAt)(), Date.now())}): data-dir=${args.dataDir} ${args.zapretPin === null ? (args.outdatedPin ? 'winws pin from an older version (set up the helper again)' : 'no winws pinned') : `zapret-dir=${args.zapretDir} zapret-pin=${args.zapretPin.slice(0, 12)}...`} (${argv.length} arguments)`
+    `helper starting (${startupDelayText((deps.processCreatedAt ?? electronProcessCreatedAt)(), Date.now())}): data-dir=${args.dataDir} ${args.zapretPin === null ? (args.outdatedPin ? 'winws pin from an older version (set up the helper again)' : 'no winws pinned') : `zapret-dir="${args.zapretDir}" zapret-pin=${args.zapretPin.slice(0, 12)}...`} (${argv.length} arguments)`
   )
   // An exe that normal programs can change must not run with admin rights: refuse before anything else (also the logon task).
   let installProblem: string | null

@@ -25,6 +25,7 @@ export const uninstall = {
   footeq: 'Oyun EQ: Vizor’un Equalizer APO’daki satırı',
   hpeq: 'Kulaklık EQ: Vizor’un Equalizer APO’daki satırı',
   bypass: 'Bypass, Windows’ta oturum açtığınızda başlar',
+  cs2clips: 'CS2 öldürme klipleri: Vizor’un CS2 klasöründeki ayar dosyası',
   nvidia: 'NVIDIA özel çözünürlüğü {size}',
   nvidiaHow: 'Vizor bunu kaldıramaz. NVIDIA Denetim Masası › Çözünürlüğü değiştir › Özelleştir bölümünden silebilirsiniz.',
   unread: 'Vizor bunun hâlâ açık olup olmadığını okuyamadı.',

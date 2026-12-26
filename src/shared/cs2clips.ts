@@ -101,6 +101,8 @@ export interface Cs2ClipsState {
   cfg: Cs2CfgState
   /** The full path of Vizor's cfg file (when CS2 was found). */
   cfgPath: string | null
+  /** The file Vizor wrote, where it wrote it (CS2 may have moved since); `file` null: it could not be read. */
+  installed: { path: string; file: Cs2CfgState | null } | null
   listening: boolean
   /** Why the listener could not start (the port is taken, ...). */
   listenError: string | null

@@ -1,4 +1,6 @@
-/** "Before you uninstall Vizor": which changes are listed, and what is said to have gone back. */
+/** "Before you uninstall Vizor": which changes are listed, what is said to have gone back, and when the uninstaller asks. */
+import fs from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { i18nFor } from '../src/shared/i18n'
 import type { PutBackItem, UndoBatchResult, UndoOutcome } from '../src/shared/restore'
@@ -15,6 +17,7 @@ function input(p: Partial<LeftoverInput> = {}, items: PutBackItem[] = []): Lefto
     footeq: { ...eq, file: { connected: false } } as unknown as LeftoverInput['footeq'],
     hpeq: { ...eq, file: { enabled: false } } as unknown as LeftoverInput['hpeq'],
     bypass: { registered: false, detail: null, profileId: null },
+    cs2clips: { installed: null, cfg: 'absent', loadError: null },
     nvidiaAdded: [],
     ...p
   }
@@ -30,7 +33,8 @@ function ops(p: Partial<UndoOps> = {}): UndoOps & { calls: string[] } {
     journal: wrap('journal', p.journal ?? (async () => batch([]))),
     footeq: wrap('footeq', p.footeq ?? (async () => undefined)),
     hpeq: wrap('hpeq', p.hpeq ?? (async () => undefined)),
-    bypass: wrap('bypass', p.bypass ?? (async () => undefined))
+    bypass: wrap('bypass', p.bypass ?? (async () => undefined)),
+    cs2clips: wrap('cs2clips', p.cs2clips ?? (async () => undefined))
   }
 }
 
@@ -74,6 +78,17 @@ describe('what is still on', () => {
     expect(rows[3]?.reason).toContain('NVIDIA Control Panel')
   })
 
+  it("adds Vizor's file in CS2's folder; a changed, unread or unrecorded one stays, with its reason", () => {
+    const cs2 = (p: Partial<LeftoverInput['cs2clips']>): unknown => leftovers(input({ cs2clips: { installed: null, cfg: 'absent', loadError: null, ...p } }), t)
+    const file = 'D:\\cs2\\cfg\\gamestate_integration_vizor.cfg'
+    expect(cs2({ installed: { path: file, file: 'present' } })).toMatchObject([{ key: 'extra:cs2clips', undo: 'cs2clips', reason: null }])
+    expect(cs2({ installed: { path: file, file: 'changed' } })).toMatchObject([{ undo: null, reason: expect.stringContaining(file) }])
+    expect(cs2({ installed: { path: file, file: null } })).toMatchObject([{ undo: null, reason: t('uninstall.unread') }])
+    expect(cs2({ installed: { path: file, file: 'absent' } })).toEqual([])
+    expect(cs2({ cfg: 'changed', loadError: 'broken' })).toMatchObject([{ undo: null, reason: 'broken' }])
+    expect(cs2({ loadError: 'broken' })).toEqual([])
+  })
+
   it('an Equalizer APO file that could not be read is said, not taken as off', () => {
     const footeq = { ...input().footeq, includePresent: null, configProblem: 'no access', file: { connected: true } } as unknown as LeftoverInput['footeq']
     expect(leftovers(input({ footeq }), t)).toMatchObject([{ key: 'extra:footeq', undo: null, reason: 'no access' }])
@@ -105,5 +120,42 @@ describe('what went back', () => {
     const failed = await undoLeftovers(on, o, t)
     expect(o.calls).toEqual(['journal', 'footeq', 'bypass'])
     expect(failed).toEqual({ a: 'journal broke', b: 'journal broke', c: 'journal broke', d: 'journal broke', 'extra:footeq': 'file in use' })
+  })
+})
+
+describe('the uninstaller (resources/installer.nsh)', () => {
+  const nsh = fs.readFileSync(path.join(__dirname, '..', 'resources', 'installer.nsh'), 'utf8').replace(/\r\n/g, '\n')
+  /** The macro's lines with the conditions each one is inside of. */
+  const macro = (name: string): { line: string; inside: string[] }[] => {
+    const body = new RegExp(`^!macro ${name}\\n([\\s\\S]*?)^!macroend`, 'm').exec(nsh)?.[1]
+    if (body === undefined) throw new Error(`no macro ${name}`)
+    const inside: string[] = []
+    return body.split('\n').map((raw) => {
+      const line = raw.trim()
+      if (/^\$\{end ?if\}/i.test(line)) inside.pop()
+      const out = { line, inside: [...inside] }
+      if (/^\$\{if(not)?\}/i.test(line)) inside.push(line)
+      else if (/^\$\{and/i.test(line)) inside.push(`${inside.pop() ?? ''} ${line}`)
+      return out
+    })
+  }
+  const NOT_UPDATE = '${ifNot} ${isUpdated}'
+
+  it('an update neither asks, nor quits Vizor, nor removes what Vizor set up', () => {
+    const steps: [string, RegExp][] = [
+      ['customUnInit', /vzAskUndo|ExecShellAsUser|^Quit$/],
+      ['customCheckAppRunning', /vzQuitVizor/],
+      ['customUnInstall', /^(RMDir|DeleteRegValue|nsExec::)/]
+    ]
+    for (const [name, step] of steps) {
+      const found = macro(name).filter((l) => step.test(l.line))
+      expect(found.length, name).toBeGreaterThan(0)
+      for (const l of found) expect(l.inside[0], `${name}: ${l.line}`).toContain(NOT_UPDATE)
+    }
+  })
+
+  it('a silent uninstall asks nothing, and a real one removes the admin helper folder', () => {
+    expect(macro('customUnInit').find((l) => l.line.includes('vzAskUndo'))?.inside[0]).toContain('${andIfNot} ${Silent}')
+    expect(macro('customUnInstall').map((l) => l.line)).toContain('RMDir /r "$PROGRAMFILES64\\Vizor-helper"')
   })
 })

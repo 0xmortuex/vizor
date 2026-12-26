@@ -23,17 +23,18 @@ export function UninstallCard(): ReactNode {
 
   const load = useCallback(async () => {
     try {
-      const [history, preview, footeq, hpeq, zapret, screen] = await Promise.all([
+      const [history, preview, footeq, hpeq, zapret, screen, cs2clips] = await Promise.all([
         invoke('restore:get'),
         invoke('restore:previewPutBack'),
         invoke('footeq:refresh'),
         invoke('hpeq:refresh'),
         invoke('zapret:overview'),
-        invoke('screen:get')
+        invoke('screen:get'),
+        invoke('cs2clips:get')
       ])
       // An unreadable journal looks empty: that must not read as "nothing is on".
       if (history.problem) throw new Error(t('doctor.history.brokenText', { problem: history.problem }))
-      setRows(leftovers({ preview, footeq, hpeq, bypass: zapret.autostart, nvidiaAdded: screen.nvidiaAdded }, t))
+      setRows(leftovers({ preview, footeq, hpeq, bypass: zapret.autostart, cs2clips, nvidiaAdded: screen.nvidiaAdded }, t))
       setError(null)
     } catch (err) {
       setRows(null)
@@ -56,6 +57,9 @@ export function UninstallCard(): ReactNode {
   const on = rows?.filter((r) => r.undo !== null) ?? []
   const stays = rows?.filter((r) => r.undo === null) ?? []
 
+  // "No error" is not enough for "Went back": a change that is still there when it is read again did not.
+  const gone = back.filter((b) => !rows?.some((r) => r.key === b.key))
+
   const undoAll = async (): Promise<void> => {
     const failed = await undoLeftovers(
       on,
@@ -63,7 +67,8 @@ export function UninstallCard(): ReactNode {
         journal: () => invoke('restore:putBack'),
         footeq: () => invoke('footeq:disconnect'),
         hpeq: () => invoke('hpeq:setEnabled', false),
-        bypass: () => invoke('zapret:autostartSet', false, null)
+        bypass: () => invoke('zapret:autostartSet', false, null),
+        cs2clips: () => invoke('cs2clips:remove')
       },
       t
     )
@@ -107,9 +112,9 @@ export function UninstallCard(): ReactNode {
         )}
         {rows === null && error === null && <Spinner label={t('uninstall.reading')} />}
         {on.length > 0 && <p className="muted" style={{ margin: 0 }}>{t('uninstall.stillOn', { count: on.length })}</p>}
-        {back.length + on.length > 0 && (
+        {gone.length + on.length > 0 && (
           <Rows>
-            {back.map((r) => row(r, 'back'))}
+            {gone.map((r) => row(r, 'back'))}
             {on.map((r) => row(r, 'on'))}
           </Rows>
         )}
