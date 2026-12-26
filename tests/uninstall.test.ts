@@ -4,7 +4,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { i18nFor } from '../src/shared/i18n'
 import type { PutBackItem, UndoBatchResult, UndoOutcome } from '../src/shared/restore'
-import { leftovers, undoLeftovers, type LeftoverInput, type UndoOps } from '../src/shared/uninstall'
+import { leftovers, undoLeftovers, wentBack, type Leftover, type LeftoverInput, type UndoOps } from '../src/shared/uninstall'
 
 const t = i18nFor('en').t
 
@@ -17,7 +17,7 @@ function input(p: Partial<LeftoverInput> = {}, items: PutBackItem[] = []): Lefto
     footeq: { ...eq, file: { connected: false } } as unknown as LeftoverInput['footeq'],
     hpeq: { ...eq, file: { enabled: false } } as unknown as LeftoverInput['hpeq'],
     bypass: { registered: false, detail: null, profileId: null },
-    cs2clips: { installed: null, cfg: 'absent', loadError: null },
+    cs2clips: { installed: null, cfg: 'absent', cfgPath: null, loadError: null, findError: null },
     nvidiaAdded: [],
     ...p
   }
@@ -79,12 +79,16 @@ describe('what is still on', () => {
   })
 
   it("adds Vizor's file in CS2's folder; a changed, unread or unrecorded one stays, with its reason", () => {
-    const cs2 = (p: Partial<LeftoverInput['cs2clips']>): unknown => leftovers(input({ cs2clips: { installed: null, cfg: 'absent', loadError: null, ...p } }), t)
+    const cs2 = (p: Partial<LeftoverInput['cs2clips']>): unknown => leftovers(input({ cs2clips: { ...input().cs2clips, ...p } }), t)
     const file = 'D:\\cs2\\cfg\\gamestate_integration_vizor.cfg'
     expect(cs2({ installed: { path: file, file: 'present' } })).toMatchObject([{ key: 'extra:cs2clips', undo: 'cs2clips', reason: null }])
     expect(cs2({ installed: { path: file, file: 'changed' } })).toMatchObject([{ undo: null, reason: expect.stringContaining(file) }])
     expect(cs2({ installed: { path: file, file: null } })).toMatchObject([{ undo: null, reason: t('uninstall.unread') }])
     expect(cs2({ installed: { path: file, file: 'absent' } })).toEqual([])
+    // the record was reset, or CS2 moved to another folder with the file in it
+    expect(cs2({ cfg: 'changed', cfgPath: file })).toMatchObject([{ undo: null, reason: expect.stringContaining(file) }])
+    expect(cs2({ installed: { path: 'C:\\old.cfg', file: 'absent' }, cfg: 'changed', cfgPath: file })).toMatchObject([{ undo: null, reason: expect.stringContaining(file) }])
+    expect(cs2({ loadError: 'broken', findError: 'no access' })).toMatchObject([{ undo: null, reason: 'broken' }])
     expect(cs2({ cfg: 'changed', loadError: 'broken' })).toMatchObject([{ undo: null, reason: 'broken' }])
     expect(cs2({ loadError: 'broken' })).toEqual([])
   })
@@ -112,14 +116,24 @@ describe('what went back', () => {
   })
 
   it('one failure does not stop the rest, and only what is listed is undone', async () => {
-    const on = [...rows, ...leftovers(input({ footeq: { ...input().footeq, includePresent: true }, bypass: { registered: true, detail: null, profileId: 'x' }, nvidiaAdded: [{ width: 1720, height: 1080 }] }), t)]
+    const on = [...rows, ...leftovers(input({ footeq: { ...input().footeq, includePresent: true }, bypass: { registered: true, detail: null, profileId: 'x' }, cs2clips: { ...input().cs2clips, installed: { path: 'x', file: 'present' } }, nvidiaAdded: [{ width: 1720, height: 1080 }] }), t)]
     const o = ops({
       journal: () => Promise.reject(new Error('journal broke')),
       footeq: () => Promise.reject(new Error('file in use'))
     })
     const failed = await undoLeftovers(on, o, t)
-    expect(o.calls).toEqual(['journal', 'footeq', 'bypass'])
+    expect(o.calls).toEqual(['journal', 'footeq', 'bypass', 'cs2clips'])
     expect(failed).toEqual({ a: 'journal broke', b: 'journal broke', c: 'journal broke', d: 'journal broke', 'extra:footeq': 'file in use' })
+  })
+})
+
+describe('wentBack', () => {
+  const [a, b] = leftovers(input({}, [item({ entryId: 'a' }), item({ entryId: 'b' })]), t) as [Leftover, Leftover]
+
+  it('only what is gone when it is read again, once, and nothing when it could not be read', () => {
+    expect(wentBack([a, b], [b])).toEqual([a])
+    expect(wentBack([a, b, a], [])).toEqual([a, b])
+    expect(wentBack([a, b], null)).toEqual([])
   })
 })
 
@@ -135,11 +149,12 @@ describe('the uninstaller (resources/installer.nsh)', () => {
       if (/^\$\{end ?if\}/i.test(line)) inside.pop()
       const out = { line, inside: [...inside] }
       if (/^\$\{if(not)?\}/i.test(line)) inside.push(line)
-      else if (/^\$\{and/i.test(line)) inside.push(`${inside.pop() ?? ''} ${line}`)
+      else if (/^\$\{(and|or)/i.test(line)) inside.push(`${inside.pop() ?? ''} ${line}`)
+      else if (/^\$\{else/i.test(line)) inside.splice(-1, 1, line)
       return out
     })
   }
-  const NOT_UPDATE = '${ifNot} ${isUpdated}'
+  const NOT_UPDATE = /^\$\{ifNot\} \$\{isUpdated\}(?!.*\$\{or)/i
 
   it('an update neither asks, nor quits Vizor, nor removes what Vizor set up', () => {
     const steps: [string, RegExp][] = [
@@ -150,7 +165,7 @@ describe('the uninstaller (resources/installer.nsh)', () => {
     for (const [name, step] of steps) {
       const found = macro(name).filter((l) => step.test(l.line))
       expect(found.length, name).toBeGreaterThan(0)
-      for (const l of found) expect(l.inside[0], `${name}: ${l.line}`).toContain(NOT_UPDATE)
+      for (const l of found) expect(l.inside[0], `${name}: ${l.line}`).toMatch(NOT_UPDATE)
     }
   })
 

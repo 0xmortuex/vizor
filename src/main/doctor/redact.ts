@@ -39,15 +39,23 @@ function wordRegex(word: string): RegExp {
   return new RegExp(`(?<![A-Za-z0-9])${escapeRe(word)}(?![A-Za-z0-9])`, 'gi')
 }
 
-/** A path in quotes: its last part may hold spaces. A single quote ends it only when no letter follows ("Anna's"). */
-const QUOTED_PATH = /(?<=")[A-Za-z]:[\\/][^"\r\n]*(?=")|(?<=')[A-Za-z]:[\\/][^"\r\n]{0,1000}?(?='(?![\p{L}\d]))/gu
-/** A path on a drive; the last part may hold spaces only when the line, a " (" or a " name=" ends it. */
-const DRIVE_PATH = /\b[A-Za-z]:(?:[\\/][^\\/:*?"<>|\r\n]*(?=[\\/]))*[\\/](?:[^\\/:*?"<>|\r\n.]*(?=[\r\n]|$| \(| [\w-]+=)|[^\\/:*?"<>|\s]*)/g
+/** Files whose name stays in the report; any other last part of a path is masked with its folder. */
+const FILE_EXT = 'exe|dll|sys|json|cfg|ini|log|txt|bat|lnk'
+/** The last part of a path that is not in quotes. It may hold spaces when a file, the line, a " (" or a " name=" ends it. */
+const LAST_PART = String.raw`(?:(?:[^\\/:*?"<>|\r\n.]|\.(?!(?:${FILE_EXT})\b))*(?:\.(?:${FILE_EXT})\b|(?=[\r\n]|$| \(| [\w-]+=))|[^\\/:*?"<>|\s]*)`
+const DRIVE_PATH = new RegExp(String.raw`\b[A-Za-z]:(?:[\\/][^\\/:*?"<>|\r\n]*(?=[\\/]))*[\\/]${LAST_PART}`, 'g')
+/** In quotes a path goes on to the closing quote. A single quote closes it only when no letter follows ("Anna's"). */
+const inQuotes = (start: string): RegExp => new RegExp(String.raw`(?<=")${start}[^"\r\n]*(?=")|(?<=')${start}[^"\r\n]{0,1000}?(?='(?![\p{L}\d]))`, 'gu')
+const QUOTED_PATH = inQuotes(String.raw`[A-Za-z]:[\\/]`)
 /** First folders that say nothing about the person ("Users" is handled by the profile rules). */
 const PLAIN_ROOTS = new Set(['', 'windows', 'program files', 'program files (x86)', 'programdata', 'users', 'steamlibrary', 'xboxgames'])
-const NETWORK_SHARE = /(?<![^\s"'(=[])\\{2,4}(?![.?]\\)[^\s\\"'<>|]+(?:\\+[^\\"<>|\r\n]*(?=\\))*(?:\\+[^\s\\"'<>|]*)?/g
+const NETWORK_SHARE = new RegExp(String.raw`(?<![^\s"'(=[])\\{2,4}(?![.?]\\)[^\s\\"'<>|]+(?:\\+[^\\"<>|\r\n]*(?=\\))*(?:\\+${LAST_PART})?`, 'g')
+const QUOTED_SHARE = inQuotes(String.raw`\\{2,4}(?![.?]\\)[^\s\\"'<>|]`)
 /** "Headset (Anna's AirPo": Windows cuts some device names at 31 characters, so in brackets the owner alone is enough. */
 const BRACKET_OWNER = /(?<=\()(?!Vizor|Windows)[^()"\r\n]{1,60}?(?=['’](?:s|n?[iıuü]n)(?![\p{L}\d])|\s+adlı\s)/giu
+/** The same name cut before the "'s": a device name of 31 characters (30 when it ended in a space) whose bracket has no end. */
+const CUT_DEVICE =
+  /(?<![\p{L}\d])(?=[^)",;<\r\n]{30,31}(?:[)",;\r\n]|$| \())((?:head(?:phones?|set)|earphones?|microphone|speakers?|mikrofon|kulakl|hoparl)[^()",;<\r\n]*\()[^()",;<\r\n]+?(?=[)",;\r\n]|$| \()/giu
 /** "Anna's AirPods", "Anna'nın iPhone'u", "Anna adlı kullanıcının iPhone'u": phones and earbuds carry their owner's name. */
 const DEVICE_OWNER =
   /(?:(?<=[("])[^()"\r\n]{1,60}?|(?<![\p{L}\d._-])[\p{L}\d._-]+)(?=['’](?:s|n?[iıuü]n)?\s+(?:airpods|beats|iphone|ipad|galaxy|buds|pixel|headset|headphones|earbuds|earphones|speaker|phone|kulakl[ıi]|hoparl|telefon)|\s+adlı kullanıcının\s)/giu
@@ -57,9 +65,11 @@ const USB_SERIAL = /(\bUSB\\+VID_[0-9A-F]{4}&PID_[0-9A-F]{4}\\+)(?![^\s;:,)"'\\]
 /** The OBS address, and a PC on the home network that was not found. */
 const NETWORK_HOST = /(\bwss?:\/\/|\bgetaddrinfo [A-Z_]+ (?=[\w-]+(?:\.(?:local|lan|home))?(?![\w.-])))([^\s/:,)]+)/g
 
+const FILE_AT_END = new RegExp(String.raw`[\\/]([^\\/\s]+\.(?:${FILE_EXT}))\W*$`, 'i')
+
 function maskFolders(p: string): string {
   if (PLAIN_ROOTS.has((/^..[\\/]*([^\\/]*)/.exec(p)?.[1] ?? '').toLowerCase())) return p
-  const file = /[\\/]([^\\/\s]+\.(?:exe|dll|sys|json|cfg|ini|log|txt|bat|lnk))\W*$/i.exec(p)?.[1]
+  const file = FILE_AT_END.exec(p)?.[1]
   return `${p.slice(0, 2)}\\<folder>${file ? `\\${file}` : ''}`
 }
 
@@ -74,11 +84,12 @@ export function createRedactor(opts: RedactOptions): Redactor {
   const userRe = user.length >= 3 ? wordRegex(user) : null
   const computer = opts.computerName?.trim() ?? ''
   const pcRe = computer.length >= 3 ? wordRegex(computer) : null
-  // A profile name may hold spaces ("C:\Users\Some One\x") when a separator or a quote ends it.
-  const otherProfile = new RegExp(`(\\bUsers${SEP})([^\\\\/"<>|:*?\\r\\n]+(?=[\\\\/"]|'(?![A-Za-z0-9]))|[^\\\\/\\s"'<>|:*?]+)`, 'gi')
+  // A profile name may hold spaces ("C:\Users\Some One\x") when a separator ends it, in a public report also when a quote does.
+  const nameEnd = opts.forPublic ? `[\\\\/"]|'(?![A-Za-z0-9])` : '[\\\\/]'
+  const otherProfile = new RegExp(`(\\bUsers${SEP})([^\\\\/"<>|:*?\\r\\n]+(?=${nameEnd})|[^\\\\/\\s"'<>|:*?]+)`, 'gi')
 
-  // Each pattern that starts with a run of characters is anchored to the start of that run: without it a long unbroken
-  // token takes quadratic time and freezes the main process.
+  // A pattern that starts with a run of characters must take each run once (a lookbehind, or match the run either way):
+  // otherwise a long unbroken token takes quadratic time and freezes the main process.
   const fn = (input: string): string => {
     let text = input
     const mark = (kind: string, re: RegExp, replace: Replacer): void => {
@@ -92,8 +103,10 @@ export function createRedactor(opts: RedactOptions): Redactor {
       // First: a "<user>" inside a path or a device name would end the match too early.
       mark(t('doctor.redact.folders'), QUOTED_PATH, maskFolders)
       mark(t('doctor.redact.folders'), DRIVE_PATH, maskFolders)
+      mark(t('doctor.redact.folders'), QUOTED_SHARE, () => '<network share>')
       mark(t('doctor.redact.folders'), NETWORK_SHARE, () => '<network share>')
       mark(t('doctor.redact.owner'), BRACKET_OWNER, () => '<name>')
+      mark(t('doctor.redact.owner'), CUT_DEVICE, (_m, device) => `${device}<name>`)
       mark(t('doctor.redact.owner'), DEVICE_OWNER, () => '<name>')
       const addresses = t('doctor.redact.addresses')
       mark(addresses, BLUETOOTH_ID, () => '<address>')
@@ -105,7 +118,7 @@ export function createRedactor(opts: RedactOptions): Redactor {
     }
     if (home) mark(t('doctor.redact.home'), home, () => '%USERPROFILE%')
     mark(t('doctor.redact.otherProfiles'), otherProfile, (m, prefix, name) => (SHARED_PROFILES.has(name.toLowerCase()) || name.startsWith('<') ? m : `${prefix}<user>`))
-    mark(t('doctor.redact.email'), /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, () => '<email>')
+    mark(t('doctor.redact.email'), /[A-Za-z0-9._%+-]+(?:@[A-Za-z0-9.-]+\.[A-Za-z]{2,})?/g, (m) => (m.includes('@') ? '<email>' : m))
     // The computer name before the user name: "FADI-PC" must not become "<user>-PC".
     if (pcRe) mark(t('doctor.redact.computer'), pcRe, () => '<pc>')
     if (userRe) mark(t('doctor.redact.user'), userRe, () => '<user>')

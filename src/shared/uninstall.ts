@@ -36,7 +36,7 @@ export interface LeftoverInput {
   footeq: Pick<FootEqState, 'file' | 'eapo' | 'includePresent' | 'configProblem'>
   hpeq: Pick<HpEqState, 'file' | 'eapo' | 'includePresent' | 'configProblem'>
   bypass: Pick<AutostartStatus, 'registered' | 'detail' | 'profileId'>
-  cs2clips: Pick<Cs2ClipsState, 'installed' | 'cfg' | 'loadError'>
+  cs2clips: Pick<Cs2ClipsState, 'installed' | 'cfg' | 'cfgPath' | 'loadError' | 'findError'>
   nvidiaAdded: readonly Size[]
 }
 
@@ -70,14 +70,15 @@ export function leftovers(i: LeftoverInput, t: Translate): Leftover[] {
   else if (i.bypass.registered === null && i.bypass.profileId !== null) {
     out.push({ ...plain, key: 'extra:bypass', undo: null, what: t('uninstall.bypass'), reason: i.bypass.detail ?? t('uninstall.unread') })
   }
-  // The file Vizor wrote, wherever CS2 was then. With Vizor's own record unreadable, a file in CS2's folder is only named.
+  // The file Vizor wrote, wherever CS2 was then. A file in CS2's folder that Vizor has no record of is only named.
   const cs2 = i.cs2clips
   const cs2Row = { ...plain, key: 'extra:cs2clips', undo: null, what: t('uninstall.cs2clips') }
   if (cs2.loadError !== null) {
-    if (cs2.cfg !== 'absent') out.push({ ...cs2Row, reason: cs2.loadError })
+    if (cs2.cfg !== 'absent' || cs2.findError !== null) out.push({ ...cs2Row, reason: cs2.loadError })
   } else if (cs2.installed?.file === 'present') out.push({ ...cs2Row, undo: 'cs2clips' })
   else if (cs2.installed?.file === 'changed') out.push({ ...cs2Row, reason: t('cs2clips.err.changed', { path: cs2.installed.path }) })
   else if (cs2.installed?.file === null) out.push({ ...cs2Row, reason: t('uninstall.unread') })
+  else if (cs2.cfg !== 'absent') out.push({ ...cs2Row, reason: t('uninstall.cs2clipsNoRecord', { path: cs2.cfgPath ?? '' }) })
   for (const s of i.nvidiaAdded) {
     const size = `${s.width} x ${s.height}`
     out.push({ ...plain, key: `extra:nvidia:${size}`, undo: null, what: t('uninstall.nvidia', { size }), reason: t('uninstall.nvidiaHow') })
@@ -95,6 +96,12 @@ export interface UndoOps {
 
 /** Why a row did not go back, by key; a row that is not in it went back. */
 export type UndoFailures = Record<string, string>
+
+/** The rows to call "went back": undone without an error, and gone when everything was read again (`rows` null: not read). */
+export function wentBack(undone: readonly Leftover[], rows: readonly Leftover[] | null): Leftover[] {
+  if (rows === null) return []
+  return undone.filter((r, i) => !rows.some((x) => x.key === r.key) && undone.findIndex((x) => x.key === r.key) === i)
+}
 
 /** Undo every row that has an undo, each on its own: one failure does not stop the rest. */
 export async function undoLeftovers(rows: readonly Leftover[], ops: UndoOps, t: Translate): Promise<UndoFailures> {

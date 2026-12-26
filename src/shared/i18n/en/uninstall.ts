@@ -28,9 +28,11 @@ export const uninstall = {
   hpeq: 'Headphone EQ: Vizor’s line in Equalizer APO',
   bypass: 'Bypass starts when you sign in to Windows',
   cs2clips: 'CS2 kill clips: Vizor’s settings file in CS2’s folder',
+  cs2clipsNoRecord: 'Vizor has no record of writing {path}, so it does not delete it. Delete it yourself if you do not want it.',
   nvidia: 'NVIDIA custom resolution {size}',
   nvidiaHow: 'Vizor cannot remove it. You can delete it in NVIDIA Control Panel › Change resolution › Customize.',
   unread: 'Vizor could not read whether this is still on.',
+  noEffect: 'Vizor undid this without an error, but it is still on. Try again, or change it back yourself.',
   noAnswer: 'Vizor got no result for this change.',
 
   kw: 'uninstall, remove vizor, delete vizor, undo everything, undo all, put back, clean up, leftovers'

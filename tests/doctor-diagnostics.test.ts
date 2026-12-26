@@ -43,6 +43,7 @@ describe('redaction', () => {
 
   it('masks e-mail addresses', () => {
     expect(redact('contact me@example.com now')).toBe('contact <email> now')
+    expect(redact('to=anna@x.com%2Cbob@y.com')).toBe('to=<email><email>')
   })
 
   it('leaves normal log text alone', () => {
@@ -65,13 +66,22 @@ describe('redaction of a report that may be posted in public', () => {
     ['folder set to D:\\Anna Smith', 'folder set to D:\\<folder>'],
     ['started "D:\\Al\\Games\\game.exe" (PID 4)', 'started "D:\\<folder>\\game.exe" (PID 4)'],
     ['{"p":"D:\\\\Anna\\\\clips\\\\anna.mp4"}', '{"p":"D:\\<folder>"}'],
-    ['zapret-dir=D:\\Anna Smith zapret-pin=0123456789ab...', 'zapret-dir=D:\\<folder> zapret-pin=0123456789ab...'],
-    ['kept D:\\Anna Smith (1.5 GB)', 'kept D:\\<folder> (1.5 GB)'],
+    ['zapret-dir=D:\\Anna Smith zapret-pin=0123456789ab...', 'zapret-dir=D:\\<folder>'],
+    ['zapret-dir="D:\\Anna Smith" zapret-pin=0123456789ab...', 'zapret-dir="D:\\<folder>" zapret-pin=0123456789ab...'],
+    ['kept D:\\Anna Smith (at 10:30)', 'kept D:\\<folder> (at 10:30)'],
+    ['kept D:\\Anna Smith size=5: done', 'kept D:\\<folder> size=5: done'],
     ['tools: "D:\\Anna Smith" read from the disk index', 'tools: "D:\\<folder>" read from the disk index'],
     ['ENOENT: scandir \'D:\\Anna\'s old files\' again', 'ENOENT: scandir \'D:\\<folder>\' again'],
     ['EPERM: rename \'D:\\Anna Smith\\my a.json\' -> \'D:\\Anna Smith\\b c\'', 'EPERM: rename \'D:\\<folder>\' -> \'D:\\<folder>\''],
     ['scandir \'C:\\Users\\Anna Smith\' failed', 'scandir \'C:\\Users\\<user>\' failed'],
     ['started in "C:\\Users\\Anna Smith" now', 'started in "C:\\Users\\<user>" now'],
+    ['autobackup: folder set to D:\\Anna J. Smith', 'autobackup: folder set to D:\\<folder>'],
+    ['backup: written to D:\\copies\\Anna Smith.json (3 files)', 'backup: written to D:\\<folder> (3 files)'],
+    ['D:\\Al\\game.exe started, D:\\Al\\b.json too', 'D:\\<folder>\\game.exe started, D:\\<folder>\\b.json too'],
+    ['read "\\\\NAS\\media\\Anna Smith" again', 'read "<network share>" again'],
+    ['clips go to \\\\NAS\\media\\Anna Smith', 'clips go to <network share>'],
+    ['mic: started (input Kulaklık (Mehmet Ali Yılmaz adl)', 'mic: started (input Kulaklık (<name>)'],
+    ['mic: started (input Headphones (Christopher Anderso)', 'mic: started (input Headphones (<name>)'],
     ['mic: started (input Headphones (Anna Smith\'s AirPo)', 'mic: started (input Headphones (<name>\'s AirPo)'],
     ['Kulaklık (Anna Smith adlı kullan', 'Kulaklık (<name> adlı kullan'],
     ['clip saved: \\\\NAS-ANNA\\media\\Anna Smith\\a.mp4', 'clip saved: <network share>'],
@@ -91,6 +101,7 @@ describe('redaction of a report that may be posted in public', () => {
     'C:\\Program Files (x86)\\Steam\\steam.exe and C:\\Windows\\System32\\wpr.exe',
     'D:\\SteamLibrary\\steamapps\\common\\Rust\\Rust.exe',
     'C: has 80.0 GB free.',
+    'mic: started (input Microphone (Realtek(R) Audio), output Speakers (USB Audio Device))',
     '%USERPROFILE%\\AppData\\Roaming\\vizor\\helper.log',
     'connect to ws://127.0.0.1:4455 failed: connect ECONNREFUSED 127.0.0.1:4455',
     'getaddrinfo ENOTFOUND api.github.com',
@@ -103,7 +114,7 @@ describe('redaction of a report that may be posted in public', () => {
   })
 
   it('a long unbroken token does not freeze the app', () => {
-    for (const text of ['a'.repeat(300_000), 'a.'.repeat(150_000), 'D:\\'.repeat(100_000), "'D:\\".repeat(75_000), "(a'".repeat(100_000)]) {
+    for (const text of ['a'.repeat(300_000), 'a.'.repeat(150_000), 'D:\\'.repeat(100_000), "'D:\\".repeat(75_000), "(a'".repeat(100_000), '\\\\a\\'.repeat(75_000), 'headset ('.repeat(35_000), 'D:\\a .'.repeat(45_000)]) {
       const from = performance.now()
       pub(text)
       expect(performance.now() - from, text.slice(0, 6)).toBeLessThan(3000)
@@ -111,6 +122,7 @@ describe('redaction of a report that may be posted in public', () => {
   })
 
   it('leaves the other reports as they were: the ISP report needs its addresses', () => {
+    expect(redact('copied C:\\Users\\Anna to "E:\\x"')).toBe('copied C:\\Users\\<user> to "E:\\x"')
     expect(redact('hop 192.168.1.1 D:\\Games\\a.exe')).toBe('hop 192.168.1.1 D:\\Games\\a.exe')
   })
 })

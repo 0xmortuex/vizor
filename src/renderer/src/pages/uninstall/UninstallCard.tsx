@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ExternalLink, PackageX, Undo2 } from 'lucide-react'
-import { leftovers, undoLeftovers, type Leftover, type UndoFailures } from '../../../../shared/uninstall'
+import { leftovers, undoLeftovers, wentBack, type Leftover, type UndoFailures } from '../../../../shared/uninstall'
 import { errorMessage, invoke } from '../../api'
 import { More, Rows, SettingRow } from '../../components/ds'
 import { AsyncButton, Badge, Card, Notice, Spinner } from '../../components/ui'
@@ -18,7 +18,8 @@ export function UninstallCard(): ReactNode {
   const box = useRef<HTMLDivElement>(null)
   const [rows, setRows] = useState<Leftover[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [back, setBack] = useState<Leftover[]>([])
+  /** Undone without an error; `wentBack` says which of them are really gone. */
+  const [undone, setUndone] = useState<Leftover[]>([])
   const [failures, setFailures] = useState<UndoFailures>({})
 
   const load = useCallback(async () => {
@@ -57,8 +58,7 @@ export function UninstallCard(): ReactNode {
   const on = rows?.filter((r) => r.undo !== null) ?? []
   const stays = rows?.filter((r) => r.undo === null) ?? []
 
-  // "No error" is not enough for "Went back": a change that is still there when it is read again did not.
-  const gone = back.filter((b) => !rows?.some((r) => r.key === b.key))
+  const back = wentBack(undone, rows)
 
   const undoAll = async (): Promise<void> => {
     const failed = await undoLeftovers(
@@ -72,13 +72,13 @@ export function UninstallCard(): ReactNode {
       },
       t
     )
-    setFailures(failed)
-    setBack((b) => [...b, ...on.filter((r) => failed[r.key] === undefined)])
     await load()
+    setFailures(failed)
+    setUndone((u) => [...u, ...on.filter((r) => failed[r.key] === undefined)])
   }
 
   const row = (r: Leftover, state: 'on' | 'back'): ReactNode => {
-    const failure = state === 'on' ? failures[r.key] : undefined
+    const failure = state === 'on' ? (failures[r.key] ?? (undone.some((u) => u.key === r.key) ? t('uninstall.noEffect') : undefined)) : undefined
     const needsHelper = state === 'on' && r.helper && status.helper.state !== 'connected'
     return (
       <SettingRow
@@ -112,9 +112,9 @@ export function UninstallCard(): ReactNode {
         )}
         {rows === null && error === null && <Spinner label={t('uninstall.reading')} />}
         {on.length > 0 && <p className="muted" style={{ margin: 0 }}>{t('uninstall.stillOn', { count: on.length })}</p>}
-        {gone.length + on.length > 0 && (
+        {back.length + on.length > 0 && (
           <Rows>
-            {gone.map((r) => row(r, 'back'))}
+            {back.map((r) => row(r, 'back'))}
             {on.map((r) => row(r, 'on'))}
           </Rows>
         )}
