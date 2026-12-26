@@ -69,7 +69,7 @@ describe('redaction of a report that may be posted in public', () => {
     ['zapret-dir=D:\\Anna Smith zapret-pin=0123456789ab...', 'zapret-dir=D:\\<folder>'],
     ['zapret-dir="D:\\Anna Smith" zapret-pin=0123456789ab...', 'zapret-dir="D:\\<folder>" zapret-pin=0123456789ab...'],
     ['kept D:\\Anna Smith (at 10:30)', 'kept D:\\<folder> (at 10:30)'],
-    ['kept D:\\Anna Smith size=5: done', 'kept D:\\<folder> size=5: done'],
+    ['kept D:\\Anna Smith size=5:30', 'kept D:\\<folder> size=5:30'],
     ['tools: "D:\\Anna Smith" read from the disk index', 'tools: "D:\\<folder>" read from the disk index'],
     ['ENOENT: scandir \'D:\\Anna\'s old files\' again', 'ENOENT: scandir \'D:\\<folder>\' again'],
     ['EPERM: rename \'D:\\Anna Smith\\my a.json\' -> \'D:\\Anna Smith\\b c\'', 'EPERM: rename \'D:\\<folder>\' -> \'D:\\<folder>\''],
@@ -82,6 +82,13 @@ describe('redaction of a report that may be posted in public', () => {
     ['clips go to \\\\NAS\\media\\Anna Smith', 'clips go to <network share>'],
     ['mic: started (input Kulaklık (Mehmet Ali Yılmaz adl)', 'mic: started (input Kulaklık (<name>)'],
     ['mic: started (input Headphones (Christopher Anderso)', 'mic: started (input Headphones (<name>)'],
+    ['mic: no sound from Headset (Christopher Anderson S for 12 s while running', 'mic: no sound from Headset (<name> for 12 s while running'],
+    ['mic: not plugged in yet: Headset (Christopher Anderson S. Microphone processing starts', 'mic: not plugged in yet: Headset (<name>. Microphone processing starts'],
+    ['Windows can’t open Headset (Christopher Anderson S for apps', 'Windows can’t open Headset (<name> for apps'],
+    ['Windows, Headset (Christopher Anderson S cihazını uygulamalar için açamıyor', 'Windows, Headset (<name> cihazını uygulamalar için açamıyor'],
+    ['muting Kulaklıklı Mikrofon (Mehmet Ali (reason)', 'muting Kulaklıklı Mikrofon (<name> (reason)'],
+    ['started D:\\Al\\GAME.EXE (PID 3)', 'started D:\\<folder>\\GAME.EXE (PID 3)'],
+    ['could not read D:\\clips\\Anna Smith: EPERM', 'could not read D:\\<folder>: EPERM'],
     ['mic: started (input Headphones (Anna Smith\'s AirPo)', 'mic: started (input Headphones (<name>\'s AirPo)'],
     ['Kulaklık (Anna Smith adlı kullan', 'Kulaklık (<name> adlı kullan'],
     ['clip saved: \\\\NAS-ANNA\\media\\Anna Smith\\a.mp4', 'clip saved: <network share>'],
@@ -101,6 +108,7 @@ describe('redaction of a report that may be posted in public', () => {
     'C:\\Program Files (x86)\\Steam\\steam.exe and C:\\Windows\\System32\\wpr.exe',
     'D:\\SteamLibrary\\steamapps\\common\\Rust\\Rust.exe',
     'C: has 80.0 GB free.',
+    'mic: no sound from Microphone (Realtek High Definition Audio) or Headset (2- HyperX Cloud II Wireless Game Audio) yet',
     'mic: started (input Microphone (Realtek(R) Audio), output Speakers (USB Audio Device))',
     '%USERPROFILE%\\AppData\\Roaming\\vizor\\helper.log',
     'connect to ws://127.0.0.1:4455 failed: connect ECONNREFUSED 127.0.0.1:4455',
@@ -114,7 +122,7 @@ describe('redaction of a report that may be posted in public', () => {
   })
 
   it('a long unbroken token does not freeze the app', () => {
-    for (const text of ['a'.repeat(300_000), 'a.'.repeat(150_000), 'D:\\'.repeat(100_000), "'D:\\".repeat(75_000), "(a'".repeat(100_000), '\\\\a\\'.repeat(75_000), 'headset ('.repeat(35_000), 'D:\\a .'.repeat(45_000)]) {
+    for (const text of ['a'.repeat(300_000), 'a.'.repeat(150_000), 'D:\\'.repeat(100_000), "'D:\\".repeat(75_000), "(a'".repeat(100_000), '\\\\a\\'.repeat(75_000), 'headset ('.repeat(35_000), 'headset '.repeat(37_000), 'mikrofon'.repeat(37_000), 'D:\\a .'.repeat(45_000)]) {
       const from = performance.now()
       pub(text)
       expect(performance.now() - from, text.slice(0, 6)).toBeLessThan(3000)

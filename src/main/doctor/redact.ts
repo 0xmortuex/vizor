@@ -41,21 +41,26 @@ function wordRegex(word: string): RegExp {
 
 /** Files whose name stays in the report; any other last part of a path is masked with its folder. */
 const FILE_EXT = 'exe|dll|sys|json|cfg|ini|log|txt|bat|lnk'
-/** The last part of a path that is not in quotes. It may hold spaces when a file, the line, a " (" or a " name=" ends it. */
-const LAST_PART = String.raw`(?:(?:[^\\/:*?"<>|\r\n.]|\.(?!(?:${FILE_EXT})\b))*(?:\.(?:${FILE_EXT})\b|(?=[\r\n]|$| \(| [\w-]+=))|[^\\/:*?"<>|\s]*)`
-const DRIVE_PATH = new RegExp(String.raw`\b[A-Za-z]:(?:[\\/][^\\/:*?"<>|\r\n]*(?=[\\/]))*[\\/]${LAST_PART}`, 'g')
+/** The last part of a path that is not in quotes. It may hold spaces when a file, the line, ": ", " (" or " name=" ends it. */
+const LAST_PART = String.raw`(?:(?:[^\\/:*?"<>|\r\n.]|\.(?!(?:${FILE_EXT})\b))*(?:\.(?:${FILE_EXT})\b|(?=[\r\n]|$|:\s| \(| [\w-]+=))|[^\\/:*?"<>|\s]*)`
+const DRIVE_PATH = new RegExp(String.raw`\b[A-Za-z]:(?:[\\/][^\\/:*?"<>|\r\n]*(?=[\\/]))*[\\/]${LAST_PART}`, 'gi')
 /** In quotes a path goes on to the closing quote. A single quote closes it only when no letter follows ("Anna's"). */
 const inQuotes = (start: string): RegExp => new RegExp(String.raw`(?<=")${start}[^"\r\n]*(?=")|(?<=')${start}[^"\r\n]{0,1000}?(?='(?![\p{L}\d]))`, 'gu')
 const QUOTED_PATH = inQuotes(String.raw`[A-Za-z]:[\\/]`)
 /** First folders that say nothing about the person ("Users" is handled by the profile rules). */
 const PLAIN_ROOTS = new Set(['', 'windows', 'program files', 'program files (x86)', 'programdata', 'users', 'steamlibrary', 'xboxgames'])
-const NETWORK_SHARE = new RegExp(String.raw`(?<![^\s"'(=[])\\{2,4}(?![.?]\\)[^\s\\"'<>|]+(?:\\+[^\\"<>|\r\n]*(?=\\))*(?:\\+${LAST_PART})?`, 'g')
+const NETWORK_SHARE = new RegExp(String.raw`(?<![^\s"'(=[])\\{2,4}(?![.?]\\)[^\s\\"'<>|]+(?:\\+[^\\"<>|\r\n]*(?=\\))*(?:\\+${LAST_PART})?`, 'gi')
 const QUOTED_SHARE = inQuotes(String.raw`\\{2,4}(?![.?]\\)[^\s\\"'<>|]`)
 /** "Headset (Anna's AirPo": Windows cuts some device names at 31 characters, so in brackets the owner alone is enough. */
 const BRACKET_OWNER = /(?<=\()(?!Vizor|Windows)[^()"\r\n]{1,60}?(?=['’](?:s|n?[iıuü]n)(?![\p{L}\d])|\s+adlı\s)/giu
-/** The same name cut before the "'s": a device name of 31 characters (30 when it ended in a space) whose bracket has no end. */
-const CUT_DEVICE =
-  /(?<![\p{L}\d])(?=[^)",;<\r\n]{30,31}(?:[)",;\r\n]|$| \())((?:head(?:phones?|set)|earphones?|microphone|speakers?|mikrofon|kulakl|hoparl)[^()",;<\r\n]*\()[^()",;<\r\n]+?(?=[)",;\r\n]|$| \()/giu
+/** The same name cut before the "'s": no ")" within the 31 characters of a device name (30 when the cut left a space). */
+const CUT_LENGTH = 31
+const DEVICE_WORD = String.raw`(?:headphones?|headset|earphones?|microphone|speakers?|mikrofon\p{L}*|kulakl\p{L}*|hoparl\p{L}*)`
+/** A device named after its maker holds nobody's name, and the model matters in a report. */
+const MAKER = String.raw`(?:\d+- ?)?(?:realtek|usb|high definition|nvidia|amd|intel|hyperx|logitech|razer|steelseries|arctis|corsair|sony|jbl|sennheiser|jabra|steam|vb-audio|voicemeeter)(?![\p{L}])`
+const CUT_DEVICE = new RegExp(String.raw`(?<![\p{L}\d])(?=[^)<"\r\n]{${CUT_LENGTH - 1}})(${DEVICE_WORD}(?:[ -]${DEVICE_WORD}){0,2} \()(?!${MAKER})([^)<"\r\n]{1,${CUT_LENGTH}})`, 'giu')
+/** Any text can follow a cut name, so its length says where it ends. A word that goes on there is a longer name: masked to its end. */
+const maskCut: Replacer = (_m, device, rest) => `${device}<name>${rest.slice(Math.max(0, CUT_LENGTH - device.length)).replace(/^[\p{L}\d]+/u, '')}`
 /** "Anna's AirPods", "Anna'nın iPhone'u", "Anna adlı kullanıcının iPhone'u": phones and earbuds carry their owner's name. */
 const DEVICE_OWNER =
   /(?:(?<=[("])[^()"\r\n]{1,60}?|(?<![\p{L}\d._-])[\p{L}\d._-]+)(?=['’](?:s|n?[iıuü]n)?\s+(?:airpods|beats|iphone|ipad|galaxy|buds|pixel|headset|headphones|earbuds|earphones|speaker|phone|kulakl[ıi]|hoparl|telefon)|\s+adlı kullanıcının\s)/giu
@@ -106,7 +111,7 @@ export function createRedactor(opts: RedactOptions): Redactor {
       mark(t('doctor.redact.folders'), QUOTED_SHARE, () => '<network share>')
       mark(t('doctor.redact.folders'), NETWORK_SHARE, () => '<network share>')
       mark(t('doctor.redact.owner'), BRACKET_OWNER, () => '<name>')
-      mark(t('doctor.redact.owner'), CUT_DEVICE, (_m, device) => `${device}<name>`)
+      mark(t('doctor.redact.owner'), CUT_DEVICE, maskCut)
       mark(t('doctor.redact.owner'), DEVICE_OWNER, () => '<name>')
       const addresses = t('doctor.redact.addresses')
       mark(addresses, BLUETOOTH_ID, () => '<address>')
