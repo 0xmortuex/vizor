@@ -56,9 +56,11 @@ const BRACKET_OWNER = /(?<=\()(?!Vizor|Windows)[^()"\r\n]{1,60}?(?=['’](?:s|n?
 /** The same name cut before the "'s": no ")" within the 31 characters of a device name (30 when the cut left a space). */
 const CUT_LENGTH = 31
 const DEVICE_WORD = String.raw`(?:headphones?|headset|earphones?|microphone|speakers?|mikrofon\p{L}*|kulakl\p{L}*|hoparl\p{L}*)`
+const DEVICE_START = String.raw`(?<![\p{L}\d])${DEVICE_WORD}(?:[ -]${DEVICE_WORD}){0,2} \(`
 /** A device named after its maker holds nobody's name, and the model matters in a report. */
 const MAKER = String.raw`(?:\d+- ?)?(?:realtek|usb|high definition|nvidia|amd|intel|hyperx|logitech|razer|steelseries|arctis|corsair|sony|jbl|sennheiser|jabra|steam|vb-audio|voicemeeter)(?![\p{L}])`
-const CUT_DEVICE = new RegExp(String.raw`(?<![\p{L}\d])(?=[^)<"\r\n]{${CUT_LENGTH - 1}})(${DEVICE_WORD}(?:[ -]${DEVICE_WORD}){0,2} \()(?!${MAKER})([^)<"\r\n]{1,${CUT_LENGTH}})`, 'giu')
+/** It stops before the next device name, which has an owner of its own. */
+const CUT_DEVICE = new RegExp(String.raw`(?=[^)<"\r\n]{${CUT_LENGTH - 1}})(${DEVICE_START})(?!${MAKER})((?:(?!${DEVICE_START})[^)<"\r\n]){1,${CUT_LENGTH}})`, 'giu')
 /** Any text can follow a cut name, so its length says where it ends. A word that goes on there is a longer name: masked to its end. */
 const maskCut: Replacer = (_m, device, rest) => `${device}<name>${rest.slice(Math.max(0, CUT_LENGTH - device.length)).replace(/^[\p{L}\d]+/u, '')}`
 /** "Anna's AirPods", "Anna'nın iPhone'u", "Anna adlı kullanıcının iPhone'u": phones and earbuds carry their owner's name. */
