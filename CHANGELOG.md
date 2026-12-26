@@ -5,6 +5,32 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
+## 4.6.56 - 2026-12-26
+
+This version asks before you uninstall whether to undo Vizor's Windows changes, lets you report a problem from the app, and uses far less memory.
+
+### Uninstalling
+
+- When you uninstall Vizor, it now asks first: **Undo them first**, **Uninstall anyway** or **Cancel**. An update never asks.
+- **Undo them first** opens the new card "Before you uninstall Vizor" in Settings › Data & backup. It lists the changes that are still on and undoes them with one button. What Vizor cannot undo, such as an NVIDIA custom resolution, is listed with the reason.
+- The uninstaller now lets Vizor close properly, so a running boost is put back first. It also removes Vizor's two admin tasks, the admin helper's folder and "Start with Windows". Your settings stay.
+
+### Report a problem
+
+- **Report a problem** in Settings › About, and next to errors of the FPS capture and the DPC test, saves a report and opens a GitHub form. Nothing is sent by itself. The form is public and needs a GitHub account.
+- The report hides your name, folders and addresses. It can still show names of games, programs, scenes and profiles, so read it before you post it.
+
+### Performance
+
+- The microphone, voice changer and picture filter each use about a tenth of the memory they used before. On a 12-core test PC, the microphone went from 782 to 75 MB.
+- When a microphone stays silent, Vizor now waits longer between restarts, up to 5 minutes. Before, it restarted every minute.
+
+### Fixes
+
+- Vizor's checks of signatures and files now work when Vizor is started from PowerShell 7.
+
+Choose **Restart to install** or download **Vizor-Setup-4.6.56.exe** for 64-bit Windows 11. The installer is unsigned, so Windows may show a SmartScreen warning.
+
 ## 4.5.97 - 2026-12-23
 
 This version fixes Vizor staying hidden after an update.

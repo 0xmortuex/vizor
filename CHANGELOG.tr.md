@@ -4,6 +4,32 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
+## 4.6.56 - 2026-12-26
+
+Bu sürüm, kaldırmadan önce Vizor'un Windows değişikliklerinin geri alınıp alınmayacağını sorar, uygulamadan sorun bildirmenizi sağlar ve çok daha az bellek kullanır.
+
+### Kaldırma
+
+- Vizor'u kaldırırken artık önce size sorulur: **Önce geri al**, **Yine de kaldır** veya **İptal**. Güncellemeler bunu hiçbir zaman sormaz.
+- **Önce geri al**, Ayarlar › Veri ve yedek bölümündeki yeni "Vizor'u kaldırmadan önce" kartını açar. Kart, hâlâ açık olan değişiklikleri listeler ve tek düğmeyle geri alır. Vizor'un geri alamadıkları, örneğin bir NVIDIA özel çözünürlüğü, nedeniyle birlikte gösterilir.
+- Kaldırma programı artık Vizor'un düzgün kapanmasını bekler; böylece çalışan bir hızlandırma önce geri alınır. Ayrıca Vizor'un iki yönetici görevini, yönetici yardımcısının klasörünü ve Windows ile başlatma kaydını kaldırır. Ayarlarınız kalır.
+
+### Sorun bildirme
+
+- Ayarlar › Hakkında bölümündeki ve FPS yakalama ile DPC testi hatalarının yanındaki **Sorun bildir** düğmesi bir rapor kaydeder ve bir GitHub formu açar. Hiçbir şey kendiliğinden gönderilmez. Form herkese açıktır ve bir GitHub hesabı gerektirir.
+- Rapor adınızı, klasörlerinizi ve adreslerinizi gizler. Oyun, program, sahne ve profil adları yine de görünebilir; bu yüzden göndermeden önce raporu okuyun.
+
+### Performans
+
+- Mikrofon, ses değiştirici ve görüntü filtresinin her biri öncekinin yaklaşık onda biri kadar bellek kullanır. 12 çekirdekli bir test bilgisayarında mikrofonun kullanımı 782 MB'den 75 MB'ye düştü.
+- Bir mikrofon sessiz kaldığında Vizor artık yeniden başlatmalar arasında daha uzun, en çok 5 dakika bekler. Önceden her dakika yeniden başlatıyordu.
+
+### Düzeltmeler
+
+- Vizor'un imza ve dosya denetimleri, Vizor PowerShell 7'den başlatıldığında da artık çalışır.
+
+**Yüklemek için yeniden başlat** seçeneğine tıklayın veya 64 bit Windows 11 için **Vizor-Setup-4.6.56.exe** dosyasını indirin. Kurulum dosyası imzasız olduğu için Windows SmartScreen uyarı verebilir.
+
 ## 4.5.97 - 2026-12-23
 
 Bu sürüm, Vizor'un güncellemeden sonra gizli kalması sorununu giderir.
