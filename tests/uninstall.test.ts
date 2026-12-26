@@ -173,7 +173,11 @@ describe('the uninstaller (resources/installer.nsh)', () => {
     const lines = macro('vzAskUndo').map((l) => l.line).join('\n')
     expect(lines).toMatch(/CreateWindowEx\(i 0x88,.*p \.R7'/)
     expect(lines).toContain("'*(i 96, p R7,")
-    expect(macro('customUnWelcomePage').map((l) => l.line)).toContain('BringToFront')
+    expect(lines).toMatch(/TaskDialogIndirect[\s\S]*DestroyWindow\(p R7\)/)
+    const wizard = macro('customUnWelcomePage').map((l) => l.line).join('\n')
+    expect(wizard).toContain('!define MUI_CUSTOMFUNCTION_UNGUIINIT un.vizorFront')
+    expect(wizard).toMatch(/HWNDPARENT, p -1,[\s\S]*BringToFront[\s\S]*HWNDPARENT, p -2,/)
+    for (const box of nsh.match(/^ *MessageBox .*$/gm) ?? []) expect(box).toContain('MB_TOPMOST')
   })
 
   it('a silent uninstall asks nothing, and a real one removes the admin helper folder', () => {

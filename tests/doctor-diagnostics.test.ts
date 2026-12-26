@@ -84,6 +84,7 @@ describe('redaction of a report that may be posted in public', () => {
     ['mic: started (input Headphones (Christopher Anderso)', 'mic: started (input Headphones (<name>)'],
     ['mic: started (input Kulaklık (Mehmet Ali Yılmaz adl, output Kulaklık (Mehmet Ali Yılmaz adl)', 'mic: started (input Kulaklık (<name>, output Kulaklık (<name>)'],
     ['mic: started (input Headset (Christopher Anderson S, output Headphones (Christopher Anderso)', 'mic: started (input Headset (<name>, output Headphones (<name>)'],
+    ['mic: started (output Headset (Headphones (Anna Smith)', 'mic: started (output Headset (<name>)'],
     ['mic: no sound from Headset (Christopher Anderson S for 12 s while running', 'mic: no sound from Headset (<name> for 12 s while running'],
     ['mic: not plugged in yet: Headset (Christopher Anderson S. Microphone processing starts', 'mic: not plugged in yet: Headset (<name>. Microphone processing starts'],
     ['Windows can’t open Headset (Christopher Anderson S for apps', 'Windows can’t open Headset (<name> for apps'],

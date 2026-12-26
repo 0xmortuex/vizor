@@ -96,7 +96,7 @@ Var pid
         ${if} $LANGUAGE == 1055
           StrCpy $R1 "Vizor açılamadı. Vizor’u kendiniz açıp Ayarlar › Veri ve yedek bölümüne gidin."
         ${endIf}
-        MessageBox MB_OK|MB_ICONEXCLAMATION "$R1"
+        MessageBox MB_OK|MB_ICONEXCLAMATION|MB_TOPMOST "$R1"
       ${endIf}
       Quit
     ${elseIf} $R0 != 102

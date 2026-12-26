@@ -59,10 +59,9 @@ const DEVICE_WORD = String.raw`(?:headphones?|headset|earphones?|microphone|spea
 const DEVICE_START = String.raw`(?<![\p{L}\d])${DEVICE_WORD}(?:[ -]${DEVICE_WORD}){0,2} \(`
 /** A device named after its maker holds nobody's name, and the model matters in a report. */
 const MAKER = String.raw`(?:\d+- ?)?(?:realtek|usb|high definition|nvidia|amd|intel|hyperx|logitech|razer|steelseries|arctis|corsair|sony|jbl|sennheiser|jabra|steam|vb-audio|voicemeeter)(?![\p{L}])`
-/** It stops before the next device name, which has an owner of its own. */
-const CUT_DEVICE = new RegExp(String.raw`(?=[^)<"\r\n]{${CUT_LENGTH - 1}})(${DEVICE_START})(?!${MAKER})((?:(?!${DEVICE_START})[^)<"\r\n]){1,${CUT_LENGTH}})`, 'giu')
-/** Any text can follow a cut name, so its length says where it ends. A word that goes on there is a longer name: masked to its end. */
-const maskCut: Replacer = (_m, device, rest) => `${device}<name>${rest.slice(Math.max(0, CUT_LENGTH - device.length)).replace(/^[\p{L}\d]+/u, '')}`
+/** Any text can follow a cut name, so its length says where it ends, also when the owner's name holds a device word. A word that goes on there is masked to its end. */
+const CUT_DEVICE = new RegExp(String.raw`(?=(${DEVICE_START})(?!${MAKER}))[^)<"\r\n]{${CUT_LENGTH - 1}}[\p{L}\d]*`, 'giu')
+const maskCut: Replacer = (_m, device) => `${device}<name>`
 /** "Anna's AirPods", "Anna'nın iPhone'u", "Anna adlı kullanıcının iPhone'u": phones and earbuds carry their owner's name. */
 const DEVICE_OWNER =
   /(?:(?<=[("])[^()"\r\n]{1,60}?|(?<![\p{L}\d._-])[\p{L}\d._-]+)(?=['’](?:s|n?[iıuü]n)?\s+(?:airpods|beats|iphone|ipad|galaxy|buds|pixel|headset|headphones|earbuds|earphones|speaker|phone|kulakl[ıi]|hoparl|telefon)|\s+adlı kullanıcının\s)/giu
