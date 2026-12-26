@@ -169,6 +169,13 @@ describe('the uninstaller (resources/installer.nsh)', () => {
     }
   })
 
+  it('the question and the wizard after it do not open behind Vizor', () => {
+    const lines = macro('vzAskUndo').map((l) => l.line).join('\n')
+    expect(lines).toMatch(/CreateWindowEx\(i 0x88,.*p \.R7'/)
+    expect(lines).toContain("'*(i 96, p R7,")
+    expect(macro('customUnWelcomePage').map((l) => l.line)).toContain('BringToFront')
+  })
+
   it('a silent uninstall asks nothing, and a real one removes the admin helper folder', () => {
     expect(macro('customUnInit').find((l) => l.line.includes('vzAskUndo'))?.inside[0]).toContain('${andIfNot} ${Silent}')
     expect(macro('customUnInstall').map((l) => l.line)).toContain('RMDir /r "$PROGRAMFILES64\\Vizor-helper"')

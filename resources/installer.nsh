@@ -68,13 +68,16 @@ Var pid
   System::Call '*(&w100 R4) p .r4'
   System::Call '*(&w100 R5) p .r5'
   System::Call '*(&w100 R6) p .r6'
+  # An invisible window that is always on top owns the question: without it, it can open behind Vizor's own window.
+  System::Call 'user32::CreateWindowEx(i 0x88, t "STATIC", t "", i 0x80000000, i 0, i 0, i 0, i 0, p 0, p 0, p 0, p 0) p .R7'
   # TASKDIALOG_BUTTON[3], then TASKDIALOGCONFIG (32-bit: 96 bytes); flag 0x8: Esc and the X cancel
   System::Call '*(i 101, p r4, i 102, p r5, i 2, p r6) p .r7'
-  System::Call '*(i 96, p 0, p 0, i 0x8, i 0, p r1, p 0, p r2, p r3, i 3, p r7, i 101, i 0, p 0, i 0, p 0, p 0, p 0, p 0, p 0, p 0, p 0, p 0, i 0) p .r8'
+  System::Call '*(i 96, p R7, p 0, i 0x8, i 0, p r1, p 0, p r2, p r3, i 3, p r7, i 101, i 0, p 0, i 0, p 0, p 0, p 0, p 0, p 0, p 0, p 0, p 0, i 0) p .r8'
   System::Call 'comctl32::TaskDialogIndirect(p r8, *i .R0, p 0, p 0) i .r9'
+  System::Call 'user32::DestroyWindow(p R7)'
   ${if} $9 != 0
     StrCpy $R0 2
-    MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "$R2 $R3" IDCANCEL +2
+    MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION|MB_TOPMOST "$R2 $R3" IDCANCEL +2
     StrCpy $R0 102
   ${endIf}
 !macroend
@@ -100,6 +103,18 @@ Var pid
       Quit
     ${endIf}
   ${endIf}
+!macroend
+
+# The uninstall wizard's first page. When the question closes, Windows goes back to Vizor's window and the wizard would
+# open behind it: always on top for a moment puts it in front, also when Windows does not let it take the focus.
+!macro customUnWelcomePage
+  !define MUI_CUSTOMFUNCTION_UNGUIINIT un.vizorFront
+  Function un.vizorFront
+    System::Call 'user32::SetWindowPos(p $HWNDPARENT, p -1, i 0, i 0, i 0, i 0, i 0x0003)'
+    BringToFront
+    System::Call 'user32::SetWindowPos(p $HWNDPARENT, p -2, i 0, i 0, i 0, i 0, i 0x0003)'
+  FunctionEnd
+  !insertmacro MUI_UNPAGE_WELCOME
 !macroend
 
 !macro vzScale OUT PX
