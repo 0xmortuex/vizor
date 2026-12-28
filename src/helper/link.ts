@@ -16,6 +16,7 @@ import {
   type HelperMessage
 } from '../main/helper/protocol'
 import { checkPipeServer, openPipe, PipeServerRefusedError, processImagePath, type PipeConnection } from './pipe-client'
+import { errorSourceOf } from '../shared/error-text'
 
 export interface AppLinkOptions {
   pipePath: string
@@ -162,7 +163,8 @@ function authenticate(socket: Duplex, opts: AppLinkOptions): Promise<AppLink> {
           (err: unknown) => {
             const text = err instanceof Error ? err.message : String(err)
             opts.log(`command ${name}: failed: ${text}`)
-            send({ kind: 'response', id, ok: false, error: text })
+            const source = errorSourceOf(text)
+            send({ kind: 'response', id, ok: false, error: text, ...(source ? { source } : {}) })
           }
         )
       }

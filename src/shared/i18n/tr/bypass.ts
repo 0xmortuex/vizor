@@ -334,6 +334,7 @@ export const bypass = {
   'gate.outdatedPin':
     'Yönetici yardımcısı Vizor\'un yalnızca winws.exe\'yi sabitleyen eski bir sürümüyle kurulmuş. Bu sürüm winws\'in yüklediği her dosyayı denetler; yardımcı yeniden kurulana kadar Bypass\'ı başlatmaz: Ayarlar > Yönetici yardımcısı > Yeniden kur (tek yönetici onayı). Bu işlem oturum açılışında başlatmayı da günceller.',
   'gate.missing': 'Yönetici yardımcısının kullandığı Zapret klasöründe winws.exe yok ({exe}). Bir virüsten koruma programı onu silmiş olabilir. Öyleyse korumanızı açık bırakın: program Zapret\'i engellediği sürece Bypass bu bilgisayarda kullanılamaz.',
+  'gate.blocked': 'Windows, Vizor\'un Zapret dosyalarını kullanmasına izin vermedi. Bunu genellikle bir virüsten koruma programı yapar. Öyleyse korumanızı açık bırakın: program Zapret\'i engellediği sürece Bypass bu bilgisayarda kullanılamaz. ({error})',
   'gate.changed':
     '{dir} içindeki Zapret dosyaları (winws.exe ya da yanındaki bir kütüphane veya sürücü) yönetici yardımcısında sabitlenenlerden farklı, bu yüzden Bypass başlatılmıyor. Zapret\'i güncellediyseniz Bypass sayfasında yeniden içe aktarın (kendi Zapret klasörünüzü kullanıyorsanız Ayarlar\'da yardımcı kurulumunu yeniden çalıştırın).',
   'gate.copyChanged':

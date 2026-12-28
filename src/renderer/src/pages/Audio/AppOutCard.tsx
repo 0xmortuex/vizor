@@ -63,9 +63,9 @@ function AppRow({ app, state, onPick, busy }: { app: AppOutApp; state: AppOutSta
         </Level>
       </div>
       {app.error !== null && (
-        <p className="appout-error small" role="alert">
-          {app.error}
-        </p>
+        <div className="appout-error">
+          <Notice tone="danger">{app.error}</Notice>
+        </div>
       )}
       {app.error === null && app.restartHint && <p className="appout-note small muted">{t('appout.restartHint', { app: app.name })}</p>}
     </div>

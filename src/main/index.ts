@@ -6,10 +6,12 @@
 import './ps-module-path' // first: before anything can start a program
 import { app, dialog } from 'electron'
 import { APP_NAME, HELPER_FLAG } from '../shared/app'
+import { releasesUrl } from '../shared/updates'
 import { runHelper } from '../helper/main'
 import { helperLogFile } from '../helper/admin-folder'
 import { startApp } from './app'
 import { HelperLog } from './helper/log'
+import { t } from './i18n'
 
 /** The helper's own log under Program Files (only an elevated helper can write it): never a file in the user's folders. */
 function helperLog(): HelperLog {
@@ -31,7 +33,7 @@ if (app.isPackaged && DEBUG_SWITCHES.some((s) => app.commandLine.hasSwitch(s))) 
   })
 } else {
   startApp().catch((err: unknown) => {
-    dialog.showErrorBox(`${APP_NAME} could not start`, err instanceof Error ? (err.stack ?? err.message) : String(err))
+    dialog.showErrorBox(t('main.noStart.title', { app: APP_NAME }), `${t('main.noStart.todo', { app: APP_NAME, url: releasesUrl })}\n\n${err instanceof Error ? (err.stack ?? err.message) : String(err)}`)
     app.exit(1)
   })
 }

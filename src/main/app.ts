@@ -168,7 +168,7 @@ import { DIARY_FILE, type DiaryFacts } from '../shared/diary'
 import { DiaryService } from './diary/service'
 // diary: end
 // whatsnew: begin (imports)
-import { RECHECK_TICK_MS, UPDATES_FILE } from '../shared/updates'
+import { RECHECK_TICK_MS, releasesUrl, UPDATES_FILE } from '../shared/updates'
 import { createElectronUpdaterPort } from './updates/port'
 import { UpdatesService } from './updates/service'
 import { readTextFile, readUpdateSigning } from './updates/signing' // signing
@@ -429,6 +429,7 @@ import { crashFinder } from './sessions/crash-reader' // crash
 import { causeText, crashCause, suggestVerify } from '../shared/crash' // crash; verify: suggestVerify
 import { gameUpdateNote } from '../shared/gameupdate' // gameupdate
 import { startFailFinder } from './sessions/startfail-reader' // startfail
+import { errorFixFor } from '../shared/friendly'
 import { missingText, runtimesOf, runtimeUrl, unknownDlls, type Bits, type Runtime } from '../shared/startfail' // startfail
 import { buildRegression } from './sessions/regression' // regress
 import { ForecastService } from './forecast/service' // forecast
@@ -801,7 +802,7 @@ export async function startApp(): Promise<void> {
     }
     // screen: end
     problems.push(...(stayInGame?.shutdown() ?? [])) // stayingame
-    dialog.showErrorBox(t('main.crashed.title', { app: APP_NAME }), [err.stack ?? String(err), ...problems].join('\n\n'))
+    dialog.showErrorBox(t('main.crashed.title', { app: APP_NAME }), [t('main.crashed.todo', { app: APP_NAME, url: releasesUrl }), err.stack ?? String(err), ...problems].join('\n\n'))
     app.exit(1)
   })
 
@@ -4401,6 +4402,7 @@ export async function startApp(): Promise<void> {
     'hotkeys:overview': () => hotkeyRegistry.overview(), // hotkeys
     'hotkeys:set': (id, accelerator) => hotkeyRegistry.set(id, accelerator), // hotkeyedit
     'i18n:get': () => mainLanguage(),
+    'errors:fix': (text) => errorFixFor(text),
     'app:info': () => ({ appName: APP_NAME, version: app.getVersion(), safeMode, dataDir, isDev: !app.isPackaged, windows: os.release(), beforeUninstall }),
     'app:selfUsage': () => selfUsage.read(), // light
     'temptrend:get': () => tempTrend.months(), // temptrend

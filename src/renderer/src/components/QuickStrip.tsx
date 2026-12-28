@@ -5,7 +5,7 @@ import { pretty } from '../format'
 import { useQuickState } from '../hooks'
 import { useApp } from '../state'
 import { useT } from '../i18n'
-import { AsyncButton, Badge } from './ui'
+import { AsyncButton, Badge, Notice } from './ui'
 import './QuickStrip.css'
 
 function HotkeyNote({ v }: { v: QuickActionView['hotkey'] }): ReactNode {
@@ -33,9 +33,7 @@ export function QuickStrip(): ReactNode {
   const { state, error } = useQuickState()
   if (error) {
     return (
-      <p className="quick-error" role="alert">
-        {t('dashboard.quickStrip.loadFailed', { error })}
-      </p>
+      <Notice tone="danger">{t('dashboard.quickStrip.loadFailed', { error })}</Notice>
     )
   }
   if (!state) return null

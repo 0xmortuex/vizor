@@ -321,7 +321,9 @@ const helperEventSchema = z.discriminatedUnion('type', [
 /** Messages the helper sends to the app. The first one must be `auth`. */
 export const helperMessageSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('auth'), token: z.string().regex(/^[0-9a-f]{64}$/) }).strict(),
-  z.object({ kind: z.literal('response'), id: z.number().int().nonnegative(), ok: z.boolean(), result: z.unknown().optional(), error: z.string().optional() }).strict(),
+  z.object({ kind: z.literal('response'), id: z.number().int().nonnegative(), ok: z.boolean(), result: z.unknown().optional(), error: z.string().optional(),
+    /** The key and values of `error`, when it is one of Vizor's own error texts: the app writes it in its language. */
+    source: z.object({ key: z.string().max(120), params: z.record(z.string(), z.union([z.string(), z.number()])).optional() }).strict().optional() }).strict(),
   z.object({ kind: z.literal('event'), event: helperEventSchema }).strict()
 ])
 export type HelperMessage = z.infer<typeof helperMessageSchema>

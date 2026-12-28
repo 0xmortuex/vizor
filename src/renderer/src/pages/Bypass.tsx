@@ -4,7 +4,7 @@ import { FileDown, Plus, Save, ScrollText, ShieldCheck, Trash } from 'lucide-rea
 import type { BypassProfile } from '../../../shared/schemas'
 import type { LogLine } from '../../../shared/types'
 import type { Translate } from '../../../shared/i18n'
-import { invoke, on } from '../api'
+import { findErrorFix, invoke, on } from '../api'
 import { useApp, useNow } from '../state'
 import { AsyncButton, Badge, Button, Card, Field, Notice, Segmented } from '../components/ui'
 import { HelpLine, Page, PageHeader, PageHero, Section, type HeroTone } from '../components/ds' // pplay
@@ -108,6 +108,17 @@ export function BypassPage(): ReactNode {
   const { overview, reload } = useZapretOverview()
   const noZapret = overview?.bundle.settingsPointsHere && overview.bundle.record === null
   const [showReceipt, setShowReceipt] = useState(false)
+  // Zapret was imported once but its files are gone or changed (often an antivirus): the download is offered again.
+  const [zapretBroken, setZapretBroken] = useState(false)
+  const failure = b.state === 'error' ? b.message : null
+  useEffect(() => {
+    let live = true
+    setZapretBroken(false)
+    if (failure) void findErrorFix(failure).then((f) => live && setZapretBroken(f.id === 'zapretGet' || f.id === 'zapretAgain'))
+    return () => {
+      live = false
+    }
+  }, [failure])
   // zapret: end
   const [test, setTest] = useState<{ at: number; results: { service: BypassTestService; ok: boolean }[] } | null>(null)
   // The result belongs to the bypass as it was tested: a start, stop or profile change drops it, also one still on its way.
@@ -234,7 +245,7 @@ export function BypassPage(): ReactNode {
             {t('bypass.page.noZapretText')}
           </Notice>
         )}
-        {(noZapret || showReceipt) && (
+        {(noZapret || showReceipt || (zapretBroken && overview?.bundle.settingsPointsHere)) && (
           <DependencyCard id="zapret" onImported={async () => {
             setShowReceipt(true)
             await reload()

@@ -118,6 +118,7 @@ const none = z.tuple([])
 
 export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args']> } = {
   'app:info': none,
+  'errors:fix': z.tuple([z.string().max(20000)]),
   'app:selfUsage': none, // light
   'temptrend:get': none, // temptrend
   'guard:open': z.tuple([z.enum(GUARD_PAGES)]), // guard

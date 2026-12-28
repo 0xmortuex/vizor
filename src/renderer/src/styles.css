@@ -527,7 +527,8 @@ textarea {
   color: var(--ok);
 }
 
-.notice .notice-body {
+.notice .notice-body,
+.notice .notice-text {
   display: grid;
   gap: 4px;
   min-width: 0;

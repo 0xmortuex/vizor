@@ -346,6 +346,7 @@ export const bypass = {
   'gate.outdatedPin':
     'The admin helper was set up by an older version of Vizor, which pinned only winws.exe. This version checks every file winws loads, so it will not start the bypass until the helper is set up again: Settings > Admin helper > Set up again (one admin prompt). That also updates the start at sign-in.',
   'gate.missing': 'winws.exe is missing from the Zapret folder the admin helper uses ({exe}). An antivirus may have removed it. If so, leave your protection on: the bypass cannot be used on this PC while the antivirus blocks Zapret.',
+  'gate.blocked': 'Windows did not let Vizor use the Zapret files. An antivirus usually does this. If so, leave your protection on: the bypass cannot be used on this PC while the antivirus blocks Zapret. ({error})',
   'gate.changed':
     'The Zapret files in {dir} (winws.exe or a library or driver next to it) differ from the ones pinned in the admin helper, so it will not start the bypass. If you updated Zapret, import it again on the Bypass page (or run the helper setup again in Settings if you use your own Zapret folder).',
   'gate.copyChanged':

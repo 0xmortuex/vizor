@@ -40,6 +40,14 @@ export class WinwsRefusedError extends Error {
   override name = 'WinwsRefusedError'
 }
 
+/** Windows refusing to read, copy or run a winws file is nearly always an antivirus: the person gets told that instead of "spawn UNKNOWN". */
+export function blockedWinws(err: unknown): unknown {
+  const code = (err as NodeJS.ErrnoException).code
+  return code === 'UNKNOWN' || code === 'EACCES' || code === 'EPERM' || code === 'ENOENT'
+    ? new WinwsRefusedError(t('bypass.gate.blocked', { error: (err as Error).message }), { cause: err })
+    : err
+}
+
 /** The binaries in a winws folder with their hashes; raises when winws.exe is not there. */
 export function readWinwsManifest(binDir: string, deps: { list(dir: string): string[]; sha256(file: string): string }): PinnedFile[] {
   const names = deps.list(binDir).filter(isWinwsBinary)

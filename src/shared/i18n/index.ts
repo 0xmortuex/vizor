@@ -9,6 +9,7 @@
  */
 import { en } from './en'
 import { tr } from './tr'
+import { noteErrorText } from '../error-text'
 import { LANGUAGES, type AreaCatalog, type Language, type Message, type Plural } from './types'
 
 export { LANGUAGES, type AreaCatalog, type AreaTranslation, type Language, type Message, type Plural } from './types'
@@ -120,7 +121,9 @@ export function translate(lang: Language, key: string, params?: Readonly<Record<
     }
     if (message === undefined) return key
   }
-  return formatMessage(used, message, params)
+  const text = formatMessage(used, message, params)
+  noteErrorText(key, params, text) // so an error shown later is still known by its key
+  return text
 }
 
 /** The message of a key in one language, or undefined (for tests and tooling). */

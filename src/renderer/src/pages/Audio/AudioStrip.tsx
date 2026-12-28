@@ -4,7 +4,7 @@ import { dbToFraction, EMPTY_METERS, type MicSnapshot } from '../../../../shared
 import type { SoundsSnapshot } from '../../../../shared/sounds'
 import { invoke } from '../../api'
 import { useMicMeters } from '../../mic-meters'
-import { AsyncButton, Badge } from '../../components/ui'
+import { AsyncButton, Badge, Notice } from '../../components/ui'
 import { PageHero, type HeroTone } from '../../components/ds' // psound
 import { useI18n, useT } from '../../i18n'
 import type { Translate } from '../../../../shared/i18n'
@@ -105,7 +105,11 @@ export function AudioStrip({ mic, sounds, run }: { mic: MicSnapshot; sounds: Sou
       }
     >
       <StripMeter running={status.running} />
-      {status.error && !busy && status.phase !== 'ready' && <p className="audio-strip-error">{status.error}</p>}
+      {status.error && !busy && status.phase !== 'ready' && (
+        <div className="audio-strip-error">
+          <Notice tone="danger">{status.error}</Notice>
+        </div>
+      )}
       <p className="sr-only" role="status" aria-live="polite">
         {playing > 0
           ? status.running

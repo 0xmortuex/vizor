@@ -7,7 +7,9 @@
 import type net from 'node:net'
 import { EventEmitter } from 'node:events'
 import { encodeMessage, type HelperCommand, type HelperEvent, type HelperMessage, type HelperResults } from './protocol'
-import { t } from '../i18n'
+import { fixForKey } from '../../shared/error-fixes'
+import { translate } from '../../shared/i18n'
+import { mainLanguage, t } from '../i18n'
 
 interface Pending {
   resolve: (value: unknown) => void
@@ -62,7 +64,8 @@ export class HelperClient extends EventEmitter<{ event: [HelperEvent]; close: []
     this.pending.delete(msg.id)
     clearTimeout(p.timer)
     if (msg.ok) p.resolve(msg.result ?? {})
-    else p.reject(new Error(`helper: ${msg.error ?? 'failed'}`))
+    // The helper always writes English; an error of ours is written again here, in the app's language.
+    else p.reject(new Error(msg.source && fixForKey(msg.source.key) ? translate(mainLanguage(), msg.source.key, msg.source.params) : `helper: ${msg.error ?? 'failed'}`))
   }
 
   private onClose(): void {

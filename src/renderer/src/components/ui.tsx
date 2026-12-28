@@ -7,6 +7,7 @@ import { useApp } from '../state'
 import { useT } from '../i18n'
 import type { DetailLevel } from '../../../shared/levels'
 import { acceleratorFromEvent, pretty } from '../format'
+import { ErrorFix, FixSteps } from './ErrorFix'
 import './friendly.css'
 
 /**
@@ -143,14 +144,24 @@ export function Badge({ tone = 'default', live, children }: { tone?: 'default' |
   )
 }
 
+/** A red notice shows what to do under its text, and a yellow one does when its text is a known error; not when it has a button of its own (components/ErrorFix.tsx). */
 export function Notice({ tone = 'info', title, children }: { tone?: 'info' | 'warn' | 'danger' | 'ok'; title?: string; children?: ReactNode }): ReactNode {
+  const body = useRef<HTMLDivElement>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    const el = body.current
+    setError((tone === 'danger' || tone === 'warn') && el && !el.querySelector('button, a') ? (el.textContent ?? '').trim() || null : null)
+  }, [tone, title, children])
   const Icon = tone === 'warn' ? TriangleAlert : tone === 'danger' ? CircleX : tone === 'ok' ? CircleCheck : Info
   return (
     <div className={`notice ${tone === 'info' ? '' : tone}`} role={tone === 'danger' ? 'alert' : undefined}>
       <Icon size={18} aria-hidden="true" />
       <div className="notice-body">
-        {title && <strong>{title}</strong>}
-        {children && <div className="small">{children}</div>}
+        <div ref={body} className="notice-text">
+          {title && <strong>{title}</strong>}
+          {children && <div className="small">{children}</div>}
+        </div>
+        {error && <ErrorFix text={error} sure={tone === 'warn'} />}
       </div>
     </div>
   )
@@ -242,14 +253,17 @@ export function Toasts(): ReactNode {
           {toast.plain ? (
             <div className="grow">
               <div className="plain-what">{toast.plain.what}</div>
-              <div>{toast.plain.todo}</div>
+              {toast.fix && <FixSteps found={toast.fix.found} retry={toast.fix.retry} onUsed={() => dismissToast(toast.id)} />}
               <details>
                 <summary>{t('common.details')}</summary>
                 <code>{toast.plain.detail}</code>
               </details>
             </div>
           ) : (
-            <div className="grow">{toast.text}</div>
+            <div className="grow">
+              {toast.text}
+              {toast.fix && <FixSteps found={toast.fix.found} retry={toast.fix.retry} onUsed={() => dismissToast(toast.id)} />}
+            </div>
           )}
           <button type="button" className="btn ghost small icon-only" aria-label={t('common.dismiss')} onClick={() => dismissToast(toast.id)}>
             <X size={15} aria-hidden="true" />

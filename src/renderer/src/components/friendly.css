@@ -207,3 +207,22 @@
 .ready-hero .ready-forecast {
   color: var(--text);
 }
+
+/* What to do about an error: steps and buttons, under a toast or a red notice (ErrorFix.tsx). */
+.fix {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text);
+}
+.fix p,
+.fix ol {
+  margin: 0;
+}
+.fix ol {
+  padding-left: 18px;
+}
+.fix li + li {
+  margin-top: 3px;
+}

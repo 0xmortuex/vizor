@@ -8,7 +8,9 @@ import { requestSearchTab } from './search/tabs' // planc step 4: the Audio view
 import type { AppData } from '../../shared/schemas'
 import { plainErrorOrNull, type PlainError } from '../../shared/friendly'
 import type { AppInfo, AppStatus } from '../../shared/types'
-import { errorMessage, invoke, on } from './api'
+import { errorMessage, findErrorFix, invoke, on } from './api'
+import { fixOf } from '../../shared/error-fixes'
+import type { FoundFix } from '../../shared/error-text'
 import { useI18n, useT } from './i18n'
 import { applyAppearance } from './appearance'
 import { revealAnchor } from './search/highlight' // uxfix
@@ -25,6 +27,8 @@ export interface Toast {
   text: string
   /** For a failure written in technical words: what happened, what to do, and the original text. */
   plain?: PlainError
+  /** What to do about it, and the failed action itself for "Try again". */
+  fix?: { found: FoundFix; retry: () => Promise<unknown> }
 }
 
 interface AppState {
@@ -67,10 +71,13 @@ export function AppProvider({ children }: { children: (ready: boolean) => ReactN
   const t = useT()
   const { lang } = useI18n()
 
-  const pushToast = useCallback((kind: Toast['kind'], text: string, plain?: PlainError) => {
+  const pushToast = useCallback((kind: Toast['kind'], text: string, more: Pick<Toast, 'plain' | 'fix'> = {}) => {
     const id = ++toastId
-    setToasts((t) => [...t.slice(-3), { id, kind, text, ...(plain ? { plain } : {}) }])
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === 'error' ? (plain ? 15000 : 9000) : 3500)
+    // The same error again replaces the one on screen instead of stacking up.
+    setToasts((t) => [...t.filter((x) => x.kind !== kind || x.text !== text).slice(-3), { id, kind, text, ...more }])
+    // An error with steps stays until it is closed or one of its buttons is used: nobody reads and follows steps in seconds.
+    if (more.fix && fixOf(more.fix.found.id).steps.length > 0) return
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === 'error' ? 9000 : 3500)
   }, [])
 
   // audio: one place to open a page by id. An old Microphone/Sounds id (or "audio:<tab>") lands on the Audio page and its tab.
@@ -137,7 +144,8 @@ export function AppProvider({ children }: { children: (ready: boolean) => ReactN
       } catch (err) {
         const raw = errorMessage(err)
         const plain = plainErrorOrNull(label, raw, t)
-        pushToast('error', plain ? `${plain.what} ${plain.todo}` : `${label}: ${raw}`, plain ?? undefined)
+        const found = await findErrorFix(raw)
+        pushToast('error', plain ? plain.what : `${label}: ${raw}`, { ...(plain ? { plain } : {}), fix: { found, retry: () => run(label, action, okText) } })
         return undefined
       }
     },
@@ -168,7 +176,11 @@ export function AppProvider({ children }: { children: (ready: boolean) => ReactN
     return (
       <div role="alert" style={{ padding: 40 }}>
         <h1>{t('common.loadFailed')}</h1>
-        <p>{fatal}</p>
+        <p>{t('errors.fix.fatal')}</p>
+        <button type="button" className="btn primary" onClick={() => void invoke('backup:restart')}>
+          {t('errors.fix.btn.restart')}
+        </button>
+        <p className="small muted">{fatal}</p>
       </div>
     )
   }

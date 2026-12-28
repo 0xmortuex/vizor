@@ -40,9 +40,6 @@
 
 .audio-strip-error {
   flex-basis: 100%;
-  margin: 0;
-  color: var(--warn);
-  font-size: 13px;
 }
 
 /* planc step 4: the side list of Audio views, and the controls in its setting rows */

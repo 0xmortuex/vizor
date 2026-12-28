@@ -11,8 +11,9 @@ import readline from 'node:readline'
 import path from 'node:path'
 import type { HelperCommand, HelperEvent, HelperResults, WinwsStatus } from '../main/helper/protocol'
 import type { FpsTestRaw } from '../shared/fps-diag'
-import { MAX_WINWS_DATA_BYTES, prepareWinws, type WinwsGateDeps } from '../main/bypass/winws-gate'
+import { blockedWinws, MAX_WINWS_DATA_BYTES, prepareWinws, type WinwsGateDeps } from '../main/bypass/winws-gate'
 import { readFileNoLinks } from '../main/helper/safe-file'
+import { t } from '../main/i18n'
 import { helperAdminRoot, secureAdminDir } from './admin-folder'
 import { listProcesses } from '../main/processes/list'
 import { ExecError, explainWindowsCode, runFile, runPowerShell } from '../main/exec'
@@ -520,15 +521,15 @@ export class HelperHandlers {
   }
 
   private async startWinws(args: readonly string[]): Promise<{ pid: number }> {
-    if (this.winws) throw new Error(`winws is already running (PID ${this.winws.pid})`)
+    if (this.winws) throw new Error(t('bypass.manager.alreadyRunning', { pid: this.winws.pid }))
     const others = (await listProcesses()).filter((p) => p.name.toLowerCase() === 'winws.exe')
     if (others.length > 0) {
-      throw new Error(`winws.exe is already running outside the app (PID ${others.map((p) => p.pid).join(', ')}); not starting a second one`)
+      throw new Error(t('bypass.manager.externalRefused', { pids: others.map((p) => p.pid).join(', ') }))
     }
     // Checked right before the start, against the pin in the helper task (not against anything the app sends),
     // on the admin-only copy that is then run.
     const pin = { zapretDir: this.ctx.zapretDir, zapretPin: this.ctx.zapretPin, outdated: this.ctx.outdatedPin === true }
-    const cmd = await prepareWinws(this.ctx.winwsGate ?? winwsGateDeps(), pin, args)
+    const cmd = await prepareWinws(this.ctx.winwsGate ?? winwsGateDeps(), pin, args).catch((err: unknown) => Promise.reject(blockedWinws(err)))
     this.ctx.log?.(`winws: running the verified copy ${cmd.exe}`)
     // A library winws does not find next to it must not be looked for in the user's PATH folders.
     const systemRoot = process.env['SystemRoot'] ?? 'C:\\Windows'
@@ -536,7 +537,7 @@ export class HelperHandlers {
     const child = spawn(cmd.exe, cmd.args, { cwd: cmd.cwd, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
     await new Promise<void>((resolve, reject) => {
       child.once('spawn', () => resolve())
-      child.once('error', reject)
+      child.once('error', (err) => reject(blockedWinws(err)))
     })
     const pid = child.pid
     if (pid === undefined) throw new Error('winws started without a PID')

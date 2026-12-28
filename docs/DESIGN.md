@@ -174,6 +174,21 @@ nothing is rendered) and `searchId`.
 
 `Card` (`components/ui.tsx`) also takes `searchId`.
 
+### Errors and their fixes
+
+Every error shows what to do, under the error itself: numbered steps, and buttons that do them (`components/ErrorFix.tsx`).
+A page does nothing for this. Show errors in one of two ways:
+
+- an action: `run(label, () => invoke(...))`, which shows an error toast with the steps and "Try again";
+- a state: `<Notice tone="danger">{error}</Notice>`. A notice with a button or link of its own shows no extra steps.
+
+Never print an error in a plain red paragraph: it would have no fix.
+
+The fixes are in `src/shared/error-fixes.ts`: `FIXES` holds the steps and buttons, `ERROR_KEYS` sorts every error text
+(its i18n key) into one of them. Use `own` when the sentence itself says what to do, or why nothing is needed.
+`tests/error-fixes.test.ts` fails for an error that is in no list. No fix may tell people to switch their antivirus
+off, add an exclusion or restore from quarantine.
+
 ## Accessibility
 
 - Controls are real `<button>`s and inputs. Never use a clickable `div`.

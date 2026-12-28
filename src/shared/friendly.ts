@@ -9,6 +9,8 @@
  * The detail levels are in levels.ts, the navigation in nav.ts, the search in search.ts and the setup
  * wizard in wizard.ts.
  */
+import { notedFix, type FoundFix } from './error-text'
+import type { FixId } from './error-fixes'
 import type { I18n, Translate } from './i18n'
 
 // ---- Ready check -------------------------------------------------------------------------------
@@ -109,7 +111,7 @@ export interface PlainError {
 }
 
 /** The texts of a rule are `errors.rule.<id>.what` and `errors.rule.<id>.todo`. */
-type ErrorRuleId = 'micSystems' | 'processList' | 'protected' | 'signature' | 'access' | 'missing' | 'helper' | 'timeout' | 'network' | 'busy'
+type ErrorRuleId = 'micSystems' | 'processList' | 'protected' | 'signature' | 'access' | 'missing' | 'helper' | 'timeout' | 'network' | 'busy' | 'disk'
 
 interface ErrorRule {
   test: RegExp
@@ -132,9 +134,10 @@ const ERROR_RULES: readonly ErrorRule[] = [
   { test: /\bEACCES\b|\bEPERM\b|access is denied|operation not permitted/i, id: 'access' },
   { test: /\bENOENT\b|no such file or directory|cannot find the (?:file|path)/i, id: 'missing' },
   { test: /helper (?:is )?not (?:connected|running|installed)/i, id: 'helper' },
-  { test: /\bETIMEDOUT\b|operation timed out/i, id: 'timeout' },
-  { test: /\bECONNREFUSED\b|\bECONNRESET\b|\bENETUNREACH\b|network is unreachable|\bgetaddrinfo\b/i, id: 'network' },
-  { test: /\bEBUSY\b|being used by another process/i, id: 'busy' }
+  { test: /\bETIMEDOUT\b|\bERR_(?:CONNECTION_)?TIMED_OUT\b|operation timed out|did not finish in time/i, id: 'timeout' },
+  { test: /\bECONNREFUSED\b|\bECONNRESET\b|\bENETUNREACH\b|\bENOTFOUND\b|\bERR_(?:INTERNET|NETWORK|NAME|CONNECTION|PROXY|ADDRESS)_\w+|network is unreachable|\bgetaddrinfo\b/i, id: 'network' },
+  { test: /\bEBUSY\b|being used by another process/i, id: 'busy' },
+  { test: /\bENOSPC\b|not enough space on the disk/i, id: 'disk' }
 ]
 
 /** Text that was written for programmers: error codes, stack frames, Windows paths, HRESULTs. */
@@ -158,6 +161,34 @@ export function plainErrorOrNull(label: string, raw: string, t: Translate): Plai
   const known = ERROR_RULES.some((r) => r.test.test(raw))
   if (!known && !TECHNICAL.test(raw)) return null
   return explainError(label, raw, t)
+}
+
+const RULE_FIX: Record<ErrorRuleId, FixId> = {
+  micSystems: 'micSystems',
+  processList: 'processList',
+  protected: 'protected',
+  signature: 'signature',
+  access: 'access',
+  missing: 'missing',
+  helper: 'helper',
+  timeout: 'timeout',
+  network: 'network',
+  busy: 'fileBusy',
+  disk: 'disk'
+}
+
+/** The fix for an error text: by the key it was made with, else by a system error code in it, else null. */
+export function errorFixFor(text: string): FoundFix | null {
+  const noted = notedFix(text)
+  if (noted && noted.id !== 'wrap') return noted
+  const rule = ERROR_RULES.find((r) => r.test.test(text))
+  return rule ? { id: RULE_FIX[rule.id], area: null } : noted
+}
+
+/** The better of two answers for one text (this window's and the main process's): a real fix, then "says it all", then general steps. */
+export function betterFix(a: FoundFix | null, b: FoundFix | null): FoundFix | null {
+  const rank = (f: FoundFix | null): number => (f === null ? 0 : f.id === 'wrap' ? 1 : f.id === 'own' ? 2 : 3)
+  return rank(b) > rank(a) ? b : a
 }
 
 // ---- Glossary ----------------------------------------------------------------------------------
