@@ -192,7 +192,7 @@ describe('a damaged or newer file', () => {
     fs.writeFileSync(file, '{ not json')
     const s = open()
     expect(s.snapshot().loadError).toMatch(/not valid JSON/)
-    expect(() => s.gameStarted(game(), emptyApplied())).toThrow(/Keep a copy and start fresh/)
+    expect(() => s.gameStarted(game(), emptyApplied())).toThrow(/left as it is/)
     expect(fs.readFileSync(file, 'utf8')).toBe('{ not json')
     s.resetBroken()
     expect(s.snapshot().loadError).toBeNull()

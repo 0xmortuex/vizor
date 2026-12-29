@@ -392,7 +392,7 @@ describe('start-options.json', () => {
     expect(logs[0]).toMatch(/not valid JSON.*starting without a wait/)
     const svc = new StartOptsService(file)
     expect(svc.state().loadError).toMatch(/not valid JSON/)
-    expect(() => svc.update({ delaySec: 30 })).toThrow(/Keep a copy/)
+    expect(() => svc.update({ delaySec: 30 })).toThrow(/left as it is/)
     expect(fs.readFileSync(file, 'utf8')).toBe('{ nope')
     svc.resetBroken()
     expect(svc.state().loadError).toBeNull()

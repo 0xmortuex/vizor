@@ -309,7 +309,7 @@ export const audio = {
   'mixer.file.unreadable': '{file} could not be read: {error}',
   'mixer.file.notJson': '{file} is not valid JSON ({error})',
   'mixer.file.notUsable': '{file} is not usable: {error}',
-  'mixer.file.broken': '{error}. It was left as it is; fix or move that file, then restart.',
+  'mixer.file.broken': '{error}. App volumes were not changed.',
 
   // main/audio/hub.ts, game-presets.ts
   'hub.duckError': 'Lowering the microphone for a sound: {error}',

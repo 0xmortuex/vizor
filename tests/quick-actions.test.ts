@@ -316,7 +316,7 @@ describe('the service', () => {
     fs.writeFileSync(path.join(dir, 'quick.json'), '{ nope')
     const t = make()
     expect(t.service.state().loadError).toMatch(/not valid JSON/)
-    expect(() => t.service.setHotkey('bypass', 'Alt+Shift+B')).toThrow(/Keep a copy and start fresh/)
+    expect(() => t.service.setHotkey('bypass', 'Alt+Shift+B')).toThrow(/left as it is/)
     t.service.resetBroken()
     expect(t.service.state().loadError).toBeNull()
   })

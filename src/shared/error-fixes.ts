@@ -93,11 +93,15 @@ export const FIXES = {
   gameStart: { steps: ['errors.fix.gameStart.1', 'errors.fix.gameStart.2'], retry: true, open: { page: 'games' } },
   oldApp: { steps: ['errors.fix.oldApp.1', 'errors.fix.oldApp.2'], open: BACKUP },
   closeApp: { steps: ['errors.fix.closeApp.1'], retry: true },
+  /** A program Vizor paused did not go on; it may hold unsaved work. */
+  stillPaused: { steps: ['errors.fix.tryAgain', 'errors.fix.stillPaused.1'], retry: true },
   openApp: { steps: ['errors.fix.openApp.1'] },
   // ---- files
   startFresh: { steps: ['errors.fix.startFresh.1'], open: 'own' },
   resetScreenGuard: { steps: ['errors.fix.resetScreenGuard.1'], action: 'resetScreenGuard' },
   moveFile: { steps: ['errors.fix.moveFile.1', 'errors.fix.moveFile.2', 'errors.fix.moveFile.3'] },
+  /** The file itself may be fine: it is read again at the next start. */
+  fileLocked: { steps: ['errors.fix.fileLocked.1'], action: 'restart' },
   resetMixer: { steps: ['errors.fix.resetScreenGuard.1'], action: 'resetMixer' },
   resetNl: { steps: ['errors.fix.resetScreenGuard.1'], action: 'resetNl', resume: true },
   /** corepark.json remembers the CPU settings from before a game; without it they cannot be put back. */
@@ -229,7 +233,7 @@ export const ERROR_KEYS = {
     'audio.vfx.error.changerRunning', 'audio.vfx.error.changerUsesCable'
   ],
   closeApp: [
-    'boost.error.resume', 'boost.error.stillRunning', 'dashboard.quick.micboost', 'mic.error.conflict', 'mic.error.conflictNoPath'
+    'boost.error.stillRunning', 'dashboard.quick.micboost', 'mic.error.conflict', 'mic.error.conflictNoPath'
   ],
   code: [
     'crosshair.code.badChars', 'crosshair.code.checksum', 'crosshair.code.empty', 'crosshair.code.missingChar', 'crosshair.code.notVizor',
@@ -282,6 +286,9 @@ export const ERROR_KEYS = {
     'runcard.err.invalidShape', 'runcard.err.noVersion', 'runcard.err.notCard', 'runcard.err.notJson', 'runcard.err.sensitive',
     'runcard.err.tooLargeFile'
   ],
+  fileLocked: [
+    'audio.mixer.file.unreadable', 'main.file.unreadable', 'sounds.store.unreadable'
+  ],
   folder: [
     'autobackup.err.folderMissing', 'autobackup.err.notFolder', 'autobackup.err.notWritable', 'autobackup.ui.listError'
   ],
@@ -328,7 +335,7 @@ export const ERROR_KEYS = {
     'audio.vfx.error.micRunning'
   ],
   moveFile: [
-    'network.ws.scan.broken'
+    'main.file.refused', 'network.ws.scan.broken'
   ],
   network: [
     'deps.error.extract', 'deps.error.hash', 'deps.error.http', 'deps.error.network', 'deps.error.offline', 'deps.error.proxy', 'deps.error.size',
@@ -373,8 +380,7 @@ export const ERROR_KEYS = {
     'mic.error.engineNotFound', 'quickpanel.reason.noMic', 'screen.engine.notFound'
   ],
   resetMixer: [
-    'audio.mixer.err.storeProblem', 'audio.mixer.file.broken', 'audio.mixer.file.notJson', 'audio.mixer.file.notUsable',
-    'audio.mixer.file.unreadable', 'audio.mixer.paused'
+    'audio.mixer.file.notJson', 'audio.mixer.file.notUsable'
   ],
   resetNl: [
     'assist.nl.svc.loadErrorRun', 'assist.nl.svc.loadErrorUndo'
@@ -429,9 +435,12 @@ export const ERROR_KEYS = {
     'appout.err.store', 'audio.page.soundsFileErrorBody', 'audio.vfx.loadErrorBody', 'autobackup.ui.loadError', 'cpulimit.broken.title',
     'cpulimit.err.broken', 'cs2clips.err.broken', 'dashboard.scenesMain.broken', 'devwatch.card.loadError', 'dlpause.broken.title',
     'dlpause.err.broken', 'doctor.history.brokenText', 'drift.err.broken', 'drift.ui.loadError', 'footeq.err.broken', 'hpeq.err.broken',
-    'limiter.broken.title', 'main.file.refused', 'msimode.card.loadError', 'msimode.err.broken', 'obs.err.broken', 'optimize.broken',
-    'profiles.err.broken', 'ptt.broken.title', 'quickpanel.card.loadError', 'quickpanel.pad.loadError', 'saferun.err.loadError',
-    'sboverlay.card.loadError', 'sounds.store.badJson', 'sounds.store.refused', 'sounds.store.unreadable', 'sounds.store.unusable'
+    'limiter.broken.title', 'msimode.card.loadError', 'msimode.err.broken', 'obs.err.broken', 'optimize.broken', 'profiles.err.broken',
+    'ptt.broken.title', 'quickpanel.card.loadError', 'quickpanel.pad.loadError', 'saferun.err.loadError', 'sboverlay.card.loadError',
+    'sounds.store.badJson', 'sounds.store.refused', 'sounds.store.unusable'
+  ],
+  stillPaused: [
+    'boost.error.resume'
   ],
   uacNo: [
     'deps.error.install-cancelled', 'main.helper.promptCancelled'
@@ -459,8 +468,8 @@ export const ERROR_KEYS = {
     'audio.mate.error.oldEngine', 'audio.mixer.file.newer', 'audio.mixer.file.noUpgrade', 'audio.vfx.error.dfnOldEngine',
     'audio.vfx.error.noiseOldEngine', 'audio.vfx.error.oldEngine', 'audio.vfx.error.protocol', 'backup.err.dataVersion', 'backup.err.fileNewer',
     'backup.err.newerApp', 'crosshair.code.newer', 'crosshair.code.unknownStyle', 'doctor.backupMain.fileNewer', 'doctor.backupMain.newer',
-    'doctor.files.noUpgrade', 'mic.error.protocol', 'runcard.err.codeNewer', 'runcard.err.newer', 'runcard.err.unknownVersion',
-    'screen.engine.protocol', 'sounds.store.newer', 'sounds.store.noUpgrade', 'updates.error.notReady'
+    'doctor.files.noUpgrade', 'main.file.newer', 'main.file.noUpgrade', 'mic.error.protocol', 'runcard.err.codeNewer', 'runcard.err.newer',
+    'runcard.err.unknownVersion', 'screen.engine.protocol', 'sounds.store.newer', 'sounds.store.noUpgrade', 'updates.error.notReady'
   ],
   wait: [
     'assist.nl.svc.busy', 'audio.vfx.error.restartingNow', 'audio.vfx.error.shuttingDown', 'corepark.err.notReady', 'dashboard.quick.bypassStarting',
@@ -504,32 +513,33 @@ export const ERROR_KEYS = {
     'assist.startup.publishers', 'assist.voice.failed', 'assist.voice.stopped', 'assist.vp.loadError', 'audio.guide.checkError',
     'audio.hotkeys.quickError', 'audio.hub.appVolumesProblem', 'audio.hub.presetProblem', 'audio.mate.error.autostart', 'audio.mate.error.stopped',
     'audio.mixer.err.couldNotChange', 'audio.mixer.err.notChanged', 'audio.mixer.err.ruleFailed', 'audio.mixer.err.someFailed',
-    'audio.mixer.file.format', 'audio.mixer.file.noVersion', 'audio.mixer.loadError', 'audio.page.loadError', 'audio.page.soundsLoadError',
-    'audio.vfx.error.couldNotRestart', 'audio.vfx.error.couldNotStart', 'audio.vfx.error.preview', 'audio.vfx.error.quit', 'audio.vfx.error.spoken',
-    'autobackup.ui.failedText', 'backup.ui.invError', 'battery.loadFailed', 'blackbox.main.lagMachine', 'blackbox.main.lagPrograms',
-    'blackbox.tl.readError', 'boost.error.close', 'boost.error.journal', 'boost.error.paths', 'boost.error.powerPlan', 'boost.error.priority',
-    'boost.error.suspend', 'boostui.err.partly', 'boostui.err.title', 'bypass.others.partFailed', 'cpulimit.fail.helperError',
-    'crosshair.err.background', 'crosshair.err.couldNotShow', 'cs2clips.err.find', 'cs2clips.err.noteFailed', 'cs2clips.err.saveFailed',
-    'dashboard.quickHotkeys.loadFailed', 'dashboard.quickStrip.loadFailed', 'dashwarn.auto.readFailed', 'devwatch.card.couldNotLoad',
-    'devwatch.result.partial', 'dlpause.err.apply', 'doctor.files.badVersion', 'doctor.files.notJson', 'doctor.files.notObject',
-    'doctor.files.wrongShape', 'doctor.health.couldNotRead', 'doctor.healthMain.notSaved', 'doctor.history.couldNotRead', 'doctor.history.readFailed',
-    'dpcdoc.err.quit', 'dpcdoc.err.read', 'dpcdoc.err.start', 'drift.err.journal', 'drift.ui.resultSome', 'driver.detectFailed',
-    'games.forecast.failed', 'games.gate.bypassStopFailed', 'games.run.failed', 'hotkeys.loadFailed', 'insights.temp.loadError',
-    'launch.err.prepareFailed', 'library.detect.epicFileUnreadable', 'library.detect.steamFileUnreadable', 'library.detect.steamListUnreadable',
-    'library.detectFailed', 'library.presetsLoadFailed', 'main.ctrl.dns.adapterFailed', 'main.ctrl.problem.advanced', 'main.ctrl.problem.boost',
-    'main.ctrl.problem.bypass', 'main.ctrl.problem.crosshair', 'main.ctrl.problem.display', 'main.ctrl.problem.gamma', 'main.ctrl.problem.mic',
-    'main.ctrl.problem.scene', 'main.ctrl.problem.shutdown', 'main.data.notJson', 'main.err.crosshair', 'main.err.gamma', 'main.err.overlay',
-    'main.err.overlaySensors', 'main.err.restoreBoost', 'main.err.sessionHistory', 'main.err.soundHotkeys', 'main.err.startBypass',
-    'main.err.stopBypass', 'main.err.stopSounds', 'main.err.tempTrend', 'main.err.voice', 'main.file.notJson', 'main.file.notUsable',
-    'main.file.unreadable', 'main.helper.timeoutNoState', 'main.quit.micEngine', 'main.quit.micSettings', 'main.quit.shutdown',
-    'mic.error.background', 'mic.error.couldNotRestart', 'mic.error.couldNotStart', 'mousecheck.ui.padsError', 'msimode.card.couldNotLoad',
-    'msimode.card.readError', 'msimode.err.apply', 'msimode.err.regFile', 'network.ispr.loadFailed', 'obs.err.clipFailed', 'oldapp.error.unexpected',
-    'optimize.problem.read', 'overlay.reason.refused.long', 'ptt.err.cue', 'ptt.err.input', 'quickpanel.err.action', 'quickpanel.msg.failed',
-    'quickpanel.pad.err.panel', 'recap.err.report', 'runcard.cmp.readError', 'runcard.err.make', 'saferun.page.readError', 'saves.err.backupFailed',
-    'sboverlay.err.play', 'schedab.ab.err.tick', 'sessions.diary.loadError', 'sessions.loadError', 'sounds.err.duckAdapter', 'sounds.err.player',
-    'sounds.store.noMatch', 'sounds.store.noVersion', 'tune.card.readError', 'tune.exec.journalFailed', 'tune.exec.readFirstFailed',
-    'tune.exec.withError', 'tune.note.couldNotApply', 'tune.quick.end.failed', 'tune.quick.err.tick', 'tune.svc.noneApplied',
-    'tune.svc.tune.notRunning', 'tune.ui.readError', 'ui.wizard.loadFailed', 'uninstall.readFailed', 'updates.error.kind.other', 'vexlink.errorTitle'
+    'audio.mixer.err.storeProblem', 'audio.mixer.file.broken', 'audio.mixer.file.format', 'audio.mixer.file.noVersion', 'audio.mixer.loadError',
+    'audio.mixer.paused', 'audio.page.loadError', 'audio.page.soundsLoadError', 'audio.vfx.error.couldNotRestart', 'audio.vfx.error.couldNotStart',
+    'audio.vfx.error.preview', 'audio.vfx.error.quit', 'audio.vfx.error.spoken', 'autobackup.ui.failedText', 'backup.ui.invError',
+    'battery.loadFailed', 'blackbox.main.lagMachine', 'blackbox.main.lagPrograms', 'blackbox.tl.readError', 'boost.error.close',
+    'boost.error.journal', 'boost.error.paths', 'boost.error.powerPlan', 'boost.error.priority', 'boost.error.suspend', 'boostui.err.partly',
+    'boostui.err.title', 'bypass.others.partFailed', 'cpulimit.fail.helperError', 'crosshair.err.background', 'crosshair.err.couldNotShow',
+    'cs2clips.err.find', 'cs2clips.err.noteFailed', 'cs2clips.err.saveFailed', 'dashboard.quickHotkeys.loadFailed', 'dashboard.quickStrip.loadFailed',
+    'dashwarn.auto.readFailed', 'devwatch.card.couldNotLoad', 'devwatch.result.partial', 'dlpause.err.apply', 'doctor.files.badVersion',
+    'doctor.files.notJson', 'doctor.files.notObject', 'doctor.files.wrongShape', 'doctor.health.couldNotRead', 'doctor.healthMain.notSaved',
+    'doctor.history.couldNotRead', 'doctor.history.readFailed', 'dpcdoc.err.quit', 'dpcdoc.err.read', 'dpcdoc.err.start', 'drift.err.journal',
+    'drift.ui.resultSome', 'driver.detectFailed', 'games.forecast.failed', 'games.gate.bypassStopFailed', 'games.run.failed', 'hotkeys.loadFailed',
+    'insights.temp.loadError', 'launch.err.prepareFailed', 'library.detect.epicFileUnreadable', 'library.detect.steamFileUnreadable',
+    'library.detect.steamListUnreadable', 'library.detectFailed', 'library.presetsLoadFailed', 'main.ctrl.dns.adapterFailed',
+    'main.ctrl.problem.advanced', 'main.ctrl.problem.boost', 'main.ctrl.problem.bypass', 'main.ctrl.problem.crosshair', 'main.ctrl.problem.display',
+    'main.ctrl.problem.gamma', 'main.ctrl.problem.mic', 'main.ctrl.problem.scene', 'main.ctrl.problem.shutdown', 'main.data.notJson',
+    'main.err.crosshair', 'main.err.gamma', 'main.err.overlay', 'main.err.overlaySensors', 'main.err.restoreBoost', 'main.err.sessionHistory',
+    'main.err.soundHotkeys', 'main.err.startBypass', 'main.err.stopBypass', 'main.err.stopSounds', 'main.err.tempTrend', 'main.err.voice',
+    'main.file.noVersion', 'main.file.notJson', 'main.file.notUsable', 'main.helper.timeoutNoState', 'main.quit.micEngine', 'main.quit.micSettings',
+    'main.quit.shutdown', 'mic.error.background', 'mic.error.couldNotRestart', 'mic.error.couldNotStart', 'mousecheck.ui.padsError',
+    'msimode.card.couldNotLoad', 'msimode.card.readError', 'msimode.err.apply', 'msimode.err.regFile', 'network.ispr.loadFailed',
+    'obs.err.clipFailed', 'oldapp.error.unexpected', 'optimize.problem.read', 'overlay.reason.refused.long', 'ptt.err.cue', 'ptt.err.input',
+    'quickpanel.err.action', 'quickpanel.msg.failed', 'quickpanel.pad.err.panel', 'recap.err.report', 'runcard.cmp.readError', 'runcard.err.make',
+    'saferun.page.readError', 'saves.err.backupFailed', 'sboverlay.err.play', 'schedab.ab.err.tick', 'sessions.diary.loadError', 'sessions.loadError',
+    'sounds.err.duckAdapter', 'sounds.err.player', 'sounds.store.noMatch', 'sounds.store.noVersion', 'tune.card.readError', 'tune.exec.journalFailed',
+    'tune.exec.readFirstFailed', 'tune.exec.withError', 'tune.note.couldNotApply', 'tune.quick.end.failed', 'tune.quick.err.tick',
+    'tune.svc.noneApplied', 'tune.svc.tune.notRunning', 'tune.ui.readError', 'ui.wizard.loadFailed', 'uninstall.readFailed',
+    'updates.error.kind.other', 'vexlink.errorTitle'
   ],
   zapretAgain: [
     'bypass.bundle.changed', 'bypass.bundle.damaged', 'bypass.bundle.gone', 'bypass.bundle.notConfirmed', 'bypass.bundle.swapFailed',

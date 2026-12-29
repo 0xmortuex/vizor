@@ -122,8 +122,8 @@ export const assist = {
     one: '{count} step planned. Nothing has been changed yet; tick what you want and press Run.',
     other: '{count} steps planned. Nothing has been changed yet; tick what you want and press Run.'
   },
-  'nl.svc.loadErrorRun': '{error}. Start this file fresh first, then try again.',
-  'nl.svc.loadErrorUndo': '{error}. Start this file fresh first, then try again.',
+  'nl.svc.loadErrorRun': '{error}. Nothing was changed.',
+  'nl.svc.loadErrorUndo': '{error}. Nothing was changed.',
   'nl.svc.busy': 'A plan is still running; wait for it to finish.',
   'nl.svc.planGone': 'That plan is not available any more (it was already run or it expired). Type the sentence again.',
   'nl.svc.planOld': 'That plan is too old to run: the PC may have changed since it was shown. Type the sentence again.',

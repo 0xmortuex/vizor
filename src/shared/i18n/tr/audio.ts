@@ -301,7 +301,7 @@ export const audio = {
   'mixer.file.unreadable': '{file} dosyası okunamadı: {error}',
   'mixer.file.notJson': '{file} geçerli bir JSON değil ({error})',
   'mixer.file.notUsable': '{file} kullanılamıyor: {error}',
-  'mixer.file.broken': '{error}. Dosya olduğu gibi bırakıldı; düzeltin ya da başka bir yere taşıyın, sonra uygulamayı yeniden başlatın.',
+  'mixer.file.broken': '{error}. Uygulama ses düzeyleri değiştirilmedi.',
 
   // main/audio/hub.ts, game-presets.ts
   'hub.duckError': 'Bir ses için mikrofonu kısma: {error}',

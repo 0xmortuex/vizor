@@ -28,17 +28,15 @@ export interface VersionedFileSpec<T> {
 
 export function parseVersioned<T>(spec: VersionedFileSpec<T>, raw: unknown): { file: T; migratedFrom: number | null } {
   const v = typeof raw === 'object' && raw !== null ? (raw as { version?: unknown }).version : undefined
-  if (typeof v !== 'number' || !Number.isInteger(v) || v < 1) throw new VersionedFileError('it has no valid "version" number')
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < 1) throw new VersionedFileError(t('main.file.noVersion'))
   if (v > spec.version) {
-    throw new VersionedFileError(
-      `it was written by a newer version of this app (file version ${v}, this app reads up to ${spec.version}); update the app instead of editing the file`
-    )
+    throw new VersionedFileError(t('main.file.newer', { version: String(v), max: String(spec.version) }))
   }
   let current: unknown = raw
   let at = v
   while (at < spec.version) {
     const step = spec.migrations[at]
-    if (!step) throw new VersionedFileError(`there is no upgrade from file version ${at}`)
+    if (!step) throw new VersionedFileError(t('main.file.noUpgrade', { version: String(at) }))
     current = step(current)
     at++
   }
@@ -111,9 +109,18 @@ export class VersionedStore<T> {
     return next
   }
 
-  /** Move the unreadable file aside (never delete it) and start with the default. */
+  /**
+   * Move the unreadable file aside (never delete it) and start with the default. A file that was only in use
+   * when Vizor started is read again and stays where it is. Returns where the old content is.
+   */
   resetBroken(now: () => number = Date.now): string {
     if (!this.broken) throw new Error(`${this.spec.label} is readable; there is nothing to reset.`)
+    const again = VersionedStore.open(this.filePath, this.spec)
+    if (!again.broken) {
+      this.data = again.data
+      this.broken = null
+      return this.filePath
+    }
     const aside = `${this.filePath}.broken-${now()}`
     if (fs.existsSync(this.filePath)) fs.renameSync(this.filePath, aside)
     this.data = this.spec.createDefault()

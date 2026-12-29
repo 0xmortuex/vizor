@@ -102,6 +102,18 @@ describe('a damaged mixer.json', () => {
     expect(kept).toHaveLength(1)
     expect(fs.readFileSync(path.join(dir, kept[0] as string), 'utf8')).toBe('oops')
   })
+
+  it('is read again first: rules in a file that was only in use at the start stay', async () => {
+    fs.writeFileSync(file, 'oops')
+    const svc = make(new FakeBackend())
+    const other = path.join(dir, 'other.json')
+    MixerStore.open(other).update((f) => ({ ...f, rules: { g1: { entries: DISCORD_RULE } } }))
+    fs.copyFileSync(other, file)
+    await svc.resetBroken()
+    expect(MixerStore.open(file).get().rules).toEqual({ g1: { entries: DISCORD_RULE } })
+    expect(svc.storeProblem()).toBeNull()
+    expect(fs.readdirSync(dir).filter((n) => n.includes('.broken-'))).toEqual([])
+  })
 })
 
 describe('rules apply when the game starts and are put back exactly', () => {

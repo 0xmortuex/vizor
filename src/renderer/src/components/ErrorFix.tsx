@@ -16,8 +16,10 @@ import { AsyncButton } from './ui'
 
 /** These only open or start something and the steps go on after it, so the error stays on screen. */
 const GOES_ON: readonly FixAction[] = ['getZapret', 'getOllama', 'openReleases', 'checkUpdates']
+/** A damaged file of Vizor is set aside. */
+const RESETS: readonly FixAction[] = ['resetScreenGuard', 'resetMixer', 'resetNl']
 /** These touch nothing but Vizor's own files, so they also work in safe mode. */
-const IN_SAFE_MODE: readonly FixAction[] = ['refresh', 'resetScreenGuard', 'resetMixer', 'resetNl']
+const IN_SAFE_MODE: readonly FixAction[] = ['refresh', ...RESETS]
 /** A notice with one of these is often a page that could not read something: reading it again is the "Try again" there. */
 const READ_AGAIN: readonly FixId[] = ['wrap', 'windows', 'timeout', 'access', 'missing', 'fileBusy', 'processList']
 /** No fix of its own, only general steps. */
@@ -30,8 +32,9 @@ export function FixSteps({ found, retry, onUsed, refresh }: { found: FoundFix; r
   const { run, go, page, focusGameId, status, data, info } = useApp()
   const lv = useLevel()
   const t = useT()
+  const [used, setUsed] = useState(false)
   const fix = fixOf(found.id)
-  if (fix.steps.length === 0) return null
+  if (fix.steps.length === 0 || used) return null
 
   const profile = data.bypassProfiles.find((p) => p.id === status.bypass.profileId) ?? data.bypassProfiles[0]
   const actions: Record<FixAction, () => Promise<unknown>> = {
@@ -69,11 +72,18 @@ export function FixSteps({ found, retry, onUsed, refresh }: { found: FoundFix; r
     restart: () => invoke('backup:restart')
   }
   const act = async (action: FixAction): Promise<void> => {
-    const done = await run(t(`errors.fix.btn.${action}`), async () => {
-      await actions[action]()
-      return true
-    })
+    const reset = RESETS.includes(action)
+    const done = await run(
+      t(`errors.fix.btn.${action}`),
+      async () => {
+        await actions[action]()
+        return true
+      },
+      reset ? t('errors.fix.done') : undefined
+    )
     if (!done) return
+    // The text of a notice may stay on screen; its button has nothing left to do.
+    if (reset) setUsed(true)
     if (retry && fix.resume) await retry()
     if (!GOES_ON.includes(action)) onUsed?.()
   }

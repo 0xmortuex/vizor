@@ -306,11 +306,20 @@ describe('BatteryService', () => {
     expect(s.devices[0]).toMatchObject({ state: 'on', percent: 70 })
     expect(fs.readFileSync(r.file, 'utf8')).toBe('{ not json')
     expect(r.reported).toEqual([])
-    expect(() => r.service.set({ notifyFull: true })).toThrow(/Keep a copy and start fresh/)
+    expect(() => r.service.set({ notifyFull: true })).toThrow(/left as it is/)
     const fresh = r.service.resetBroken()
     expect(fresh.loadError).toBeNull()
     expect(fs.readdirSync(path.dirname(r.file)).some((f) => f.startsWith(`${BATTERY_FILE}.broken-`))).toBe(true)
     expect(r.service.set({ notifyFull: true }).settings.notifyFull).toBe(true)
+  })
+
+  it('a file that was only in use at the start is read again, not moved aside', () => {
+    const good = { version: 2, settings: { enabled: true, lowThreshold: 15, notifyLow: true, notifyFull: false, taskbar: true }, devices: {} }
+    const r = rig('live', '{ not json')
+    fs.writeFileSync(r.file, JSON.stringify(good))
+    expect(r.service.resetBroken().settings.lowThreshold).toBe(15)
+    expect(fs.readdirSync(path.dirname(r.file)).some((f) => f.includes('.broken-'))).toBe(false)
+    expect(r.service.set({ notifyFull: true }).settings).toMatchObject({ lowThreshold: 15, notifyFull: true })
   })
 
   it('upgrades a battery.json from before the taskbar switch, keeps its history and leaves a copy of the old file', () => {

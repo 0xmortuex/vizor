@@ -88,9 +88,15 @@ export class MixerStore {
     return next
   }
 
-  /** Move the unreadable file aside (never delete it: it may hold volumes to put back) and start with no rules. */
+  /** Move the unreadable file aside (never delete it: it may hold volumes to put back) and start with no rules; a file that can be read by now stays. */
   resetBroken(now: () => number = Date.now): void {
     if (!this.broken) return
+    const again = MixerStore.open(this.filePath)
+    if (!again.broken) {
+      this.data = again.data
+      this.broken = null
+      return
+    }
     if (fs.existsSync(this.filePath)) fs.renameSync(this.filePath, `${this.filePath}.broken-${now()}`)
     this.data = createDefaultMixerFile()
     this.broken = null

@@ -106,9 +106,15 @@ export class SoundsStore {
     return next
   }
 
-  /** Move the unreadable file aside (never delete it) and start with an empty library. */
+  /** Move the unreadable file aside (never delete it) and start with an empty library; a file that can be read by now stays. */
   resetBroken(now: () => number = Date.now): string {
     if (!this.broken) throw new Error(t('sounds.store.nothingToReset'))
+    const again = SoundsStore.open(this.filePath)
+    if (!again.broken) {
+      this.data = again.data
+      this.broken = null
+      return this.filePath
+    }
     const aside = `${this.filePath}.broken-${now()}`
     if (fs.existsSync(this.filePath)) fs.renameSync(this.filePath, aside)
     this.data = createDefaultSoundsFile()

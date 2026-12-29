@@ -4,13 +4,17 @@
  * says what to do, or why nothing is needed).
  */
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { PassThrough } from 'node:stream'
 import ts from 'typescript'
 import { afterEach, describe, expect, it } from 'vitest'
+import { z } from 'zod'
 import { blockedWinws, WinwsRefusedError } from '../src/main/bypass/winws-gate'
 import { HelperClient } from '../src/main/helper/client'
 import { setMainLanguage, t as mainT } from '../src/main/i18n'
+import { MixerStore } from '../src/main/mixer/store'
+import { VersionedStore } from '../src/main/versioned-store'
 import { currentPress, pressed } from '../src/renderer/src/again'
 import { AREA_PLACES, areaOf, ERROR_KEYS, fixForKey, FIXES, fixOf, type FixId } from '../src/shared/error-fixes'
 import { errorSourceOf } from '../src/shared/error-text'
@@ -259,12 +263,48 @@ describe('the fixes', () => {
           /exclusion|exception|quarantine|real-time|turn (it|.*protection|.*antivirus) off|disable|istisna|dışlama|hariç tut|karantina|gerçek zamanlı|devre dışı/i
         )
       }
+      // The errors themselves may name an antivirus, but not ask to switch it off.
+      for (const key of Object.values(ERROR_KEYS).flat()) {
+        expect(JSON.stringify(messageOf(lang, key)), `${lang} ${key}`).not.toMatch(
+          /(add|make|create)[^.]*(exclusion|exception)|(restore|release)[^.]*quarantine|(turn|switch)[^.]*(protection|antivirus|defender)[^.]*off|(turn|switch) off[^.]*(protection|antivirus|defender)|(disable|pause)[^.]*(protection|antivirus|defender)|dışlama|hariç tut|karantinadan|(koruma|antivirüs|defender)[^.]*(kapatın|duraklatın|devre dışı)/i
+        )
+      }
     }
   })
 })
 
 describe('finding the fix of a text', () => {
   afterEach(() => setMainLanguage('en'))
+
+  it('offers a reset only for a damaged file: a newer one needs an update, one in use is read again', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vizor-errfix-'))
+    try {
+      const file = path.join(dir, 'x.json')
+      const spec = { label: 'x.json', version: 1, schema: z.object({ version: z.literal(1) }), migrations: {}, createDefault: () => ({ version: 1 as const }) }
+      const open = [() => MixerStore.open(file).loadError, () => VersionedStore.open(file, spec).loadError]
+      for (const lang of LANGUAGES) {
+        setMainLanguage(lang)
+        const fixes = (): Array<string | undefined> =>
+          open.map((load, i) => {
+            const error = load() ?? ''
+            return errorFixFor(i === 0 ? mainT('audio.mixer.err.storeProblem', { error }) : mainT('assist.nl.svc.loadErrorRun', { error }))?.id
+          })
+        fs.writeFileSync(file, 'oops')
+        expect(fixes(), lang).toEqual(['resetMixer', 'resetNl'])
+        fs.writeFileSync(file, '{"version":9}')
+        expect(fixes(), lang).toEqual(['updateVizor', 'updateVizor'])
+        fs.rmSync(file)
+        // A folder in its place cannot be read, like a file another program holds.
+        fs.mkdirSync(file)
+        expect(fixes(), lang).toEqual(['fileLocked', 'fileLocked'])
+        fs.rmdirSync(file)
+      }
+      // The title of the notice is made in the window; it must not outvote the answer of the main process.
+      expect(fixForKey('audio.mixer.paused')).toBe('wrap')
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
 
   it('works in every language, alone and inside another text', () => {
     for (const lang of LANGUAGES) {
