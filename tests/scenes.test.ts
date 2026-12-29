@@ -128,7 +128,7 @@ describe('scene file schema and bounds', () => {
     fs.writeFileSync(path.join(dir, SCENES_FILE), '{"version":1,"scenes":"no"}')
     const e = make(new FakePc())
     expect(e.loadError).not.toBeNull()
-    expect(() => e.save(null, { name: 'A', steps: [] })).toThrow(/start fresh/)
+    expect(() => e.save(null, { name: 'A', steps: [] })).toThrow(/left as it is/)
     expect(fs.readFileSync(path.join(dir, SCENES_FILE), 'utf8')).toContain('"scenes":"no"')
   })
 })

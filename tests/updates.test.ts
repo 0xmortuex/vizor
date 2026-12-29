@@ -489,7 +489,7 @@ describe('UpdatesService', () => {
     s.startup()
     expect(s.snapshot().loadError).toMatch(/not valid JSON/)
     expect(fs.readFileSync(file, 'utf8')).toBe('{ not json')
-    expect(() => s.dismissWhatsNew()).toThrow(/start fresh/)
+    expect(() => s.dismissWhatsNew()).toThrow(/left as it is/)
     const r = s.resetBroken()
     expect(r.loadError).toBeNull()
     expect(fs.readdirSync(dir).some((n) => n.startsWith(`${UPDATES_FILE}.broken-`))).toBe(true)

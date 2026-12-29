@@ -351,7 +351,7 @@ describe('voicefx service', () => {
     fs.writeFileSync(file, '{ not json')
     const { s } = voiceService({ filePath: file })
     expect(s.snapshot().loadError).toMatch(/not valid JSON/)
-    await expect(s.set({ crackle: 5 })).rejects.toThrow(/start fresh/)
+    await expect(s.set({ crackle: 5 })).rejects.toThrow(/left as it is/)
     expect(fs.readFileSync(file, 'utf8')).toBe('{ not json')
     s.resetBroken()
     expect(s.snapshot().loadError).toBeNull()

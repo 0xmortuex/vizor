@@ -335,7 +335,7 @@ describe('BlackBoxService: settings, retention, clear, reads', () => {
     fs.writeFileSync(path.join(dir, 'blackbox.json'), '{ not json')
     const broken = service().svc
     expect(broken.snapshot().loadError).toMatch(/not valid JSON/)
-    expect(() => broken.setSettings({ enabled: false })).toThrow(/start fresh/)
+    expect(() => broken.setSettings({ enabled: false })).toThrow(/left as it is/)
     expect(broken.emit({ kind: 'note', data: { text: 'still recorded' } }).ok).toBe(true)
     expect(broken.resetBroken().loadError).toBeNull()
     expect(fs.readdirSync(dir).some((f) => f.startsWith('blackbox.json.broken-'))).toBe(true)
