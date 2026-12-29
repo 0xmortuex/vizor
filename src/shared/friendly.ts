@@ -10,7 +10,7 @@
  * wizard in wizard.ts.
  */
 import { notedFix, type FoundFix } from './error-text'
-import type { FixId } from './error-fixes'
+import { fixRank, type FixId } from './error-fixes'
 import type { I18n, Translate } from './i18n'
 
 // ---- Ready check -------------------------------------------------------------------------------
@@ -180,14 +180,14 @@ const RULE_FIX: Record<ErrorRuleId, FixId> = {
 /** The fix for an error text: by the key it was made with, else by a system error code in it, else null. */
 export function errorFixFor(text: string): FoundFix | null {
   const noted = notedFix(text)
-  if (noted && noted.id !== 'wrap') return noted
   const rule = ERROR_RULES.find((r) => r.test.test(text))
-  return rule ? { id: RULE_FIX[rule.id], area: null } : noted
+  // A code inside one of our texts ("could not be read: EACCES ...") says more than its general steps.
+  return rule && (!noted || fixRank(noted.id) < fixRank('own')) ? { id: RULE_FIX[rule.id], area: null } : noted
 }
 
 /** The better of two answers for one text (this window's and the main process's): a real fix, then "says it all", then general steps. */
 export function betterFix(a: FoundFix | null, b: FoundFix | null): FoundFix | null {
-  const rank = (f: FoundFix | null): number => (f === null ? 0 : f.id === 'wrap' ? 1 : f.id === 'own' ? 2 : 3)
+  const rank = (f: FoundFix | null): number => (f === null ? -1 : fixRank(f.id))
   return rank(b) > rank(a) ? b : a
 }
 

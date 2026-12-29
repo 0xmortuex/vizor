@@ -73,7 +73,7 @@ describe('Plain-language errors', () => {
   it('turns an access error into a what / what to do pair and keeps the raw text', () => {
     const e = explainError('Start bypass', "EPERM: operation not permitted, open 'C:\\x'", en)
     expect(e.what).toContain('Start bypass did not work')
-    expect(e.todo).toContain('admin helper')
+    expect(e.todo).toContain('Close programs') // the same advice as the steps of the "access" fix
     expect(e.detail).toContain('EPERM')
   })
   it('falls back to a generic pair for text it does not know', () => {

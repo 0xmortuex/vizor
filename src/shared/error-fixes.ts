@@ -133,6 +133,11 @@ export const FIXES = {
 
 export type FixId = keyof typeof FIXES
 
+/** How much a fix says: general steps, then a sentence that says it all, then steps for exactly this error. */
+export function fixRank(id: FixId): number {
+  return id === 'wrap' ? 0 : id === 'windows' ? 1 : id === 'own' ? 2 : 3
+}
+
 export function fixOf(id: FixId): ErrorFix {
   return FIXES[id]
 }

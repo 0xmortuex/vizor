@@ -20,7 +20,7 @@ function ago(iso: string, now: number, { t, fmt }: Pick<I18n, 't' | 'fmt'>): str
 
 /** The bell in the title bar: the last 50 events (kept on this PC), read/unread, clear. */
 export function NotificationBell(): ReactNode {
-  const { run } = useApp()
+  const { run, page } = useApp()
   const i18n = useI18n()
   const { t } = i18n
   const [snap, setSnap] = useState<NotificationsSnapshot | null>(null)
@@ -41,6 +41,7 @@ export function NotificationBell(): ReactNode {
       off()
     }
   }, [])
+  useEffect(() => setOpen(false), [page]) // a fix button opened the page behind the panel
   useEffect(() => on('notifications:open', () => setOpen(true)), []) // dnd: a click on the "While you played" summary
 
   const close = useCallback(() => {

@@ -237,6 +237,13 @@ describe('finding the fix of a text', () => {
     expect(errorFixFor(`Dashboard: ${outer}`)?.id).toBe('helper')
   })
 
+  it('prefers a code or an inner error over the general steps of the text around it', () => {
+    const outer = (error: string): string => translate('en', 'startopts.loginItem.failed', { error })
+    expect(errorFixFor(outer('???'))?.id).toBe('windows')
+    expect(errorFixFor(outer("EACCES: permission denied, open 'x'"))?.id).toBe('access')
+    expect(errorFixFor(outer(translate('en', 'main.helper.notSetUp')))?.id).toBe('helper')
+  })
+
   it('knows errors of Windows and Node by their code', () => {
     const of = (s: string): string | undefined => errorFixFor(s)?.id
     expect(of("EACCES: permission denied, open 'x'")).toBe('access')

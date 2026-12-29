@@ -33,7 +33,7 @@ export const errors = {
   // shared/error-fixes.ts: what to do, step by step, and the buttons
   'fix.zapretGet.1': '"Zapret\'i indir" düğmesine basın. Dosya resmî sayfadan iner ve denetlenir.',
   'fix.zapretGet.2': "Dosya listesine göz atın ve içe aktarmayı onaylayın. Ardından Bypass'ı başlatın.",
-  'fix.zapretGet.3': "Dosyalar yine mi kayboldu? O hâlde antivirüsünüz Zapret'i engelliyor ve bypass bu bilgisayarda çalışamaz. Korumanızı açık bırakın; Vizor'un geri kalanı onsuz da çalışır.",
+  'fix.zapretGet.3': "Dosyalar yine mi kayboldu? O hâlde antivirüsünüz Zapret'i engelliyor ve Bypass bu bilgisayarda çalışamaz. Korumanızı açık bırakın; Vizor'un geri kalanı onsuz da çalışır.",
   'fix.zapretAgain.1': 'Yeni dosyalar için "Zapret\'i indir" düğmesine basın.',
   'fix.zapretAgain.2': "İçe aktarmayı onaylayın, sonra Bypass'ı başlatın.",
   'fix.bypassAgain.1': 'Yeniden başlatın.',

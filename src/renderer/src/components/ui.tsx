@@ -146,6 +146,14 @@ export function Badge({ tone = 'default', live, children }: { tone?: 'default' |
 }
 
 /** A red notice shows what to do under its text, and a yellow one does when its text is a known error; not when it has a button of its own (components/ErrorFix.tsx). */
+/** The texts inside an element, one per line: textContent would glue a title to the error under it ("not readEACCES"). */
+function textLines(el: Element): string {
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  const lines: string[] = []
+  while (walk.nextNode()) lines.push(walk.currentNode.nodeValue ?? '')
+  return lines.join('\n').trim()
+}
+
 /** `ownFix`: the notice's button repairs what it reports. By default any button does; false = it only closes the notice. */
 export function Notice({ tone = 'info', title, children, ownFix = true }: { tone?: 'info' | 'warn' | 'danger' | 'ok'; title?: string; children?: ReactNode; ownFix?: boolean }): ReactNode {
   const body = useRef<HTMLDivElement>(null)
@@ -153,7 +161,7 @@ export function Notice({ tone = 'info', title, children, ownFix = true }: { tone
   useEffect(() => {
     const el = body.current
     const hasButton = ownFix && !!el?.querySelector('button, a')
-    const text = tone === 'danger' || (tone === 'warn' && !hasButton) ? (el?.textContent ?? '').trim() : ''
+    const text = el && (tone === 'danger' || (tone === 'warn' && !hasButton)) ? textLines(el) : ''
     setError((was) => (text === '' ? null : was?.text === text && was.hasButton === hasButton ? was : { text, hasButton }))
   }, [tone, title, children, ownFix])
   const Icon = tone === 'warn' ? TriangleAlert : tone === 'danger' ? CircleX : tone === 'ok' ? CircleCheck : Info

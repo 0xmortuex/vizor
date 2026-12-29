@@ -23,8 +23,8 @@ const GENERAL: readonly FixId[] = ['wrap', 'own']
 /** What a notice's own button already does, or steps too general to add to it. */
 const HAS_BUTTON: readonly FixId[] = [...GENERAL, 'windows', 'startFresh']
 
-/** `retry` and `onUsed` (close it) belong to a toast; without onUsed this is a notice on a page. */
-export function FixSteps({ found, retry, onUsed }: { found: FoundFix; retry?: () => Promise<unknown>; onUsed?: () => void }): ReactNode {
+/** `retry` and `onUsed` (close it) belong to a toast, `refresh` to a notice without a button of its own. */
+export function FixSteps({ found, retry, onUsed, refresh }: { found: FoundFix; retry?: () => Promise<unknown>; onUsed?: () => void; refresh?: boolean }): ReactNode {
   const { run, go, page, focusGameId, status, data, info } = useApp()
   const lv = useLevel()
   const t = useT()
@@ -69,8 +69,8 @@ export function FixSteps({ found, retry, onUsed }: { found: FoundFix; retry?: ()
       return true
     })
     if (!done) return
-    if (!GOES_ON.includes(action)) onUsed?.()
     if (retry && fix.resume) await retry()
+    if (!GOES_ON.includes(action)) onUsed?.()
   }
 
   const place: FixPlace | undefined = fix.open === 'own' ? (found.area === null ? undefined : AREA_PLACES[found.area]) : fix.open
@@ -103,8 +103,8 @@ export function FixSteps({ found, retry, onUsed }: { found: FoundFix; retry?: ()
             size="small"
             variant="primary"
             onRun={async () => {
-              onUsed?.()
               await retry()
+              onUsed?.()
             }}
           >
             {t('errors.fix.btn.retry')}
@@ -115,7 +115,7 @@ export function FixSteps({ found, retry, onUsed }: { found: FoundFix; retry?: ()
             {t(`errors.fix.btn.${fix.action}`)}
           </AsyncButton>
         )}
-        {!onUsed && READ_AGAIN.includes(found.id) && (
+        {refresh && READ_AGAIN.includes(found.id) && (
           <AsyncButton size="small" onRun={() => act('refresh')}>
             {t('errors.fix.btn.refresh')}
           </AsyncButton>
@@ -146,5 +146,5 @@ export function ErrorFix({ text, only }: { text: string; only?: 'known' | 'extra
     }
   }, [text])
   if (!found || (only && (only === 'known' ? GENERAL : HAS_BUTTON).includes(found.id))) return null
-  return <FixSteps found={found} />
+  return <FixSteps found={found} refresh={only !== 'extra'} />
 }
