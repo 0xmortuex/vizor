@@ -5,6 +5,26 @@ version it runs once on the Dashboard ("What's new") and all entries in Settings
 CHANGELOG.tr.md has the same entries in Turkish; the app shows the file of its language. The entry of the
 next version may be written before the version in package.json is raised; it gets its date at release.
 
+## 4.6.98 - 2026-12-29
+
+This version shows how to fix an error right where it appears, often with one button.
+
+### Errors
+
+- Errors now come with help: a button when Vizor can fix the cause, otherwise short steps. This also covers notifications and the bell.
+- When the bypass cannot start, the error offers what is missing, such as **Download Zapret** or **Set up admin helper**.
+- **Try again** repeats what you just did, so you do not have to find the button again.
+- When the app volumes file or the Quick find file is damaged, **Keep a copy and start fresh** is now in the error itself.
+- When nothing else helps, the error leads you to **Report a problem**. Nothing is sent by itself.
+
+### Fixes
+
+- Starting fresh no longer sets a healthy settings file aside only because another program was using it when Vizor started. Vizor reads the file again first.
+- When a settings file comes from a newer Vizor, the error now offers **Check for updates**.
+- Error messages no longer begin with technical text such as "Error invoking remote method".
+
+Choose **Restart to install** or download **Vizor-Setup-4.6.98.exe** for 64-bit Windows 11. The installer is unsigned, so Windows may show a SmartScreen warning.
+
 ## 4.6.56 - 2026-12-26
 
 This version asks before you uninstall whether to undo Vizor's Windows changes, lets you report a problem from the app, and uses far less memory.

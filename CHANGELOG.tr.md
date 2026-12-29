@@ -4,6 +4,26 @@ CHANGELOG.md dosyasının Türkçesi: aynı sürümler, aynı sırayla (en yenis
 `## <sürüm> - <tarih>` başlığıyla. Uygulama Türkçe kullanıldığında notları bu dosyadan gösterir. Burada
 bulunmayan bir sürümün notları İngilizce gösterilir ve bu açıkça belirtilir.
 
+## 4.6.98 - 2026-12-29
+
+Bu sürüm, bir hatanın nasıl giderileceğini hatanın göründüğü yerde, çoğu zaman tek düğmeyle gösterir.
+
+### Hatalar
+
+- Hatalar artık yardımla birlikte gelir: Vizor nedeni giderebiliyorsa bir düğme, gideremiyorsa kısa adımlar gösterilir. Bu, bildirimler ve zil için de geçerlidir.
+- Bypass başlatılamadığında hata, eksik olanı sunar; örneğin **Zapret'i indir** veya **Yönetici yardımcısını kur**.
+- **Yeniden dene**, az önce yaptığınız işlemi yineler; böylece düğmeyi yeniden aramanız gerekmez.
+- Uygulama ses düzeyleri dosyası veya Hızlı bul dosyası bozulduğunda **Bir kopyasını sakla ve sıfırdan başla** düğmesi artık hatanın içindedir.
+- Başka hiçbir şey işe yaramazsa hata sizi **Sorun bildir** düğmesine yönlendirir. Hiçbir şey kendiliğinden gönderilmez.
+
+### Düzeltmeler
+
+- Sıfırdan başlamak, sağlam bir ayar dosyasını yalnızca Vizor açılırken başka bir program kullandığı için artık kenara ayırmaz. Vizor önce dosyayı yeniden okur.
+- Bir ayar dosyası daha yeni bir Vizor'dan geliyorsa hata artık **Güncellemeleri denetle** düğmesini sunar.
+- Hata iletileri artık "Error invoking remote method" gibi teknik metinlerle başlamaz.
+
+**Yüklemek için yeniden başlat** seçeneğine tıklayın veya 64 bit Windows 11 için **Vizor-Setup-4.6.98.exe** dosyasını indirin. Kurulum dosyası imzasız olduğu için Windows SmartScreen uyarı verebilir.
+
 ## 4.6.56 - 2026-12-26
 
 Bu sürüm, kaldırmadan önce Vizor'un Windows değişikliklerinin geri alınıp alınmayacağını sorar, uygulamadan sorun bildirmenizi sağlar ve çok daha az bellek kullanır.
