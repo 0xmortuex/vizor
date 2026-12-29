@@ -13,7 +13,7 @@ import type { DetailLevel } from './levels'
 import type { NavPageId } from './nav'
 
 /** Things a fix button does by itself (components/ErrorFix.tsx runs them). */
-export type FixAction = 'helperInstall' | 'helperConnect' | 'bypassStart' | 'bypassStop' | 'micStart' | 'micStop' | 'changerStart' | 'changerStop' | 'speakStop' | 'boostRestore' | 'checkUpdates' | 'openReleases' | 'getOllama' | 'resetScreenGuard' | 'refresh' | 'restart'
+export type FixAction = 'helperInstall' | 'helperConnect' | 'getZapret' | 'bypassStart' | 'bypassStop' | 'micStart' | 'micStop' | 'changerStart' | 'changerStop' | 'speakStop' | 'boostRestore' | 'checkUpdates' | 'openReleases' | 'getOllama' | 'resetScreenGuard' | 'refresh' | 'restart'
 
 /** A place in the app: the page, its view, and the element to scroll to. */
 export interface FixPlace {
@@ -47,8 +47,8 @@ const BACKUP: FixPlace = { page: 'settings', tab: 'data', anchor: 'settings.back
 
 export const FIXES = {
   // ---- the bypass and Zapret
-  zapretGet: { steps: ['errors.fix.zapretGet.1', 'errors.fix.zapretGet.2', 'errors.fix.zapretGet.3'], open: { page: 'bypass' } },
-  zapretAgain: { steps: ['errors.fix.zapretAgain.1', 'errors.fix.zapretAgain.2'], open: { page: 'bypass' } },
+  zapretGet: { steps: ['errors.fix.zapretGet.1', 'errors.fix.zapretGet.2', 'errors.fix.zapretGet.3'], action: 'getZapret' },
+  zapretAgain: { steps: ['errors.fix.zapretAgain.1', 'errors.fix.zapretAgain.2'], action: 'getZapret' },
   bypassAgain: { steps: ['errors.fix.bypassAgain.1', 'errors.fix.bypassAgain.2', 'errors.fix.bypassAgain.3'], action: 'bypassStart', open: { page: 'bypass' } },
   bypassOutside: { steps: ['errors.fix.bypassOutside.1', 'errors.fix.bypassOutside.2', 'errors.fix.bypassOutside.3'], retry: true, open: OTHER_BYPASS },
   bypassStop: { steps: ['errors.fix.bypassStop.1'], action: 'bypassStop' },

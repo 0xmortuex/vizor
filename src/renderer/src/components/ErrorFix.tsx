@@ -28,6 +28,11 @@ export function FixSteps({ found, retry, onUsed }: { found: FoundFix; retry?: ()
   const actions: Record<FixAction, () => Promise<unknown>> = {
     helperInstall: () => invoke('helper:install'),
     helperConnect: () => invoke('helper:connect'),
+    // The Bypass page shows the progress, and then the list of files to confirm.
+    getZapret: async () => {
+      go('bypass')
+      await invoke('deps:download', 'zapret')
+    },
     bypassStart: async () => profile && invoke('bypass:start', profile.id),
     bypassStop: () => invoke('bypass:stop'),
     micStart: () => invoke('mic:start'),

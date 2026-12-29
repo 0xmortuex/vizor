@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { FileDown, Plus, Save, ScrollText, ShieldCheck, Trash } from 'lucide-react'
 import type { BypassProfile } from '../../../shared/schemas'
 import type { LogLine } from '../../../shared/types'
+import { DEPS, type DepStatus } from '../../../shared/deps'
 import type { Translate } from '../../../shared/i18n'
 import { findErrorFix, invoke, on } from '../api'
 import { useApp, useNow } from '../state'
@@ -110,6 +111,15 @@ export function BypassPage(): ReactNode {
   const [showReceipt, setShowReceipt] = useState(false)
   // Zapret was imported once but its files are gone or changed (often an antivirus): the download is offered again.
   const [zapretBroken, setZapretBroken] = useState(false)
+  // A download started from an error's "Download Zapret" button: its progress and the files to confirm are in the card.
+  const [zapretBusy, setZapretBusy] = useState(false)
+  useEffect(() => {
+    const take = (s: DepStatus): void => {
+      if (s.id === 'zapret' && s.phase !== 'idle' && s.phase !== 'installed') setZapretBusy(true)
+    }
+    void run(DEPS.zapret.name, async () => take(await invoke('deps:status', 'zapret')))
+    return on('deps:state', take)
+  }, [run])
   const failure = b.state === 'error' ? b.message : null
   useEffect(() => {
     let live = true
@@ -245,7 +255,7 @@ export function BypassPage(): ReactNode {
             {t('bypass.page.noZapretText')}
           </Notice>
         )}
-        {(noZapret || showReceipt || zapretBroken) && (
+        {(noZapret || showReceipt || zapretBroken || zapretBusy) && (
           <DependencyCard id="zapret" onImported={async () => {
             setShowReceipt(true)
             await reload()
