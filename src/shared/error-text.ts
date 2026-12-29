@@ -5,7 +5,7 @@
  * a text is found because this process made it, in whatever language. Errors that come from Windows or Node are
  * recognised by their codes (friendly.ts).
  */
-import { fixForKey, type FixId } from './error-fixes'
+import { areaOf, fixForKey, type FixId } from './error-fixes'
 
 export type TextParams = Readonly<Record<string, string | number>>
 
@@ -43,18 +43,18 @@ export function errorSourceOf(text: string): ErrorSource | undefined {
 
 /**
  * The fix of the most telling error in a text, which may hold several ("Overlay: The game could not be ..."):
- * one with a fix of its own, then one whose sentence says it all. `wrap` = only a text around an unknown error.
+ * one with a fix of its own, then one whose sentence says it all. Of two alike the inner one, which is the cause,
+ * then the longest. `wrap` = only a text around an unknown error.
  */
 export function notedFix(text: string): FoundFix | null {
   const rank = (id: FixId): number => (id === 'wrap' ? 0 : id === 'own' ? 1 : 2)
-  let best: { found: FoundFix; rank: number; length: number } | null = null
+  let best: { found: FoundFix; rank: number; part: string } | null = null
   for (const [part, { key }] of noted) {
     if (part !== text && (part.length < MIN_INSIDE || !text.includes(part))) continue
     const id = fixForKey(key) as FixId
     const r = rank(id)
-    if (best === null || r > best.rank || (r === best.rank && part.length >= best.length)) {
-      best = { found: { id, area: key.slice(0, key.indexOf('.')) }, rank: r, length: part.length }
-    }
+    const better = best === null || r > best.rank || (r === best.rank && (best.part.includes(part) || (part.length > best.part.length && !part.includes(best.part))))
+    if (better) best = { found: { id, area: areaOf(key) }, rank: r, part }
   }
   return best === null ? null : best.found
 }

@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type Rea
 import { createPortal } from 'react-dom'
 import { CircleCheck, CircleX, Info, TriangleAlert, X, type LucideIcon } from 'lucide-react'
 import type { PingSample } from '../../../shared/types'
+import { pressed } from '../again'
 import { useApp } from '../state'
 import { useT } from '../i18n'
 import type { DetailLevel } from '../../../shared/levels'
@@ -60,10 +61,10 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   iconOnly?: boolean
 }
 
-export function Button({ variant = 'default', size = 'normal', icon: Icon, busy, iconOnly, children, className, disabled, ...rest }: BtnProps): ReactNode {
+export function Button({ variant = 'default', size = 'normal', icon: Icon, busy, iconOnly, children, className, disabled, onClick, ...rest }: BtnProps): ReactNode {
   const cls = ['btn', variant !== 'default' ? variant : '', size === 'small' ? 'small' : '', iconOnly ? 'icon-only' : '', className ?? ''].join(' ')
   return (
-    <button type="button" className={cls} disabled={disabled || busy} aria-busy={busy || undefined} {...rest}>
+    <button type="button" className={cls} disabled={disabled || busy} aria-busy={busy || undefined} onClick={onClick && ((e) => void pressed(async () => onClick(e)))} {...rest}>
       {busy ? <Spinner /> : Icon ? <Icon size={size === 'small' ? 15 : 16} aria-hidden="true" /> : null}
       {children}
     </button>
@@ -87,7 +88,7 @@ export function AsyncButton({ onRun, ...rest }: Omit<BtnProps, 'onClick' | 'busy
       busy={busy}
       onClick={() => {
         setBusy(true)
-        void onRun().finally(() => {
+        void pressed(onRun).finally(() => {
           if (mounted.current) setBusy(false)
         })
       }}
@@ -96,7 +97,7 @@ export function AsyncButton({ onRun, ...rest }: Omit<BtnProps, 'onClick' | 'busy
 }
 
 export function Switch({ checked, onChange, label, disabled, describedBy }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean; describedBy?: string }): ReactNode {
-  return <button type="button" role="switch" className="switch" aria-checked={checked} aria-label={label} aria-describedby={describedBy} disabled={disabled} onClick={() => onChange(!checked)} />
+  return <button type="button" role="switch" className="switch" aria-checked={checked} aria-label={label} aria-describedby={describedBy} disabled={disabled} onClick={() => void pressed(async () => onChange(!checked))} />
 }
 
 export function SwitchRow({ title, desc, checked, onChange, disabled, searchId, min = 'basic' }: { title: string; desc?: ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; searchId?: string; min?: DetailLevel }): ReactNode {
@@ -145,13 +146,16 @@ export function Badge({ tone = 'default', live, children }: { tone?: 'default' |
 }
 
 /** A red notice shows what to do under its text, and a yellow one does when its text is a known error; not when it has a button of its own (components/ErrorFix.tsx). */
-export function Notice({ tone = 'info', title, children }: { tone?: 'info' | 'warn' | 'danger' | 'ok'; title?: string; children?: ReactNode }): ReactNode {
+/** `ownFix`: the notice's button repairs what it reports. By default any button does; false = it only closes the notice. */
+export function Notice({ tone = 'info', title, children, ownFix = true }: { tone?: 'info' | 'warn' | 'danger' | 'ok'; title?: string; children?: ReactNode; ownFix?: boolean }): ReactNode {
   const body = useRef<HTMLDivElement>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ text: string; hasButton: boolean } | null>(null)
   useEffect(() => {
     const el = body.current
-    setError((tone === 'danger' || tone === 'warn') && el && !el.querySelector('button, a') ? (el.textContent ?? '').trim() || null : null)
-  }, [tone, title, children])
+    const hasButton = ownFix && !!el?.querySelector('button, a')
+    const text = tone === 'danger' || (tone === 'warn' && !hasButton) ? (el?.textContent ?? '').trim() : ''
+    setError((was) => (text === '' ? null : was?.text === text && was.hasButton === hasButton ? was : { text, hasButton }))
+  }, [tone, title, children, ownFix])
   const Icon = tone === 'warn' ? TriangleAlert : tone === 'danger' ? CircleX : tone === 'ok' ? CircleCheck : Info
   return (
     <div className={`notice ${tone === 'info' ? '' : tone}`} role={tone === 'danger' ? 'alert' : undefined}>
@@ -161,7 +165,7 @@ export function Notice({ tone = 'info', title, children }: { tone?: 'info' | 'wa
           {title && <strong>{title}</strong>}
           {children && <div className="small">{children}</div>}
         </div>
-        {error && <ErrorFix text={error} sure={tone === 'warn'} />}
+        {error && <ErrorFix text={error.text} only={error.hasButton ? 'extra' : tone === 'warn' ? 'known' : undefined} />}
       </div>
     </div>
   )

@@ -42,7 +42,7 @@ export const drift = {
   'ui.title': 'Windows’un geri aldığı ayarlar',
   'ui.loading': 'İzlenen ayarlar yükleniyor',
   'ui.loadError': 'İzlenen ayarlar listesi okunamadı: {error}',
-  'ui.reset': 'Yeni bir liste başlat',
+  'ui.reset': 'Bir kopyasını sakla ve sıfırdan başla',
   'ui.resetRun': 'İzlenen ayarlar için yeni bir liste başlat',
   'ui.explain': 'Bu değişiklikleri Vizor yaptı ve artık Vizor’un ayarladığı gibi değiller. Bunları yeniden uygulayın veya bilerek değiştirdiğiniz birini izlemeyi bırakın.',
   'ui.undoneList': 'Windows’un geri aldığı ayarlar',

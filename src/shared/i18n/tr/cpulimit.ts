@@ -79,7 +79,7 @@ export const cpulimit = {
   'event.guard-lost': 'Koruyucu durdu, sınırlar kaldırıldı',
   'event.stopped-while-on': 'Vizor, sınırlar açıkken kapanmıştı',
   'broken.title': 'Bu özelliğin ayarları okunamadı: {error}',
-  'broken.reset': 'Bir kopyasını saklayın ve baştan başlayın',
+  'broken.reset': 'Bir kopyasını sakla ve sıfırdan başla',
   'broken.resetRun': 'Baştan başlanıyor',
   'files.label': 'Oynarken arka plan uygulamalarını hafif tut',
   'files.on': { one: 'Açık, {count} program.', other: 'Açık, {count} program.' },

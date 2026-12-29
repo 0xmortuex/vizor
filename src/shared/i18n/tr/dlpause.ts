@@ -76,7 +76,7 @@ export const dlpause = {
   'err.changedSince': 'Siz oynarken başka bir şey Windows indirme sınırını {now} olarak değiştirdi; bu yüzden Vizor onu olduğu gibi bıraktı (önceden {before} idi).',
   'err.safeMode': 'Güvenli modda başka programlar açılmaz.',
   'broken.title': 'Bu özelliğin ayarları okunamadı: {error}',
-  'broken.reset': 'Bir kopyasını saklayın ve baştan başlayın',
+  'broken.reset': 'Bir kopyasını sakla ve sıfırdan başla',
   'broken.resetRun': 'Baştan başlanıyor',
   'files.label': 'Oynarken indirmeleri duraklat',
   'files.on': 'Açık.',

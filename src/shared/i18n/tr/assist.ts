@@ -258,7 +258,7 @@ export const assist = {
   'vp.onNotListening': 'Açık, dinlemiyor',
   'vp.off': 'Kapalı',
   'vp.resetRun': 'Sesli komut ayarlarını sıfırla',
-  'vp.startOver': 'Baştan başla',
+  'vp.startOver': 'Bir kopyasını sakla ve sıfırdan başla',
   'vp.intro':
     'Tıklamak yerine sabit birkaç ifadeden birini söyleyin. Windows\'la birlikte gelen konuşma tanıyıcıyı yalnızca bu bilgisayarda kullanır: hiçbir şey bir yere gönderilmez ve ses kaydedilmez. Mikrofon yalnızca kırmızı "Dinleniyor" işareti görünürken açıktır. Oyunda hiçbir zaman tuşa basmaz. Komutlar İngilizce söylenir.',
   'vp.simulated': 'Test modu: sahte bir tanıyıcı kullanılıyor ve mikrofon hiç açılmıyor.',

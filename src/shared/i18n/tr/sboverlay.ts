@@ -38,7 +38,7 @@ export const sboverlay = {
   'card.safeMode': 'Güvenli mod: basılı tutma tuşu kaydedilmez. Önizleme yine de çalışır.',
   'card.keyProblem': 'Basılı tutma tuşu etkin değil',
   'card.loadError': 'sboverlay.json okunamadı',
-  'card.startFresh': 'Bir kopyasını saklayıp yeniden başlayın',
+  'card.startFresh': 'Bir kopyasını sakla ve sıfırdan başla',
   'card.noPads': 'Henüz gösterilecek ses yok. Önce panoya ses ekleyin.',
   'card.noFavourites': 'Hiçbir ses favori olarak işaretlenmemiş, bu yüzden panel boş olur.',
   'run.toggle': 'Oyun içi ses paneli',
@@ -117,7 +117,7 @@ export const sboverlay = {
   'win.padLabel': '{name} sesini çalın, rakam tuşu {key}',
   'win.missing': 'Dosya yok',
   'win.playing': 'Çalıyor',
-  'win.problem': 'Çalınamadı: {error}',
+  'win.problem': 'Çalınamadı. Vizor › Bildirimler’e bakın. {error}',
 
   // search
   'kw.toggle': 'ses paneli, gösterge, oyun içi, kısayol, basılı tut, pedler, rakam tuşları',

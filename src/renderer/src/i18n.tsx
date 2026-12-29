@@ -60,10 +60,16 @@ export function I18nProvider({ children, pushed = false }: { children: ReactNode
   }, [value])
 
   if (fatal) {
-    // The language could not be read, so this line stays in English.
+    // The language could not be read, so this stays in English.
+    const { t } = i18nFor('en')
     return (
       <div role="alert" style={{ padding: 40 }}>
-        Could not read the language setting: {fatal}
+        <h1>{t('common.loadFailed')}</h1>
+        <p>{t('errors.fix.fatal')}</p>
+        <button type="button" className="btn primary" onClick={() => void invoke('backup:restart')}>
+          {t('errors.fix.btn.restart')}
+        </button>
+        <p className="small muted">Could not read the language setting: {fatal}</p>
       </div>
     )
   }

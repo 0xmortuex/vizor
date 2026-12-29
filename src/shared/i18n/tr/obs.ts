@@ -8,7 +8,7 @@ export const obs = {
   'steps.title': 'OBS’e bağlanın',
   'steps.1': 'OBS’te Araçlar › WebSocket Sunucu Ayarları’nı açın.',
   'steps.2': '“WebSocket sunucusunu etkinleştir” kutusunu işaretleyin. Değiştirmediyseniz bağlantı noktasını 4455 olarak bırakın.',
-  'steps.3': '“Bağlantı Bilgilerini Göster”e tıklayın, sunucu parolasını kopyalayıp aşağıya yapıştırın. Ardından Bağlan’a tıklayın.',
+  'steps.3': '“Bağlanma Bilgilerini Göster”e tıklayın, sunucu parolasını kopyalayıp aşağıya yapıştırın. Ardından Bağlan’a tıklayın.',
   'steps.need': 'OBS 28 veya daha yenisi gerekir (WebSocket sunucusu içinde gelir).',
 
   host: 'Ana bilgisayar',
@@ -79,7 +79,7 @@ export const obs = {
   'debug.problem': 'Son sorun',
   'debug.stats': 'İşleme {rs}/{rt} atlandı · kodlayıcı {os}/{ot} atlandı · {fps} FPS',
   brokenTitle: 'obs.json kullanılamıyor',
-  reset: 'Bir kopyasını sakla ve baştan başla',
+  reset: 'Bir kopyasını sakla ve sıfırdan başla',
   resetRun: 'obs.json baştan başlatılıyor',
 
   'profile.start': 'Oyun başladığında OBS',
@@ -112,8 +112,8 @@ export const obs = {
   'err.not-running': 'OBS çalışmıyor. OBS’i başlatın, Vizor ona bağlanır.',
   'err.ws-off': 'OBS çalışıyor ancak {host}:{port} adresinde yanıt veren yok. OBS’te Araçlar › WebSocket Sunucu Ayarları’nı açın, “WebSocket sunucusunu etkinleştir”i işaretleyin ve bağlantı noktasını kontrol edin.',
   'err.refused': '{host}:{port} adresinde yanıt veren yok. OBS’i başlatın ve WebSocket sunucusunu açın (Araçlar › WebSocket Sunucu Ayarları).',
-  'err.auth-needed': 'OBS parola istiyor. Parolayı OBS › Araçlar › WebSocket Sunucu Ayarları › Bağlantı Bilgilerini Göster’den kopyalayıp buraya kaydedin.',
-  'err.auth-failed': 'OBS parolayı kabul etmedi. Parolayı OBS › Araçlar › WebSocket Sunucu Ayarları › Bağlantı Bilgilerini Göster’den yeniden kopyalayın.',
+  'err.auth-needed': 'OBS parola istiyor. Parolayı OBS › Araçlar › WebSocket Sunucu Ayarları › Bağlanma Bilgilerini Göster’den kopyalayıp buraya kaydedin.',
+  'err.auth-failed': 'OBS parolayı kabul etmedi. Parolayı OBS › Araçlar › WebSocket Sunucu Ayarları › Bağlanma Bilgilerini Göster’den yeniden kopyalayın.',
   'err.too-old': 'Bu OBS çok eski: Vizor için OBS 28 veya daha yenisi (obs-websocket 5) gerekir. Lütfen OBS’i güncelleyin. ({detail})',
   'err.timeout': 'OBS, {host}:{port} adresinde zamanında yanıt vermedi. ({detail})',
   'err.closed': 'OBS bağlantısı kapandı. ({detail})',

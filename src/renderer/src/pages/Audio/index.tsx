@@ -209,7 +209,7 @@ export function AudioPage(): ReactNode {
           </Notice>
         )}
         {sounds.problems.map((p) => (
-          <Notice key={p.id} tone="danger" title={t('audio.page.problemTitle')}>
+          <Notice key={p.id} tone="danger" title={t('audio.page.problemTitle')} ownFix={false}>
             {p.message}
             <div style={{ marginTop: 6 }}>
               <Button size="small" variant="ghost" icon={X} onClick={() => sounds.dismissProblem(p.id)}>

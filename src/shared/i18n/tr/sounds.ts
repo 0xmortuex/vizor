@@ -266,7 +266,7 @@ export const sounds = {
   'store.unreadable': '{path} okunamadı: {error}',
   'store.badJson': '{path} geçerli bir JSON değil ({error})',
   'store.unusable': '{path} kullanılamıyor: {reason}',
-  'store.refused': '{reason}. Önce Ses sayfasında "Bir kopyasını sakla ve baştan başla" düğmesini kullanın.',
+  'store.refused': '{reason}. Önce Ses sayfasında "Bir kopyasını sakla ve sıfırdan başla" düğmesini kullanın.',
   'store.nothingToReset': 'sounds.json okunabiliyor; sıfırlanacak bir şey yok.',
 
   'sp.state.connected': 'Bağlı',

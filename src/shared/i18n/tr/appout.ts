@@ -31,7 +31,7 @@ export const appout = {
   safeModeBody: 'Bunlar örnek uygulamalar ve aygıtlardır. Bu bilgisayarda hiçbir şey okunmaz veya değiştirilmez.',
   unsupported: 'Bu Windows sürümünde desteklenmiyor',
   fileProblem: 'Vizor’un uygulama aygıtları kaydı okunamadı',
-  resetBroken: 'Bir kopyasını saklayıp baştan başlayın',
+  resetBroken: 'Bir kopyasını sakla ve sıfırdan başla',
   resetBrokenRun: 'Uygulama aygıtları kaydı baştan başlatılıyor',
   gameActive: 'Bir oyun uygulamaları başka aygıtlara gönderiyor',
   gameActiveBody: '{games} çalışırken aygıtı onun kuralı seçer (aşağıda, her oyunun altında). Oyun kapanınca her şey geri alınır.',

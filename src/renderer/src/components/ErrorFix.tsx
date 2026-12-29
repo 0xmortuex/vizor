@@ -3,7 +3,7 @@
  * Error toasts and red notices (ui.tsx) show it by themselves; a page never has to ask for it.
  */
 import { useEffect, useState, type ReactNode } from 'react'
-import { AREA_PLACES, fixOf, type FixAction, type FixPlace } from '../../../shared/error-fixes'
+import { AREA_PLACES, fixOf, type FixAction, type FixId, type FixPlace } from '../../../shared/error-fixes'
 import type { FoundFix } from '../../../shared/error-text'
 import { releasesUrl } from '../../../shared/updates'
 import { findErrorFix, invoke, restoreBoost } from '../api'
@@ -14,9 +14,16 @@ import { requestSearchTab } from '../search/tabs'
 import { useApp } from '../state'
 import { AsyncButton } from './ui'
 
-/** After these the thing that failed can work, so it is done again at once when the error knows what that was. */
-const THEN_AGAIN: readonly FixAction[] = ['helperInstall', 'helperConnect', 'bypassStop', 'micStop', 'changerStop', 'speakStop', 'boostRestore']
+/** These only open or start something and the steps go on after it, so the error stays on screen. */
+const GOES_ON: readonly FixAction[] = ['getZapret', 'getOllama', 'openReleases', 'checkUpdates']
+/** A notice with one of these is often a page that could not read something: reading it again is the "Try again" there. */
+const READ_AGAIN: readonly FixId[] = ['wrap', 'windows', 'timeout', 'access', 'missing', 'fileBusy', 'processList']
+/** No fix of its own, only general steps. */
+const GENERAL: readonly FixId[] = ['wrap', 'own']
+/** What a notice's own button already does, or steps too general to add to it. */
+const HAS_BUTTON: readonly FixId[] = [...GENERAL, 'windows', 'startFresh']
 
+/** `retry` and `onUsed` (close it) belong to a toast; without onUsed this is a notice on a page. */
 export function FixSteps({ found, retry, onUsed }: { found: FoundFix; retry?: () => Promise<unknown>; onUsed?: () => void }): ReactNode {
   const { run, go, page, focusGameId, status, data, info } = useApp()
   const lv = useLevel()
@@ -62,8 +69,8 @@ export function FixSteps({ found, retry, onUsed }: { found: FoundFix; retry?: ()
       return true
     })
     if (!done) return
-    onUsed?.()
-    if (retry && THEN_AGAIN.includes(action)) await retry()
+    if (!GOES_ON.includes(action)) onUsed?.()
+    if (retry && fix.resume) await retry()
   }
 
   const place: FixPlace | undefined = fix.open === 'own' ? (found.area === null ? undefined : AREA_PLACES[found.area]) : fix.open
@@ -75,7 +82,6 @@ export function FixSteps({ found, retry, onUsed }: { found: FoundFix; retry?: ()
       if (p.level && !lv.allows(p.level)) await lv.raiseTo(p.level)
       if (p.tab) requestSearchTab(p.page, p.tab)
       go(p.page)
-      onUsed?.()
       if (p.anchor) await revealAnchor(p.anchor, t('ui.notice.anchorMissing', { page: pageName }))
     })
   }
@@ -92,15 +98,10 @@ export function FixSteps({ found, retry, onUsed }: { found: FoundFix; retry?: ()
         </ol>
       )}
       <div className="btn-row">
-        {fix.action && (
-          <AsyncButton size="small" variant="primary" disabled={info.safeMode && fix.action !== 'refresh'} onRun={() => act(fix.action as FixAction)}>
-            {t(`errors.fix.btn.${fix.action}`)}
-          </AsyncButton>
-        )}
         {fix.retry && retry && (
           <AsyncButton
             size="small"
-            variant={fix.action ? 'default' : 'primary'}
+            variant="primary"
             onRun={async () => {
               onUsed?.()
               await retry()
@@ -109,8 +110,12 @@ export function FixSteps({ found, retry, onUsed }: { found: FoundFix; retry?: ()
             {t('errors.fix.btn.retry')}
           </AsyncButton>
         )}
-        {/* A notice does not know what failed; most of them are a page that could not read something. */}
-        {fix.retry && !retry && (
+        {fix.action && (
+          <AsyncButton size="small" variant={fix.retry && retry ? 'default' : 'primary'} disabled={info.safeMode && fix.action !== 'refresh'} onRun={() => act(fix.action as FixAction)}>
+            {t(`errors.fix.btn.${fix.action}`)}
+          </AsyncButton>
+        )}
+        {!onUsed && READ_AGAIN.includes(found.id) && (
           <AsyncButton size="small" onRun={() => act('refresh')}>
             {t('errors.fix.btn.refresh')}
           </AsyncButton>
@@ -125,8 +130,11 @@ export function FixSteps({ found, retry, onUsed }: { found: FoundFix; retry?: ()
   )
 }
 
-/** The fix for a text on screen. `sure`: only when the error is known and has a fix of its own (for a yellow notice, which may be no error at all). */
-export function ErrorFix({ text, sure }: { text: string; sure: boolean }): ReactNode {
+/**
+ * The fix for a text on screen. `only`: 'known' = when the error has a fix of its own (a yellow notice may be no error
+ * at all); 'extra' = when it also adds something to the button that is there already.
+ */
+export function ErrorFix({ text, only }: { text: string; only?: 'known' | 'extra' }): ReactNode {
   const [found, setFound] = useState<FoundFix | null>(null)
   useEffect(() => {
     let live = true
@@ -137,6 +145,6 @@ export function ErrorFix({ text, sure }: { text: string; sure: boolean }): React
       live = false
     }
   }, [text])
-  if (!found || (sure && (found.id === 'wrap' || found.id === 'own'))) return null
+  if (!found || (only && (only === 'known' ? GENERAL : HAS_BUTTON).includes(found.id))) return null
   return <FixSteps found={found} />
 }

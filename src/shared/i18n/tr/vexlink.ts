@@ -19,7 +19,7 @@ export const vexlink = {
   notSeen: 'Vizor verilerini başka bir klasörde tutuyor, bu yüzden Vex bu dosyayı görmez. Vex yalnızca {path} dosyasını okur.',
   errorTitle: 'Vex için dosya yazılamadı',
   loadError: 'Vex bağlantısı ayarı okunamadı. Bu düzeltilene kadar kapalı kalır.',
-  reset: 'Bir kopyasını saklayıp baştan başlayın',
+  reset: 'Bir kopyasını sakla ve sıfırdan başla',
   resetRun: 'Vex bağlantısı ayarını sıfırla',
   resetDone: 'Vex bağlantısı ayarı sıfırlandı. Eski dosya saklandı.',
   save: 'Vex bağlantısını kaydet',

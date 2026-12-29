@@ -179,13 +179,15 @@ nothing is rendered) and `searchId`.
 Every error shows what to do, under the error itself: numbered steps, and buttons that do them (`components/ErrorFix.tsx`).
 A page does nothing for this. Show errors in one of two ways:
 
-- an action: `run(label, () => invoke(...))`, which shows an error toast with the steps and "Try again";
-- a state: `<Notice tone="danger">{error}</Notice>`. A notice with a button or link of its own shows no extra steps.
+- an action: `run(label, () => invoke(...))`, which shows an error toast with the steps. "Try again" repeats the whole
+  press, so call `run` in the handler of a `Button`, `AsyncButton` or `Switch` before its first `await`;
+- a state: `<Notice tone="danger">{error}</Notice>`. With a button of its own it shows only steps that add something;
+  if that button merely closes it, pass `ownFix={false}`.
 
 Never print an error in a plain red paragraph: it would have no fix.
 
 The fixes are in `src/shared/error-fixes.ts`: `FIXES` holds the steps and buttons, `ERROR_KEYS` sorts every error text
-(its i18n key) into one of them. Use `own` when the sentence itself says what to do, or why nothing is needed.
+(its i18n key) into one of them. `resume` on a fix does the failed thing again once its button worked. Use `own` when the sentence itself says what to do, or why nothing is needed.
 `tests/error-fixes.test.ts` fails for an error that is in no list. No fix may tell people to switch their antivirus
 off, add an exclusion or restore from quarantine.
 

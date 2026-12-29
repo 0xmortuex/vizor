@@ -42,7 +42,7 @@ export const dashwarn = {
   'auto.saveRun': 'Otomatik başlatmayı kaydet',
   'auto.readFailed': 'Otomatik başlatma okunamadı',
   'auto.brokenTitle': 'bypass-auto.json okunamadı',
-  'auto.reset': 'Bir kopyasını saklayıp baştan başlayın',
+  'auto.reset': 'Bir kopyasını sakla ve sıfırdan başla',
   'auto.resetRun': 'Otomatik başlatmayı baştan başlat',
   'auto.notify.startedTitle': '{name} açıldığı için Bypass başlatıldı',
   'auto.notify.startedBody': 'Roblox ve Discord\'un ikisi de kapandıktan sonra kendiliğinden durur.',

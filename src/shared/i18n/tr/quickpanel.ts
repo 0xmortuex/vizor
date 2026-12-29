@@ -49,7 +49,7 @@ export const quickpanel = {
   'reason.vfxBusy': 'Ses değiştirici başlıyor veya duruyor.',
   'msg.cannot': '{tile}: {reason}',
   'msg.done': '{tile}: tamam.',
-  'msg.failed': '{tile} başarısız oldu: {error}',
+  'msg.failed': '{tile} başarısız oldu. Çözümü Vizor › Bildirimler gösterir. {error}',
 
   // the panel window
   'win.title': 'Hızlı panel',
@@ -67,7 +67,7 @@ export const quickpanel = {
   'card.safeMode': 'Güvenli mod: tuş kaydedilmez. "Paneli göster" yine de paneli açar ve kutucuklar güvenli moddaki test hizmetleriyle çalışır.',
   'card.keyProblem': 'Hızlı panel tuşu etkin değil',
   'card.loadError': 'quickpanel.json okunamadı',
-  'card.startFresh': 'Bir kopyasını saklayın ve baştan başlayın',
+  'card.startFresh': 'Bir kopyasını sakla ve sıfırdan başla',
   'card.key': 'Tuş ve panel',
   'card.keyInput': 'Hızlı panel tuşu',
   'card.keyHint': 'Paneli açmak için bir kez, kapatmak için tekrar basın. Panel açıkken ok tuşları, Enter ve Esc oyunda değil panelde çalışır.',

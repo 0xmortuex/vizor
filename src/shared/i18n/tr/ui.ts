@@ -253,7 +253,7 @@ export const ui = {
   'wizard.settings.text': 'Dil, görünüm, ayrıntı düzeyi, gereksinimler, oyunlarınız ve başlangıç; her seferinde bir soru.',
   'wizard.settings.open': 'Kurulum sihirbazını açın',
   'wizard.settings.loadError': 'Yardım dosyası okunamadı',
-  'wizard.settings.reset': 'Bir kopyasını saklayıp baştan başlayın',
+  'wizard.settings.reset': 'Bir kopyasını sakla ve sıfırdan başla',
   'wizard.settings.resetRun': 'Yardım dosyasını baştan başlat',
   'wizard.settings.resetDone': 'Bir kopya saklandı ve yardım dosyası sıfırlandı',
 

@@ -76,7 +76,7 @@ export const ptt = {
   'debug.line': 'Times on: {presses}. Last switch in Windows: {ms} ms.',
   // the broken file
   'broken.title': 'ptt.json could not be read ({error}). Push to talk is off until it is fixed.',
-  'broken.reset': 'Start fresh (the file is kept aside)',
+  'broken.reset': 'Keep a copy and start fresh',
   'broken.resetRun': 'Starting push to talk fresh',
   // problems (shown in the card and as a message)
   'problem.listFailed': 'Push to talk could not read the recording devices: {error}',

@@ -427,8 +427,8 @@ export class SbOverlayService {
       if (r.warnings.length > 0) error = r.warnings.join('; ')
     } catch (err) {
       error = (err as Error).message
-      this.d.reportError(t('sboverlay.err.play', { name: pad.name, error }))
     }
+    if (error !== null) this.d.reportError(t('sboverlay.err.play', { name: pad.name, error }))
     this.diag.lastPick = { soundId, name: pad.name, via, at: this.now().toISOString(), error }
     if (this.shown) {
       this.shown.picked = { soundId, error }

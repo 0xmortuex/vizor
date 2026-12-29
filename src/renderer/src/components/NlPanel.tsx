@@ -8,6 +8,7 @@ import { useState, type ReactNode } from 'react'
 import type { NlResult, NlRunResult, NlUndoResult, PlanPreview } from '../../../shared/nlcontrol'
 import { invoke } from '../api'
 import { useT } from '../i18n'
+import { Notice } from './ui'
 
 export type NlView =
   | { kind: 'result'; result: NlResult }
@@ -79,8 +80,8 @@ export function NlPanel({ view, onView, onAsk }: { view: NlView; onView: (v: NlV
   const [busy, setBusy] = useState(false)
   if (view.kind === 'error') {
     return (
-      <div className="nl-panel" role="alert">
-        <p className="nl-problem">{view.message}</p>
+      <div className="nl-panel">
+        <Notice tone="danger" title={view.message} />
       </div>
     )
   }

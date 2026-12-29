@@ -13,7 +13,7 @@ export const msimode = {
   'card.safeMode': 'Güvenli mod: bu aygıtlar örnektir; bu bilgisayarda hiçbir şey okunmaz veya değiştirilmez.',
   'card.loadError': 'Kaydedilen MSI değişiklikleri okunamadı',
   'card.resetRun': 'MSI değişiklik listesi sıfırdan başlatılıyor',
-  'card.reset': 'Bozuk dosyayı kenara koyup sıfırdan başlat',
+  'card.reset': 'Bir kopyasını sakla ve sıfırdan başla',
   'card.readError': 'Aygıt listesi okunamadı',
   'card.noDevices': 'Ekran kartı, USB denetleyicisi, ağ bağdaştırıcısı, ses denetleyicisi veya NVMe sürücü bulunamadı.',
   // restart and warnings

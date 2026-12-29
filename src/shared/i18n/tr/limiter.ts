@@ -13,7 +13,7 @@ export const limiter = {
   'card.honest':
     'Nasıl çalışır: Vizor ses patlamasını duyar duymaz uygulamanın sesini kısar. Sesin içinde çalışan gerçek bir sınırlayıcı değildir; bu yüzden bir patlamanın ilk 50-100 ms kadarı yine de duyulur.',
   'broken.title': 'Sınırlayıcı ayar dosyası okunamıyor: {error}',
-  'broken.reset': 'Bir kopyasını saklayıp sıfırdan başla',
+  'broken.reset': 'Bir kopyasını sakla ve sıfırdan başla',
   'broken.resetRun': 'Sınırlayıcı ayarları sıfırdan başlatılıyor',
   'state.off': 'Kapalı. Vizor hiçbir uygulamanın sesini değiştirmez.',
   'state.problem': 'Açık, ancak ses seviyeleri şu anda okunamıyor.',

@@ -6,7 +6,7 @@ export const main = {
   'settingsUnreadable.message': 'Ayarlar dosyası okunamadı.',
   'settingsUnreadable.detail': '{error}\n\nUygulamadan çıkıp dosyayı düzeltebilir veya dosyanın bir kopyasını saklayıp varsayılan ayarlarla başlayabilirsiniz.',
   'settingsUnreadable.quit': 'Çıkış',
-  'settingsUnreadable.keepCopy': 'Kopyasını sakla ve sıfırdan başla',
+  'settingsUnreadable.keepCopy': 'Bir kopyasını sakla ve sıfırdan başla',
   'restoreFailed.title': '{app}: geri yükleme uygulanmadı',
   'restoreFailed.body': '{error}\n\nMevcut dosyalarınız değiştirilmedi. Hazırlanan dosyalar şu klasörde duruyor: {kept}\n\nYapmanız gereken: Ayarlar › Veri ve yedek bölümünden yeniden geri yükleyin veya daha eski bir yedek seçin.',
   'crashed.title': '{app} çöktü',

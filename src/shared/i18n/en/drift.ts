@@ -48,7 +48,7 @@ export const drift = {
   'ui.title': 'Tweaks Windows undid',
   'ui.loading': 'Loading the tracked tweaks',
   'ui.loadError': 'The list of tracked tweaks could not be read: {error}',
-  'ui.reset': 'Start a new list',
+  'ui.reset': 'Keep a copy and start fresh',
   'ui.resetRun': 'Start a new list of tracked tweaks',
   'ui.explain': 'Vizor made these changes and they are no longer as Vizor set them. Re-apply them, or stop tracking one you changed on purpose.',
   'ui.undoneList': 'Tweaks Windows undid',

@@ -32,6 +32,8 @@ export interface ErrorFix {
   action?: FixAction
   /** Doing the same thing again can work: an error toast then has a "Try again" button. */
   retry?: true
+  /** Once the action worked, the thing that failed is done again at once, when the error knows what that was. */
+  resume?: true
   /** A button that opens a place; 'own' = the page the error's feature is on (AREA_PLACES). */
   open?: FixPlace | 'own'
 }
@@ -42,7 +44,7 @@ const HELPER: FixPlace = { page: 'settings', tab: 'general', anchor: 'settings.h
 const REPORT: FixPlace = { page: 'settings', tab: 'about', anchor: 'doctor.problem', name: 'report' }
 const HISTORY: FixPlace = { page: 'doctor', tab: 'history', name: 'history' }
 const OTHER_BYPASS: FixPlace = { page: 'bypass', tab: 'others', anchor: 'bypass.others', level: 'advanced' }
-const OBS: FixPlace = { page: 'settings', tab: 'connections' }
+const OBS: FixPlace = { page: 'settings', tab: 'connections', anchor: 'obs.card' }
 const BACKUP: FixPlace = { page: 'settings', tab: 'data', anchor: 'settings.backup' }
 
 export const FIXES = {
@@ -51,19 +53,21 @@ export const FIXES = {
   zapretAgain: { steps: ['errors.fix.zapretAgain.1', 'errors.fix.zapretAgain.2'], action: 'getZapret' },
   bypassAgain: { steps: ['errors.fix.bypassAgain.1', 'errors.fix.bypassAgain.2', 'errors.fix.bypassAgain.3'], action: 'bypassStart', open: { page: 'bypass' } },
   bypassOutside: { steps: ['errors.fix.bypassOutside.1', 'errors.fix.bypassOutside.2', 'errors.fix.bypassOutside.3'], retry: true, open: OTHER_BYPASS },
-  bypassStop: { steps: ['errors.fix.bypassStop.1'], action: 'bypassStop' },
+  bypassStop: { steps: ['errors.fix.bypassStop.1'], action: 'bypassStop', resume: true },
   bypassProfile: { steps: ['errors.fix.bypassProfile.1'], open: { page: 'bypass' } },
   bypassArgs: { steps: ['errors.fix.bypassArgs.1'], open: { page: 'bypass' } },
   // ---- the admin helper
-  helper: { steps: ['errors.fix.helper.1'], action: 'helperInstall' },
-  helperBack: { steps: ['errors.fix.helperBack.1', 'errors.fix.helperBack.2'], action: 'helperConnect', open: HELPER },
+  helper: { steps: ['errors.fix.helper.1'], action: 'helperInstall', resume: true },
+  /** The setup itself failed: doing it again at once would ask Windows' question a second time by itself. */
+  helperAgain: { steps: ['errors.fix.helper.1'], action: 'helperInstall' },
+  helperBack: { steps: ['errors.fix.helperBack.1', 'errors.fix.helperBack.2'], action: 'helperConnect', resume: true, open: HELPER },
   uacNo: { steps: ['errors.fix.uacNo.1'], retry: true },
   // ---- sound
   micStart: { steps: ['errors.fix.micStart.1'], action: 'micStart' },
-  micStop: { steps: ['errors.fix.micStop.1'], action: 'micStop' },
+  micStop: { steps: ['errors.fix.micStop.1'], action: 'micStop', resume: true },
   changerStart: { steps: ['errors.fix.changerStart.1'], action: 'changerStart' },
-  changerStop: { steps: ['errors.fix.changerStop.1'], action: 'changerStop' },
-  speakStop: { steps: ['errors.fix.speakStop.1'], action: 'speakStop' },
+  changerStop: { steps: ['errors.fix.changerStop.1'], action: 'changerStop', resume: true },
+  speakStop: { steps: ['errors.fix.speakStop.1'], action: 'speakStop', resume: true },
   micPick: { steps: ['errors.fix.micPick.1'], open: { page: 'audio', tab: 'microphone' } },
   mic: { steps: ['errors.fix.mic.1', 'errors.fix.mic.2', 'errors.fix.restartVizor'], action: 'micStart', open: { page: 'audio', tab: 'microphone' } },
   engine: { steps: ['errors.fix.tryAgain', 'errors.fix.restartVizor'], retry: true, action: 'restart' },
@@ -75,6 +79,7 @@ export const FIXES = {
   // ---- screen and graphics card
   display: { steps: ['errors.fix.display.1', 'errors.fix.display.2'], retry: true, open: { page: 'screen', tab: 'resolution' } },
   nvidia: { steps: ['errors.fix.nvidia.1', 'errors.fix.nvidia.2'], retry: true },
+  crosshair: { steps: ['errors.fix.crosshair.1'], open: { page: 'crosshair' } },
   // ---- other programs
   obs: { steps: ['errors.fix.obs.1', 'errors.fix.obs.2', 'errors.fix.obs.3'], retry: true, open: OBS },
   obsPassword: { steps: ['errors.fix.obsPassword.1', 'errors.fix.obsPassword.2'], open: OBS },
@@ -89,6 +94,8 @@ export const FIXES = {
   startFresh: { steps: ['errors.fix.startFresh.1'], open: 'own' },
   resetScreenGuard: { steps: ['errors.fix.resetScreenGuard.1'], action: 'resetScreenGuard' },
   moveFile: { steps: ['errors.fix.moveFile.1', 'errors.fix.moveFile.2', 'errors.fix.moveFile.3'] },
+  /** corepark.json remembers the CPU settings from before a game; without it they cannot be put back. */
+  cpuFile: { steps: ['errors.fix.cpuFile.1', 'errors.fix.cpuFile.2'], open: REPORT },
   backupBad: { steps: ['errors.fix.backupBad.1'], open: BACKUP },
   folder: { steps: ['errors.fix.folder.1'], retry: true, open: { page: 'settings', tab: 'data', anchor: 'settings.autobackup' } },
   file: { steps: ['errors.fix.file.1'] },
@@ -101,9 +108,11 @@ export const FIXES = {
   // ---- Vizor itself
   updateVizor: { steps: ['errors.fix.updateVizor.1'], action: 'checkUpdates' },
   updateManual: { steps: ['errors.fix.updateManual.1', 'errors.fix.updateManual.2'], action: 'openReleases' },
+  /** The downloaded file is not the one the publisher made. Never send people to run such a file by hand. */
+  updateRefused: { steps: ['errors.fix.updateRefused.1', 'errors.fix.updateRefused.2', 'errors.fix.updateRefused.3'], action: 'checkUpdates', open: REPORT },
   reinstall: { steps: ['errors.fix.reinstall.1', 'errors.fix.reinstall.2'], action: 'openReleases' },
   hotkey: { steps: ['errors.fix.hotkey.1'], open: { page: 'settings', tab: 'hotkeys' } },
-  boostRestore: { steps: ['errors.fix.boostRestore.1'], action: 'boostRestore' },
+  boostRestore: { steps: ['errors.fix.boostRestore.1'], action: 'boostRestore', resume: true },
   undo: { steps: ['errors.fix.undo.1', 'errors.fix.undo.2'], open: HISTORY },
   stale: { steps: ['errors.fix.stale.1'], action: 'refresh' },
   wait: { steps: ['errors.fix.wait.1'], retry: true },
@@ -128,33 +137,42 @@ export function fixOf(id: FixId): ErrorFix {
   return FIXES[id]
 }
 
-/** Where a feature's own card is, by the area of the error's key; only the areas a fix with open: 'own' uses. */
+/** Where a feature's own card is, by the area of the error's key (areaOf); only the areas a fix with open: 'own' uses. */
 export const AREA_PLACES: Readonly<Record<string, FixPlace>> = {
-  appout: { page: 'audio', tab: 'volumes' },
+  appout: { page: 'audio', tab: 'devices', anchor: 'audio.appout' },
   assist: { page: 'dashboard' },
   audio: { page: 'audio' },
+  'audio.mixer': { page: 'audio', tab: 'volumes' },
+  'audio.vfx': { page: 'audio', tab: 'voicefx' },
   autobackup: { page: 'settings', tab: 'data', anchor: 'settings.autobackup' },
-  cpulimit: { page: 'boost' },
-  cs2clips: { page: 'settings', tab: 'connections' },
+  cpulimit: { page: 'boost', anchor: 'cpulimit.card' },
+  cs2clips: { page: 'settings', tab: 'connections', anchor: 'cs2clips.card' },
   dashboard: { page: 'dashboard' },
-  devwatch: { page: 'doctor', tab: 'audio' },
-  dlpause: { page: 'network' },
+  devwatch: { page: 'doctor', tab: 'audio', anchor: 'devwatch.doctor' },
+  dlpause: { page: 'network', tab: 'ping', anchor: 'dlpause.card' },
   doctor: { page: 'doctor', tab: 'history' },
-  drift: { page: 'doctor' },
-  driver: { page: 'doctor', tab: 'stutter' },
-  footeq: { page: 'audio', tab: 'eq' },
-  hpeq: { page: 'audio', tab: 'eq' },
-  limiter: { page: 'audio', tab: 'limiter' },
+  drift: { page: 'doctor', anchor: 'drift.card' },
+  driver: { page: 'doctor', tab: 'stutter', anchor: 'driver.card' },
+  footeq: { page: 'audio', tab: 'eq', anchor: 'audio.footeq' },
+  hpeq: { page: 'audio', tab: 'eq', anchor: 'audio.hpeq' },
+  limiter: { page: 'audio', tab: 'limiter', anchor: 'limiter.card' },
   main: { page: 'doctor' },
-  msimode: { page: 'doctor', tab: 'stutter', level: 'advanced' },
+  msimode: { page: 'doctor', tab: 'stutter', anchor: 'msimode.card', level: 'advanced' },
   obs: OBS,
   optimize: { page: 'dashboard' },
   profiles: { page: 'games' },
-  ptt: { page: 'audio', tab: 'microphone' },
+  ptt: { page: 'audio', tab: 'microphone', anchor: 'ptt.card' },
   quickpanel: { page: 'overlay' },
   saferun: { page: 'tools', tab: 'saferun' },
   sboverlay: { page: 'audio', tab: 'soundboard' },
   sounds: { page: 'audio', tab: 'soundboard' }
+}
+
+/** The area of a key: its first word, or its first two when they have a place of their own. */
+export function areaOf(key: string): string {
+  const [first = key, second] = key.split('.')
+  const both = `${first}.${second}`
+  return both in AREA_PLACES ? both : first
 }
 
 /** Every error text by the fix it gets. */
@@ -187,7 +205,8 @@ export const ERROR_KEYS = {
   ],
   bypassProfile: [
     'bypass.autostartMain.noProfile', 'bypass.autostartMain.noProfileInTask', 'bypass.manager.noProfile', 'bypass.service.chooseProfile',
-    'bypass.service.noProfile', 'dashboard.quick.noProfile', 'dashboard.quick.noSuchProfile', 'main.store.bypassProfileMissing'
+    'bypass.service.noProfile', 'dashboard.quick.noProfile', 'dashboard.quick.noSuchProfile', 'library.selection.bypassMissing',
+    'main.store.bypassProfileMissing'
   ],
   bypassStop: [
     'bypass.service.stopFirst', 'games.gate.bypassStopFailed', 'main.helper.stopBypass'
@@ -209,6 +228,12 @@ export const ERROR_KEYS = {
     'games.share.err.unpack', 'runcard.err.codeChars', 'runcard.err.codeCount', 'runcard.err.codeCrc', 'runcard.err.codeEmpty',
     'runcard.err.codeShort', 'runcard.err.codeTooLong', 'runcard.err.codeUnpack', 'runcard.err.notCode', 'runcard.err.otherCode'
   ],
+  cpuFile: [
+    'corepark.err.broken'
+  ],
+  crosshair: [
+    'crosshair.err.noDisplay', 'crosshair.err.notConnected', 'crosshair.settings.chosenGone', 'crosshair.settings.noDisplayTitle'
+  ],
   device: [
     'appout.err.deviceMissing', 'appout.err.notConnected', 'appout.err.notConnectedNamed', 'audio.mate.error.noOutput', 'battery.hid.closed',
     'battery.hid.featureRefused', 'battery.hid.featureTooLong', 'battery.hid.noEvent', 'battery.hid.noFeature', 'battery.hid.noFeatureReport',
@@ -221,10 +246,7 @@ export const ERROR_KEYS = {
   ],
   display: [
     'assist.display.didNotReturn', 'assist.display.didNotSwitch', 'assist.display.modesUnreadable', 'assist.display.notPossible',
-    'crosshair.err.noDisplay', 'crosshair.err.notConnected', 'crosshair.settings.noDisplayTitle', 'gamma.applyFailed', 'main.crashed.gammaFailed',
-    'main.ctrl.recover.gammaFailed', 'profiles.err.resUnreadable', 'screen.color.initFailed', 'screen.color.loadFailed', 'screen.color.setFailed',
-    'screen.color.unavailable', 'screen.eye.couldNotStart', 'screen.filter.fitFailed', 'screen.filter.note.fullFailed', 'screen.res.failed',
-    'screen.res.notListedNoNvidia', 'screen.res.unreadable', 'screen.vision.couldNotStart'
+    'profiles.err.resUnreadable', 'screen.res.failed', 'screen.res.notListedNoNvidia', 'screen.res.unreadable'
   ],
   engine: [
     'assist.voice.rec.failed', 'audio.mate.error.didNotStart', 'audio.vfx.error.dfnUnavailable', 'audio.vfx.error.didNotStart',
@@ -254,8 +276,10 @@ export const ERROR_KEYS = {
   ],
   helper: [
     'bypass.autostartMain.changedPin', 'bypass.autostartMain.outdatedPin', 'bypass.gate.copyChanged', 'bypass.gate.outdatedPin',
-    'main.ctrl.fps.testCannotRun', 'main.helper.autostartNotRenewed', 'main.helper.elevatedFailed', 'main.helper.elevatedFailedDetail',
-    'main.helper.notElevated', 'main.helper.notSetUp', 'main.helper.taskMissing', 'tools.svc.needsHelper'
+    'main.helper.autostartNotRenewed', 'main.helper.notSetUp', 'tools.svc.needsHelper'
+  ],
+  helperAgain: [
+    'main.helper.elevatedFailed', 'main.helper.elevatedFailedDetail', 'main.helper.notElevated', 'main.helper.taskMissing'
   ],
   helperBack: [
     'main.helper.closed', 'main.helper.closedNow', 'main.helper.noAnswer', 'main.helper.noPipe', 'main.helper.taskStillThere'
@@ -271,8 +295,8 @@ export const ERROR_KEYS = {
     'mic.error.stopped', 'mic.error.terminated', 'mic.notice.failedDefault', 'micdoc.ui.couldNotLoad'
   ],
   micPick: [
-    'audio.vfx.error.noAudio', 'audio.vfx.error.pickDevices', 'mic.error.inputNone', 'micdoc.error.noMic', 'ptt.problem.chosenMissing',
-    'ptt.problem.noDefault'
+    'audio.vfx.error.noAudio', 'audio.vfx.error.pickDevices', 'mic.error.inputMissing', 'mic.error.inputNone', 'mic.error.outputMissing',
+    'micdoc.error.noMic', 'ptt.problem.chosenMissing', 'ptt.problem.noDefault'
   ],
   micStart: [
     'audio.test.tooFew', 'mic.error.notRunning', 'mic.error.startFirst'
@@ -281,7 +305,7 @@ export const ERROR_KEYS = {
     'audio.vfx.error.micRunning'
   ],
   moveFile: [
-    'corepark.err.broken', 'network.ws.scan.broken'
+    'network.ws.scan.broken'
   ],
   network: [
     'deps.error.extract', 'deps.error.hash', 'deps.error.http', 'deps.error.network', 'deps.error.offline', 'deps.error.proxy', 'deps.error.size',
@@ -338,8 +362,8 @@ export const ERROR_KEYS = {
     'sounds.err.categoryEmpty', 'sounds.err.fileMissing', 'sounds.err.noSounds', 'sounds.err.notFile'
   ],
   soundOut: [
-    'appout.err.unsupportedBuild', 'sounds.dev.defaultIsCable', 'sounds.dev.noCable', 'sounds.dev.phonesIsCable', 'sounds.dev.sameDevice',
-    'sounds.err.micOnlyOff', 'sounds.err.phonesOnlyOff', 'sounds.master.listFailed'
+    'appout.err.unsupportedBuild', 'sounds.dev.cableNotConnected', 'sounds.dev.defaultIsCable', 'sounds.dev.noCable', 'sounds.dev.phonesIsCable',
+    'sounds.dev.phonesNotConnected', 'sounds.dev.sameDevice', 'sounds.err.micOnlyOff', 'sounds.err.phonesOnlyOff', 'sounds.master.listFailed'
   ],
   soundpad: [
     'sounds.sp.bridgeFailed', 'sounds.sp.err.closed', 'sounds.sp.err.connection', 'sounds.sp.err.noRc', 'sounds.sp.err.notDetected',
@@ -382,14 +406,17 @@ export const ERROR_KEYS = {
     'assist.nl.act.boostRestoreProblems', 'audio.hub.presetRecoverFailed', 'audio.hub.shutdownProblems', 'audio.mixer.err.recover',
     'boost.error.restorePower', 'boost.error.restorePriority', 'boostui.err.restore', 'corepark.err.leftoverOn', 'corepark.err.writeAndBack',
     'dashboard.quick.restoreProblems', 'dashboard.scenesMain.recordMissing', 'dashboard.scenesMain.unknownPreset', 'devwatch.err.undoFailed',
-    'devwatch.err.undoVerifyFailed', 'devwatch.result.partial', 'dlpause.err.restore', 'dlpause.err.verifyBack', 'drift.ui.resultSome',
-    'launch.err.undoNotAll', 'limiter.err.recover', 'limiter.err.restore', 'main.ctrl.dns.restoreFailed', 'main.voice.restoreProblems',
-    'msimode.err.undo', 'msimode.err.verifyBack', 'pivottools.res.revertFailed', 'profiles.ctrl.exit', 'profiles.ctrl.quit',
-    'profiles.err.restoreStep', 'ptt.err.restore', 'quickpanel.err.restore', 'schedab.ab.putBackFailed', 'schedab.err.restore', 'sessions.notPutBack',
-    'tune.exec.undoHalfFailed', 'tune.svc.stepNotPutBack'
+    'devwatch.err.undoVerifyFailed', 'dlpause.err.restore', 'dlpause.err.verifyBack', 'launch.err.undoNotAll', 'limiter.err.recover',
+    'limiter.err.restore', 'main.ctrl.dns.restoreFailed', 'main.voice.restoreProblems', 'msimode.err.undo', 'msimode.err.verifyBack',
+    'pivottools.res.revertFailed', 'profiles.ctrl.exit', 'profiles.ctrl.quit', 'profiles.err.restoreStep', 'ptt.err.restore',
+    'quickpanel.err.restore', 'schedab.ab.putBackFailed', 'schedab.err.restore', 'sessions.notPutBack', 'tune.exec.undoHalfFailed',
+    'tune.svc.stepNotPutBack'
   ],
   updateManual: [
-    'updates.error.installNotStarted', 'updates.error.kind.checksum', 'updates.error.kind.install', 'updates.error.kind.signature'
+    'updates.error.installNotStarted', 'updates.error.kind.install'
+  ],
+  updateRefused: [
+    'updates.error.kind.checksum', 'updates.error.kind.signature'
   ],
   updateVizor: [
     'audio.mate.error.oldEngine', 'audio.mixer.file.newer', 'audio.mixer.file.noUpgrade', 'audio.vfx.error.dfnOldEngine',
@@ -417,20 +444,22 @@ export const ERROR_KEYS = {
     'doctor.healthMain.noAnswer', 'doctor.healthMain.noAnswerEmpty', 'doctor.healthMain.notList', 'doctor.healthMain.powerShape',
     'doctor.restoreMain.unreadable', 'doctor.service.noHistory', 'drift.err.os', 'drift.err.verify', 'footeq.device.listFailed',
     'footeq.device.noDefault', 'footeq.device.regFailed', 'games.stay.err.front', 'games.stay.err.hook', 'games.stay.err.hookEnded',
-    'games.stay.err.recover', 'games.stay.err.step', 'limiter.err.tick', 'main.ctrl.processWatcher', 'main.data.backupMismatch',
-    'main.err.doctorLast', 'main.err.foreground', 'main.err.gpuUnknown', 'main.err.gpuUnreadable', 'main.err.noSystemDrive', 'main.err.openFailed',
-    'main.err.powercfgUnreadable', 'main.err.target.foreground', 'main.err.target.tree', 'main.err.target.windows', 'mousecheck.accel.verify',
-    'msimode.err.verify', 'network.ws.neighborsFailed', 'network.ws.netshFailed', 'network.ws.powerFailed', 'network.ws.readerFailed',
-    'network.ws.scan.ignored', 'network.ws.scan.notBack', 'network.ws.scan.stillOff', 'obs.err.noEncryption', 'oldapp.error.registry',
-    'oldapp.error.task', 'overlay.counter.coreUnresolved', 'overlay.counter.cpuUnresolved', 'overlay.counter.diskUnresolved',
-    'overlay.counter.freqUnresolved', 'overlay.counter.gpuUnresolved', 'overlay.counter.notStarted', 'overlay.counter.stopped',
-    'overlay.counter.stoppedErr', 'pivotlook.snow.noCanvas', 'profiles.out.err.badAnswer', 'profiles.out.err.notConfirmed', 'profiles.out.err.run',
-    'profiles.vol.err.unavailable', 'ptt.problem.listFailed', 'quickpanel.err.foreground', 'quickpanel.err.show', 'saferun.done.unreadable',
-    'saferun.err.badId', 'saferun.err.resultsUnreadable', 'saferun.feature.editionError', 'saferun.feature.noEditionId', 'sboverlay.err.foreground',
-    'sboverlay.err.keyState', 'sboverlay.err.show', 'schedab.err.verify', 'screen.color.resetFailed', 'sessions.clips.err.failed',
-    'sessions.clips.err.read', 'sessions.clips.err.save', 'sessions.leak.err.counter', 'sessions.leak.err.ram', 'sessions.paddrop.err.read',
-    'sessions.vram.err.counter', 'sessions.vram.err.size', 'space.indexIncomplete', 'startopts.loginItem.failed', 'tools.launcher.couldNotStart',
-    'tools.svc.noEnv', 'tools.win32.failed', 'tools.win32.hresult'
+    'games.stay.err.recover', 'games.stay.err.step', 'gamma.applyFailed', 'limiter.err.tick', 'main.crashed.gammaFailed', 'main.ctrl.processWatcher',
+    'main.ctrl.recover.gammaFailed', 'main.data.backupMismatch', 'main.err.doctorLast', 'main.err.foreground', 'main.err.gpuUnknown',
+    'main.err.gpuUnreadable', 'main.err.noSystemDrive', 'main.err.openFailed', 'main.err.powercfgUnreadable', 'main.err.target.foreground',
+    'main.err.target.tree', 'main.err.target.windows', 'mousecheck.accel.verify', 'msimode.err.verify', 'network.ws.neighborsFailed',
+    'network.ws.netshFailed', 'network.ws.powerFailed', 'network.ws.readerFailed', 'network.ws.scan.ignored', 'network.ws.scan.notBack',
+    'network.ws.scan.stillOff', 'obs.err.noEncryption', 'oldapp.error.registry', 'oldapp.error.task', 'overlay.counter.coreUnresolved',
+    'overlay.counter.cpuUnresolved', 'overlay.counter.diskUnresolved', 'overlay.counter.freqUnresolved', 'overlay.counter.gpuUnresolved',
+    'overlay.counter.notStarted', 'overlay.counter.stopped', 'overlay.counter.stoppedErr', 'pivotlook.snow.noCanvas', 'profiles.out.err.badAnswer',
+    'profiles.out.err.notConfirmed', 'profiles.out.err.run', 'profiles.vol.err.unavailable', 'ptt.problem.listFailed', 'quickpanel.err.foreground',
+    'quickpanel.err.show', 'saferun.done.unreadable', 'saferun.err.badId', 'saferun.err.resultsUnreadable', 'saferun.feature.editionError',
+    'saferun.feature.noEditionId', 'sboverlay.err.foreground', 'sboverlay.err.keyState', 'sboverlay.err.show', 'schedab.err.verify',
+    'screen.color.initFailed', 'screen.color.loadFailed', 'screen.color.resetFailed', 'screen.color.setFailed', 'screen.color.unavailable',
+    'screen.eye.couldNotStart', 'screen.filter.fitFailed', 'screen.filter.note.fullFailed', 'screen.vision.couldNotStart',
+    'sessions.clips.err.failed', 'sessions.clips.err.read', 'sessions.clips.err.save', 'sessions.leak.err.counter', 'sessions.leak.err.ram',
+    'sessions.paddrop.err.read', 'sessions.vram.err.counter', 'sessions.vram.err.size', 'space.indexIncomplete', 'startopts.loginItem.failed',
+    'tools.launcher.couldNotStart', 'tools.svc.noEnv', 'tools.win32.failed', 'tools.win32.hresult'
   ],
   wrap: [
     'appout.err.couldNotSet', 'appout.err.gameFailed', 'appout.err.gameSome', 'appout.err.read', 'assist.nl.svc.readFirst',
@@ -443,15 +472,16 @@ export const ERROR_KEYS = {
     'boost.error.journal', 'boost.error.paths', 'boost.error.powerPlan', 'boost.error.priority', 'boost.error.suspend', 'boostui.err.partly',
     'boostui.err.title', 'bypass.others.partFailed', 'cpulimit.fail.helperError', 'crosshair.err.background', 'crosshair.err.couldNotShow',
     'cs2clips.err.find', 'cs2clips.err.noteFailed', 'cs2clips.err.saveFailed', 'dashboard.quickHotkeys.loadFailed', 'dashboard.quickStrip.loadFailed',
-    'dashwarn.auto.readFailed', 'devwatch.card.couldNotLoad', 'dlpause.err.apply', 'doctor.health.couldNotRead', 'doctor.healthMain.notSaved',
-    'doctor.history.couldNotRead', 'doctor.history.readFailed', 'dpcdoc.err.quit', 'dpcdoc.err.read', 'dpcdoc.err.start', 'drift.err.journal',
-    'driver.detectFailed', 'games.run.failed', 'hotkeys.loadFailed', 'insights.temp.loadError', 'launch.err.prepareFailed',
-    'library.detect.epicFileUnreadable', 'library.detect.steamFileUnreadable', 'library.detect.steamListUnreadable', 'library.detectFailed',
-    'library.presetsLoadFailed', 'main.ctrl.dns.adapterFailed', 'main.ctrl.problem.advanced', 'main.ctrl.problem.boost', 'main.ctrl.problem.bypass',
-    'main.ctrl.problem.crosshair', 'main.ctrl.problem.display', 'main.ctrl.problem.gamma', 'main.ctrl.problem.mic', 'main.ctrl.problem.scene',
-    'main.ctrl.problem.shutdown', 'main.err.crosshair', 'main.err.gamma', 'main.err.overlay', 'main.err.overlaySensors', 'main.err.restoreBoost',
-    'main.err.sessionHistory', 'main.err.soundHotkeys', 'main.err.startBypass', 'main.err.stopBypass', 'main.err.stopSounds', 'main.err.tempTrend',
-    'main.err.voice', 'main.quit.micEngine', 'main.quit.micSettings', 'main.quit.shutdown', 'mic.error.background', 'mic.error.couldNotRestart',
+    'dashwarn.auto.readFailed', 'devwatch.card.couldNotLoad', 'devwatch.result.partial', 'dlpause.err.apply', 'doctor.health.couldNotRead',
+    'doctor.healthMain.notSaved', 'doctor.history.couldNotRead', 'doctor.history.readFailed', 'dpcdoc.err.quit', 'dpcdoc.err.read',
+    'dpcdoc.err.start', 'drift.err.journal', 'drift.ui.resultSome', 'driver.detectFailed', 'games.forecast.failed', 'games.run.failed',
+    'hotkeys.loadFailed', 'insights.temp.loadError', 'launch.err.prepareFailed', 'library.detect.epicFileUnreadable',
+    'library.detect.steamFileUnreadable', 'library.detect.steamListUnreadable', 'library.detectFailed', 'library.presetsLoadFailed',
+    'main.ctrl.dns.adapterFailed', 'main.ctrl.problem.advanced', 'main.ctrl.problem.boost', 'main.ctrl.problem.bypass', 'main.ctrl.problem.crosshair',
+    'main.ctrl.problem.display', 'main.ctrl.problem.gamma', 'main.ctrl.problem.mic', 'main.ctrl.problem.scene', 'main.ctrl.problem.shutdown',
+    'main.err.crosshair', 'main.err.gamma', 'main.err.overlay', 'main.err.overlaySensors', 'main.err.restoreBoost', 'main.err.sessionHistory',
+    'main.err.soundHotkeys', 'main.err.startBypass', 'main.err.stopBypass', 'main.err.stopSounds', 'main.err.tempTrend', 'main.err.voice',
+    'main.quit.micEngine', 'main.quit.micSettings', 'main.quit.shutdown', 'mic.error.background', 'mic.error.couldNotRestart',
     'mic.error.couldNotStart', 'mousecheck.ui.padsError', 'msimode.card.couldNotLoad', 'msimode.card.readError', 'msimode.err.apply',
     'msimode.err.regFile', 'network.ispr.loadFailed', 'obs.err.clipFailed', 'oldapp.error.unexpected', 'optimize.problem.read', 'ptt.err.cue',
     'ptt.err.input', 'quickpanel.err.action', 'quickpanel.msg.failed', 'quickpanel.pad.err.panel', 'recap.err.report', 'runcard.cmp.readError',
@@ -485,11 +515,11 @@ export const ERROR_KEYS = {
     'corepark.err.range', 'corepark.err.stepOn', 'cpulimit.err.duplicate', 'cpulimit.err.gameJoined', 'cpulimit.err.guardLost',
     'cpulimit.refuse.game', 'cpulimit.refuse.never-touch', 'cpulimit.refuse.protected', 'cpulimit.refuse.starts-game', 'crosshair.code.invalid',
     'crosshair.err.goneHidden', 'crosshair.err.noDefault', 'crosshair.err.nothingToDraw', 'crosshair.err.windowLost', 'crosshair.file.rejected',
-    'crosshair.settings.chosenGone', 'cs2clips.err.changed', 'cs2clips.err.listen', 'cs2clips.err.noCs2', 'cs2clips.err.noPath',
-    'cs2clips.err.notListening', 'cs2clips.err.notOurs', 'cs2clips.err.nothingInstalled', 'cs2clips.err.safeOnly', 'dashboard.scenesMain.cannotSave',
-    'dashboard.scenesMain.duplicate', 'dashboard.scenesMain.noneOn', 'dashboard.scenesMain.notValid', 'dashboard.scenesMain.onApply',
-    'dashboard.scenesMain.onChange', 'dashboard.scenesMain.onDelete', 'dashboard.scenesMain.tooMany', 'dashboard.scenesMain.tooManyBindings',
-    'deps.error.cancelled', 'deps.error.file', 'deps.error.install-failed', 'deps.error.noInstaller', 'deps.error.notDownload', 'deps.error.notReady',
+    'cs2clips.err.changed', 'cs2clips.err.listen', 'cs2clips.err.noCs2', 'cs2clips.err.noPath', 'cs2clips.err.notListening', 'cs2clips.err.notOurs',
+    'cs2clips.err.nothingInstalled', 'cs2clips.err.safeOnly', 'dashboard.scenesMain.cannotSave', 'dashboard.scenesMain.duplicate',
+    'dashboard.scenesMain.noneOn', 'dashboard.scenesMain.notValid', 'dashboard.scenesMain.onApply', 'dashboard.scenesMain.onChange',
+    'dashboard.scenesMain.onDelete', 'dashboard.scenesMain.tooMany', 'dashboard.scenesMain.tooManyBindings', 'deps.error.cancelled',
+    'deps.error.file', 'deps.error.install-failed', 'deps.error.noInstaller', 'deps.error.notDownload', 'deps.error.notReady',
     'deps.error.quarantined', 'deps.error.still-missing', 'deps.safeMode', 'deps.zapret.quarantineHelp', 'devwatch.err.alreadyUndone',
     'devwatch.err.noSetting', 'devwatch.err.nothingToChange', 'devwatch.err.unknownDevice', 'dlpause.err.changedSince', 'dlpause.err.safeMode',
     'doctor.backupMain.allSame', 'doctor.backupMain.notDataFile', 'doctor.backupMain.nothing', 'doctor.checkups.gone', 'doctor.restoreMain.noAdapter',
@@ -501,61 +531,59 @@ export const ERROR_KEYS = {
     'hpeq.err.cacheBroken', 'hpeq.err.noModel', 'hpeq.err.notFound', 'hpeq.err.notOn', 'hpeq.err.unknownModel', 'insights.coach.err.loopback',
     'insights.coach.err.off', 'launch.err.alreadyPrepared', 'launch.err.alreadyRunning', 'launch.err.nothingPrepared', 'launch.err.nothingWaiting',
     'library.detect.epicAmbiguous', 'library.detect.folderAmbiguous', 'library.detect.steamAmbiguous', 'library.detect.steamBadFolderName',
-    'library.detect.steamListMissing', 'library.selection.both', 'library.selection.bypassMissing', 'library.selection.itself',
-    'library.selection.nameLength', 'library.selection.notInClose', 'library.selection.notInSuspend', 'library.selection.notPresetBypass',
-    'library.selection.notRunning', 'library.selection.notVerified', 'library.selection.usedByOther', 'library.selection.wrongPreset',
-    'library.service.badSettingsUri', 'library.service.notFoundOrRunning', 'library.service.notInAppFolder', 'library.service.unknownSource',
-    'limiter.err.windowsOnly', 'main.ctrl.boost.noAppsMatch', 'main.ctrl.boost.nothingToDo', 'main.ctrl.dns.noSnapshot',
-    'main.ctrl.dns.restoreCustom', 'main.helper.safeMode', 'main.helper.standardAccount', 'main.loginItem.safeMode', 'main.safe.battery',
+    'library.detect.steamListMissing', 'library.selection.both', 'library.selection.itself', 'library.selection.nameLength',
+    'library.selection.notInClose', 'library.selection.notInSuspend', 'library.selection.notPresetBypass', 'library.selection.notRunning',
+    'library.selection.notVerified', 'library.selection.usedByOther', 'library.selection.wrongPreset', 'library.service.badSettingsUri',
+    'library.service.notFoundOrRunning', 'library.service.notInAppFolder', 'library.service.unknownSource', 'limiter.err.windowsOnly',
+    'main.ctrl.boost.noAppsMatch', 'main.ctrl.boost.nothingToDo', 'main.ctrl.dns.noSnapshot', 'main.ctrl.dns.restoreCustom',
+    'main.ctrl.fps.testCannotRun', 'main.helper.safeMode', 'main.helper.standardAccount', 'main.loginItem.safeMode', 'main.safe.battery',
     'main.safe.fileDialogs', 'main.safe.helperRemoval', 'main.safe.helperSetup', 'main.safe.hotkeys', 'main.safe.mixer', 'main.safe.nothingOpened',
     'main.safe.sandbox', 'main.safe.typePath', 'main.store.exeInUse', 'main.store.profileBuiltIn', 'main.store.profileInUse',
     'main.store.robloxClash', 'main.store.tooManyCrosshairs', 'main.voice.noGame', 'main.voice.noPing', 'main.voice.severalGames',
-    'mic.error.hashWarning', 'mic.error.inputMissing', 'mic.error.outputMissing', 'mic.error.restarting', 'mic.error.script',
-    'mic.importError.unknownPreset', 'mic.notice.failedRetry', 'micdoc.error.safeModeLink', 'micdoc.loop', 'micdoc.verdict.disabledTitle',
-    'micdoc.verdict.notFoundTitle', 'micdoc.verdict.silentTitle', 'micdoc.verdict.title', 'mousecheck.doc.padDrift', 'mousecheck.doc.padTrigger',
-    'mousecheck.ui.tooLittle', 'mousecheck.ui.unsupported', 'msimode.block.in-effect', 'msimode.block.no-driver-key', 'msimode.err.alreadyLine',
-    'msimode.err.alreadyMsi', 'msimode.err.alreadyUndone', 'msimode.err.noRegFile', 'msimode.err.notPci', 'msimode.err.restorePoint',
-    'msimode.err.restorePointNone', 'msimode.err.safeModeShow', 'netfix.cause.offline.title', 'network.benchNoNames', 'network.isp.retentionError',
-    'network.nd.dnsBroken.title', 'network.nd.internetDown.title', 'network.nd.noRoute.title', 'network.nd.routerDown.title', 'network.probe.refused',
-    'network.rep.refused', 'network.route.cancelledError', 'network.route.noTarget', 'network.rv.delayHead', 'network.rv.lossHead',
-    'network.svc.full', 'network.svc.keepOne', 'network.svc.maxServers', 'network.svc.samePing', 'network.svc.samePort', 'network.target.badHost',
-    'network.target.empty', 'network.target.full', 'network.target.nameLong', 'network.target.taken', 'network.ws.unreadableNeighbors',
-    'network.ws.unreadableStatus', 'nevertouch.full', 'notifprefs.safeMode', 'nvprofile.err.badRef', 'nvprofile.err.noNvidia', 'obs.err.kicked',
-    'obs.err.noClips', 'obs.err.passwordLong', 'obs.err.replayOff', 'obs.err.replayUnavailable', 'obs.err.sceneGone', 'obs.err.too-old',
-    'oldapp.refuse.missing', 'oldapp.refuse.newer', 'oldapp.refuse.taskNotHelper', 'optimize.err.badRef', 'optimize.err.noJournal',
-    'optimize.err.noRun', 'optimize.err.nothingTicked', 'optimize.err.nothingToUndo', 'optimize.skip.alreadyOff', 'optimize.skip.nothingToDo',
-    'optimize.skip.presetSet', 'overlay.diagPanel.testResult', 'pivottools.res.noBefore', 'pivottools.res.nothingPending',
-    'profiles.err.filterProfileGone', 'profiles.err.nothingOn', 'profiles.err.tooMany', 'profiles.out.err.missingBack',
-    'profiles.out.err.windowsOnly', 'ptt.err.closed', 'ptt.err.windowsOnly', 'ptt.problem.cableMissing', 'quickpanel.err.navTaken',
-    'quickpanel.err.notOpen', 'recap.err.noRecap', 'recap.week.err.none', 'runcard.err.codeTooBig', 'runcard.err.tooBigForCode',
-    'saferun.config.limit', 'saferun.err.antiCheat', 'saferun.err.changed', 'saferun.err.chooseFirst', 'saferun.err.emptyFile',
-    'saferun.err.interrupted', 'saferun.err.notPlainFile', 'saferun.err.notPlainResult', 'saferun.err.notRunId', 'saferun.err.outsideFolder',
-    'saferun.err.stopFirst', 'saferun.err.tooBig', 'saferun.feature.edition', 'saferun.feature.notWindows', 'saferun.folder.badChar',
-    'saferun.folder.notDrive', 'saferun.folder.upLevel', 'saferun.wsb.memory', 'saferun.wsb.sameFolders', 'saves.err.isLink',
-    'saves.err.nothingChosen', 'saves.err.nothingCopied', 'saves.err.restoreNoPlace', 'saves.err.restoreRunning', 'saves.err.restoreTooBig',
-    'saves.err.safeMode', 'saves.err.safeRestore', 'saves.err.stillRunning', 'saves.err.tooManyFiles', 'saves.err.walkTooBig',
-    'schedab.ab.err.noResult', 'schedab.ab.err.notRunning', 'schedab.ab.err.samePreset', 'schedab.ab.err.sameValue', 'schedab.ab.why.running',
-    'schedab.err.abRunning', 'schedab.err.nothingToUndo', 'schedab.err.otherType', 'screen.profiles.full', 'screen.res.already',
-    'screen.res.exactGone', 'screen.res.full', 'screen.res.noPrevious', 'screen.res.outOfRange', 'sessions.diary.noteTooLong',
+    'mic.error.hashWarning', 'mic.error.restarting', 'mic.error.script', 'mic.importError.unknownPreset', 'mic.notice.failedRetry',
+    'micdoc.error.safeModeLink', 'micdoc.loop', 'micdoc.verdict.disabledTitle', 'micdoc.verdict.notFoundTitle', 'micdoc.verdict.silentTitle',
+    'micdoc.verdict.title', 'mousecheck.doc.padDrift', 'mousecheck.doc.padTrigger', 'mousecheck.ui.tooLittle', 'mousecheck.ui.unsupported',
+    'msimode.block.in-effect', 'msimode.block.no-driver-key', 'msimode.err.alreadyLine', 'msimode.err.alreadyMsi', 'msimode.err.alreadyUndone',
+    'msimode.err.noRegFile', 'msimode.err.notPci', 'msimode.err.restorePoint', 'msimode.err.restorePointNone', 'msimode.err.safeModeShow',
+    'netfix.cause.offline.title', 'network.benchNoNames', 'network.isp.retentionError', 'network.nd.dnsBroken.title', 'network.nd.internetDown.title',
+    'network.nd.noRoute.title', 'network.nd.routerDown.title', 'network.probe.refused', 'network.rep.refused', 'network.route.cancelledError',
+    'network.route.noTarget', 'network.rv.delayHead', 'network.rv.lossHead', 'network.svc.full', 'network.svc.keepOne', 'network.svc.maxServers',
+    'network.svc.samePing', 'network.svc.samePort', 'network.target.badHost', 'network.target.empty', 'network.target.full',
+    'network.target.nameLong', 'network.target.taken', 'network.ws.unreadableNeighbors', 'network.ws.unreadableStatus', 'nevertouch.full',
+    'notifprefs.safeMode', 'nvprofile.err.badRef', 'nvprofile.err.noNvidia', 'obs.err.kicked', 'obs.err.noClips', 'obs.err.passwordLong',
+    'obs.err.replayOff', 'obs.err.replayUnavailable', 'obs.err.sceneGone', 'obs.err.too-old', 'oldapp.refuse.missing', 'oldapp.refuse.newer',
+    'oldapp.refuse.taskNotHelper', 'optimize.err.badRef', 'optimize.err.noJournal', 'optimize.err.noRun', 'optimize.err.nothingTicked',
+    'optimize.err.nothingToUndo', 'optimize.skip.alreadyOff', 'optimize.skip.nothingToDo', 'optimize.skip.presetSet', 'overlay.diagPanel.testResult',
+    'pivottools.res.noBefore', 'pivottools.res.nothingPending', 'profiles.err.filterProfileGone', 'profiles.err.nothingOn', 'profiles.err.tooMany',
+    'profiles.out.err.missingBack', 'profiles.out.err.windowsOnly', 'ptt.err.closed', 'ptt.err.windowsOnly', 'ptt.problem.cableMissing',
+    'quickpanel.err.navTaken', 'quickpanel.err.notOpen', 'recap.err.noRecap', 'recap.week.err.none', 'runcard.err.codeTooBig',
+    'runcard.err.tooBigForCode', 'saferun.config.limit', 'saferun.err.antiCheat', 'saferun.err.changed', 'saferun.err.chooseFirst',
+    'saferun.err.emptyFile', 'saferun.err.interrupted', 'saferun.err.notPlainFile', 'saferun.err.notPlainResult', 'saferun.err.notRunId',
+    'saferun.err.outsideFolder', 'saferun.err.stopFirst', 'saferun.err.tooBig', 'saferun.feature.edition', 'saferun.feature.notWindows',
+    'saferun.folder.badChar', 'saferun.folder.notDrive', 'saferun.folder.upLevel', 'saferun.wsb.memory', 'saferun.wsb.sameFolders',
+    'saves.err.isLink', 'saves.err.nothingChosen', 'saves.err.nothingCopied', 'saves.err.restoreNoPlace', 'saves.err.restoreRunning',
+    'saves.err.restoreTooBig', 'saves.err.safeMode', 'saves.err.safeRestore', 'saves.err.stillRunning', 'saves.err.tooManyFiles',
+    'saves.err.walkTooBig', 'schedab.ab.err.noResult', 'schedab.ab.err.notRunning', 'schedab.ab.err.samePreset', 'schedab.ab.err.sameValue',
+    'schedab.ab.why.running', 'schedab.err.abRunning', 'schedab.err.nothingToUndo', 'schedab.err.otherType', 'screen.profiles.full',
+    'screen.res.already', 'screen.res.exactGone', 'screen.res.full', 'screen.res.noPrevious', 'screen.res.outOfRange', 'sessions.diary.noteTooLong',
     'sessions.diary.tagTooLong', 'sessions.linkGone', 'sessions.verify.none', 'sessions.vram.err.noSize', 'sounds.dev.bothOff',
-    'sounds.dev.cableNotConnected', 'sounds.dev.phonesNotConnected', 'sounds.err.alreadyCopy', 'sounds.err.categoryExists',
-    'sounds.err.categoryNeedsName', 'sounds.err.copyOutside', 'sounds.err.folderNotAbsolute', 'sounds.err.maxCategories', 'sounds.err.noFolderPicker',
-    'sounds.err.playerGone', 'sounds.err.safeDialogs', 'sounds.err.safeOpen', 'sounds.err.tooBigToPlay', 'sounds.skip.onlyFirst',
-    'sounds.sp.err.safeOff', 'sounds.sp.msg.notInstalled', 'sounds.sp.msg.safeMode', 'sounds.store.nothingToReset', 'sounds.trim.endNotPositive',
-    'sounds.trim.endsBeforeStart', 'sounds.trim.startAfterEnd', 'sounds.trim.startNegative', 'sounds.trim.tooShort', 'space.err.nothingScanned',
-    'space.err.tooLong', 'space.err.typeFirst', 'space.q.notAllowed', 'space.q.notInScan', 'space.q.outside', 'space.q.unknownVar',
-    'space.q.unknownVarAny', 'startopts.loginItem.refusedOff', 'startopts.loginItem.refusedOn', 'tools.cat.needsAdminError', 'tools.cat.redirected',
-    'tools.launcher.needsAdmin', 'tools.launcher.notInstalled', 'tools.launcher.refused', 'tools.mem.tooMany', 'tools.refuse.drive',
-    'tools.refuse.notInside', 'tools.refuse.personal', 'tools.refuse.profile', 'tools.refuse.realElsewhere', 'tools.refuse.system',
-    'tools.refuse.topLevel', 'tools.refuse.unresolved', 'tools.refuse.unusable', 'tools.svc.binFixture', 'tools.svc.fixtureOnly',
-    'tools.svc.fixturePick', 'tools.svc.helperForGood', 'tools.svc.noneTicked', 'tools.svc.nothingScanned', 'tools.svc.nvCacheMoved',
-    'tools.svc.safeBin', 'tools.svc.safeClean', 'tools.svc.safeExplorer', 'tools.svc.safeLaunch', 'tools.svc.safeRecycle', 'tools.svc.safeTrim',
-    'tools.svc.shaderAck', 'tools.win32.openProcess', 'tools.win32.refusePid', 'tune.cmp.alreadyRunning', 'tune.exec.mismatch',
-    'tune.quick.err.noUndo', 'tune.quick.err.notRunning', 'tune.quick.err.running', 'tune.svc.compareNotRunning', 'tune.svc.gameNotRunning',
-    'tune.svc.noFps', 'tune.svc.noReadings', 'tune.svc.noTweakOn', 'tune.svc.notAllowed', 'tune.svc.notRunning', 'tune.svc.nothingToDo',
-    'tune.svc.tune.notTestable', 'tune.svc.tune.nothingKept', 'tune.svc.tune.trialRunning', 'uninstall.unread', 'updates.error.kind.no-release',
-    'updates.error.kind.rate-limit', 'updates.error.notPackaged', 'updates.error.safeMode', 'vexlink.err.clipsDir', 'vexlink.err.input',
-    'vexlink.err.tooBig'
+    'sounds.err.alreadyCopy', 'sounds.err.categoryExists', 'sounds.err.categoryNeedsName', 'sounds.err.copyOutside', 'sounds.err.folderNotAbsolute',
+    'sounds.err.maxCategories', 'sounds.err.noFolderPicker', 'sounds.err.playerGone', 'sounds.err.safeDialogs', 'sounds.err.safeOpen',
+    'sounds.err.tooBigToPlay', 'sounds.skip.onlyFirst', 'sounds.sp.err.safeOff', 'sounds.sp.msg.notInstalled', 'sounds.sp.msg.safeMode',
+    'sounds.store.nothingToReset', 'sounds.trim.endNotPositive', 'sounds.trim.endsBeforeStart', 'sounds.trim.startAfterEnd',
+    'sounds.trim.startNegative', 'sounds.trim.tooShort', 'space.err.nothingScanned', 'space.err.tooLong', 'space.err.typeFirst', 'space.q.notAllowed',
+    'space.q.notInScan', 'space.q.outside', 'space.q.unknownVar', 'space.q.unknownVarAny', 'startopts.loginItem.refusedOff',
+    'startopts.loginItem.refusedOn', 'tools.cat.needsAdminError', 'tools.cat.redirected', 'tools.launcher.needsAdmin', 'tools.launcher.notInstalled',
+    'tools.launcher.refused', 'tools.mem.tooMany', 'tools.refuse.drive', 'tools.refuse.notInside', 'tools.refuse.personal', 'tools.refuse.profile',
+    'tools.refuse.realElsewhere', 'tools.refuse.system', 'tools.refuse.topLevel', 'tools.refuse.unresolved', 'tools.refuse.unusable',
+    'tools.svc.binFixture', 'tools.svc.fixtureOnly', 'tools.svc.fixturePick', 'tools.svc.helperForGood', 'tools.svc.noneTicked',
+    'tools.svc.nothingScanned', 'tools.svc.nvCacheMoved', 'tools.svc.safeBin', 'tools.svc.safeClean', 'tools.svc.safeExplorer',
+    'tools.svc.safeLaunch', 'tools.svc.safeRecycle', 'tools.svc.safeTrim', 'tools.svc.shaderAck', 'tools.win32.openProcess', 'tools.win32.refusePid',
+    'tune.cmp.alreadyRunning', 'tune.exec.mismatch', 'tune.quick.err.noUndo', 'tune.quick.err.notRunning', 'tune.quick.err.running',
+    'tune.svc.compareNotRunning', 'tune.svc.gameNotRunning', 'tune.svc.noFps', 'tune.svc.noReadings', 'tune.svc.noTweakOn', 'tune.svc.notAllowed',
+    'tune.svc.notRunning', 'tune.svc.nothingToDo', 'tune.svc.tune.notTestable', 'tune.svc.tune.nothingKept', 'tune.svc.tune.trialRunning',
+    'uninstall.unread', 'updates.error.kind.no-release', 'updates.error.kind.rate-limit', 'updates.error.notPackaged', 'updates.error.safeMode',
+    'vexlink.err.clipsDir', 'vexlink.err.input', 'vexlink.err.tooBig'
   ]
 } as const satisfies Partial<Record<FixId, readonly MessageKey[]>>
 

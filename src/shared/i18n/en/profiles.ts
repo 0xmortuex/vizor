@@ -75,7 +75,7 @@ export const profiles = {
   'ui.notListed': 'not listed now',
   'ui.brokenTitle': 'The game profiles could not be read',
   'ui.resetAction': 'Start the game profiles fresh',
-  'ui.reset': 'Start fresh (the old file is kept)',
+  'ui.reset': 'Keep a copy and start fresh',
   'ui.readProblem': 'The screen settings could not be read: {error}',
   'ui.busyTitle': 'This profile was not applied',
   'ui.busyBody': 'The profile of {other} was already on. Only the first game’s profile is used at a time; this one is applied the next time this game starts while no other profile is on.',

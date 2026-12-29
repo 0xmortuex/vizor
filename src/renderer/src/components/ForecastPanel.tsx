@@ -13,7 +13,7 @@ import { useI18n, useT } from '../i18n'
 import { useLevel } from '../levels'
 import { requestSearchTab } from '../search/tabs'
 import { useApp, type PageId } from '../state'
-import { Button } from './ui'
+import { Button, Notice } from './ui'
 import './forecast.css'
 
 export type ForecastState = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; forecast: Forecast }
@@ -70,7 +70,7 @@ export function ForecastView({ gameId, state, onNavigate, showHead = true }: { g
   const lv = useLevel()
   const t = useT()
   if (state.kind === 'loading') return <p className="fc-note" role="status">{t('games.forecast.reading')}</p>
-  if (state.kind === 'error') return <p className="fc-note" role="alert">{t('games.forecast.failed', { error: state.message })}</p>
+  if (state.kind === 'error') return <Notice tone="danger" title={t('games.forecast.failed', { error: state.message })} />
   const f = state.forecast
   const open = (l: ForecastLink): void => {
     onNavigate?.()

@@ -102,7 +102,7 @@ export const footeq = {
   'err.notReady': 'Oyun EQ henüz hazır değil.',
   'err.safeMode': 'Güvenli mod: hiçbir şey açılmaz.',
   brokenTitle: 'Oyun EQ ayar dosyası okunamadı',
-  reset: 'Bir kopyasını sakla ve baştan başla',
+  reset: 'Bir kopyasını sakla ve sıfırdan başla',
   resetRun: 'Oyun EQ ayarları baştan başlatılıyor',
 
   'files.label': 'Oyun EQ',

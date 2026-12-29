@@ -80,7 +80,7 @@ export const screen = {
 
   // eye protection and the picture filter (pages/ScreenColor.tsx, main/screen/color.ts)
   'color.loadFailed': 'Eye protection and the picture filter could not be read: {error}',
-  'color.resetBroken': 'Start screen-color.json again',
+  'color.resetBroken': 'Keep a copy and start fresh',
   'color.unavailable': 'The Windows screen colour filter cannot be used: {error}',
   'color.initFailed': 'Windows did not start the Magnification API (error {code}).',
   'color.setFailed': 'Windows refused the screen colour matrix (error {code}).',

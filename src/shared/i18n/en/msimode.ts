@@ -12,7 +12,7 @@ export const msimode = {
   'card.safeMode': 'Safe mode: these devices are made up and nothing on this PC is read or changed.',
   'card.loadError': 'The saved MSI changes could not be read',
   'card.resetRun': 'Starting the MSI change list fresh',
-  'card.reset': 'Set the damaged file aside and start fresh',
+  'card.reset': 'Keep a copy and start fresh',
   'card.readError': 'The device list could not be read',
   'card.noDevices': 'No graphics card, USB controller, network adapter, audio controller or NVMe drive was found.',
   // restart and warnings

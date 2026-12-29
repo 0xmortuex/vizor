@@ -29,7 +29,7 @@ export const sessions = {
   brokenTitle: 'Geçmiş dosyası kullanılamadı',
   historyRun: 'Geçmiş',
   freshDone: 'Boş bir geçmiş başlatıldı; eski dosyanın bir kopyası tutuldu.',
-  keepCopy: 'Kopyasını tut ve yeniden başla',
+  keepCopy: 'Bir kopyasını sakla ve sıfırdan başla',
   saved: 'Kaydedildi',
   savedBody: 'Geçmiş şuraya yazıldı: {path}.',
   playingNow: 'Şu an oynanıyor',

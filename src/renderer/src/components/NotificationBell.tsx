@@ -7,6 +7,7 @@ import { invoke, on } from '../api'
 import { errorMessage } from '../errors'
 import { useI18n } from '../i18n'
 import { useApp } from '../state'
+import { ErrorFix } from './ErrorFix'
 import './notifications.css'
 
 function ago(iso: string, now: number, { t, fmt }: Pick<I18n, 't' | 'fmt'>): string {
@@ -121,6 +122,7 @@ export function NotificationBell(): ReactNode {
                     <span className="notice-when">{ago(n.at, Date.now(), i18n)}</span>
                   </div>
                   {n.body && <div className="notice-body">{n.body}</div>}
+                  {n.kind === 'problem' && n.body && <ErrorFix text={n.body} only="known" />}
                   {!n.read && (
                     <button type="button" className="btn ghost small" onClick={() => act(t('assist.bell.markReadRun'), () => invoke('notifications:markRead', n.id))}>
                       {t('assist.bell.markRead')}

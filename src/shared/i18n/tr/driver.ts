@@ -65,7 +65,7 @@ export const driver = {
   'debug.ids': '"{product}" ile eşleşti: psid {psid}, pfid {pfid}, osID {os}',
 
   'broken.title': 'Sürücü denetimi dosyası okunamadı',
-  'broken.reset': 'Bir kopyasını saklayıp baştan başlayın',
+  'broken.reset': 'Bir kopyasını sakla ve sıfırdan başla',
 
   'tile.label': 'Ekran kartı sürücüsü',
   'tile.value': '{latest} mevcut',

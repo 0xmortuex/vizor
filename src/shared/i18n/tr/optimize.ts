@@ -72,7 +72,7 @@ export const optimize = {
   lastLine: { one: 'Son iyileştirme çalıştırmanız hâlâ geri alınabilecek {count} değişiklik yaptı.', other: 'Son iyileştirme çalıştırmanız hâlâ geri alınabilecek {count} değişiklik yaptı.' },
   show: 'Göster',
   broken: 'optimize.json okunamadı: {error}',
-  reset: 'Bir kopyasını saklayıp baştan başlayın',
+  reset: 'Bir kopyasını sakla ve sıfırdan başla',
 
   'plan.alsoClose': '{names} uygulamalarını kapatır',
   'plan.alsoSuspend': '{names} uygulamalarını duraklatır',

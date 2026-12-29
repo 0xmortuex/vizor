@@ -68,7 +68,7 @@ export const cs2clips = {
   'recap.list': { one: '{count} öldürme klibi', other: '{count} öldürme klibi' },
 
   brokenTitle: 'cs2clips.json okunamıyor',
-  reset: 'Bir kopyasını sakla ve baştan başla',
+  reset: 'Bir kopyasını sakla ve sıfırdan başla',
   resetRun: 'CS2 klipleri baştan başlatılıyor',
 
   'debug.title': 'Hata ayıklama',

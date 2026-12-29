@@ -76,7 +76,7 @@ export const profiles = {
   'ui.notListed': 'şu anda listede yok',
   'ui.brokenTitle': 'Oyun profilleri okunamadı',
   'ui.resetAction': 'Oyun profillerini sıfırdan başlat',
-  'ui.reset': 'Sıfırdan başlat (eski dosya saklanır)',
+  'ui.reset': 'Bir kopyasını sakla ve sıfırdan başla',
   'ui.readProblem': 'Ekran ayarları okunamadı: {error}',
   'ui.busyTitle': 'Bu profil uygulanmadı',
   'ui.busyBody': '{other} profili zaten açıktı. Aynı anda yalnızca ilk oyunun profili kullanılır; bu profil, başka bir profil açık değilken bu oyunu bir sonraki başlatışınızda uygulanır.',

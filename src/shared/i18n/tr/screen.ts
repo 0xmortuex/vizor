@@ -81,7 +81,7 @@ export const screen = {
 
   // eye protection and the picture filter (pages/ScreenColor.tsx, main/screen/color.ts)
   'color.loadFailed': 'Göz koruma ve görüntü filtresi okunamadı: {error}',
-  'color.resetBroken': 'screen-color.json dosyasını yeniden başlat',
+  'color.resetBroken': 'Bir kopyasını sakla ve sıfırdan başla',
   'color.unavailable': 'Windows ekran renk filtresi kullanılamıyor: {error}',
   'color.initFailed': 'Windows Büyüteç API’sini başlatmadı (hata {code}).',
   'color.setFailed': 'Windows ekran renk matrisini reddetti (hata {code}).',

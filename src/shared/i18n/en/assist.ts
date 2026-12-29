@@ -263,7 +263,7 @@ export const assist = {
   'vp.onNotListening': 'On, not listening',
   'vp.off': 'Off',
   'vp.resetRun': 'Reset voice settings',
-  'vp.startOver': 'Start over',
+  'vp.startOver': 'Keep a copy and start fresh',
   'vp.intro':
     'Say one of a few fixed phrases instead of clicking. Uses the speech recogniser that ships with Windows, on this PC only: nothing is sent anywhere and no audio is saved. The microphone is open only while the red "Listening" mark is shown. It never presses keys in a game.',
   'vp.simulated': 'Test mode: a pretend recogniser is in use and the microphone is never opened.',

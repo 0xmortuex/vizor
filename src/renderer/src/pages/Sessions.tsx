@@ -211,10 +211,10 @@ function Detail({ s, onShare, openIncidentId = null, streak = null, update = nul
           </div>
           {/* verify: begin */}
           {verify && <p className="muted small" style={{ margin: '4px 0 0' }}>{t(verify.mode === 'verify' ? 'sessions.verify.hintVerify' : 'sessions.verify.hintLibrary', { launcher: verify.launcher })}</p>}
-          {verifyError && <p className="small" role="alert" style={{ margin: '4px 0 0' }}>{verifyError}</p>}
           {/* verify: end */}
         </Notice>
       )}
+      {ownCrash && verifyError && <Notice tone="danger" title={verifyError} />}
       {/* crash: end */}
       {/* gameupdate: begin */}
       {update && (

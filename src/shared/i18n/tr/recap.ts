@@ -152,7 +152,7 @@ export const recap = {
   'chip.failed': 'Okunamadı',
   // recapsafe: end
   brokenTitle: 'Özet dosyası kullanılamadı',
-  keepCopy: 'Kopyasını tut ve yeniden başla',
+  keepCopy: 'Bir kopyasını sakla ve sıfırdan başla',
   'err.noRecap': 'Bu oturum için bir özet yok.',
   'err.report': 'Oyun özeti: {error}',
   // weekly: begin

@@ -11,8 +11,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { blockedWinws, WinwsRefusedError } from '../src/main/bypass/winws-gate'
 import { HelperClient } from '../src/main/helper/client'
 import { setMainLanguage, t as mainT } from '../src/main/i18n'
-import { AREA_PLACES, ERROR_KEYS, fixForKey, FIXES, fixOf, type FixId } from '../src/shared/error-fixes'
+import { currentPress, pressed } from '../src/renderer/src/again'
+import { AREA_PLACES, areaOf, ERROR_KEYS, fixForKey, FIXES, fixOf, type FixId } from '../src/shared/error-fixes'
 import { errorSourceOf } from '../src/shared/error-text'
+import { AUDIO_VIEWS } from '../src/shared/audio-hub'
 import { betterFix, errorFixFor } from '../src/shared/friendly'
 import { allKeys, i18nFor, LANGUAGES, messageOf, translate } from '../src/shared/i18n'
 
@@ -169,17 +171,39 @@ describe('the fixes', () => {
 
   it('every fix that opens "its own page" has a page for each of its errors', () => {
     for (const id of ids.filter((i) => fixOf(i).open === 'own')) {
-      for (const key of (ERROR_KEYS as Record<string, readonly string[]>)[id] ?? []) expect(AREA_PLACES[key.slice(0, key.indexOf('.'))], key).toBeDefined()
+      for (const key of (ERROR_KEYS as Record<string, readonly string[]>)[id] ?? []) expect(AREA_PLACES[areaOf(key)], key).toBeDefined()
     }
   })
 
   it('every place a button opens is there', () => {
     const app = parsed.filter((f) => f.file.startsWith('renderer/')).map((f) => f.sf.text).join('\n')
     const places = [...ids.map((i) => fixOf(i).open), ...Object.values(AREA_PLACES)].filter((p) => typeof p === 'object')
+    // The tabs of a page are named in the file that draws them; the search list knows the page and view of each card.
+    const pages = parsed.filter((f) => f.file.startsWith('renderer/src/pages/')).map((f) => f.sf.text)
+    const entries = parsed.filter((f) => f.file.includes('/search/entries')).flatMap((f) => f.sf.text.split('\n'))
     for (const { page, tab, anchor } of places) {
-      if (tab) expect(app.includes(`'${tab}'`), `${page} › ${tab}`).toBe(true)
-      if (anchor) expect(app.includes(`earchId="${anchor}"`) || app.includes(`data-search-id="${anchor}"`), `${page}: ${anchor}`).toBe(true)
+      if (tab) {
+        const draws = pages.filter((s) => s.includes(`<SubNavViews page="${page}"`) || new RegExp(`useSearchTab(<\\w+>)?\\('${page}'`).test(s))
+        const tabs: readonly string[] = page === 'audio' ? AUDIO_VIEWS : []
+        expect(tabs.includes(tab) || (page !== 'audio' && draws.some((s) => s.includes(`'${tab}'`))), `${page} › ${tab}`).toBe(true)
+      }
+      if (!anchor) continue
+      expect(app.includes(`earchId="${anchor}"`) || app.includes(`data-search-id="${anchor}"`), `${page}: ${anchor}`).toBe(true)
+      const entry = entries.find((l) => l.includes(` anchor: '${anchor}'`) && l.includes(` page: '`))
+      if (!entry) continue
+      expect(entry, anchor).toContain(` page: '${page}'`)
+      const view = /(?:audioTab|\btab): '(\w+)'/.exec(entry)?.[1]
+      if (view && tab) expect(tab, anchor).toBe(view)
     }
+  })
+
+  it('never tells anyone to run an update that was refused', () => {
+    for (const key of ['updates.error.kind.signature', 'updates.error.kind.checksum']) expect(fixOf(fixForKey(key) as FixId).action).toBe('checkUpdates')
+  })
+
+  it('does not ask for admin rights again by itself after the setup failed', () => {
+    for (const key of ['main.helper.taskMissing', 'main.helper.notElevated', 'main.helper.elevatedFailed']) expect(fixOf(fixForKey(key) as FixId).resume, key).toBeUndefined()
+    expect(fixOf(fixForKey('main.helper.notSetUp') as FixId).resume).toBe(true)
   })
 
   it('never tells anyone to weaken their protection', () => {
@@ -202,6 +226,15 @@ describe('finding the fix of a text', () => {
       expect(errorFixFor(text)).toEqual({ id: 'zapretGet', area: 'bypass' })
       expect(errorFixFor(`Start bypass: ${text}`)?.id).toBe('zapretGet')
     }
+  })
+
+  it('takes the cause, not the text around it, when both have a fix of their own', () => {
+    const inner = translate('en', 'main.helper.notSetUp')
+    const outer = translate('en', 'profiles.err.restoreStep', { step: 'Power plan', game: 'X', error: inner })
+    expect(errorFixFor(outer)?.id).toBe('helper')
+    // Made the other way round, as when the cause was shown before.
+    translate('en', 'main.helper.notSetUp')
+    expect(errorFixFor(`Dashboard: ${outer}`)?.id).toBe('helper')
   })
 
   it('knows errors of Windows and Node by their code', () => {
@@ -230,6 +263,23 @@ describe('finding the fix of a text', () => {
     expect(errorFixFor((err as Error).message)?.id).toBe('zapretGet')
     const other = new Error('x')
     expect(blockedWinws(other)).toBe(other)
+  })
+})
+
+describe('"Try again"', () => {
+  it('repeats the whole press, and only one that is still being handled', async () => {
+    const seen: string[] = []
+    let again: ReturnType<typeof currentPress> = null
+    await pressed(async () => {
+      again = currentPress()
+      seen.push('called')
+      await Promise.resolve()
+      seen.push('shown')
+      expect(currentPress()).toBeNull()
+    })
+    expect(currentPress()).toBeNull()
+    await (again as unknown as () => Promise<unknown>)()
+    expect(seen).toEqual(['called', 'shown', 'called', 'shown'])
   })
 })
 

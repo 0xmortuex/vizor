@@ -9,6 +9,7 @@ import type { AppData } from '../../shared/schemas'
 import { plainErrorOrNull, type PlainError } from '../../shared/friendly'
 import type { AppInfo, AppStatus } from '../../shared/types'
 import { errorMessage, findErrorFix, invoke, on } from './api'
+import { currentPress } from './again'
 import { fixOf } from '../../shared/error-fixes'
 import type { FoundFix } from '../../shared/error-text'
 import { useI18n, useT } from './i18n'
@@ -25,10 +26,25 @@ export interface Toast {
   id: number
   kind: 'error' | 'ok'
   text: string
+  /** For an error: what failed (run's label). Once that works, the error is gone. */
+  label?: string
   /** For a failure written in technical words: what happened, what to do, and the original text. */
   plain?: PlainError
   /** What to do about it, and the failed action itself for "Try again". */
-  fix?: { found: FoundFix; retry: () => Promise<unknown> }
+  fix?: { found: FoundFix; retry?: () => Promise<unknown> }
+}
+
+/** How long an error with steps stays when nobody closes it: long enough to follow them, not for the whole evening. */
+const STEPS_MS = 10 * 60_000
+
+const withoutRetry = (list: Toast[]): Toast[] => (list.some((x) => x.fix?.retry) ? list.map((x) => (x.fix ? { ...x, fix: { found: x.fix.found } } : x)) : list)
+
+/** Whether a red notice on the page already shows this error with its steps. They come a moment after its text. */
+async function stepsOnPage(raw: string): Promise<boolean> {
+  const notices = (): Element[] => [...document.querySelectorAll('.notice.danger')].filter((n) => n.checkVisibility() && n.textContent?.includes(raw))
+  if (notices().length === 0) return false
+  await new Promise((r) => setTimeout(r, 200))
+  return notices().some((n) => n.querySelector('.fix'))
 }
 
 interface AppState {
@@ -71,7 +87,7 @@ export function AppProvider({ children }: { children: (ready: boolean) => ReactN
   const t = useT()
   const { lang } = useI18n()
 
-  const pushToast = useCallback((kind: Toast['kind'], text: string, more: Pick<Toast, 'plain' | 'fix'> = {}) => {
+  const pushToast = useCallback((kind: Toast['kind'], text: string, more: Pick<Toast, 'plain' | 'fix' | 'label'> = {}) => {
     const id = ++toastId
     // The same error again replaces the one on screen instead of stacking up.
     // Of the errors only the newest two stay: they do not leave by themselves, and more would cover the page.
@@ -81,9 +97,9 @@ export function AppProvider({ children }: { children: (ready: boolean) => ReactN
       const kept = kind === 'error' && errors.length > 1 ? others.filter((x) => x.kind !== 'error' || x === errors[errors.length - 1]) : others
       return [...kept, { id, kind, text, ...more }]
     })
-    // An error with steps stays until it is closed or one of its buttons is used: nobody reads and follows steps in seconds.
-    if (more.fix && fixOf(more.fix.found.id).steps.length > 0) return
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === 'error' ? 9000 : 3500)
+    // Nobody reads and follows steps in seconds.
+    const steps = more.fix !== undefined && fixOf(more.fix.found.id).steps.length > 0
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), steps ? STEPS_MS : kind === 'error' ? 9000 : 3500)
   }, [])
 
   // audio: one place to open a page by id. An old Microphone/Sounds id (or "audio:<tab>") lands on the Audio page and its tab.
@@ -141,10 +157,15 @@ export function AppProvider({ children }: { children: (ready: boolean) => ReactN
 
   const go = useCallback((p: PageId, gameId?: string) => open(p, gameId), [open])
 
+  // "Try again" shows its result on the page it was pressed on.
+  useEffect(() => setToasts(withoutRetry), [page])
+
   const run = useCallback(
     async <T,>(label: string, action: () => Promise<T>, okText?: string): Promise<T | undefined> => {
+      const retry = currentPress()
       try {
         const r = await action()
+        setToasts((t) => (t.some((x) => x.label === label) ? t.filter((x) => x.label !== label) : t))
         if (okText) pushToast('ok', okText)
         return r
       } catch (err) {
@@ -152,8 +173,8 @@ export function AppProvider({ children }: { children: (ready: boolean) => ReactN
         const plain = plainErrorOrNull(label, raw, t)
         const found = await findErrorFix(raw)
         // A page that shows this error itself (the Bypass page) has the steps there already.
-        const onPage = [...document.querySelectorAll('.notice.danger')].some((n) => n.textContent?.includes(raw))
-        pushToast('error', plain ? plain.what : `${label}: ${raw}`, { ...(plain ? { plain } : {}), ...(onPage ? {} : { fix: { found, retry: () => run(label, action, okText) } }) })
+        const onPage = await stepsOnPage(raw)
+        pushToast('error', plain ? plain.what : `${label}: ${raw}`, { label, ...(plain ? { plain } : {}), ...(onPage ? {} : { fix: { found, ...(retry ? { retry } : {}) } }) })
         return undefined
       }
     },

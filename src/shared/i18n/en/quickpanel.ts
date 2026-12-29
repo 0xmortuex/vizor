@@ -48,7 +48,7 @@ export const quickpanel = {
   'reason.vfxBusy': 'The voice changer is starting or stopping.',
   'msg.cannot': '{tile}: {reason}',
   'msg.done': '{tile}: done.',
-  'msg.failed': '{tile} failed: {error}',
+  'msg.failed': '{tile} failed. Vizor › Notifications shows how to fix it. {error}',
 
   // the panel window
   'win.title': 'Quick panel',

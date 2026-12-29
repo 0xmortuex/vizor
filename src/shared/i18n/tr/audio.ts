@@ -554,7 +554,7 @@ export const audio = {
   'mate.hearOn': 'Takım arkadaşlarınızı {output} üzerinde temizlenmiş olarak duyuyorsunuz.',
   'mate.problemTitle': 'Takım arkadaşlarını temizle bir sorunla karşılaştı',
   'mate.loadErrorTitle': 'teammates.json okunamadı',
-  'mate.startFresh': 'Bir kopyasını saklayıp baştan başla',
+  'mate.startFresh': 'Bir kopyasını sakla ve sıfırdan başla',
   'mate.looking': 'Kablo aranıyor…',
   'mate.noCableTitle': 'İkinci bir sanal kablo kurun',
   'mate.noCable': 'VB-Audio sayfasından "Hi-Fi Cable" veya "VB-Cable A+B" paketini kurun, ardından Yeniden ara düğmesine basın (Windows önce yeniden başlatmanızı isteyebilir). Normal "CABLE Input/Output" kablonuzu burada kullanmayın: mikrofonunuz onu kullanıyor.',

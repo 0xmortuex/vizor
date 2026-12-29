@@ -70,7 +70,7 @@ export const ptt = {
   'debug.title': 'Bas-konuş ayrıntıları',
   'debug.line': 'Açılma sayısı: {presses}. Windows içindeki son geçiş: {ms} ms.',
   'broken.title': 'ptt.json okunamadı ({error}). Dosya düzelene kadar bas-konuş kapalı.',
-  'broken.reset': 'Baştan başla (dosya kenara alınır)',
+  'broken.reset': 'Bir kopyasını sakla ve sıfırdan başla',
   'broken.resetRun': 'Bas-konuş baştan başlatılıyor',
   'problem.listFailed': 'Bas-konuş kayıt aygıtlarını okuyamadı: {error}',
   'problem.chosenMissing': 'Bas-konuş hiçbir şeyin sesini kapatmıyor: seçtiğiniz mikrofon ({name}) bağlı değil.',

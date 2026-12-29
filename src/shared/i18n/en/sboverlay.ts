@@ -116,7 +116,7 @@ export const sboverlay = {
   'win.padLabel': 'Play {name}, number key {key}',
   'win.missing': 'File missing',
   'win.playing': 'Playing',
-  'win.problem': 'Could not play: {error}',
+  'win.problem': 'Not played. See Vizor › Notifications. {error}',
 
   // search
   'kw.toggle': 'soundboard, overlay, in game, hotkey, hold, pads, number keys',
