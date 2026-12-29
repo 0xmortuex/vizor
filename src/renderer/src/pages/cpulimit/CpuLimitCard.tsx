@@ -60,7 +60,7 @@ function troubled(snap: CpuLimitSnapshot): string[] {
   return snap.apps.filter((a) => a.state === 'failed' || a.state === 'partly' || a.state === 'released').map((a) => a.exe)
 }
 
-export function useCpuLimit(): { snap: CpuLimitSnapshot | null; error: string | null; save: (patch: CpuLimitSettingsPatch) => Promise<void> } {
+export function useCpuLimit(): { snap: CpuLimitSnapshot | null; error: string | null; reload: () => void; save: (patch: CpuLimitSettingsPatch) => Promise<void> } {
   const { status, run } = useApp()
   const { t } = useI18n()
   const [snap, setSnap] = useState<CpuLimitSnapshot | null>(null)
@@ -86,7 +86,7 @@ export function useCpuLimit(): { snap: CpuLimitSnapshot | null; error: string | 
     const s = await run(t('cpulimit.card.run'), () => invoke('cpulimit:set', patch))
     if (s) setSnap(s)
   }
-  return { snap, error, save }
+  return { snap, error, reload, save }
 }
 
 /** The cap of one program: typed, saved when it is left or Enter is pressed. */
@@ -125,7 +125,7 @@ function PercentInput({ app, onSave }: { app: CpuLimitApp; onSave: (percent: num
 export function CpuLimitCard({ picker }: { picker: PickerRender }): ReactNode {
   const { t, lang } = useI18n()
   const { data, run } = useApp()
-  const { snap, error, save } = useCpuLimit()
+  const { snap, error, reload, save } = useCpuLimit()
   const [picking, setPicking] = useState(false)
   const advanced = useLevel().allows('advanced')
   const apps = snap?.settings.apps ?? []
@@ -138,7 +138,7 @@ export function CpuLimitCard({ picker }: { picker: PickerRender }): ReactNode {
         {!snap && !error && <Spinner label={t('cpulimit.card.loading')} />}
         {snap?.loadError && (
           <Notice tone="danger" title={t('cpulimit.broken.title', { error: snap.loadError })}>
-            <AsyncButton size="small" onRun={() => run(t('cpulimit.broken.resetRun'), () => invoke('cpulimit:resetBroken'))}>
+            <AsyncButton size="small" onRun={() => run(t('cpulimit.broken.resetRun'), () => invoke('cpulimit:resetBroken')).then(reload)}>
               {t('cpulimit.broken.reset')}
             </AsyncButton>
           </Notice>

@@ -149,7 +149,6 @@ export const dashboard = {
   'quickStrip.hotkey': 'Kısayol tuşu {keys}',
   'quickStrip.loadFailed': 'Hızlı eylemler yüklenemedi: {error}',
   'quickStrip.reset': 'Bir kopyasını sakla ve sıfırdan başla',
-  'quickStrip.resetDone': 'Yeni bir quick.json başlatıldı; eski dosya kopya olarak saklandı.',
   'quickStrip.profileAria': 'Hızlı Başlat\'ın kullandığı Bypass profili',
   'quickStrip.notActive': 'Kısayol tuşu etkin değil: {problem}',
   'quickHotkeys.title.bypass': 'Bypass başlat / durdur',

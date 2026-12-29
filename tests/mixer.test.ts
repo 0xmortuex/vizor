@@ -114,6 +114,22 @@ describe('a damaged mixer.json', () => {
     expect(svc.storeProblem()).toBeNull()
     expect(fs.readdirSync(dir).filter((n) => n.includes('.broken-'))).toEqual([])
   })
+
+  it('puts back what a crash left, but not the volumes of a game that runs now', async () => {
+    const b = new FakeBackend()
+    b.add('discord.exe', 0.7)
+    const first = make(b)
+    first.saveRule('g1', DISCORD_RULE)
+    await first.gameStarted('g1', 'G')
+    await first.resetBroken()
+    expect(b.get('discord.exe').volume).toBeCloseTo(0.6, 6)
+    const good = fs.readFileSync(file, 'utf8')
+    fs.writeFileSync(file, 'oops')
+    const second = make(b)
+    fs.writeFileSync(file, good)
+    await second.resetBroken()
+    expect(b.get('discord.exe').volume).toBeCloseTo(0.7, 6)
+  })
 })
 
 describe('rules apply when the game starts and are put back exactly', () => {

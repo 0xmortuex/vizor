@@ -94,14 +94,14 @@ export const FIXES = {
   oldApp: { steps: ['errors.fix.oldApp.1', 'errors.fix.oldApp.2'], open: BACKUP },
   closeApp: { steps: ['errors.fix.closeApp.1'], retry: true },
   /** A program Vizor paused did not go on; it may hold unsaved work. */
-  stillPaused: { steps: ['errors.fix.tryAgain', 'errors.fix.stillPaused.1'], retry: true },
+  stillPaused: { steps: ['errors.fix.tryAgain', 'errors.fix.stillPaused.1'], retry: true, action: 'boostRestore' },
   openApp: { steps: ['errors.fix.openApp.1'] },
   // ---- files
   startFresh: { steps: ['errors.fix.startFresh.1'], open: 'own' },
   resetScreenGuard: { steps: ['errors.fix.resetScreenGuard.1'], action: 'resetScreenGuard' },
   moveFile: { steps: ['errors.fix.moveFile.1', 'errors.fix.moveFile.2', 'errors.fix.moveFile.3'] },
   /** The file itself may be fine: it is read again at the next start. */
-  fileLocked: { steps: ['errors.fix.fileLocked.1'], action: 'restart' },
+  fileLocked: { steps: ['errors.fix.fileLocked.1', 'errors.fix.restartPc'], action: 'restart' },
   resetMixer: { steps: ['errors.fix.resetScreenGuard.1'], action: 'resetMixer' },
   resetNl: { steps: ['errors.fix.resetScreenGuard.1'], action: 'resetNl', resume: true },
   /** corepark.json remembers the CPU settings from before a game; without it they cannot be put back. */

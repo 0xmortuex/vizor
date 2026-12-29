@@ -266,7 +266,7 @@ describe('the fixes', () => {
       // The errors themselves may name an antivirus, but not ask to switch it off.
       for (const key of Object.values(ERROR_KEYS).flat()) {
         expect(JSON.stringify(messageOf(lang, key)), `${lang} ${key}`).not.toMatch(
-          /(add|make|create)[^.]*(exclusion|exception)|(restore|release)[^.]*quarantine|(turn|switch)[^.]*(protection|antivirus|defender)[^.]*off|(turn|switch) off[^.]*(protection|antivirus|defender)|(disable|pause)[^.]*(protection|antivirus|defender)|dışlama|hariç tut|karantinadan|(koruma|antivirüs|defender)[^.]*(kapatın|duraklatın|devre dışı)/i
+          /(add|make|create)[^.]*(exclusion|exception)|(restore|release)[^.]*quarantine|(turn|switch)[^.]*(protection|antivirus|defender)[^.]*off|(turn|switch) off[^.]*(protection|antivirus|defender)|(disable|pause)[^.]*(protection|antivirus|defender)|dışlama|hariç tut|istisna|karantinadan|(koruma|antivirüs|defender)[^.]*(kapatın|duraklatın|devre dışı)/i
         )
       }
     }
@@ -299,8 +299,15 @@ describe('finding the fix of a text', () => {
         expect(fixes(), lang).toEqual(['fileLocked', 'fileLocked'])
         fs.rmdirSync(file)
       }
-      // The title of the notice is made in the window; it must not outvote the answer of the main process.
-      expect(fixForKey('audio.mixer.paused')).toBe('wrap')
+      // A file another program really holds: the window knows only the code, the main process made the text.
+      const held = mainT('main.file.unreadable', { dataFile: file, error: 'EBUSY: resource busy or locked, open' })
+      expect(betterFix({ id: 'fileBusy', area: null }, errorFixFor(held))?.id).toBe('fileLocked')
+      // The words around it are made in the window; they must not outvote what the main process knows of the file.
+      for (const inner of ['updateVizor', 'fileLocked'] as const) {
+        for (const key of [...ERROR_KEYS.startFresh, 'audio.mixer.paused']) {
+          expect(betterFix({ id: fixForKey(key) as FixId, area: null }, { id: inner, area: null })?.id, key).toBe(inner)
+        }
+      }
     } finally {
       fs.rmSync(dir, { recursive: true, force: true })
     }

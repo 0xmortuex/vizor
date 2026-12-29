@@ -57,7 +57,7 @@ export function BlackBoxSettingsCard(): ReactNode {
           <Notice tone="danger" title={t('blackbox.set.brokenTitle')}>
             {snap.loadError}
             <div className="btn-row" style={{ marginTop: 10 }}>
-              <AsyncButton onRun={() => run(t('blackbox.set.run'), async () => setSnap(await invoke('blackbox:resetBroken')), t('blackbox.set.freshDone'))}>
+              <AsyncButton onRun={() => run(t('blackbox.set.run'), async () => setSnap(await invoke('blackbox:resetBroken')), t('errors.fix.done'))}>
                 {t('blackbox.set.keepCopy')}
               </AsyncButton>
             </div>

@@ -114,7 +114,7 @@ export class VersionedStore<T> {
    * when Vizor started is read again and stays where it is. Returns where the old content is.
    */
   resetBroken(now: () => number = Date.now): string {
-    if (!this.broken) throw new Error(`${this.spec.label} is readable; there is nothing to reset.`)
+    if (!this.broken) return this.filePath
     const again = VersionedStore.open(this.filePath, this.spec)
     if (!again.broken) {
       this.data = again.data

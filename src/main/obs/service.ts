@@ -297,7 +297,7 @@ export class ObsService {
 
   resetBroken(): ObsState {
     this.store.resetBroken()
-    this.applyHotkey()
+    this.start()
     return this.changed()
   }
 

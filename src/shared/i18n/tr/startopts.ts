@@ -21,7 +21,6 @@ export const startopts = {
   loadError: 'Başlangıç seçenekleri okunamadı. Bu düzeltilene kadar Vizor beklemeden ve tepside gizli başlar.',
   reset: 'Bir kopyasını sakla ve sıfırdan başla',
   resetRun: 'Başlangıç seçeneklerini sıfırla',
-  resetDone: 'Başlangıç seçenekleri sıfırlandı. Eski dosya saklandı.',
 
   'tray.startingIn': '{seconds} sn içinde başlıyor',
   'tray.startNow': 'Şimdi başlat',

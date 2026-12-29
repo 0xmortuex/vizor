@@ -399,7 +399,7 @@ export function SessionsPage(): ReactNode {
         <Notice tone="danger" title={t('sessions.brokenTitle')}>
           {snapshot.loadError}
           <div className="btn-row" style={{ marginTop: 10 }}>
-            <AsyncButton onRun={() => run(t('sessions.historyRun'), async () => setSnapshot(await invoke('sessions:resetBroken')), t('sessions.freshDone'))}>
+            <AsyncButton onRun={() => run(t('sessions.historyRun'), async () => setSnapshot(await invoke('sessions:resetBroken')), t('errors.fix.done'))}>
               {t('sessions.keepCopy')}
             </AsyncButton>
           </div>

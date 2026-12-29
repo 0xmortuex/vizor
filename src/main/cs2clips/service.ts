@@ -200,8 +200,9 @@ export class Cs2ClipsService {
     return this.changed()
   }
 
-  resetBroken(): Cs2ClipsState {
+  async resetBroken(): Promise<Cs2ClipsState> {
     this.store.resetBroken()
+    await this.applyListener()
     return this.changed()
   }
 

@@ -292,7 +292,7 @@ export function RestoreHistory(): ReactNode {
               <AsyncButton
                 variant="danger"
                 onRun={async () => {
-                  const s = await run(t('doctor.history.freshRun'), () => invoke('restore:resetBroken'), t('doctor.history.freshDone'))
+                  const s = await run(t('doctor.history.freshRun'), () => invoke('restore:resetBroken'), t('errors.fix.done'))
                   if (s) setSnap(s)
                 }}
               >

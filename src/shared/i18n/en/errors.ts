@@ -95,7 +95,7 @@ export const errors = {
   'fix.resetScreenGuard.1': 'Press the button. The damaged file is kept as a copy and Vizor starts a new one.',
   'fix.fileLocked.1': 'Another program may be using the file. Restart Vizor: it then reads the file again.',
   'fix.moveFile.1': 'Quit Vizor: right-click its icon next to the clock and choose Quit.',
-  'fix.moveFile.2': 'Press Windows + R, type %APPDATA%\\vizor and press Enter. Move the file named above to your desktop.',
+  'fix.moveFile.2': 'Press Windows + R, type %APPDATA%\\vizor and press Enter. Move the file named in this message to your desktop. No file name here? Open "Details".',
   'fix.moveFile.3': 'Start Vizor again. It makes a new file by itself.',
   'fix.cpuFile.1': 'Leave the file where it is: it remembers your earlier CPU settings.',
   'fix.cpuFile.2': 'Send us a report. Everything else in Vizor keeps working.',

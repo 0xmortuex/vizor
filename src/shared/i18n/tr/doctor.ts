@@ -625,7 +625,6 @@ export const doctor = {
   'history.brokenTitle': 'journal.json kullanılamıyor',
   'history.brokenText': '{problem}. Bu dosya kenara alınana kadar uygulama bu bilgisayarda hiçbir şeyi değiştirmez, çünkü değişikliği önce kaydedemez.',
   'history.freshRun': 'Yeni bir geçmiş başlat',
-  'history.freshDone': 'Eski dosya yenisinin yanında saklandı',
   'history.putBack': 'Bilgisayarımı eski haline getir',
   'history.allBack': 'Uygulamanın değiştirdiği her şey eski haline getirildi. Bekleyen bir şey yok.',
   'history.stillOn':

@@ -100,7 +100,7 @@ function GeneralView(): ReactNode {
                   {guide.error && <Notice tone="warn">{guide.error}</Notice>}
                   {guide.state?.loadError && (
                     <div className="btn-row">
-                      <AsyncButton onRun={() => run(t('ui.wizard.settings.resetRun'), () => guide.resetBroken(), t('ui.wizard.settings.resetDone'))}>{t('ui.wizard.settings.reset')}</AsyncButton>
+                      <AsyncButton onRun={() => run(t('ui.wizard.settings.resetRun'), () => guide.resetBroken(), t('errors.fix.done'))}>{t('ui.wizard.settings.reset')}</AsyncButton>
                     </div>
                   )}
                 </div>

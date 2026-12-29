@@ -44,7 +44,7 @@ export function StartupCard(): ReactNode {
         <Notice tone="warn" title={t('startopts.loadError')}>
           <span className="mono small">{opts.loadError}</span>
           <div className="btn-row">
-            <AsyncButton onRun={() => run(t('startopts.resetRun'), async () => setOpts(await invoke('startopts:resetBroken')), t('startopts.resetDone'))}>{t('startopts.reset')}</AsyncButton>
+            <AsyncButton onRun={() => run(t('startopts.resetRun'), async () => setOpts(await invoke('startopts:resetBroken')), t('errors.fix.done'))}>{t('startopts.reset')}</AsyncButton>
           </div>
         </Notice>
       )}

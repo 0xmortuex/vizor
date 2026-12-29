@@ -94,7 +94,7 @@ export const errors = {
   'fix.resetScreenGuard.1': 'Düğmeye basın. Bozuk dosyanın kopyası saklanır ve Vizor yeni bir dosya oluşturur.',
   'fix.fileLocked.1': "Dosyayı başka bir program kullanıyor olabilir. Vizor'u yeniden başlatın; dosyayı o zaman yeniden okur.",
   'fix.moveFile.1': "Vizor'dan çıkın: saatin yanındaki simgesine sağ tıklayın ve Çıkış'ı seçin.",
-  'fix.moveFile.2': "Windows + R tuşlarına basın, %APPDATA%\\vizor yazın ve Enter'a basın. Yukarıda adı geçen dosyayı masaüstünüze taşıyın.",
+  'fix.moveFile.2': "Windows + R tuşlarına basın, %APPDATA%\\vizor yazın ve Enter'a basın. Bu iletide adı geçen dosyayı masaüstünüze taşıyın. Dosya adı görünmüyor mu? \"Ayrıntılar\" bölümünü açın.",
   'fix.moveFile.3': "Vizor'u yeniden başlatın. Yeni dosyayı kendisi oluşturur.",
   'fix.cpuFile.1': 'Dosyayı yerinde bırakın: önceki işlemci ayarlarınız onda saklı.',
   'fix.cpuFile.2': "Bize bir rapor gönderin. Vizor'un geri kalanı çalışmaya devam eder.",

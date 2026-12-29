@@ -41,7 +41,7 @@ export function VexLinkCard(): ReactNode {
           <Notice tone="warn" title={t('vexlink.loadError')}>
             <span className="mono small">{s.loadError}</span>
             <div className="btn-row">
-              <AsyncButton onRun={() => run(t('vexlink.resetRun'), async () => setS(await invoke('vexlink:resetBroken')), t('vexlink.resetDone'))}>{t('vexlink.reset')}</AsyncButton>
+              <AsyncButton onRun={() => run(t('vexlink.resetRun'), async () => setS(await invoke('vexlink:resetBroken')), t('errors.fix.done'))}>{t('vexlink.reset')}</AsyncButton>
             </div>
           </Notice>
         )}

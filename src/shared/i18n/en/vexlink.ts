@@ -20,7 +20,6 @@ export const vexlink = {
   loadError: 'The Vex link setting could not be read. It stays off until this is fixed.',
   reset: 'Keep a copy and start fresh',
   resetRun: 'Reset the Vex link setting',
-  resetDone: 'The Vex link setting was reset. The old file was kept.',
   save: 'Save the Vex link',
   'debug.file': 'Written to',
   'debug.vexReads': 'Vex reads',

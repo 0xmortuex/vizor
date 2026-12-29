@@ -154,7 +154,6 @@ export const dashboard = {
   'quickStrip.hotkey': 'Hotkey {keys}',
   'quickStrip.loadFailed': 'Quick actions could not load: {error}',
   'quickStrip.reset': 'Keep a copy and start fresh',
-  'quickStrip.resetDone': 'Started a fresh quick.json; the old file was kept as a copy.',
   'quickStrip.profileAria': 'Bypass profile the quick Start uses',
   'quickStrip.notActive': 'Hotkey not active: {problem}',
   'quickHotkeys.title.bypass': 'Bypass start / stop',

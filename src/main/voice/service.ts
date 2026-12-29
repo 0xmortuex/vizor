@@ -126,9 +126,15 @@ export class VoiceService {
       this.emit()
       return
     }
-    this.unavailable = await this.d.recogniser.check()
+    const why = await this.d.recogniser.check()
+    // The check takes seconds: the settings may be others by now, and a change may have opened a session already.
+    const now = this.store.get()
+    this.unavailable = now.enabled ? why : null
     this.applyKey()
-    if (this.unavailable === null && file.mode === 'wake') this.listen(false)
+    const listen = now.enabled && why === null && now.mode === 'wake'
+    // "Listen now" may have been pressed meanwhile: with the key mode that session goes on.
+    if (listen || !now.enabled || why !== null) this.closeSession()
+    if (listen) this.listen(false)
     this.emit()
   }
 
@@ -172,10 +178,11 @@ export class VoiceService {
     return this.state()
   }
 
-  resetBroken(): VoiceState {
+  async resetBroken(): Promise<VoiceState> {
     this.closeSession()
     this.store.resetBroken()
-    this.applyKey()
+    this.emit()
+    await this.start()
     this.emit()
     return this.state()
   }

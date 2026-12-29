@@ -240,6 +240,15 @@ describe('TeammatesService', () => {
     expect(saved(b.filePath)['enabled']).toBe(true)
   })
 
+  it('starts after a reset when the file turned out fine and was on', async () => {
+    const { s, filePath } = service({ teammateCable: 'hifi' }, { enabled: 'damaged' })
+    await s.init()
+    expect(s.isRunning()).toBe(false)
+    fs.writeFileSync(filePath, JSON.stringify({ version: 1, enabled: true, suppressor: 'off', inputName: null, outputName: null }))
+    expect((await s.resetBroken()).loadError).toBeNull()
+    expect(s.isRunning()).toBe(true)
+  })
+
   it('a stream that dies by itself is shown with the reason', async () => {
     const { s, children } = service()
     await opened(s)

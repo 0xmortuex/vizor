@@ -95,7 +95,6 @@ export const blackbox = {
   'set.saveRun': 'Save',
   'set.brokenTitle': 'The settings file could not be used',
   'set.run': 'Black Box',
-  'set.freshDone': 'Started with the defaults; the old file was kept as a copy.',
   'set.keepCopy': 'Keep a copy and start fresh',
   'set.record': 'Record the timeline',
   'set.recordDesc': 'Off stops new events; what is already recorded stays until you clear it.',

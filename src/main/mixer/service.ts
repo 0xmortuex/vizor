@@ -119,8 +119,10 @@ export class MixerService {
     return this.d.store.get().rules[gameId]?.entries ?? null
   }
 
-  resetBroken(): Promise<MixerSnapshot> {
+  async resetBroken(): Promise<MixerSnapshot> {
     this.d.store.resetBroken()
+    // The file may have been fine and hold volumes a crashed run left changed.
+    await this.recoverOnStartup()
     return this.snapshot()
   }
 
@@ -278,7 +280,9 @@ export class MixerService {
       const f = this.d.store.get()
       const gameHeld = f.held.filter((h) => h.owners.some((o) => o.startsWith(GAME)))
       if (gameHeld.length === 0) return null
-      const owners = new Set(gameHeld.flatMap((h) => h.owners.filter((o) => o.startsWith(GAME))))
+      const running = this.active.map((g) => GAME + g.id)
+      const owners = new Set(gameHeld.flatMap((h) => h.owners.filter((o) => o.startsWith(GAME) && !running.includes(o))))
+      if (owners.size === 0) return null
       let restored = 0
       let gone = 0
       const problems: string[] = []

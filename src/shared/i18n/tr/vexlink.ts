@@ -21,7 +21,6 @@ export const vexlink = {
   loadError: 'Vex bağlantısı ayarı okunamadı. Bu düzeltilene kadar kapalı kalır.',
   reset: 'Bir kopyasını sakla ve sıfırdan başla',
   resetRun: 'Vex bağlantısı ayarını sıfırla',
-  resetDone: 'Vex bağlantısı ayarı sıfırlandı. Eski dosya saklandı.',
   save: 'Vex bağlantısını kaydet',
   'debug.file': 'Yazıldığı yer',
   'debug.vexReads': 'Vex’in okuduğu yer',

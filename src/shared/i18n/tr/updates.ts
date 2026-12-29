@@ -80,7 +80,6 @@ export const updates = {
   'broken.title': 'updates.json okunamadı',
   'broken.reset': 'Bir kopyasını sakla ve sıfırdan başla',
   'broken.resetRun': 'updates.json dosyasını sıfırla',
-  'broken.resetDone': 'Bir kopya saklandı ve güncelleme ayarları sıfırdan başlıyor.',
 
   'changes.title': 'Tüm değişiklikler',
   'changes.close': 'Kapat',

@@ -81,6 +81,16 @@ describe('SoundsStore', () => {
     expect(fs.readFileSync(file, 'utf8')).toBe(text)
   })
 
+  it('a file that was only in use at the start is read again, not moved aside', () => {
+    fs.writeFileSync(file, '{ not json')
+    const s = SoundsStore.open(file)
+    const good = createDefaultSoundsFile()
+    fs.writeFileSync(file, JSON.stringify({ ...good, settings: { ...good.settings, masterVolume: 0.3 } }))
+    expect(s.resetBroken()).toBe(file)
+    expect(s.get().settings.masterVolume).toBe(0.3)
+    expect(s.loadError).toBeNull()
+  })
+
   it('refuses to reset a readable file', () => {
     expect(() => SoundsStore.open(file).resetBroken()).toThrow(/nothing to reset/)
   })

@@ -336,6 +336,20 @@ describe('the service', () => {
     expect(snap.loadError).toBeNull()
     expect(fs.readdirSync(dir).some((f) => f.startsWith('dlpause.json.broken-'))).toBe(true)
   })
+
+  it('a dlpause.json that was only in use at the start: the reset puts back the limit a crash left', async () => {
+    const file = path.join(dir, 'dlpause.json')
+    const policy = new MemoryDoPolicy()
+    const first = service(policy)
+    await first.setSettings({ enabled: true })
+    await first.gameStarted(game)
+    const good = fs.readFileSync(file, 'utf8')
+    fs.writeFileSync(file, '{ nope')
+    const again = service(policy, file)
+    fs.writeFileSync(file, good)
+    expect((await again.resetBroken()).loadError).toBeNull()
+    expect(policy.state).toEqual(ABSENT)
+  })
 })
 
 describe('the session hooks', () => {

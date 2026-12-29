@@ -644,7 +644,6 @@ export const doctor = {
   'history.brokenTitle': 'journal.json cannot be used',
   'history.brokenText': '{problem}. Until it is moved aside the app will not change anything on this PC, because it could not write the change down first.',
   'history.freshRun': 'Start a fresh history',
-  'history.freshDone': 'The old file was kept next to the new one',
   'history.putBack': 'Put my PC back',
   'history.allBack': 'Everything the app changed has been put back. Nothing is waiting.',
   'history.stillOn': {

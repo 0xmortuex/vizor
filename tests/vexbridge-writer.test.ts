@@ -389,6 +389,16 @@ describe('the switch (VexLinkService)', () => {
     expect(svc.resetBroken().loadError).toBe(null)
   })
 
+  it('a vex-link.json that was only in use at the start is used, and writing starts, after a reset', () => {
+    fs.writeFileSync(path.join(dir, VEXLINK_FILE), '{ nope')
+    const svc = service()
+    svc.start()
+    fs.writeFileSync(path.join(dir, VEXLINK_FILE), JSON.stringify({ version: 1, enabled: true }))
+    expect(svc.resetBroken().enabled).toBe(true)
+    clock.advance(2000)
+    expect(svc.state().written).not.toBeNull()
+  })
+
   it('handlers and their argument checks', () => {
     const h = createVexLinkHandlers(service())
     expect(h['vexlink:setEnabled'](true)).toMatchObject({ enabled: true })

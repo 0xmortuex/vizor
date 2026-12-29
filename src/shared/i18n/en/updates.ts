@@ -79,7 +79,6 @@ export const updates = {
   'broken.title': 'updates.json could not be read',
   'broken.reset': 'Keep a copy and start fresh',
   'broken.resetRun': 'Reset updates.json',
-  'broken.resetDone': 'A copy was kept and the update settings start fresh.',
 
   'changes.title': 'All changes',
   'changes.close': 'Close',

@@ -45,7 +45,7 @@ export function QuickStrip(): ReactNode {
       {state.loadError && (
         <p className="quick-error" role="alert">
           {state.loadError}{' '}
-          <AsyncButton size="small" onRun={() => run(t('dashboard.quickStrip.title'), () => invoke('quick:resetBroken'), t('dashboard.quickStrip.resetDone'))}>
+          <AsyncButton size="small" onRun={() => run(t('dashboard.quickStrip.title'), () => invoke('quick:resetBroken'), t('errors.fix.done'))}>
             {t('dashboard.quickStrip.reset')}
           </AsyncButton>
         </p>

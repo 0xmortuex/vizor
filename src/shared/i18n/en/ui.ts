@@ -258,7 +258,6 @@ export const ui = {
   'wizard.settings.loadError': 'The help file could not be read',
   'wizard.settings.reset': 'Keep a copy and start fresh',
   'wizard.settings.resetRun': 'Start the help file fresh',
-  'wizard.settings.resetDone': 'A copy was kept and the help file was reset',
 
   // ---- design-system components
   'ds.on': 'On',

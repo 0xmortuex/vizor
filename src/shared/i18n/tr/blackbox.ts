@@ -94,7 +94,6 @@ export const blackbox = {
   'set.saveRun': 'Kaydet',
   'set.brokenTitle': 'Ayar dosyası kullanılamadı',
   'set.run': 'Kara Kutu',
-  'set.freshDone': 'Varsayılan ayarlarla başlatıldı; eski dosyanın bir kopyası tutuldu.',
   'set.keepCopy': 'Bir kopyasını sakla ve sıfırdan başla',
   'set.record': 'Zaman çizelgesini kaydet',
   'set.recordDesc': 'Kapalıyken yeni olaylar kaydedilmez; kayıtlı olanlar siz temizleyene kadar kalır.',

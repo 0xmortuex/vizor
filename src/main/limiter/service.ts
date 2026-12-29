@@ -184,9 +184,14 @@ export class LimiterService {
     })
   }
 
-  resetBroken(): LimiterSnapshot {
+  async resetBroken(): Promise<LimiterSnapshot> {
     this.store.resetBroken()
-    this.schedule()
+    try {
+      // The file may have been fine and hold volumes a crashed run left turned down.
+      await this.recoverOnStartup()
+    } finally {
+      this.schedule()
+    }
     return this.snapshot()
   }
 

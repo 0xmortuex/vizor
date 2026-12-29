@@ -72,7 +72,7 @@ export function useDlPause(): { snap: DlPauseSnapshot | null; error: string | nu
 export function DlPauseCard(): ReactNode {
   const { t, lang } = useI18n()
   const { status, run, go, info } = useApp()
-  const { snap, error, save } = useDlPause()
+  const { snap, error, reload, save } = useDlPause()
   const helperMissing = status.helper.state === 'not-installed'
 
   return (
@@ -82,7 +82,7 @@ export function DlPauseCard(): ReactNode {
         {!snap && !error && <Spinner label={t('dlpause.card.loading')} />}
         {snap?.loadError && (
           <Notice tone="danger" title={t('dlpause.broken.title', { error: snap.loadError })}>
-            <AsyncButton size="small" onRun={() => run(t('dlpause.broken.resetRun'), () => invoke('dlpause:resetBroken'))}>
+            <AsyncButton size="small" onRun={() => run(t('dlpause.broken.resetRun'), () => invoke('dlpause:resetBroken')).then(reload)}>
               {t('dlpause.broken.reset')}
             </AsyncButton>
           </Notice>

@@ -98,7 +98,7 @@ export function UpdatesCard(): ReactNode {
                 {t('updates.button.changes')}
               </Button>
               {s.loadError && (
-                <AsyncButton onRun={() => run(t('updates.broken.resetRun'), async () => set(await invoke('updates:resetBroken')), t('updates.broken.resetDone'))}>
+                <AsyncButton onRun={() => run(t('updates.broken.resetRun'), async () => set(await invoke('updates:resetBroken')), t('errors.fix.done'))}>
                   {t('updates.broken.reset')}
                 </AsyncButton>
               )}

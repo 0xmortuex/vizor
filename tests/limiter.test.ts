@@ -236,6 +236,24 @@ describe('putting volumes back', () => {
     expect(next.log).toEqual([])
   })
 
+  it('a limiter.json that was only in use at the start still puts a turned-down app back after a reset', async () => {
+    const h = harness([game({ source: 1 })])
+    await h.svc.setSettings({ enabled: true })
+    await h.run(2)
+    const good = fs.readFileSync(h.file, 'utf8')
+    fs.writeFileSync(h.file, 'oops')
+    const next = new MemoryLimiterBackend([game({ volume: h.backend.session('g1').volume })])
+    const again = new LimiterService({ filePath: h.file, backend: next, ownExe: 'vizor.exe', safeMode: false, manual: true })
+    expect(await again.recoverOnStartup()).toBeNull()
+    fs.writeFileSync(h.file, good)
+    // A failed first try can be pressed again.
+    next.failWith = 'Core Audio is not available'
+    await expect(again.resetBroken()).rejects.toThrow(/Core Audio is not available/)
+    next.failWith = null
+    expect((await again.resetBroken()).settings.enabled).toBe(true)
+    expect(next.session('g1').volume).toBe(0.8)
+  })
+
   it('a restore that fails is said, and the record stays for the next try', async () => {
     const h = harness([game({ source: 1 })])
     await h.svc.setSettings({ enabled: true })

@@ -113,7 +113,7 @@ export function PlayDiary({ sessions }: { sessions: SessionRecord[] }): ReactNod
         <Notice tone="danger" title={t('sessions.diary.brokenTitle')}>
           {snap.loadError}
           <div className="btn-row" style={{ marginTop: 10 }}>
-            <AsyncButton onRun={() => run(t('sessions.diary.run'), async () => setSnap(await invoke('diary:resetBroken')), t('sessions.diary.freshDone'))}>{t('sessions.keepCopy')}</AsyncButton>
+            <AsyncButton onRun={() => run(t('sessions.diary.run'), async () => setSnap(await invoke('diary:resetBroken')), t('errors.fix.done'))}>{t('sessions.keepCopy')}</AsyncButton>
           </div>
         </Notice>
       )}

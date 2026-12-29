@@ -100,6 +100,7 @@ export class VexLinkService {
 
   resetBroken(): VexLinkState {
     this.store.resetBroken()
+    this.start()
     return this.changed()
   }
 

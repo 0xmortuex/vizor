@@ -255,7 +255,6 @@ export const ui = {
   'wizard.settings.loadError': 'Yardım dosyası okunamadı',
   'wizard.settings.reset': 'Bir kopyasını sakla ve sıfırdan başla',
   'wizard.settings.resetRun': 'Yardım dosyasını baştan başlat',
-  'wizard.settings.resetDone': 'Bir kopya saklandı ve yardım dosyası sıfırlandı',
 
   // ---- design-system components
   'ds.on': 'Açık',

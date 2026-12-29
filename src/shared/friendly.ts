@@ -185,10 +185,12 @@ export function errorFixFor(text: string): FoundFix | null {
   return rule && (!noted || fixRank(noted.id) < fixRank('own')) ? { id: RULE_FIX[rule.id], area: null } : noted
 }
 
-/** The better of two answers for one text (this window's and the main process's): a real fix, then "says it all", then general steps. */
+/** The better of two answers for one text (this window's and the main process's): a real fix, then "says it all", then general steps.
+ * "Start fresh" loses to any other real fix: it comes from the words around the error, and the error itself may say the file is fine.
+ * Of two alike the one from a noted text wins (it has an area) over one from a code in it. */
 export function betterFix(a: FoundFix | null, b: FoundFix | null): FoundFix | null {
-  const rank = (f: FoundFix | null): number => (f === null ? -1 : fixRank(f.id))
-  return rank(b) > rank(a) ? b : a
+  const rank = (f: FoundFix | null): number => (f === null ? -1 : fixRank(f.id) - (f.id === 'startFresh' ? 0.5 : 0))
+  return rank(b) > rank(a) || (rank(b) === rank(a) && a?.area === null && b?.area !== null) ? b : a
 }
 
 // ---- Glossary ----------------------------------------------------------------------------------

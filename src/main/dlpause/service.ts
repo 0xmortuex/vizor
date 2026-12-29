@@ -149,9 +149,12 @@ export class DlPauseService {
     })
   }
 
-  resetBroken(): Promise<DlPauseSnapshot> {
+  async resetBroken(): Promise<DlPauseSnapshot> {
     this.store.resetBroken()
+    // The file may have been fine and hold a limit a crashed run left on.
+    const problems = await this.recoverOnStartup()
     this.d.changed?.()
+    if (problems.length > 0) throw new Error(problems.join(' '))
     return this.snapshot()
   }
 

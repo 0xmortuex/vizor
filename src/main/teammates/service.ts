@@ -202,8 +202,10 @@ export class TeammatesService {
     return this.snapshot()
   }
 
-  resetBroken(): TeammatesSnapshot {
+  async resetBroken(): Promise<TeammatesSnapshot> {
     this.store.resetBroken()
+    this.serviceError = null
+    await this.init()
     this.push()
     return this.snapshot()
   }

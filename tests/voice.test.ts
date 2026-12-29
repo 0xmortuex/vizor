@@ -163,6 +163,33 @@ describe('VoiceService with a fake recogniser', () => {
     expect(fs.existsSync(`${file}.v1.bak`)).toBe(true)
   })
 
+  it('a change during the check at the start leaves one listener at most, and none when it was switched off', async () => {
+    const file = path.join(dir, 'voice.json')
+    const saved = JSON.stringify({ version: 2, enabled: true, mode: 'wake', pushKey: null, wakePhrase: 'hey vizor', threshold: 0.8 })
+    for (const change of [{ enabled: false }, { threshold: 0.7 }]) {
+      let open = 0
+      const release: Array<() => void> = []
+      const slow = {
+        check: () => new Promise<string | null>((resolve) => release.push(() => resolve(null))),
+        listen: () => {
+          open++
+          return { stop: () => void open-- }
+        }
+      }
+      fs.writeFileSync(file, 'oops')
+      const v = make({ recogniser: slow as unknown as VoiceDeps['recogniser'] })
+      fs.writeFileSync(file, saved)
+      const reset = v.resetBroken()
+      expect(v.state().loadError).toBeNull()
+      await v.patch(change)
+      for (const r of release) r()
+      await reset
+      expect(open).toBe(change.enabled === false ? 0 : 1)
+      v.shutdown()
+      expect(open).toBe(0)
+    }
+  })
+
   it('is off, silent and not listening by default', async () => {
     const v = make()
     await v.start()

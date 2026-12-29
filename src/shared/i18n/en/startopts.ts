@@ -20,7 +20,6 @@ export const startopts = {
   loadError: 'The start options could not be read. Vizor starts without a wait and hidden in the tray until this is fixed.',
   reset: 'Keep a copy and start fresh',
   resetRun: 'Reset the start options',
-  resetDone: 'The start options were reset. The old file was kept.',
 
   'tray.startingIn': 'Starting in {seconds} s',
   'tray.startNow': 'Start now',

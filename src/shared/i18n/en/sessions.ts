@@ -27,7 +27,6 @@ export const sessions = {
   linkGone: 'That session is no longer in the history (it keeps only the most recent ones).',
   brokenTitle: 'The history file could not be used',
   historyRun: 'History',
-  freshDone: 'Started an empty history; the old file was kept as a copy.',
   keepCopy: 'Keep a copy and start fresh',
   saved: 'Saved',
   savedBody: 'The history was written to {path}.',
@@ -205,7 +204,6 @@ export const sessions = {
   'diary.intro':
     'Your own notes per game, kept in diary.json on this PC only. Beside each session it lists what changed since the one before (driver, refresh rate, power plan, boost, what was switched on). A note outlives the history cap: a session that ages out keeps a short line while it has a note.',
   'diary.brokenTitle': 'The diary file could not be used',
-  'diary.freshDone': 'Started an empty diary; the old file was kept as a copy.',
   'diary.savedTitle': 'Diary saved',
   'diary.nothing': 'Nothing to write about yet. Play one of your games and its session shows up here.',
   'diary.hoursTitle': 'Hours per week',

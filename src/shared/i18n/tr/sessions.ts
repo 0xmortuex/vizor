@@ -28,7 +28,6 @@ export const sessions = {
   linkGone: 'Bu oturum artık geçmişte yok (geçmiş yalnızca en son oturumları tutar).',
   brokenTitle: 'Geçmiş dosyası kullanılamadı',
   historyRun: 'Geçmiş',
-  freshDone: 'Boş bir geçmiş başlatıldı; eski dosyanın bir kopyası tutuldu.',
   keepCopy: 'Bir kopyasını sakla ve sıfırdan başla',
   saved: 'Kaydedildi',
   savedBody: 'Geçmiş şuraya yazıldı: {path}.',
@@ -203,7 +202,6 @@ export const sessions = {
   'diary.intro':
     'Oyun başına kendi notlarınız; yalnızca bu bilgisayarda diary.json dosyasında tutulur. Her oturumun yanında bir öncekinden beri nelerin değiştiğini listeler (sürücü, yenileme hızı, güç planı, hızlandırma, neyin açık olduğu). Not, geçmiş sınırından daha uzun yaşar: geçmişten düşen bir oturum, notu olduğu sürece kısa bir satır olarak kalır.',
   'diary.brokenTitle': 'Günlük dosyası kullanılamadı',
-  'diary.freshDone': 'Boş bir günlük başlatıldı; eski dosyanın bir kopyası tutuldu.',
   'diary.savedTitle': 'Günlük kaydedildi',
   'diary.nothing': 'Henüz yazacak bir şey yok. Oyunlarınızdan birini oynayın, oturumu burada görünür.',
   'diary.hoursTitle': 'Haftalık saat',
