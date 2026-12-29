@@ -906,6 +906,8 @@ input[type='range'] {
   gap: 10px;
   z-index: 90; /* above the setup wizard (80), which covers the window */
   width: min(420px, calc(100vw - 40px));
+  max-height: calc(100vh - 80px); /* errors with steps are tall */
+  overflow-y: auto;
 }
 
 /* The wizard's Back / Next buttons are at the bottom. */
@@ -926,11 +928,11 @@ body:has(.wizard) .toasts {
   animation: toast-in 220ms var(--ease);
 }
 
-.toast.error svg {
+.toast.error > svg {
   color: var(--danger);
 }
 
-.toast.ok svg {
+.toast.ok > svg {
   color: var(--ok);
 }
 

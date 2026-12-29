@@ -42,6 +42,7 @@ export const errors = {
   'fix.bypassAgain.3': 'Still stops? Close VPN programs and other bypass tools, then restart your PC.',
   'fix.bypassOutside.1': 'Another program already runs a bypass. Close that program, or restart your PC.',
   'fix.bypassOutside.2': 'Then start the bypass here again.',
+  'fix.bypassOutside.3': 'Back again after a restart? Then something starts it with Windows. The button opens the scan that shows what: press Scan now.',
   'fix.bypassStop.1': 'Stop the bypass first. You can start it again afterwards.',
   'fix.bypassProfile.1': 'Open Bypass and choose a profile from the list.',
   'fix.bypassArgs.1': 'Open Bypass and start a built-in profile, or correct the arguments of this one.',

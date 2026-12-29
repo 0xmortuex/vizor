@@ -24,6 +24,7 @@ export function OtherStarters({ overview }: { overview: ZapretOverview | null })
         </Notice>
       )}
       <Card
+        searchId="bypass.others"
         title={t('bypass.others.title')}
         icon={ScanSearch}
         actions={

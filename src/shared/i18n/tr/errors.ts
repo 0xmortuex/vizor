@@ -41,6 +41,7 @@ export const errors = {
   'fix.bypassAgain.3': 'Hâlâ duruyorsa VPN programlarını ve diğer bypass araçlarını kapatın, sonra bilgisayarınızı yeniden başlatın.',
   'fix.bypassOutside.1': 'Başka bir program zaten bypass çalıştırıyor. O programı kapatın veya bilgisayarınızı yeniden başlatın.',
   'fix.bypassOutside.2': "Sonra bypass'ı buradan yeniden başlatın.",
+  'fix.bypassOutside.3': 'Yeniden başlattıktan sonra geri mi geliyor? O hâlde bir şey onu Windows ile birlikte başlatıyor. Düğme, bunun ne olduğunu gösteren taramayı açar: Şimdi tara düğmesine basın.',
   'fix.bypassStop.1': "Önce bypass'ı durdurun. Sonra yeniden başlatabilirsiniz.",
   'fix.bypassProfile.1': 'Bypass sayfasını açın ve listeden bir profil seçin.',
   'fix.bypassArgs.1': 'Bypass sayfasını açın ve yerleşik bir profil başlatın veya bu profilin parametrelerini düzeltin.',

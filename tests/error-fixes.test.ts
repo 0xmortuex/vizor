@@ -98,7 +98,7 @@ describe('every error has a fix', () => {
   })
 
   it('each error that is kept to be shown later', () => {
-    const NAME = /(error|problem|failure)$/i
+    const NAME = /(errors?|problems?|failures?)$/i
     const missing: string[] = []
     each((n, sf, at) => {
       const add = (value: ts.Node): void => {
@@ -170,6 +170,15 @@ describe('the fixes', () => {
   it('every fix that opens "its own page" has a page for each of its errors', () => {
     for (const id of ids.filter((i) => fixOf(i).open === 'own')) {
       for (const key of (ERROR_KEYS as Record<string, readonly string[]>)[id] ?? []) expect(AREA_PLACES[key.slice(0, key.indexOf('.'))], key).toBeDefined()
+    }
+  })
+
+  it('every place a button opens is there', () => {
+    const app = parsed.filter((f) => f.file.startsWith('renderer/')).map((f) => f.sf.text).join('\n')
+    const places = [...ids.map((i) => fixOf(i).open), ...Object.values(AREA_PLACES)].filter((p) => typeof p === 'object')
+    for (const { page, tab, anchor } of places) {
+      if (tab) expect(app.includes(`'${tab}'`), `${page} › ${tab}`).toBe(true)
+      if (anchor) expect(app.includes(`earchId="${anchor}"`) || app.includes(`data-search-id="${anchor}"`), `${page}: ${anchor}`).toBe(true)
     }
   })
 

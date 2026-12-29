@@ -74,7 +74,13 @@ export function AppProvider({ children }: { children: (ready: boolean) => ReactN
   const pushToast = useCallback((kind: Toast['kind'], text: string, more: Pick<Toast, 'plain' | 'fix'> = {}) => {
     const id = ++toastId
     // The same error again replaces the one on screen instead of stacking up.
-    setToasts((t) => [...t.filter((x) => x.kind !== kind || x.text !== text).slice(-3), { id, kind, text, ...more }])
+    // Of the errors only the newest two stay: they do not leave by themselves, and more would cover the page.
+    setToasts((t) => {
+      const others = t.filter((x) => x.kind !== kind || x.text !== text).slice(-3)
+      const errors = others.filter((x) => x.kind === 'error')
+      const kept = kind === 'error' && errors.length > 1 ? others.filter((x) => x.kind !== 'error' || x === errors[errors.length - 1]) : others
+      return [...kept, { id, kind, text, ...more }]
+    })
     // An error with steps stays until it is closed or one of its buttons is used: nobody reads and follows steps in seconds.
     if (more.fix && fixOf(more.fix.found.id).steps.length > 0) return
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === 'error' ? 9000 : 3500)
@@ -145,7 +151,9 @@ export function AppProvider({ children }: { children: (ready: boolean) => ReactN
         const raw = errorMessage(err)
         const plain = plainErrorOrNull(label, raw, t)
         const found = await findErrorFix(raw)
-        pushToast('error', plain ? plain.what : `${label}: ${raw}`, { ...(plain ? { plain } : {}), fix: { found, retry: () => run(label, action, okText) } })
+        // A page that shows this error itself (the Bypass page) has the steps there already.
+        const onPage = [...document.querySelectorAll('.notice.danger')].some((n) => n.textContent?.includes(raw))
+        pushToast('error', plain ? plain.what : `${label}: ${raw}`, { ...(plain ? { plain } : {}), ...(onPage ? {} : { fix: { found, retry: () => run(label, action, okText) } }) })
         return undefined
       }
     },

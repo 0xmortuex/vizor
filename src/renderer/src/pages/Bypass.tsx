@@ -245,7 +245,7 @@ export function BypassPage(): ReactNode {
             {t('bypass.page.noZapretText')}
           </Notice>
         )}
-        {(noZapret || showReceipt || (zapretBroken && overview?.bundle.settingsPointsHere)) && (
+        {(noZapret || showReceipt || zapretBroken) && (
           <DependencyCard id="zapret" onImported={async () => {
             setShowReceipt(true)
             await reload()

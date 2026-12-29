@@ -3,6 +3,7 @@ import type { ZapretOverview } from '../../../../shared/zapret'
 import { invoke } from '../../api'
 import { useApp } from '../../state'
 import { useT } from '../../i18n'
+import { useSearchTab } from '../../search/tabs'
 import { Notice, Segmented } from '../../components/ui'
 import { More, Section as LytSection } from '../../components/ds' // pplay
 import { Term } from '../../components/Term'
@@ -11,7 +12,8 @@ import { Hostlists } from './Hostlists'
 import { OtherStarters } from './OtherStarters'
 import { ZapretFiles } from './ZapretFiles'
 
-type Section = 'files' | 'hostlists' | 'autostart' | 'others'
+const SECTIONS = ['files', 'hostlists', 'autostart', 'others'] as const
+type Section = (typeof SECTIONS)[number]
 
 /** A translated sentence with one marked spot ("\u0001") where an element (a glossary term) goes. */
 function around(text: string, node: ReactNode): ReactNode {
@@ -44,7 +46,7 @@ export function useZapretOverview() {
 
 export function BypassExtra({ overview, reload }: ReturnType<typeof useZapretOverview>): ReactNode {
   const t = useT()
-  const [section, setSection] = useState<Section>('files')
+  const [section, setSection] = useSearchTab<Section>('bypass', SECTIONS, 'files') // a fix button can open one
   return (
     <LytSection title={t('bypass.extra.title')} sub={t('pplay.bypass.sec.zapretSub')}>
       {/* pplay: the longer introduction behind More */}
