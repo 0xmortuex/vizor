@@ -212,6 +212,7 @@ export const ipcArgSchemas: { [C in InvokeChannel]: z.ZodType<InvokeMap[C]['args
   ]),
   'mixer:saveRule': z.tuple([z.object({ gameId: z.string().min(1).max(100), entries: z.array(mixerRuleEntrySchema).max(MIXER_MAX_ENTRIES_PER_RULE).nullable() }).strict()]),
   'mixer:restoreAll': none,
+  'mixer:resetBroken': none,
   // mixer: end
   // zapret: begin
   ...zapretIpcArgSchemas,

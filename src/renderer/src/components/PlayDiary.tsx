@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { bestAndWorst, buildTimeline, MAX_NOTE_CHARS, MAX_TAG_CHARS, weeklyHours, type DiaryItem, type DiarySnapshot } from '../../../shared/diary'
 import type { SessionRecord } from '../../../shared/sessions'
 import { durationText } from '../../../shared/sessions-logic'
-import { invoke } from '../api'
+import { errorMessage, invoke } from '../api'
 import { useApp, useNow } from '../state'
 import { useI18n } from '../i18n'
 import { AsyncButton, Badge, Card, Field, Notice, Segmented } from './ui'
@@ -60,7 +60,7 @@ export function PlayDiary({ sessions }: { sessions: SessionRecord[] }): ReactNod
     let alive = true
     invoke('diary:get').then(
       (s) => alive && setSnap(s),
-      (e: unknown) => alive && setError(e instanceof Error ? e.message : String(e))
+      (e: unknown) => alive && setError(errorMessage(e))
     )
     return () => {
       alive = false

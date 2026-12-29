@@ -143,7 +143,7 @@ export function SoundEditor({
                     setVolume(Math.round(r.volume * 100))
                     setNormNote(r.limited ? t('sounds.editor.tooQuiet') : t('sounds.editor.setTo', { value: fmt.percent(Math.round(r.volume * 100)) }))
                   } catch (e) {
-                    setNormNote((e as Error).message)
+                    setNormNote(errorMessage(e))
                   }
                 }}
               >

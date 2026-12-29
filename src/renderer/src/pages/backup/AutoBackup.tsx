@@ -9,7 +9,7 @@ import { useCallback, useEffect, useId, useState, type ReactNode } from 'react'
 import { FolderOpen, RefreshCw, RotateCcw, Stethoscope } from 'lucide-react'
 import { AUTO_BACKUP_FREQUENCIES, AUTO_KEEP_MAX, AUTO_KEEP_MIN, type AutoBackupDecision, type AutoBackupSettingsPatch, type AutoBackupState } from '../../../../shared/auto-backup'
 import type { BackupPreview } from '../../../../shared/settings-backup'
-import { invoke } from '../../api'
+import { errorMessage, invoke } from '../../api'
 import { useI18n } from '../../i18n'
 import { Level } from '../../levels'
 import { useApp } from '../../state'
@@ -30,7 +30,7 @@ export function AutoBackupSection({ where, onPreview }: { where: 'settings' | 'd
       setKeep(String(next.settings.keep))
       setError(null)
     } catch (err) {
-      setError((err as Error).message)
+      setError(errorMessage(err))
     }
   }, [])
   useEffect(() => void load(), [load])

@@ -16,7 +16,7 @@ import { translate, type MessageKey } from '../../../shared/i18n'
 import { NAV_PAGES, type NavPageId } from '../../../shared/nav'
 import { flattenResults, keywordList, searchChoice, searchResults, searchTag, type SearchItem, type SearchKind } from '../../../shared/search'
 import type { DetailLevel } from '../../../shared/levels'
-import { invoke } from '../api'
+import { errorMessage, invoke } from '../api'
 import { useI18n } from '../i18n'
 import { useApp } from '../state'
 import { registeredSearch, revealAnchor, type SearchContext } from '../search'
@@ -188,7 +188,7 @@ export function SearchBar(): ReactNode {
     setNlBusy(true)
     invoke('nl:interpret', text)
       .then((result) => setNl({ kind: 'result', result }))
-      .catch((err: unknown) => setNl({ kind: 'error', message: err instanceof Error ? err.message : String(err) }))
+      .catch((err: unknown) => setNl({ kind: 'error', message: errorMessage(err) }))
       .finally(() => setNlBusy(false))
   }
   // nlcontrol: end

@@ -4610,6 +4610,7 @@ export async function startApp(): Promise<void> {
       const r = await svc.restoreAll()
       return { ...r, snapshot: await svc.snapshot() }
     },
+    'mixer:resetBroken': () => (mixerService as MixerService).resetBroken(),
     // mixer: end
     'library:openSource': async (url) => {
       if (safeMode) throw new Error(t('main.safe.nothingOpened'))

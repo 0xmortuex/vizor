@@ -298,7 +298,7 @@ export const audio = {
   'mixer.file.newer': 'bu uygulamanın daha yeni bir sürümüyle yazılmış (dosya sürümü {version}, bu uygulama en çok {max} sürümünü okuyabilir); dosyayı düzenlemek yerine uygulamayı güncelleyin',
   'mixer.file.noUpgrade': '{version} dosya sürümünden yükseltme yok',
   'mixer.file.format': 'beklenen biçime uymuyor',
-  'mixer.file.unreadable': '{file} okunamadı: {error}',
+  'mixer.file.unreadable': '{file} dosyası okunamadı: {error}',
   'mixer.file.notJson': '{file} geçerli bir JSON değil ({error})',
   'mixer.file.notUsable': '{file} kullanılamıyor: {error}',
   'mixer.file.broken': '{error}. Dosya olduğu gibi bırakıldı; düzeltin ya da başka bir yere taşıyın, sonra uygulamayı yeniden başlatın.',

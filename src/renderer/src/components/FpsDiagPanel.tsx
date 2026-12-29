@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Activity, Gauge } from 'lucide-react'
 import type { FpsDiagState, FpsStage, FpsTestResult } from '../../../shared/fps-diag'
-import { invoke } from '../api'
+import { errorMessage, invoke } from '../api'
 import { useI18n } from '../i18n'
 import { useApp } from '../state'
 import { ReportProblem } from './ReportProblem'
@@ -68,7 +68,7 @@ export function FpsDiagPanel(): ReactNode {
           if (s.diagnosis.stage === 'no-usable') setUnreadable(true)
         },
         (e: unknown) => {
-          if (alive.current) setError(e instanceof Error ? e.message : String(e))
+          if (alive.current) setError(errorMessage(e))
         }
       )
     }

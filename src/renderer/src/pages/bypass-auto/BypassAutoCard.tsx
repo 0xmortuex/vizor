@@ -8,7 +8,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { BYPASS_AUTO_DEFAULT_PROFILE, BYPASS_AUTO_LABEL, type BypassAutoState, type BypassAutoTarget } from '../../../../shared/bypass-auto'
 import { DEFAULT_BYPASS_PROFILE_NAME } from '../../../../shared/zapret'
 import type { Translate } from '../../../../shared/i18n'
-import { invoke, on } from '../../api'
+import { errorMessage, invoke, on } from '../../api'
 import { useI18n } from '../../i18n'
 import { useApp } from '../../state'
 import { AsyncButton, Notice, Switch } from '../../components/ui'
@@ -45,7 +45,7 @@ function SiteCoverage({ profileId }: { profileId: string }): ReactNode {
     }
     read().then(
       (l) => alive && setLine(l),
-      (e: unknown) => alive && setLine({ text: t('dashwarn.auto.sitesFailed', { error: e instanceof Error ? e.message : String(e) }), missing: [] })
+      (e: unknown) => alive && setLine({ text: t('dashwarn.auto.sitesFailed', { error: errorMessage(e) }), missing: [] })
     )
     return () => {
       alive = false
@@ -71,7 +71,7 @@ export function BypassAutoCard(): ReactNode {
     let alive = true
     invoke('bypassauto:get').then(
       (s) => alive && setState(s),
-      (e: unknown) => alive && setError(e instanceof Error ? e.message : String(e))
+      (e: unknown) => alive && setError(errorMessage(e))
     )
     const off = on('bypassauto:state', (s) => setState((cur) => ({ ...s, atSignIn: cur?.atSignIn ?? s.atSignIn })))
     return () => {

@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { ClipboardCopy, Download, Gamepad2, TriangleAlert } from 'lucide-react'
-import { cs2Commands, IN_GAME_EDITOR_GAMES, inGameEditorHints, nativeHelperFor, parseValorantCode, ValorantCodeError } from '../../../../shared/crosshair-native'
+import { cs2Commands, IN_GAME_EDITOR_GAMES, inGameEditorHints, nativeHelperFor, parseValorantCode } from '../../../../shared/crosshair-native'
 import type { CrosshairSpec } from '../../../../shared/schemas'
-import { invoke } from '../../api'
+import { errorMessage, invoke } from '../../api'
 import { useI18n } from '../../i18n'
 import { nodeMark, withNodes } from '../../overlay-view'
 import { useApp } from '../../state'
@@ -93,7 +93,7 @@ function ValorantBlock({ onImported }: { onImported: (name: string, spec: Crossh
               onImported(t('crosshair.val.importName'), r.spec)
             } catch (err) {
               setResult(null)
-              setError(err instanceof ValorantCodeError ? err.message : String(err))
+              setError(errorMessage(err))
             }
           }}
         >

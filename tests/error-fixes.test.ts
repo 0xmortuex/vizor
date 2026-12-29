@@ -32,6 +32,14 @@ const NOT_ERRORS = new Set([
   'driver.err.title',
   'mic.error.whyExitCode',
   'mic.error.whySignal',
+  'doctor.problem.desc',
+  'errors.genericTodo',
+  'errors.rule.micSystems.todo',
+  'errors.rule.micSystems.what',
+  'games.ac.its',
+  'games.cond.gateReason',
+  'overlay.reason.helperError.short',
+  'overlay.reason.refused.short',
   'network.nd.httpStatus',
   'network.nd.noAnswer',
   'network.nd.timeout',
@@ -82,7 +90,10 @@ function each(visit: (n: ts.Node, sf: ts.SourceFile, at: string) => void): void 
   }
 }
 
-const known = (key: string): boolean => fixForKey(key) !== undefined || NOT_ERRORS.has(key)
+// Why a program is left alone, as part of a sentence ("... it is the game itself").
+const PIECES = /^(tools\.protect|tune\.refusal)\./
+
+const known = (key: string): boolean => fixForKey(key) !== undefined || NOT_ERRORS.has(key) || PIECES.test(key)
 
 describe('every error has a fix', () => {
   it('each error that is thrown', () => {
@@ -111,6 +122,28 @@ describe('every error has a fix', () => {
       else if (ts.isCallExpression(n) && /(^|\.)(set\w*(Error|Problem|Failure)|(errors|problems)\.push)$/.test(n.expression.getText(sf))) n.arguments.forEach(add)
     })
     expect(missing).toEqual([])
+  })
+
+  it('each error that a function puts together first', () => {
+    // `const problem = helperDataDirProblem(...); if (problem) throw new Error(problem)`: the scan above cannot see through that.
+    const NAME = /(problem|refusal|reason|blocked|denied\w*|timeout\w*|error|message|^checkKey|^checkAssignment\w*)$/i
+    const missing: string[] = []
+    let seen = 0
+    each((n, sf, at) => {
+      if (!ts.isFunctionDeclaration(n) && !ts.isMethodDeclaration(n)) return
+      if (!n.body || !NAME.test(n.name?.getText(sf) ?? '')) return
+      const visit = (x: ts.Node): void => {
+        if (ts.isReturnStatement(x) && x.expression) {
+          for (const key of keysIn(x.expression, sf)) {
+            seen++
+            if (!known(key)) missing.push(`${key} (${n.name?.getText(sf)}, ${at})`)
+          }
+        } else if (x === n || !ts.isFunctionLike(x)) ts.forEachChild(x, visit)
+      }
+      visit(n)
+    })
+    expect(missing).toEqual([])
+    expect(seen).toBeGreaterThan(80)
   })
 
   it('each text named like an error', () => {
@@ -175,6 +208,15 @@ describe('the fixes', () => {
     }
   })
 
+  it('no page shows the "Error invoking remote method" wrapping: caught errors go through errorMessage()', () => {
+    // sounds-engine answers the main process, not a person.
+    const own = ['renderer/src/errors.ts', 'renderer/src/sounds-engine.ts']
+    const raw = parsed
+      .filter((f) => f.file.startsWith('renderer/') && !own.includes(f.file))
+      .filter((f) => /instanceof \w+ \? \w+\.message : String\(|as Error\)\.message/.test(f.sf.text))
+    expect(raw.map((f) => f.file)).toEqual([])
+  })
+
   it('every place a button opens is there', () => {
     const app = parsed.filter((f) => f.file.startsWith('renderer/')).map((f) => f.sf.text).join('\n')
     const places = [...ids.map((i) => fixOf(i).open), ...Object.values(AREA_PLACES)].filter((p) => typeof p === 'object')
@@ -201,8 +243,12 @@ describe('the fixes', () => {
     for (const key of ['updates.error.kind.signature', 'updates.error.kind.checksum']) expect(fixOf(fixForKey(key) as FixId).action).toBe('checkUpdates')
   })
 
+  it('helps when the admin helper does not answer, the most likely reason a bypass does not start', () => {
+    for (const key of ['main.helper.timeout', 'main.helper.timeoutStarting', 'main.helper.timeoutEnded']) expect(fixForKey(key), key).toBe('helperBack')
+  })
+
   it('does not ask for admin rights again by itself after the setup failed', () => {
-    for (const key of ['main.helper.taskMissing', 'main.helper.notElevated', 'main.helper.elevatedFailed']) expect(fixOf(fixForKey(key) as FixId).resume, key).toBeUndefined()
+    for (const key of ['main.helper.taskMissing', 'main.helper.notElevated', 'main.helper.elevatedFailed', 'main.helper.autostartNotRenewed']) expect(fixOf(fixForKey(key) as FixId).resume, key).toBeUndefined()
     expect(fixOf(fixForKey('main.helper.notSetUp') as FixId).resume).toBe(true)
   })
 

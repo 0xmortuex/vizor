@@ -88,6 +88,22 @@ const DISCORD_RULE = [
   { app: 'chrome.exe', mute: true }
 ]
 
+describe('a damaged mixer.json', () => {
+  it('refuses changes until it is set aside, and keeps the damaged file', async () => {
+    fs.writeFileSync(file, 'oops')
+    const b = new FakeBackend()
+    b.add('discord.exe', 0.7)
+    const svc = make(b)
+    expect((await svc.snapshot()).problem).toContain('mixer.json')
+    expect(() => svc.saveRule('g1', DISCORD_RULE)).toThrow()
+    expect((await svc.resetBroken()).problem).toBeNull()
+    svc.saveRule('g1', DISCORD_RULE)
+    const kept = fs.readdirSync(dir).filter((n) => n.includes('.broken-'))
+    expect(kept).toHaveLength(1)
+    expect(fs.readFileSync(path.join(dir, kept[0] as string), 'utf8')).toBe('oops')
+  })
+})
+
 describe('rules apply when the game starts and are put back exactly', () => {
   it('sets only the named apps and writes what they had before it changes anything', async () => {
     const b = new FakeBackend()

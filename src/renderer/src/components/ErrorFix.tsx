@@ -16,6 +16,8 @@ import { AsyncButton } from './ui'
 
 /** These only open or start something and the steps go on after it, so the error stays on screen. */
 const GOES_ON: readonly FixAction[] = ['getZapret', 'getOllama', 'openReleases', 'checkUpdates']
+/** These touch nothing but Vizor's own files, so they also work in safe mode. */
+const IN_SAFE_MODE: readonly FixAction[] = ['refresh', 'resetScreenGuard', 'resetMixer', 'resetNl']
 /** A notice with one of these is often a page that could not read something: reading it again is the "Try again" there. */
 const READ_AGAIN: readonly FixId[] = ['wrap', 'windows', 'timeout', 'access', 'missing', 'fileBusy', 'processList']
 /** No fix of its own, only general steps. */
@@ -56,6 +58,9 @@ export function FixSteps({ found, retry, onUsed, refresh }: { found: FoundFix; r
     openReleases: async () => void window.open(releasesUrl, '_blank'),
     getOllama: () => invoke('deps:open', 'ollama', 'page'),
     resetScreenGuard: () => invoke('pivottools:resetBroken'),
+    resetMixer: () => invoke('mixer:resetBroken'),
+    resetNl: () => invoke('nl:resetBroken'),
+    builtInMicEngine: () => invoke('mic:saveApp', { enginePath: null }),
     // Draw the page again, so it reads its lists again.
     refresh: async () => {
       go(page === 'dashboard' ? 'settings' : 'dashboard')
@@ -111,7 +116,7 @@ export function FixSteps({ found, retry, onUsed, refresh }: { found: FoundFix; r
           </AsyncButton>
         )}
         {fix.action && (
-          <AsyncButton size="small" variant={fix.retry && retry ? 'default' : 'primary'} disabled={info.safeMode && fix.action !== 'refresh'} onRun={() => act(fix.action as FixAction)}>
+          <AsyncButton size="small" variant={fix.retry && retry ? 'default' : 'primary'} disabled={info.safeMode && !IN_SAFE_MODE.includes(fix.action)} onRun={() => act(fix.action as FixAction)}>
             {t(`errors.fix.btn.${fix.action}`)}
           </AsyncButton>
         )}
@@ -132,9 +137,10 @@ export function FixSteps({ found, retry, onUsed, refresh }: { found: FoundFix; r
 
 /**
  * The fix for a text on screen. `only`: 'known' = when the error has a fix of its own (a yellow notice may be no error
- * at all); 'extra' = when it also adds something to the button that is there already.
+ * at all); 'extra' = when it also adds something to the button that is there already; 'ours' = when the text holds an
+ * error of Vizor (a notification may also tell about a crash of a game).
  */
-export function ErrorFix({ text, only }: { text: string; only?: 'known' | 'extra' }): ReactNode {
+export function ErrorFix({ text, only }: { text: string; only?: 'known' | 'extra' | 'ours' }): ReactNode {
   const [found, setFound] = useState<FoundFix | null>(null)
   useEffect(() => {
     let live = true
@@ -145,6 +151,8 @@ export function ErrorFix({ text, only }: { text: string; only?: 'known' | 'extra
       live = false
     }
   }, [text])
-  if (!found || (only && (only === 'known' ? GENERAL : HAS_BUTTON).includes(found.id))) return null
-  return <FixSteps found={found} refresh={only !== 'extra'} />
+  if (!found) return null
+  // Nothing recognised: findErrorFix then gives general steps without an area.
+  if (only === 'ours' ? found.id === 'wrap' && found.area === null : only && (only === 'known' ? GENERAL : HAS_BUTTON).includes(found.id)) return null
+  return <FixSteps found={found} refresh={only === undefined || only === 'known'} />
 }

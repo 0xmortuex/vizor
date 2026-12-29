@@ -6,7 +6,7 @@
 // nlcontrol: begin
 import { useState, type ReactNode } from 'react'
 import type { NlResult, NlRunResult, NlUndoResult, PlanPreview } from '../../../shared/nlcontrol'
-import { invoke } from '../api'
+import { errorMessage, invoke } from '../api'
 import { useT } from '../i18n'
 import { Notice } from './ui'
 
@@ -25,7 +25,7 @@ function PlanList({ preview, onView }: { preview: PlanPreview; onView: (v: NlVie
     try {
       onView({ kind: 'ran', run: await invoke('nl:run', preview.planId, [...on].sort((a, b) => a - b)) })
     } catch (err) {
-      onView({ kind: 'error', message: err instanceof Error ? err.message : String(err) })
+      onView({ kind: 'error', message: errorMessage(err) })
     } finally {
       setBusy(false)
     }
@@ -164,7 +164,7 @@ export function NlPanel({ view, onView, onAsk }: { view: NlView; onView: (v: NlV
               setBusy(true)
               invoke('nl:undo', p.runId)
                 .then((u) => onView({ kind: 'undone', undo: u }))
-                .catch((err: unknown) => onView({ kind: 'error', message: err instanceof Error ? err.message : String(err) }))
+                .catch((err: unknown) => onView({ kind: 'error', message: errorMessage(err) }))
                 .finally(() => setBusy(false))
             }}
           >

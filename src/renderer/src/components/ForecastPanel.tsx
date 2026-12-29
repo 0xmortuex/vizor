@@ -8,7 +8,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react'
 import { levelTitle, type Forecast, type ForecastItem, type ForecastLevel, type ForecastLink } from '../../../shared/forecast'
 import type { NavPageId } from '../../../shared/nav'
-import { invoke } from '../api'
+import { errorMessage, invoke } from '../api'
 import { useI18n, useT } from '../i18n'
 import { useLevel } from '../levels'
 import { requestSearchTab } from '../search/tabs'
@@ -29,7 +29,7 @@ export function useForecast(gameId: string): ForecastState {
     let alive = true
     invoke('forecast:get', gameId).then(
       (forecast) => alive && setState({ kind: 'ready', forecast }),
-      (err: unknown) => alive && setState({ kind: 'error', message: err instanceof Error ? err.message : String(err) })
+      (err: unknown) => alive && setState({ kind: 'error', message: errorMessage(err) })
     )
     return () => {
       alive = false

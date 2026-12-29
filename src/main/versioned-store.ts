@@ -9,6 +9,7 @@
  */
 import fs from 'node:fs'
 import type { z } from 'zod'
+import { t } from './i18n'
 import { writeJsonFile } from './json-file'
 
 export class VersionedFileError extends Error {
@@ -66,13 +67,13 @@ export class VersionedStore<T> {
       text = fs.readFileSync(filePath, 'utf8')
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === 'ENOENT') return new VersionedStore(filePath, spec, spec.createDefault(), null)
-      return new VersionedStore(filePath, spec, spec.createDefault(), `${filePath} could not be read: ${(err as Error).message}`)
+      return new VersionedStore(filePath, spec, spec.createDefault(), t('main.file.unreadable', { dataFile: filePath, error: (err as Error).message }))
     }
     let raw: unknown
     try {
       raw = JSON.parse(text)
     } catch (err) {
-      return new VersionedStore(filePath, spec, spec.createDefault(), `${filePath} is not valid JSON (${(err as Error).message})`)
+      return new VersionedStore(filePath, spec, spec.createDefault(), t('main.file.notJson', { dataFile: filePath, error: (err as Error).message }))
     }
     try {
       const { file, migratedFrom } = parseVersioned(spec, raw)
@@ -88,7 +89,7 @@ export class VersionedStore<T> {
       return store
     } catch (err) {
       if (!(err instanceof VersionedFileError)) throw err
-      return new VersionedStore(filePath, spec, spec.createDefault(), `${filePath} is not usable: ${err.message}`)
+      return new VersionedStore(filePath, spec, spec.createDefault(), t('main.file.notUsable', { dataFile: filePath, error: err.message }))
     }
   }
 
@@ -103,7 +104,7 @@ export class VersionedStore<T> {
 
   /** Apply a change, validate the result, write it atomically. Raises for a bad result or an unreadable file. */
   update(change: (f: T) => T): T {
-    if (this.broken) throw new Error(`${this.broken}. Use "Keep a copy and start fresh" first.`)
+    if (this.broken) throw new Error(t('main.file.refused', { error: this.broken }))
     const next = this.spec.schema.parse(change(structuredClone(this.data)))
     writeJsonFile(this.filePath, next)
     this.data = next

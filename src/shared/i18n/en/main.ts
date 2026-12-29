@@ -274,6 +274,11 @@ export const main = {
   'unhandled.message': 'A background task failed and nobody was waiting for it: {reason}',
 
   // helper/
+  // versioned-store.ts: a settings file Vizor cannot use
+  'file.unreadable': '{dataFile} could not be read: {error}',
+  'file.notJson': '{dataFile} is not valid JSON ({error})',
+  'file.notUsable': '{dataFile} is not usable: {error}',
+  'file.refused': '{error}. Use "Keep a copy and start fresh" first.',
   'helper.closed': 'helper connection is closed',
   'helper.stopBypass': 'Stop the bypass, then set up the admin helper again.',
   'helper.closedNow': 'helper connection closed',

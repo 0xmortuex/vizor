@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Archive, FileDown, FileUp, RotateCcw, Stethoscope } from 'lucide-react'
 import { BACKUP_AREAS, areaTickedByDefault, type BackupApplyResult, type BackupArea, type BackupExportResult, type BackupInventory, type BackupPreview } from '../../../../shared/settings-backup'
-import { invoke } from '../../api'
+import { errorMessage, invoke } from '../../api'
 import { useI18n } from '../../i18n'
 import { Level, useLevel } from '../../levels'
 import { useApp } from '../../state'
@@ -41,7 +41,7 @@ export function BackupCard({ where, onRestored }: { where: 'settings' | 'doctor'
       setInv(await invoke('backup:inventory'))
       setInvError(null)
     } catch (err) {
-      setInvError((err as Error).message)
+      setInvError(errorMessage(err))
     }
   }, [])
   useEffect(() => void load(), [load])

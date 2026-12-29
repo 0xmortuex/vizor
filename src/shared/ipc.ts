@@ -1588,6 +1588,8 @@ export interface InvokeMap extends ToolsInvokeMap, DoctorInvokeMap, NetqInvokeMa
   'mixer:saveRule': { args: [{ gameId: string; entries: MixerRuleEntry[] | null }]; result: MixerSnapshot }
   /** "Restore my volumes": everything this app changed goes back exactly. */
   'mixer:restoreAll': { args: []; result: MixerRestoreOutcome }
+  /** Move an unreadable mixer.json aside (kept as a copy) and start with no rules. */
+  'mixer:resetBroken': { args: []; result: MixerSnapshot }
   // mixer: end
   // zapret: begin
   /** The app's own Zapret copy, the logon autostart and other WinDivert users. */
@@ -1939,6 +1941,7 @@ export const INVOKE_CHANNELS = [
   'mixer:setApp',
   'mixer:saveRule',
   'mixer:restoreAll',
+  'mixer:resetBroken',
   // mixer: end
   // zapret: begin
   'zapret:overview',

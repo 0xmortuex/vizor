@@ -43,7 +43,7 @@ export class MixerStore {
   private constructor(
     private readonly filePath: string,
     data: MixerFile,
-    private readonly broken: string | null
+    private broken: string | null
   ) {
     this.data = data
   }
@@ -86,5 +86,13 @@ export class MixerStore {
     writeJsonFile(this.filePath, next)
     this.data = next
     return next
+  }
+
+  /** Move the unreadable file aside (never delete it: it may hold volumes to put back) and start with no rules. */
+  resetBroken(now: () => number = Date.now): void {
+    if (!this.broken) return
+    if (fs.existsSync(this.filePath)) fs.renameSync(this.filePath, `${this.filePath}.broken-${now()}`)
+    this.data = createDefaultMixerFile()
+    this.broken = null
   }
 }

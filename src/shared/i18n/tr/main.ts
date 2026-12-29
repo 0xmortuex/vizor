@@ -258,6 +258,10 @@ export const main = {
   'unhandled.unshowable': 'gösterilemeyen bir nesne ({type})',
   'unhandled.message': 'Bir arka plan görevi başarısız oldu ve onu bekleyen yoktu: {reason}',
 
+  'file.unreadable': '{dataFile} okunamadı: {error}',
+  'file.notJson': '{dataFile} geçerli bir JSON dosyası değil ({error})',
+  'file.notUsable': '{dataFile} kullanılamıyor: {error}',
+  'file.refused': '{error}. Önce "Bir kopyasını sakla ve sıfırdan başla" düğmesini kullanın.',
   'helper.closed': 'yardımcı bağlantısı kapalı',
   'helper.stopBypass': 'Bypass’ı durdurup yönetici yardımcısını yeniden kurun.',
   'helper.closedNow': 'yardımcı bağlantısı kapandı',

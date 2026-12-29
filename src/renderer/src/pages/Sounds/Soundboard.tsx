@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } 
 import { AlertTriangle, ArrowLeft, ArrowRight, FilePlus2, FolderPlus, Keyboard, MoreHorizontal, Play, Repeat, Search, Shuffle, SkipForward, Square, Star, Volume2 } from 'lucide-react'
 import { normaliseVolume, SOUND_ROUTE_LABELS } from '../../../../shared/audio-hub'
 import { SOUND_COLORS, type AddSoundsResult, type ImportFolderResult, type Sound, type SoundsSnapshot } from '../../../../shared/sounds'
-import { invoke } from '../../api'
+import { errorMessage, invoke } from '../../api'
 import { useI18n, useT } from '../../i18n'
 import { nodeMark, withNodes } from '../../overlay-view'
 import { AsyncButton, Button, CheckRow, Field, HotkeyInput, Notice } from '../../components/ui'
@@ -171,7 +171,7 @@ export function Soundboard({ snap, onSnapshot, run }: { snap: SoundsSnapshot; on
           done += 1
         }
       } catch (e) {
-        problems.push(`${s.name}: ${(e as Error).message}`)
+        problems.push(`${s.name}: ${errorMessage(e)}`)
       }
     }
     const counts = { done: fmt.number(done), total: fmt.number(shown.length) }

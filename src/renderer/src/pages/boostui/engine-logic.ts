@@ -7,6 +7,7 @@
  * off with boost:restore / boost2:restore. It never invents a third way to change the system.
  */
 import type { Translate } from '../../../../shared/i18n'
+import { errorMessage } from '../../errors'
 
 /**
  * What the button shows:
@@ -63,8 +64,6 @@ export interface EngineCalls {
   advancedRestore: () => Promise<{ errors: string[] }>
 }
 
-const msg = (err: unknown): string => (err instanceof Error ? err.message : String(err))
-
 /**
  * Turn the boost on. Resolves with the parts that were applied; rejects with a plain-words reason when
  * nothing could be applied or a part failed (what did get applied stays on and is put back as usual).
@@ -82,7 +81,7 @@ export async function startEngine(f: EngineFacts, calls: EngineCalls, t: Transla
         applied.push('advanced')
       }
     } catch (err) {
-      if (applied.length > 0) throw new Error(t('boostui.err.partly', { error: msg(err) }), { cause: err })
+      if (applied.length > 0) throw new Error(t('boostui.err.partly', { error: errorMessage(err) }), { cause: err })
       throw err
     }
   }
@@ -99,14 +98,14 @@ export async function stopEngine(f: Pick<EngineFacts, 'classicActive' | 'advance
     try {
       errors.push(...(await calls.classicRestore()).errors)
     } catch (err) {
-      errors.push(msg(err))
+      errors.push(errorMessage(err))
     }
   }
   if (f.advancedActive) {
     try {
       errors.push(...(await calls.advancedRestore()).errors)
     } catch (err) {
-      errors.push(msg(err))
+      errors.push(errorMessage(err))
     }
   }
   if (errors.length > 0) throw new Error(t('boostui.err.restore', { errors: errors.join('; ') }))

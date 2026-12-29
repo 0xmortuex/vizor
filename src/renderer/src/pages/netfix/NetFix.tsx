@@ -160,7 +160,8 @@ export function NetFixCard(): ReactNode {
             await invoke('helper:install')
             return null
           case 'start-bypass':
-            if (fix.addRoblox) await invoke('bypass:addRobloxPreset')
+            // Asked now, not when the button was drawn: "Try again" comes here after the profile was added.
+            if (fix.addRoblox && !(await invoke('data:get')).bypassProfiles.some((p) => p.id === fix.profileId)) await invoke('bypass:addRobloxPreset')
             if (fix.stopFirst) await invoke('bypass:stop')
             await invoke('bypass:start', fix.profileId)
             await new Promise((r) => setTimeout(r, BYPASS_SETTLE_MS))

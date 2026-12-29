@@ -123,7 +123,7 @@ export function NotificationBell(): ReactNode {
                     <span className="notice-when">{ago(n.at, Date.now(), i18n)}</span>
                   </div>
                   {n.body && <div className="notice-body">{n.body}</div>}
-                  {n.kind === 'problem' && n.body && <ErrorFix text={n.body} only="known" />}
+                  {n.kind === 'problem' && n.body && <ErrorFix text={n.body} only="ours" />}
                   {!n.read && (
                     <button type="button" className="btn ghost small" onClick={() => act(t('assist.bell.markReadRun'), () => invoke('notifications:markRead', n.id))}>
                       {t('assist.bell.markRead')}

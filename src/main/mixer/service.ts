@@ -119,6 +119,11 @@ export class MixerService {
     return this.d.store.get().rules[gameId]?.entries ?? null
   }
 
+  resetBroken(): Promise<MixerSnapshot> {
+    this.d.store.resetBroken()
+    return this.snapshot()
+  }
+
   /** Why mixer.json cannot be changed (it could not be read), or null. */
   storeProblem(): string | null {
     return this.d.store.loadError

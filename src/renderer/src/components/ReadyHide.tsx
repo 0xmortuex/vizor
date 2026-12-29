@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import type { ReadyInput, ReadyResult } from '../../../shared/friendly'
 import { findingTotal, hideFingerprint, isNewOrWorse, readyFindings } from '../../../shared/ready-hide'
-import { invoke } from '../api'
+import { errorMessage, invoke } from '../api'
 import { useGuide } from '../hooks'
 import { useI18n, useT } from '../i18n'
 import { useApp } from '../state'
@@ -26,7 +26,7 @@ export function useForecasts(gameIds: readonly string[]): Record<string, Forecas
     for (const id of ids) {
       invoke('forecast:get', id).then(
         (forecast) => alive && setStates((s) => ({ ...s, [id]: { kind: 'ready', forecast } })),
-        (err: unknown) => alive && setStates((s) => ({ ...s, [id]: { kind: 'error', message: err instanceof Error ? err.message : String(err) } }))
+        (err: unknown) => alive && setStates((s) => ({ ...s, [id]: { kind: 'error', message: errorMessage(err) } }))
       )
     }
     return () => {
